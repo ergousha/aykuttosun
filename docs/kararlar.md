@@ -301,3 +301,51 @@ açıkça yazmayan kararlar. Her kayıt: bağlam, karar, gerekçe. En yeni kayı
 ### K-A2-17 · Migration'lar
 - Çekirdek blok: `2026_11_23_000100` roles, `…000101` users.role_id + is_active, `…000110` settings,
   `…000120` revisions, `…000130` audit_logs. Sonraki çekirdek ekleri `…000140`'tan devam eder.
+
+## A-D – Dalga A doğrulama düzeltmeleri (23-11-2026)
+
+Bağımsız doğrulamada bulunan açıklar ve kararlar. Her düzeltmenin onu yeniden üreten bir testi vardır (TG-TST-10).
+
+### K-AD-01 · Zamanlayıcı ve kuyruk (TG-ARC-01, TG-ARC-02)
+- **Karar:** Kuyruk `routes/console.php`'de `Schedule::call(fn () => Artisan::call('queue:work', ['--stop-when-empty',
+  '--max-time' => 50, '--tries' => 3]))->name('queue-work')->everyMinute()->withoutOverlapping(5)` ile her dakika
+  aynı süreçte boşaltılır. `Schedule::command` yeni bir PHP süreci (`proc_open`) başlatır; sunucuda kapalı olduğu
+  için iş sessizce düşer.
+- **Zorlama:** `tests/Feature/Altyapi/ScheduleTest.php` tüm zamanlanmış olayların `CallbackEvent` olduğunu
+  denetler; mimari test `Schedule::command/exec` ve `$schedule->command/exec` çağrılarını tüm uygulama
+  dosyalarında (routes, bootstrap, config dahil) yasaklar.
+
+### K-AD-02 · Mimari kuralların genişletilmesi (K-A1-02 ve K-A1-03'ün yerine geçer)
+- Kurallar `tests/Support/ArchRules.php`'dedir; `tests/Arch/ArchRulesTest.php` bilinen atlatma örnekleriyle sınar.
+- Kapalı fonksiyonlar `\ad(`, `namespace\ad(`, `use function … as x` ve dizgi callable (`call_user_func('exec')`,
+  `array_map('system', …)`, `$f = 'exec'; $f()`, `('exec')()`) biçimlerinde de yakalanır. Sıradan dizgiler
+  (`'link'`, `'system'`) yakalanmaz; PDO'nun `->exec()` metodu serbesttir.
+- Blade şablonları hem ham metinde (`ad(` ve `\ad(`) hem de PHP'ye derlenip belirteç taramasıyla denetlenir.
+- Process API'si (facade, `Illuminate\Process`, Symfony Process, global takma ad, sınıf adı dizgisi) yalnızca
+  `App` sınıflarında değil tüm uygulama dosyalarında yasaktır.
+- Denetleyicilerde ek olarak `latest/oldest/take/skip/limit/offset`, `*paginate`, `find*`, `firstWhere/firstOrFail`,
+  `withCount` vb. ve `App\Models` sınıflarına yerel scope, `create` ve `make` dışındaki statik çağrılar
+  (`User::all()`, `::count()`, `::with()` …) yasaktır. Request/Collection ile çakışan adlar (`all`, `count`,
+  `with`) yalnızca model sınıfına statik çağrıda yakalanır.
+
+### K-AD-03 · Boş app-data ile açılış (TG-CFG-04)
+- **Karar:** `App\Foundation\Application::useAppDataPath()` storage'ı app-data'ya taşımadan önce açılış için
+  gereken iskeleti `mkdir` ile oluşturur (`app/private`, `framework/cache/data`, `framework/sessions`,
+  `framework/views`, `logs`, `bootstrap-cache`). İlk deploy'da `framework/views` yokken `view.compiled` false
+  oluyor ve her artisan komutu (app:prepare-directories dahil) servis sağlayıcı açılışında düşüyordu.
+
+### K-AD-04 · Zamanlanmış yayın ve tam sayfa önbelleği (TG-APP-02, TG-APP-24)
+- **Karar:** HasPublication, ileri tarihli görünür içerik kaydedilince `PageCache::bumpAt($published_at)` çağırır.
+  Anlar önbellekte artan sırada bir liste olarak tutulur (`page-cache:scheduled`); `version()` her istekte vadesi
+  gelen anları düşürür ve sürümü bir kez artırır. Böylece zamanlanmış makale, cron olmadan, saati geçtikten sonraki
+  ilk istekte önbellekli sayfalarda da görünür. Liste değişiklikleri önbellek kilidiyle yapılır.
+- İptal edilen veya tarihi değiştirilen zamanlamanın eski anı listede kalır; yalnızca gereksiz bir geçersizleştirme
+  yapar. Önbellek deposu tümüyle temizlenirse (`cache:clear`) liste de silinir; sayfalar da silindiği için yeniden
+  üretilir, ancak o andan sonra kaydedilmiş zamanlamalar için yeniden kayıt gerekir (içerik yeniden kaydedilince
+  eklenir).
+- **Yarış:** Önbellek anahtarı (sürümüyle) sayfa üretilmeden önce alınır ve `get($key, …)`/`put($key, …)`'a verilir;
+  üretim sırasında sürüm artarsa eski HTML eski sürümün anahtarına yazılır ve bir daha sunulmaz.
+
+### K-AD-05 · İçindekiler çapaları ve dipnotlar
+- **Karar:** "dipnot" ile başlayan başlık slug'larının önüne `bolum-` eklenir (`Dipnot 1` → `bolum-dipnot-1`);
+  dipnot (`dipnot-N`) ve gönderme (`dipnot-ref-N`) kimlikleriyle çakışma olmaz.

@@ -131,3 +131,173 @@ açıkça yazmayan kararlar. Her kayıt: bağlam, karar, gerekçe. En yeni kayı
 - **Not:** Eski `assets/app.js` taşınmadı; site kabuğu (B3) `git show origin/legacy:assets/app.js` ile okuyabilir.
   `database/legacy/data.js` A1 sırasında `legacy` dalının en güncel hâliyle eşitlendi; `legacy` dalı otomatik
   eşitlemeyle güncellenmeye devam ettiği için veri aktarımı (D4) öncesinde yeniden eşitlenmelidir.
+
+## A2 – Çekirdek sözleşmeler (23-11-2026)
+
+### K-A2-01 · Roller ve panel erişimi
+- **Karar:** `roles` tablosu (`name` = `editor` | `admin`, `label`) ve `users.role_id` (yabancı anahtar,
+  `restrictOnDelete`) + `users.is_active` (varsayılan `true`). Rol satırları başvuru verisi olduğu için
+  migration içinde eklenir; `RoleSeeder` aynı işi tekrar edilebilir yapar. Rol adları
+  `App\Domain\Access\RoleName` enum'undadır.
+- **Panel:** `User::canAccessPanel()` yalnızca `is_active` ve rolü olan kullanıcıya `true` döner (Filament
+  `FilamentUser`). `isEditor()` yalnızca Editör rolünde `true`dur (Admin için `false`); "içerik yönetebilir mi"
+  sorusu için `canManageContent()` (etkin ve Editör ya da Admin) kullanılır.
+
+### K-A2-02 · Yayın durumu geçişleri ve tarih kuralları (TG-APP-02)
+- **Geçişler:** Taslak → Zamanlanmış/Yayında/Arşiv; Zamanlanmış → Taslak/Yayında/Arşiv; Yayında →
+  Taslak/Zamanlanmış/Arşiv; Arşiv → Taslak/Yayında. Arşivden doğrudan zamanlamaya izin yoktur (önce taslağa
+  alınır). Aynı durumda kalmak her zaman serbesttir.
+- **Tarih:** Yayında'ya tarihsiz geçişte `published_at = şimdi`; geçmiş tarih korunur (geriye tarihli yayın,
+  veri aktarımı); ileri tarih verilirse durum **Zamanlanmış** olur. Zamanlanmış için tarih zorunludur ve geçiş
+  (ya da tarih değişikliği) anında ileri bir tarih olmalıdır. Tarihi geçmiş bir Zamanlanmış kaydın başka alanı
+  değiştirilip kaydedilebilir. Taslak ve Arşiv tarihi olduğu gibi korur.
+- **Uygulama:** `HasPublication` her kayıtta (status veya published_at değiştiyse) durum makinesini çalıştırır;
+  ihlal `ValidationException` (anahtar `status` veya `published_at`, Türkçe mesaj) olarak döner, 500 değil.
+  Görünürlük yalnızca sorgu anında `status IN (published, scheduled) AND published_at <= now()` ile belirlenir;
+  zamanlanmış yayın için cron yoktur. Panelde `effectiveStatus()` tarihi gelmiş Zamanlanmış'ı "Yayında" gösterir.
+  `published_at` kolonu `dateTime`'dır (TIMESTAMP 2038 sınırı ve oturum saat dilimi dönüşümü yok).
+
+### K-A2-03 · Önizleme adresi (TG-APP-03 çekirdeği)
+- **Karar:** `PreviewUrl` kendi HMAC-SHA256 imzasını üretir (anahtar `APP_KEY`, imza tür + kimlik + son kullanma
+  zamanını kapsar, `hash_equals` ile doğrulanır). Biçim `/onizleme/{tür}/{kimlik}?expires=…&signature=…`,
+  varsayılan süre 60 dakika. Saf PHP olduğu için DB'siz unit test edilir.
+- Rota ve görünüm içerik modüllerine aittir; rota `App\Http\Middleware\VerifyPreviewSignature` kullanır
+  (geçersiz/süresi dolmuş adres 403; yanıt `no-store` ve `X-Robots-Tag: noindex, nofollow`). Önizleme rotası
+  `web` grubunda olmalıdır (önbelleğe girmez). `frame-ancestors 'self'` başlığı B1'in güvenlik başlıklarındadır.
+
+### K-A2-04 · Sürüm geçmişi (TG-APP-04, TG-DB-09)
+- **Karar:** Anlık görüntü, modelin ham öznitelikleridir (`id`, zaman damgaları, `deleted_at`, `search_text`
+  hariç). Yalnızca zaman damgası/silinme değiştiyse yeni sürüm yazılmaz. `restoreRevision()` içeriği geri koyar
+  ama `status`, `published_at`, `slug`, `sort_order`, `created_by`, `updated_by` alanlarına dokunmaz (eski sürüme
+  dönmek yayından kaldırmaz, adresi değiştirmez) ve içerik aynı olsa bile her zaman yeni bir `restored` sürümü
+  yazar. `revisions.user_id` yabancı anahtar değildir (kullanıcı silinince satır değişmesin).
+- **Yalnızca ekleme:** `Revision` ve `AuditLog` modelleri `updating`/`deleting` olaylarında `LogicException`
+  fırlatır. Model dışı toplu sorgular (`query()->delete()`) bu korumayı atlar; uygulama kodu bunları kullanmaz.
+
+### K-A2-05 · Denetim kaydı (TG-SEC-06)
+- **Karar:** `audit_logs`: `user_id` (yabancı anahtar değil), `user_name` (o anki ad), `action`,
+  `auditable_type/id`, `summary` (JSON), `created_at`. IP adresi ve kullanıcı aracısı saklanmaz.
+- Kolon adı `changes` değil `summary`dir: Eloquent `Model` sınıfının korumalı `$changes` özelliğiyle çakışır.
+- Özet yalnızca değişen alan **adlarını** içerir; ek olarak durum değişikliğinde `status.from/to`, kullanıcı rol
+  değişikliğinde `role.from/to`. Gövde, parola veya şifreli alan değeri yazılmaz. `updated_at`, `remember_token`,
+  `search_text`, `updated_by` değişiklikleri tek başına kayıt oluşturmaz (girişte remember_token yenilenmesi
+  "düzenleme" sayılmaz).
+- Kimlik modülü (B1) giriş, çıkış ve başarısız giriş için `AuditLogger::log(AuditAction::Login, user: …)` çağırır.
+  Tohumlama ve veri aktarımı `AuditLogger::withoutLogging(fn () => …)` ile kayıt tutmadan çalışır.
+
+### K-A2-06 · Slug (TG-APP-08)
+- **Konum değişikliği:** Plan `HasTurkishSlug`'ı `app/Domain/Text` altında gösteriyordu; trait model katmanında
+  olduğu için `app/Models/Concerns/HasTurkishSlug.php`'dedir (`TurkishSlugger` `app/Domain/Text`'te kalır). Plan
+  §3 güncellendi.
+- **Kurallar:** Slug boşsa kaynak alandan (varsayılan `title`) üretilir; editörün girdiği slug aynı kurallarla
+  düzeltilir. Kayıtlı slug başlık değişince **değişmez**. Benzersizlik global scope'suz sorguyla, çöp
+  kutusundakiler dahil denetlenir; çakışmada `-2`, `-3`… Türkçe dışı harfler `Str::ascii` ile Latin
+  karşılığına çevrilir (Arapça başlık boş slug vermez); hiç harf yoksa `icerik`. En fazla 180 karakter.
+
+### K-A2-07 · Arama ve normalleştirme (TG-DB-06)
+- **Karar:** `search_text` = `TurkishNormalizer::searchable()` (Türkçe küçük harf İ→i, I→ı; â/î/û sadeleşir;
+  harf/rakam dışı her şey boşluk). Sorguya da aynı fonksiyon uygulanır. 3+ harfli kelimeler
+  `MATCH … AGAINST ('+kelime* …' IN BOOLEAN MODE)` (önek eşleşmesi), 1–2 harfli kelimeler `LIKE '%…%'` ile
+  aranır; tüm kelimeler bulunmalıdır. Kullanıcı girdisi yalnızca harf/rakam olarak bağlanır (operatör
+  enjeksiyonu yok, TG-DB-05).
+- **Not:** `utf8mb4_unicode_ci` karşılaştırması ü/u, ö/o, ç/c farkını da gözetmez; arama bu yüzden ek olarak
+  "tevekkul" ile "tevekkül"ü bulur. InnoDB'nin varsayılan (İngilizce) durdurma kelimeleri ("the", "for", "with" …)
+  aranamaz; Türkçe içerikte pratik etkisi yoktur.
+- **Test:** InnoDB FULLTEXT yalnızca commit edilmiş satırları görür. Arama testleri
+  `Tests\Support\CommitsForFullText` ile RefreshDatabase işlemini kapatır ve test sonunda tabloları boşaltır.
+
+### K-A2-08 · İçerik blokları ve eski sitenin işaretlemesi
+- **Veri biçimi:** Filament Builder çıktısı: `list<{type, data}>`. Türler ve alanlar `BlockType`'ta yazılıdır.
+  `BlockRenderer` her metni kaçışlar; çıktıdaki etiketlerin tamamı sabit işaretlemedir (HTML temizleyiciye gerek
+  yoktur).
+- **Sınıflar:** Eski `paras()` ve `P.risale()` ile aynı: `p.dropcap` (ilk normal paragraf,
+  `RenderOptions::article()`), tamamı italik ilk paragraf `p.subtitle`, `p.ar[dir=rtl][lang=ar]`,
+  `blockquote.r-q > p + cite`, `p.r-v` (beyit), `p.r-sign`, risalede `h2.r-h` (`RenderOptions::risale()`).
+  Sarmalayıcı (`<div class="prose">`, `prose risale`, `prose poem`) şablona aittir.
+- **Yeni sınıflar (B3 CSS eklemeli):** `ul.r-list` (`list-style: none; padding-left: 0` — maddeler `li.r-li` ile
+  eski "•" stilini alır), `ol.r-list-ol`, `sup.fn-ref`, `section.footnotes`, `a.fn-back`, `span.r-sign-date`.
+- **Bilinçli fark:** Paragraf içindeki tek satır sonu `<br>` olur (eski site boşluk olarak gösteriyordu; eski
+  metinlerde bu satır sonları alıntı kaynağı ve liste gibi yazarın bilinçli kırılımlarıdır).
+- **Çapalar:** H2 kimlikleri Türkçe slug'dır (`bolum-1` değil), tekrarlarda `-2`; `TableOfContents` ile
+  `BlockRenderer` aynı kimlikleri üretir.
+- **Dipnotlar:** Editör `[n]` ile gönderir; yayında ilk gönderme sırasıyla 1'den numaralanır, gönderilmeyenler
+  sona eklenir, karşılığı olmayan `[n]` metin olarak kalır.
+- **Aktarım:** `LegacyTextConverter::fromBody()` (makale/deneme) ve `fromRisaleBlocks()` (risaleler.js) D4'ün
+  kaynağıdır; gerçek `database/legacy/risaleler.js` ile test edilir. Şiirlerin dönüşümü C3'e aittir.
+
+### K-A2-09 · HTML temizleyici (TG-SEC-08)
+- **Karar:** HTMLPurifier izin listesi: `p[dir|lang], br, strong, b, em, i, u, s, sup, sub, blockquote, cite,
+  h2–h4, ul, ol, li, a[href|title|target], span[dir|lang]`; bağlantı şemaları http, https, mailto, tel;
+  `target=_blank` bağlantılara `rel="noreferrer noopener"`. Tanım önbelleği
+  `storage/framework/cache/htmlpurifier` (yazılamazsa önbelleksiz çalışır).
+
+### K-A2-10 · Ayarlar (TG-CFG-09)
+- **Karar:** `settings.value` JSON'dur; `is_encrypted` satırlarda değer, `Crypt::encryptString(json)` sonucunun
+  JSON dizgisidir ve önbellekte de şifreli durur. Tüm ayarlar varsayılan önbellek deposunda tek girdidedir
+  (`settings:all`); `Setting` kaydedilince/silinince önbellek temizlenir ve tam sayfa önbelleği sürümü artar.
+  Çözülemeyen değer (ör. APP_KEY değişti) varsayılana düşer.
+- `SettingsSeeder` var olan değerlerin üzerine yazmaz ve tabloya bakar (önbelleğe değil); üretimde de güvenle
+  çalıştırılabilir. Veritabanı yedekten geri yüklendiğinde (D3) `php artisan cache:clear` gerekir.
+
+### K-A2-11 · CSP nonce ve tam sayfa önbelleği (TG-APP-24)
+- **Nonce:** `App\Support\Csp\CspNonce` kapsayıcıda `scoped`; 18 rastgele bayt, base64url (24 karakter).
+  Blade: `csp_nonce()`. Güvenlik başlıkları ara katmanı (B1) aynı değeri kullanır.
+- **Önbellek:** `App\Support\PageCache\PageCache` + `App\Http\Middleware\CachePublicPage` (ara katman
+  `App\Http` altında, çünkü Laravel arch ön ayarı `App\Http`'nin yalnızca `App\Http`/`App\Providers`'ta
+  kullanılmasını ister). Saklama koşulu: GET, sorgu dizesi yok, oturum çerezi ve Authorization yok, yanıt 200 +
+  `text/html`, çerez yazmıyor, `Cache-Control: no-store` yok (`PageCache::markUncacheable()`). Gövdedeki nonce
+  `CspNonce::PLACEHOLDER` ile saklanır, sunarken taze nonce konur. Anahtar sürüm numarası içerir;
+  `PageCache::bump()` tüm sayfaları geçersiz kılar (HasPublication modelleri ve ayarlar otomatik). Ayarlar:
+  `config/page-cache.php` (`PAGE_CACHE_ENABLED`, `PAGE_CACHE_STORE`=file, testlerde array; TTL 7 gün).
+- **Sıra:** Güvenlik başlıkları (B1) ve sayfa görüntüleme sayacı (D3) `site` grubunda `CachePublicPage`'in
+  **önüne** eklenmelidir; aksi hâlde önbellekten sunulan (HIT) yanıtlara uygulanmazlar.
+- **Not:** Livewire, aynı istekte bir bileşen çizildiyse `</html>` içeren yanıtlara kendi betiklerini ekler
+  (`inject_assets`). Üretimde ziyaretçi isteğinde bileşen çizilmediği için etkisizdir; testlerde statik bayrak
+  istekler arasında kaldığından içerik karşılaştırmaları tam gövde yerine işaret metniyle yapılır.
+
+### K-A2-12 · Rota grupları
+- **Karar:** `routes/web.php` artık `web` grubuyla değil, grupsuz yüklenir; her `routes/site/*.php` dosyası
+  rotalarını açıkça `Route::middleware('site')` (oturum/çerez/CSRF yok, tam sayfa önbelleği) veya
+  `Route::middleware('web')` (formlar, CSRF zorunlu) içine koyar. `tests/Feature/Altyapi/RouteGroupsTest.php`
+  grubu olmayan rotayı (panel/livewire hariç) yakalar.
+- `local` diskinde `serve` kapatıldı: Laravel'in `storage/{path}` rotası kaydedilmez (özel dosyalar adresle
+  sunulmaz; medya `public/media`'dan Apache ile sunulur).
+
+### K-A2-13 · Panel menüsü ve saat dilimi
+- **Karar:** `App\Filament\NavigationGroup` enum'u (Günlük Hikmet, Yazılar, Külliyat, Sohbetler, Etkinlikler,
+  Medya, Site, Yönetim) panel sağlayıcısında `navigationGroups(NavigationGroup::class)` ile sırasıyla kayıtlıdır.
+  Kaynaklar `protected static string|\UnitEnum|null $navigationGroup = NavigationGroup::Writings;` kullanır.
+- `FilamentTimezone::set(config('app.display_timezone'))`: panelde tarih seçicileri, tablo kolonları ve
+  infolist alanları İstanbul saatiyle gösterilir, veritabanına UTC yazılır.
+
+### K-A2-14 · İçerik modülleri için ortak parçalar
+- `App\Support\Database\ContentColumns::add($table)`: TG-DB-04 ortak kolonları (slug unique, status,
+  published_at, sort_order, search_text + FULLTEXT, created_by, updated_by, zaman damgaları, deleted_at,
+  (status, published_at) indeksi). `ContentColumns::add($table, searchable: false)` arama kolonunu atlar.
+- `App\Models\Concerns\TracksAuthors`: created_by/updated_by doldurur (`creator()`, `lastEditor()`).
+- `App\Policies\ContentPolicy` (soyut): etkin Editör ve Admin her şeyi, `forceDelete`/`forceDeleteAny`
+  yalnızca Admin. Filament toplu işlemleri için `*Any` ve `reorder` metotları da vardır.
+- Örnek kullanım: `tests/Support/Models/TestArticle.php` (yalnızca test).
+
+### K-A2-15 · Test altyapısı
+- **Karar:** `RefreshDatabase` `tests/Pest.php` yerine `Tests\TestCase`'tedir (trait Pest'in ürettiği sınıfa
+  eklenince `migrateFreshUsing()` geçersiz kalıyordu). `migrate:fresh` ek olarak
+  `tests/Support/Database/Migrations` yolunu çalıştırır: yalnızca teste özel tablolar (ör. `test_articles`)
+  oradadır, gerçek migration'larda sahte tablo yoktur. Bu migration'lar `9999_…` önekiyle en son çalışır.
+- PHPStan, çekirdek trait'lerin bir model bağlamında analiz edilmesi için `tests/Support/Models` ve
+  `tests/Support/Policies` dizinlerini de tarar.
+- Migration gidiş-dönüşü (TG-DB-03) testte değil, komutla doğrulanır (`migrate:fresh --seed`,
+  `migrate:rollback`, `migrate`); CI'daki karşılığı B4'tedir. Test içinde rollback, test migration yolu ve
+  RefreshDatabase işlemiyle çakışır.
+
+### K-A2-16 · Tohumlar
+- **Karar:** `DatabaseSeeder` sırasıyla `RoleSeeder`, `SettingsSeeder`, (yalnızca local/testing)
+  `DevelopmentUserSeeder` ve `database/seeders/Modules/*Seeder.php` dosyalarını (dosya adı sırasıyla,
+  `Database\Seeders\Modules` ad alanı) çalıştırır. Model olayları açıktır (slug, arama metni, sürüm oluşur);
+  yalnızca denetim kaydı kapalıdır. Modül tohumları tekrar çalıştırılabilir olmalı ve üretimde sahte veri
+  üretmemek için ortamı kendileri denetlemelidir.
+- Sahte yerel kullanıcılar README'de yazılıdır.
+
+### K-A2-17 · Migration'lar
+- Çekirdek blok: `2026_11_23_000100` roles, `…000101` users.role_id + is_active, `…000110` settings,
+  `…000120` revisions, `…000130` audit_logs. Sonraki çekirdek ekleri `…000140`'tan devam eder.

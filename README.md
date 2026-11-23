@@ -50,6 +50,16 @@ Apache'nin belge kökü **depo köküdür**; kök `.htaccess` her isteği `publi
 `storage/`, `bootstrap/cache/`, `.git/`, `composer.*` gibi yolları reddeder. Bu, Hostinger'daki `public_html`
 düzeninin aynısıdır (TG-ENV-07).
 
+### Yerel kullanıcılar
+
+`make fresh` (veya `bin/artisan migrate:fresh --seed`) yalnızca yerel ve test ortamında iki **sahte** panel
+kullanıcısı oluşturur (`database/seeders/DevelopmentUserSeeder.php`). Bu bilgiler hiçbir sunucuda kullanılmaz.
+
+| Rol | E-posta | Parola |
+|---|---|---|
+| Yönetici (admin) | `admin@aykuttosun.test` | `yerel-admin-parola` |
+| Editör (editor) | `editor@aykuttosun.test` | `yerel-editor-parola` |
+
 ### Sık kullanılan komutlar
 
 ```sh
@@ -102,6 +112,16 @@ macOS'ta `cp -Rc` ile disk alanı harcamayan kopyalar oluşturur. Bağımlılık
 
 `docker compose up` komutu çalıştırıldığı dizini `app` konteynerine bağlar; tarayıcıda denemek istediğiniz
 worktree'de `make up` çalıştırın.
+
+## Çekirdek sözleşmeler
+
+Modüllerin ortak kullandığı sınıflar (yayın durumu, sürüm geçmişi, denetim kaydı, slug, arama, içerik blokları,
+ayarlar, tam sayfa önbelleği, CSP nonce, önizleme adresi, panel menü grupları, içerik policy tabanı) ve
+konumları [`docs/uygulama-plani.md` §3](docs/uygulama-plani.md)'tedir; kuralları `docs/kararlar.md` K-A2
+kayıtlarındadır. Bir içerik modelinin bunları nasıl birleştirdiğine örnek: `tests/Support/Models/TestArticle.php`.
+
+Ziyaretçi rotaları `routes/site/<modül>.php` dosyalarında, açıkça `site` (önbelleklenebilir, oturumsuz) veya
+`web` (form, CSRF) ara katman grubunda tanımlanır.
 
 ## Dizin düzeni
 

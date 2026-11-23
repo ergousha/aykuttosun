@@ -52,7 +52,7 @@ Eski statik site `legacy` dalında ve `legacy-son` etiketinde yaşar. `main`'den
 
 ## 3. Ortak sözleşmeler (tüm modüller uyar)
 
-Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır.
+Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır. Ayrıntılı kurallar ve kullanım: `docs/kararlar.md` (K-A2-…).
 
 | Sözleşme | Konum | Ne sağlar |
 |---|---|---|
@@ -61,17 +61,21 @@ Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır.
 | `HasPublication` trait | `app/Models/Concerns` | `status`, `published_at`, `scopeVisible()` = `status IN (published, scheduled) AND published_at <= now()` (zamanlanmış yayın cron'a bağlı değil, TG-DB-04) |
 | `HasRevisions` trait | `app/Models/Concerns` | her kayıtta `revisions` tablosuna tam anlık görüntü; `restoreRevision()` yeni sürüm oluşturur (TG-APP-04) |
 | `Auditable` trait + `AuditLogger` | `app/Models/Concerns`, `app/Domain/Audit` | ekleme/düzenleme/durum değişikliği/silme kayıtları; `audit_logs` yalnızca ekleme (TG-DB-09, TG-SEC-06) |
-| `HasTurkishSlug` trait + `TurkishSlugger` | `app/Domain/Text` | Türkçe harf dönüşümlü, benzersizleştirilmiş slug (TG-APP-08) |
+| `HasTurkishSlug` trait + `TurkishSlugger` | `app/Models/Concerns`, `app/Domain/Text` | Türkçe harf dönüşümlü, benzersizleştirilmiş slug (TG-APP-08) |
 | `TurkishNormalizer` | `app/Domain/Text` | İ→i, I→ı küçültme, â→a, î→i, û→u sadeleştirme; aramada sorguya da uygulanır (TG-DB-06) |
 | `HasSearchText` trait | `app/Models/Concerns` | `searchableText()` → `search_text` kolonu (FULLTEXT); `scopeSearch($q)` |
 | `ReadingTime`, `ExcerptGenerator` | `app/Domain/Text` | 200 kelime/dk; özet boşsa metinden üretim |
 | İçerik blokları | `app/Domain/Blocks` | Blok türleri: `heading`(h2/h3), `paragraph`, `list`, `arabic` (dir=rtl), `quote` (kaynaklı alıntı), `couplet` (beyit), `footnote`, `signature`. `BlockRenderer` JSON → güvenli HTML; `FootnoteNumberer`; `TableOfContents`; Filament `Builder` şeması `ContentBlocks::schema()` |
 | `HtmlSanitizer` | `app/Domain/Security` | izin listesiyle zengin metin temizleyici (TG-SEC-08) |
-| `Settings` | `app/Domain/Settings` + `settings` tablosu | anahtar-değer, önbellekli; `settings('site.motto')` |
-| `PageCache` | `app/Support/PageCache` | tam sayfa önbelleği (§4) |
+| `Settings` | `app/Domain/Settings` + `settings` tablosu | anahtar-değer, önbellekli, hassas değerler şifreli; `settings('site.motto')` |
+| `PageCache` + `CachePublicPage` | `app/Support/PageCache`, `app/Http/Middleware` | tam sayfa önbelleği ve `site` ara katman grubu (§4); `PageCache::bump()` |
+| `CspNonce` | `app/Support/Csp` | istek başına nonce, `csp_nonce()`; önbellekte yer tutucu (§4.4, §4.6) |
 | Medya | `app/Models/Media`, `HasMedia` trait, `MediaPicker` Filament alanı | `mediables` çok biçimli ilişki, rol: `cover`, `audio`, `pdf`, `portrait`, `image` |
-| `PreviewUrl` | `app/Domain/Publishing` | imzalı, süreli önizleme adresi (TG-APP-03) |
+| `PreviewUrl` + `VerifyPreviewSignature` | `app/Domain/Publishing`, `app/Http/Middleware` | imzalı, süreli önizleme adresi (TG-APP-03) |
 | `NavigationGroup` enum | `app/Filament` | panel menü grupları (§6) |
+| Roller | `roles` tablosu, `App\Domain\Access\RoleName`, `User::isAdmin()/isEditor()/canManageContent()` | panel erişimi: etkin ve rolü olan kullanıcı (§4.9) |
+| `ContentPolicy` | `app/Policies` | içerik policy tabanı: Editör + Admin; kalıcı silme yalnızca Admin |
+| `ContentColumns`, `TracksAuthors` | `app/Support/Database`, `app/Models/Concerns` | içerik tablosu ortak kolonları ve created_by/updated_by |
 | Test uç noktaları | `routes/site/_testing.php` | yalnızca `APP_ENV=testing`: `POST /_test/seed/{senaryo}`, `POST /_test/saat` (TG-TST-05) |
 
 İçerik tablolarının ortak kolonları (TG-DB-04): `id`, `slug` (unique), `status`, `published_at`, `sort_order`, `search_text` (+FULLTEXT), `created_by`, `updated_by`, zaman damgaları, `deleted_at`.

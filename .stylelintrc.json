@@ -1,0 +1,25 @@
+{
+    "extends": ["stylelint-config-standard"],
+    "ignoreFiles": ["vendor/**", "node_modules/**", "public/**"],
+    "overrides": [
+        {
+            "files": ["resources/css/site.css"],
+            "rules": {
+                "alpha-value-notation": null,
+                "at-rule-empty-line-before": null,
+                "color-function-alias-notation": null,
+                "color-function-notation": null,
+                "color-hex-length": null,
+                "comment-empty-line-before": null,
+                "declaration-empty-line-before": null,
+                "font-family-name-quotes": null,
+                "media-feature-range-notation": null,
+                "no-descending-specificity": null,
+                "no-duplicate-selectors": null,
+                "property-no-vendor-prefix": null,
+                "rule-empty-line-before": null,
+                "value-keyword-case": null
+            }
+        }
+    ]
+}

@@ -1,0 +1,5 @@
+{
+    "preset": "laravel",
+    "exclude": ["database/legacy"],
+    "notPath": ["bootstrap/cache"]
+}

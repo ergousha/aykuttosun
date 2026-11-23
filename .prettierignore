@@ -1,0 +1,20 @@
+# Biçim denetimi dışı: üretilen, üçüncü taraf veya birebir korunan dosyalar
+vendor/
+node_modules/
+public/
+storage/
+bootstrap/cache/
+coverage/
+composer.lock
+package-lock.json
+# Eski siteden birebir korunan dosyalar (içerikleri değiştirilmez)
+resources/css/site.css
+database/legacy/
+# Türkçe gereksinim ve plan dokümanları elle biçimlendirilir
+docs/
+*.md
+# PHP dosyalarını Pint biçimlendirir
+*.php
+!*.blade.php
+# legacy dalını eşitleyen iş akışı değiştirilmeden korunur
+.github/workflows/sync-tefekkurdenizi.yml

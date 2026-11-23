@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Support\Csp\CspNonce;
 use App\Support\PageCache\PageCache;
 use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Models\TestArticle;
 
 beforeEach(function (): void {
     Route::middleware('site')->group(function (): void {
@@ -18,6 +20,9 @@ beforeEach(function (): void {
         Route::get('/_json', fn () => response()->json(['a' => 1]));
         Route::get('/_cerez', fn () => response('<p>çerez</p>')->cookie('tercih', '1'));
         Route::get('/_yok', fn () => abort(404));
+        Route::get('/_makaleler', fn (): ResponseFactory|\Illuminate\Http\Response => response(
+            '<ul>'.TestArticle::query()->visible()->orderBy('id')->get()->map(fn (TestArticle $a): string => '<li>'.e($a->title).'</li>')->implode('').'</ul>',
+        ));
     });
 });
 
@@ -114,3 +119,59 @@ test('nonce istek başına sabittir ve CSP değer biçimindedir', function (): v
 
     expect(csp_nonce())->not->toBe($nonce->value());
 });
+
+test('sayfa üretilirken sürüm artarsa eski içerik yeni sürüme yazılmaz', function (): void {
+    $content = 'ESKİ';
+
+    Route::middleware('site')->get('/_yarisma', function () use (&$content): ResponseFactory|Illuminate\Http\Response {
+        $html = '<p>'.$content.'</p>'; // sayfa eski veriyle üretildi
+        $content = 'YENİ';
+        PageCache::bump();             // bu sırada editör yayınladı
+
+        return response($html);
+    });
+
+    $this->get('/_yarisma')->assertHeader('X-Page-Cache', 'MISS')->assertSee('ESKİ');
+    $content = 'YENİ';
+
+    $this->get('/_yarisma')->assertHeader('X-Page-Cache', 'MISS');
+})->group('TG-APP-24');
+
+test('zamanlanmış makale saati gelince önbellekli sayfada cron olmadan görünür', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-23 10:00:00', 'UTC'));
+    TestArticle::query()->create(['title' => 'Zamanlanmış'])->schedule(Carbon::parse('2026-11-24 09:00:00', 'UTC'));
+
+    $this->get('/_makaleler')->assertHeader('X-Page-Cache', 'MISS')->assertDontSee('Zamanlanmış');
+    $this->get('/_makaleler')->assertHeader('X-Page-Cache', 'HIT');
+
+    $this->travelTo(Carbon::parse('2026-11-24 08:59:59', 'UTC'));
+    $this->get('/_makaleler')->assertHeader('X-Page-Cache', 'HIT')->assertDontSee('Zamanlanmış');
+
+    $this->travelTo(Carbon::parse('2026-11-24 09:00:01', 'UTC'));
+    $this->get('/_makaleler')->assertHeader('X-Page-Cache', 'MISS')->assertSee('Zamanlanmış');
+    $this->get('/_makaleler')->assertHeader('X-Page-Cache', 'HIT')->assertSee('Zamanlanmış');
+
+    expect(app(PageCache::class)->scheduledTimes())->toBe([]);
+})->group('TG-APP-24', 'TG-APP-02', 'TG-DB-04');
+
+test('birden çok zamanlanmış an sırayla işlenir; geçmiş an kaydedilmez', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-23 10:00:00', 'UTC'));
+    $cache = app(PageCache::class);
+
+    $cache->invalidateAt(Carbon::parse('2026-11-25 09:00:00', 'UTC'));
+    $cache->invalidateAt(Carbon::parse('2026-11-24 09:00:00', 'UTC'));
+    $cache->invalidateAt(Carbon::parse('2026-11-24 09:00:00', 'UTC'));
+    $cache->invalidateAt(Carbon::parse('2026-11-23 09:00:00', 'UTC'));
+
+    expect($cache->scheduledTimes())->toBe([
+        Carbon::parse('2026-11-24 09:00:00', 'UTC')->getTimestamp(),
+        Carbon::parse('2026-11-25 09:00:00', 'UTC')->getTimestamp(),
+    ])->and($cache->version())->toBe(1);
+
+    $this->travelTo(Carbon::parse('2026-11-24 09:00:00', 'UTC'));
+    expect($cache->version())->toBe(2)->and($cache->version())->toBe(2)
+        ->and($cache->scheduledTimes())->toHaveCount(1);
+
+    $this->travelTo(Carbon::parse('2026-11-26 00:00:00', 'UTC'));
+    expect($cache->version())->toBe(3)->and($cache->scheduledTimes())->toBe([]);
+})->group('TG-APP-24', 'TG-APP-02');

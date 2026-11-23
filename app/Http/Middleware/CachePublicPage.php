@@ -31,7 +31,10 @@ final readonly class CachePublicPage
             return $next($request);
         }
 
-        $cached = $this->pageCache->get($request, $this->nonce->value());
+        // Anahtar üretimden önce alınır: sayfa üretilirken içerik kaydedilip sürüm artarsa, eski içerik
+        // yeni sürümün anahtarına yazılmaz.
+        $key = $this->pageCache->key($request);
+        $cached = $this->pageCache->get($key, $this->nonce->value());
 
         if ($cached instanceof Response) {
             return $cached;
@@ -40,7 +43,7 @@ final readonly class CachePublicPage
         /** @var Response $response */
         $response = $next($request);
 
-        $this->pageCache->put($request, $response, $this->nonce->value());
+        $this->pageCache->put($key, $request, $response, $this->nonce->value());
         $response->headers->set(PageCache::HEADER, 'MISS');
 
         return $response;

@@ -7,6 +7,7 @@ namespace App\Models\Concerns;
 use App\Domain\Publishing\ContentStatus;
 use App\Domain\Publishing\InvalidPublicationException;
 use App\Domain\Publishing\PublicationStateMachine;
+use App\Support\PageCache\PageCache;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,7 +21,8 @@ use Illuminate\Validation\ValidationException;
  *   Zamanlanmış içerik, tarihi geldiğinde cron'a gerek kalmadan görünür.
  * - Her kayıtta status/published_at değiştiyse PublicationStateMachine kuralları uygulanır; kural ihlali
  *   ValidationException (status veya published_at alanında, Türkçe mesaj) fırlatır.
- * - Kaydetme, silme ve geri yükleme tam sayfa önbelleğini geçersiz kılar.
+ * - Kaydetme, silme ve geri yükleme tam sayfa önbelleğini geçersiz kılar. İleri tarihli yayında önbellek
+ *   ayrıca o an için işaretlenir (PageCache::bumpAt); sayfa saati gelince önbellekten de güncel sunulur.
  *
  * @property ContentStatus $status
  * @property CarbonImmutable|null $published_at
@@ -33,6 +35,14 @@ trait HasPublication
     {
         static::saving(static function (self $model): void {
             $model->applyPublicationRules();
+        });
+
+        static::saved(static function (self $model): void {
+            if (in_array($model->status, ContentStatus::visibleCases(), true)
+                && $model->published_at instanceof DateTimeInterface
+                && $model->published_at->isFuture()) {
+                PageCache::bumpAt($model->published_at);
+            }
         });
     }
 

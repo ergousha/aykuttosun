@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Support\PageCache;
 
 use App\Support\Csp\CspNonce;
+use DateTimeInterface;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
+use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -22,12 +26,19 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * - Gövdedeki CSP nonce'u CspNonce::PLACEHOLDER ile saklanır; sunarken o isteğin nonce'u konur.
  * - PageCache::bump() sürümü artırır: tüm sayfalar anında geçersizleşir. HasPublication kullanan
  *   modeller ve ayarlar kaydedilince/silinince otomatik çağrılır; menü gibi diğer site verileri de çağırmalıdır.
+ * - PageCache::bumpAt($tarih) ileri bir anı kaydeder; o an geçtikten sonraki ilk istekte sürüm artar.
+ *   Zamanlanmış içerik böylece cron olmadan, saati gelince önbellekli sayfalarda da görünür (TG-APP-02).
+ * - Anahtar (sürümüyle birlikte) sayfa üretilmeden ÖNCE alınır (bkz. CachePublicPage): üretim sırasında
+ *   sürüm artarsa eski içerik eski sürümün anahtarıyla saklanır ve bir daha sunulmaz.
  */
 final readonly class PageCache
 {
     public const string HEADER = 'X-Page-Cache';
 
     public const string VERSION_KEY = 'page-cache:version';
+
+    /** Sürümün artırılacağı ileri anlar (Unix zaman damgası, artan sırada). */
+    public const string SCHEDULE_KEY = 'page-cache:scheduled';
 
     public function __construct(
         private CacheFactory $caches,
@@ -40,6 +51,15 @@ final readonly class PageCache
     public static function bump(): void
     {
         app(self::class)->invalidate();
+    }
+
+    /**
+     * Tüm tam sayfa önbelleğini verilen anda geçersiz kılar (ör. zamanlanmış yayın saati).
+     * Geçmiş veya şimdiki an yok sayılır; o durumda kaydın kendisi zaten bump() çağırır.
+     */
+    public static function bumpAt(DateTimeInterface $at): void
+    {
+        app(self::class)->invalidateAt($at);
     }
 
     public static function markUncacheable(Response $response): Response
@@ -60,8 +80,45 @@ final readonly class PageCache
         $store->increment(self::VERSION_KEY);
     }
 
+    public function invalidateAt(DateTimeInterface $at): void
+    {
+        $timestamp = $at->getTimestamp();
+
+        if ($timestamp <= Carbon::now()->getTimestamp()) {
+            return;
+        }
+
+        $this->withScheduleLock(function () use ($timestamp): void {
+            $times = $this->scheduledTimes();
+            $times[] = $timestamp;
+            $times = array_values(array_unique($times));
+            sort($times);
+
+            $this->store()->forever(self::SCHEDULE_KEY, $times);
+        }, required: true);
+    }
+
+    /**
+     * @return list<int> sürümün artırılacağı ileri anlar
+     */
+    public function scheduledTimes(): array
+    {
+        $times = $this->store()->get(self::SCHEDULE_KEY);
+
+        if (! is_array($times)) {
+            return [];
+        }
+
+        return array_values(array_filter($times, is_int(...)));
+    }
+
+    /**
+     * Geçerli sürüm. Kaydedilmiş bir an geçmişse önce sürüm artırılır.
+     */
     public function version(): int
     {
+        $this->releaseDueTimes();
+
         $version = $this->store()->get(self::VERSION_KEY);
 
         return is_numeric($version) ? (int) $version : 1;
@@ -94,6 +151,9 @@ final readonly class PageCache
             && $response->getContent() !== false;
     }
 
+    /**
+     * İsteğin geçerli sürümdeki anahtarı. Sayfa üretilmeden önce alınıp get() ve put()'a verilir.
+     */
     public function key(Request $request): string
     {
         return 'page:'.$this->version().':'.hash('sha256', $request->getSchemeAndHttpHost().$request->getPathInfo());
@@ -102,9 +162,9 @@ final readonly class PageCache
     /**
      * Önbellekteki sayfayı, nonce yer tutucusu verilen nonce ile değiştirilmiş olarak döndürür.
      */
-    public function get(Request $request, string $nonce): ?Response
+    public function get(string $key, string $nonce): ?Response
     {
-        $entry = $this->store()->get($this->key($request));
+        $entry = $this->store()->get($key);
 
         if (! is_array($entry) || ! is_string($entry['body'] ?? null) || ! is_string($entry['content_type'] ?? null)) {
             return null;
@@ -120,7 +180,10 @@ final readonly class PageCache
         return $response;
     }
 
-    public function put(Request $request, Response $response, string $nonce): bool
+    /**
+     * Yanıtı saklar. $key, sayfa üretilmeden önce key() ile alınmış olmalıdır.
+     */
+    public function put(string $key, Request $request, Response $response, string $nonce): bool
     {
         if (! $this->isCacheableRequest($request) || ! $this->isCacheableResponse($response)) {
             return false;
@@ -132,10 +195,57 @@ final readonly class PageCache
             $body = str_replace($nonce, CspNonce::PLACEHOLDER, $body);
         }
 
-        return $this->store()->put($this->key($request), [
+        return $this->store()->put($key, [
             'body' => $body,
             'content_type' => (string) $response->headers->get('Content-Type'),
         ], $this->ttl());
+    }
+
+    private function releaseDueTimes(): void
+    {
+        $times = $this->scheduledTimes();
+        $now = Carbon::now()->getTimestamp();
+
+        if ($times === [] || $times[0] > $now) {
+            return;
+        }
+
+        $this->withScheduleLock(function () use ($now): void {
+            $times = $this->scheduledTimes();
+            $remaining = array_values(array_filter($times, static fn (int $time): bool => $time > $now));
+
+            if ($remaining === $times) {
+                return; // başka bir istek az önce işledi
+            }
+
+            $this->store()->forever(self::SCHEDULE_KEY, $remaining);
+            $this->invalidate();
+        }, required: false);
+    }
+
+    /**
+     * Zaman listesini kilit altında değiştirir. Kilit alınamazsa: required ise kilitsiz çalışır
+     * (yayın kaydı başarısız olmamalı), değilse atlanır (sonraki istek yeniden dener).
+     *
+     * @param  callable(): void  $callback
+     */
+    private function withScheduleLock(callable $callback, bool $required): void
+    {
+        $store = $this->store()->getStore();
+
+        if (! $store instanceof LockProvider) {
+            $callback();
+
+            return;
+        }
+
+        try {
+            $store->lock(self::SCHEDULE_KEY.':lock', 10)->block(3, $callback);
+        } catch (LockTimeoutException) {
+            if ($required) {
+                $callback();
+            }
+        }
     }
 
     private function store(): CacheRepository

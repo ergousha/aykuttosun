@@ -61,3 +61,15 @@ test('app-data varsa storage ve önbellek dosyaları oraya yazılır', function 
         ->and($app->getCachedPackagesPath())->toBe($cache.'/packages.php')
         ->and($app->getCachedEventsPath())->toBe($cache.'/events.php');
 })->group('TG-CFG-04');
+
+test('boş app-data\'da açılış için gereken storage iskeleti oluşturulur', function (): void {
+    mkdir($this->root.'/app-data');
+
+    new Application($this->base)->useHostingLayout();
+
+    foreach (['app/private', 'framework/cache/data', 'framework/sessions', 'framework/views', 'logs', 'bootstrap-cache'] as $directory) {
+        expect($this->root.'/app-data/'.$directory)->toBeDirectory();
+    }
+
+    expect($this->base.'/storage')->not->toBeDirectory();
+})->group('TG-CFG-04');

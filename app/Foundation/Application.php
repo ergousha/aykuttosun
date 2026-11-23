@@ -15,6 +15,15 @@ use Illuminate\Foundation\Application as BaseApplication;
  */
 class Application extends BaseApplication
 {
+    /** Uygulamanın açılabilmesi için app-data altında bulunması gereken dizinler. */
+    public const array APP_DATA_SKELETON = [
+        'app/private',
+        'framework/cache/data',
+        'framework/sessions',
+        'framework/views',
+        'logs',
+    ];
+
     protected ?string $cachePath = null;
 
     /**
@@ -38,9 +47,32 @@ class Application extends BaseApplication
         }
 
         if (is_dir($outside.'/app-data')) {
-            $this->useStoragePath($outside.'/app-data');
-            $this->useCachePath($outside.'/app-data/bootstrap-cache');
+            $this->useAppDataPath($outside.'/app-data');
         }
+
+        return $this;
+    }
+
+    /**
+     * Storage'ı ve önbellek dosyalarını verilen app-data dizinine taşır.
+     *
+     * İlk deploy'da app-data boştur; servis sağlayıcılar açılışta storage alt dizinlerine yazar
+     * (ör. view.compiled = realpath(storage/framework/views), yoksa her artisan komutu düşer). Bu yüzden
+     * en küçük iskelet burada oluşturulur. Yalnızca mkdir kullanılır (TG-ARC-01); geri kalan dizinleri
+     * `app:prepare-directories` hazırlar.
+     */
+    public function useAppDataPath(string $path): static
+    {
+        $path = rtrim($path, '/');
+
+        foreach (self::APP_DATA_SKELETON as $directory) {
+            if (! is_dir($path.'/'.$directory)) {
+                mkdir($path.'/'.$directory, 0755, true);
+            }
+        }
+
+        $this->useStoragePath($path);
+        $this->useCachePath($path.'/bootstrap-cache');
 
         return $this;
     }

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Pest test takımını bu çalışma dizinine (worktree) ait yalıtılmış bir veritabanında koşar.
+#   1. Paylaşılan db servisinin ayakta ve sağlıklı olduğundan emin olur.
+#   2. root ile test_<git kökünün adı> veritabanını oluşturur ve uygulama kullanıcısına yetki verir.
+#   3. vendor/bin/pest'i APP_ENV=testing ve o veritabanıyla, disable_functions etkin çalıştırır.
+# Ek argümanlar Pest'e aynen geçer: bin/test --filter=Arch, bin/test tests/Unit
+# --coverage ile çağrılırsa pcov açılır.
+source "$(dirname "$0")/_lib.sh"
+
+db_name="$(at_test_db_name)"
+
+at_ensure_network
+at_ensure_db
+
+docker exec -i "$AT_DB_CONTAINER" sh -c '
+    mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "
+        CREATE DATABASE IF NOT EXISTS \`$1\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+        GRANT ALL PRIVILEGES ON \`$1\`.* TO \`$MARIADB_USER\`@\`%\`;
+    "' sh "$db_name"
+
+AT_EXTRA_ENV=(-e "APP_ENV=testing" -e "DB_DATABASE=$db_name")
+
+pest_args=()
+for arg in "$@"; do
+    case "$arg" in
+        --coverage*) pest_args=(-d pcov.enabled=1) ;;
+    esac
+done
+
+echo "Test veritabanı: $db_name" >&2
+at_php_run runtime php ${pest_args[@]+"${pest_args[@]}"} vendor/bin/pest "$@"

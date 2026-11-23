@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Yeni bir git worktree'yi çalışır hale getirir:
+#   1. Ana checkout'taki vendor/ ve node_modules/ klasörlerini APFS klonuyla (cp -Rc) kopyalar.
+#      Sembolik bağ KULLANILMAZ: Composer autoload yolları bozulur, sunucuda symlink kapalıdır.
+#   2. .env yoksa .env.example'dan oluşturur ve yeni bir APP_KEY üretir.
+#   3. Çalışma zamanı dizinlerini (storage, public/media/.htaccess) ve Filament varlıklarını hazırlar.
+# Ana checkout `git rev-parse --git-common-dir` ile bulunur.
+set -euo pipefail
+
+top="$(git rev-parse --show-toplevel)"
+common="$(git -C "$top" rev-parse --path-format=absolute --git-common-dir)"
+main="$(dirname "$common")"
+
+clone_dir() {
+    local name="$1"
+    if [ "$top" = "$main" ]; then
+        return 0
+    fi
+    if [ -e "$top/$name" ]; then
+        echo "$name zaten var, atlanıyor."
+        return 0
+    fi
+    if [ ! -d "$main/$name" ]; then
+        echo "Uyarı: $main/$name yok; ana checkout'ta önce 'make install' çalıştırın." >&2
+        return 0
+    fi
+    echo "$name kopyalanıyor ($main → $top)..."
+    if [ "$(uname -s)" = "Darwin" ]; then
+        cp -Rc "$main/$name" "$top/$name"
+    else
+        cp -R --reflink=auto "$main/$name" "$top/$name"
+    fi
+}
+
+if [ "$top" = "$main" ]; then
+    echo "Bu ana checkout; kopyalanacak bağımlılık yok."
+fi
+
+clone_dir vendor
+clone_dir node_modules
+
+if [ ! -f "$top/.env" ]; then
+    key="base64:$(openssl rand -base64 32)"
+    awk -v key="$key" '/^APP_KEY=/ { print "APP_KEY=" key; next } { print }' "$top/.env.example" > "$top/.env"
+    echo ".env oluşturuldu (yeni APP_KEY)."
+fi
+
+if [ -f "$top/vendor/autoload.php" ]; then
+    "$top/bin/artisan" app:prepare-directories
+    # Filament'in public/ altına yayımladığı varlıklar Git'te izlenmez; kopyalanarak yayımlanır.
+    "$top/bin/artisan" filament:assets >/dev/null
+fi
+
+echo "Hazır. Testler: bin/test"

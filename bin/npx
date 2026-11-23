@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# npx'i Node 24 konteynerinde çalıştırır. Örnek: bin/npx eslint .
+source "$(dirname "$0")/_lib.sh"
+at_node_run npx "$@"

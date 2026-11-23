@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# npm'i Node 24 konteynerinde çalıştırır. Örnek: bin/npm ci
+source "$(dirname "$0")/_lib.sh"
+at_node_run npm "$@"

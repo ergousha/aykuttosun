@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# PHP'yi çalışma zamanı ayarlarıyla (disable_functions etkin) Docker'da çalıştırır.
+# Örnek: bin/php -v
+source "$(dirname "$0")/_lib.sh"
+at_php_run runtime php "$@"

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# vendor/bin/pest'i olduğu gibi (disable_functions etkin) çalıştırır. Veritabanı hazırlamaz;
+# phpunit.xml'deki/ortamdaki DB_DATABASE kullanılır. Günlük kullanım için bin/test tercih edin.
+source "$(dirname "$0")/_lib.sh"
+at_php_run runtime php vendor/bin/pest "$@"

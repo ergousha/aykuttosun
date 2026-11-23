@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Composer'ı araç ayarlarıyla (disable_functions YOK; composer proc_open kullanır) çalıştırır.
+# Örnek: bin/composer install
+source "$(dirname "$0")/_lib.sh"
+at_php_run tools composer "$@"

@@ -1,0 +1,29 @@
+{
+    "$schema": "https://www.schemastore.org/package.json",
+    "name": "aykuttosun",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vite build",
+        "dev": "vite",
+        "lint": "npm run lint:js && npm run lint:format && npm run lint:css",
+        "lint:js": "eslint .",
+        "lint:format": "prettier --check .",
+        "lint:css": "stylelint \"resources/**/*.css\"",
+        "format": "prettier --write ."
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@shufo/prettier-plugin-blade": "^1.16.3",
+        "eslint": "^10.15.0",
+        "globals": "^17.14.0",
+        "laravel-vite-plugin": "^3.2.1",
+        "prettier": "^3.10.1",
+        "stylelint": "^18.1.0",
+        "stylelint-config-standard": "^41.1.0",
+        "vite": "^8.3.8"
+    },
+    "dependencies": {
+        "alpinejs": "^3.17.5"
+    }
+}

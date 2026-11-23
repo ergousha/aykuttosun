@@ -1,0 +1,22 @@
+# Bu dosya `php artisan app:prepare-directories` tarafından üretilir; elle düzenlemeyin.
+# Kaynak: resources/stubs/media.htaccess
+# TG-ENV-08: Yüklenen medya dizininde PHP ve diğer betikler çalıştırılamaz.
+
+Options -Indexes
+
+<FilesMatch "(?i)\.(php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|sh|shtml|htaccess)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+
+<IfModule mod_mime.c>
+    RemoveHandler .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht .cgi .pl .py
+    RemoveType .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

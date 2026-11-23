@@ -122,3 +122,12 @@ açıkça yazmayan kararlar. Her kayıt: bağlam, karar, gerekçe. En yeni kayı
 - **Karar:** A1'de yazı tipi indirilmedi. Site kabuğu (B3) yazı tiplerini kendi sunucumuzdan sunmalıdır (katı
   CSP ve KVKK açısından üçüncü taraf istek olmaması tercih edilir); `laravel-vite-plugin/fonts` bu iş için
   değerlendirilebilir.
+
+### K-A1-18 · Eski sitenin simge ve logoları
+- **Bağlam:** Plan §2 bunları `resources/legacy-media/` altında gösteriyordu.
+- **Karar:** `icons/` → `public/icons/`, `logo/` → `public/brand/` olarak taşındı. PWA manifest'i ve favicon
+  bu dosyaları doğrudan adresle ister (eski adresler `/icons/...` korunur); logolar varsayılan marka
+  varlıklarıdır. Medya kütüphanesine aktarım (D4) gerekirse kaynak olarak bu dizinleri kullanır.
+- **Not:** Eski `assets/app.js` taşınmadı; site kabuğu (B3) `git show origin/legacy:assets/app.js` ile okuyabilir.
+  `database/legacy/data.js` A1 sırasında `legacy` dalının en güncel hâliyle eşitlendi; `legacy` dalı otomatik
+  eşitlemeyle güncellenmeye devam ettiği için veri aktarımı (D4) öncesinde yeniden eşitlenmelidir.

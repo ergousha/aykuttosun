@@ -1,0 +1,113 @@
+# aykuttosun.org
+
+Aykut Tosun'un ziyaretçi sitesi ve özel içerik yönetim paneli. Tek bir Laravel 13 uygulaması hem siteyi
+(Blade + Alpine.js, mevcut görsel kimlik korunarak) hem de `/panel` adresindeki Filament 5 yönetim panelini sunar.
+
+- Gereksinimler: [`docs/gereksinimler/is-gereksinimleri.md`](docs/gereksinimler/is-gereksinimleri.md),
+  [`docs/gereksinimler/teknik-gereksinimler.md`](docs/gereksinimler/teknik-gereksinimler.md)
+- Uygulama planı (bağlayıcı): [`docs/uygulama-plani.md`](docs/uygulama-plani.md)
+- Alınan kararlar: [`docs/kararlar.md`](docs/kararlar.md)
+
+## Eski site (`legacy` dalı)
+
+Bugün yayında olan statik site **`legacy`** dalındadır ve Hostinger geçiş gününe kadar o daldan yayın yapar.
+İçerik düzeltmeleri geçiş boyunca `legacy` dalına yapılır. Bu dalda (ve `main`'de) statik HTML yoktur; eski
+siteden yalnızca şunlar taşındı:
+
+| Eski yol | Yeni yol | Not |
+|---|---|---|
+| `assets/style.css` | `resources/css/site.css` | birebir aynı, içeriği değiştirilmez |
+| `assets/data.js`, `assets/risaleler.js` | `database/legacy/` | ilk veri aktarımının kaynağı (TG-DB-12) |
+| `icons/` | `public/icons/` | PWA simgeleri |
+| `logo/` | `public/brand/` | varsayılan logo dosyaları |
+
+`.github/workflows/sync-tefekkurdenizi.yml` bilerek burada kalır: zamanlanmış iş akışları varsayılan daldaki
+dosyadan çalışır ve bu iş `legacy` dalını checkout edip oraya yazar.
+
+## Yerelde çalıştırma
+
+Bilgisayarda yalnızca **Docker Desktop**, `git`, `make` ve `openssl` gerekir. PHP, Composer ve Node kurulmaz;
+her komut Docker'da çalışır.
+
+```sh
+make up        # app, db, node (Vite), mailpit, whatsapp-mock servislerini kaldırır
+make install   # .env oluşturur, composer/npm bağımlılıklarını kurar, dizinleri hazırlar, migrate eder
+```
+
+`make up` aslında `docker compose up -d --build --wait` komutudur; `docker compose up` tek başına da yeterlidir
+(TG-ENV-01).
+
+| Servis | Adres |
+|---|---|
+| Site | http://localhost:8080 |
+| Yönetim paneli | http://localhost:8080/panel |
+| Vite geliştirme sunucusu | http://localhost:5173 |
+| Mailpit (yakalanan e-postalar) | http://localhost:8025 |
+| WhatsApp taklidi | http://localhost:8090 |
+| MariaDB 11.8 | `localhost:33060` (kullanıcı/parola `.env.example`'daki sahte değerler) |
+
+Apache'nin belge kökü **depo köküdür**; kök `.htaccess` her isteği `public/` altına iletir ve `.env`, `vendor/`,
+`storage/`, `bootstrap/cache/`, `.git/`, `composer.*` gibi yolları reddeder. Bu, Hostinger'daki `public_html`
+düzeninin aynısıdır (TG-ENV-07).
+
+### Sık kullanılan komutlar
+
+```sh
+make help            # tüm hedefler
+make lint            # composer validate, Pint, PHPStan (seviye 8), Rector, ESLint, Prettier, Stylelint
+make test            # tüm Pest testleri
+make test-unit       # unit + mimari testler
+make test-component  # feature (komponent) testleri, gerçek MariaDB ile
+make fresh           # yerel veritabanını sıfırla ve tohumla
+make build           # ön yüz varlıklarını derle (public/build)
+make down            # servisleri durdur
+```
+
+### `bin/` yardımcıları
+
+| Komut | Ne yapar |
+|---|---|
+| `bin/php` | PHP 8.5, **üretimdeki kısıtlarla** (`disable_functions`) |
+| `bin/artisan` | Artisan, üretimdeki kısıtlarla (sunucudaki cron da aynı kısıtla çalışır) |
+| `bin/composer` | Composer (araç ayarlarıyla; `proc_open` gerektirir) |
+| `bin/tool <phpstan\|pint\|rector>` | Statik analiz ve biçim araçları (araç ayarlarıyla) |
+| `bin/test [pest argümanları]` | Testleri bu dizine özel `test_<dizin>` veritabanında koşar |
+| `bin/pest` | `vendor/bin/pest`'i olduğu gibi çalıştırır (veritabanı hazırlamaz) |
+| `bin/npm`, `bin/npx` | Node 24 |
+| `bin/worktree-setup` | Yeni bir git worktree'yi çalışır hale getirir (aşağıya bakın) |
+
+**İki PHP ayar kümesi vardır** (`docker/php/`):
+
+- `app.ini` — web, artisan ve testler. Hostinger'daki `disable_functions` listesini içerir (TG-ENV-03); kapalı bir
+  fonksiyona bağımlılık yerelde ve CI'da hemen hata verir. Testler bu yüzden `artisan test` ile değil,
+  `vendor/bin/pest` ile ve paralel olmadan koşar.
+- `tools.ini` — yalnızca Composer, PHPStan, Pint ve Rector. Bu araçlar alt süreç açtığı için `disable_functions` yoktur.
+
+## Paralel çalışma: git worktree
+
+Her iş paketi ayrı bir worktree'de ve ayrı dalda yürütülebilir. Bütün worktree'ler aynı `db` konteynerini paylaşır
+ama `bin/test` her biri için ayrı bir test veritabanı kullanır (`test_<worktree dizininin adı>`); böylece aynı anda
+koşan testler birbirini bozmaz.
+
+```sh
+git worktree add ../aykuttosun-medya -b feat/medya
+cd ../aykuttosun-medya
+bin/worktree-setup   # vendor/ ve node_modules/ klasörlerini ana checkout'tan APFS klonuyla kopyalar, .env üretir
+bin/test
+```
+
+`bin/worktree-setup` sembolik bağ kullanmaz (Composer autoload yolları bozulur ve sunucuda `symlink` kapalıdır);
+macOS'ta `cp -Rc` ile disk alanı harcamayan kopyalar oluşturur. Bağımlılıklar değiştiyse worktree içinde
+`bin/composer install` / `bin/npm ci` çalıştırın.
+
+`docker compose up` komutu çalıştırıldığı dizini `app` konteynerine bağlar; tarayıcıda denemek istediğiniz
+worktree'de `make up` çalıştırın.
+
+## Dizin düzeni
+
+Ayrıntı için [`docs/uygulama-plani.md` §2](docs/uygulama-plani.md). Kısaca: `app/Domain/<Modül>` saf iş mantığı,
+`app/Filament` panel ekranları, `routes/site/<modül>.php` ziyaretçi rotaları, `tests/{Unit,Feature,Arch}` testler,
+`docker/` yerel ortam, `bin/` Docker sarmalayıcıları.
+
+Yüklenen medya `public/media` altına yazılır ve Git'te izlenmez (TG-CI-09). Dizini ve PHP çalıştırmayı kapatan
+`.htaccess` dosyasını `bin/artisan app:prepare-directories` oluşturur (TG-ENV-08).

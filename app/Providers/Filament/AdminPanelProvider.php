@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Filament\NavigationGroup;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -20,7 +21,8 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /**
- * Yönetim paneli: /panel (docs/uygulama-plani.md §4.8). Arayüz dili uygulama dilinden (tr) gelir.
+ * Yönetim paneli: /panel (docs/uygulama-plani.md §4.8). Arayüz dili uygulama dilinden (tr) gelir; tarih
+ * alanlarının gösterim saat dilimi AppServiceProvider'da (FilamentTimezone) Europe/Istanbul'dur.
  */
 class AdminPanelProvider extends PanelProvider
 {
@@ -35,6 +37,8 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Amber,
             ])
+            // Menü grupları ve sırası: docs/uygulama-plani.md §6.
+            ->navigationGroups(NavigationGroup::class)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

@@ -8,6 +8,9 @@ parameters:
         - config/
         - database/
         - routes/
+        # Çekirdek trait'leri (App\Models\Concerns) bir model içinde analiz edilsin diye test modeli de taranır.
+        - tests/Support/Models/
+        - tests/Support/Policies/
     excludePaths:
         - database/legacy/
     tmpDir: .phpstan-cache

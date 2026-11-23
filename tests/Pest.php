@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /*
@@ -15,6 +14,6 @@ use Tests\TestCase;
 | Testler `bin/test` ile, worktree'ye özel test_<dizin> veritabanında koşar.
 */
 
+// TestCase, RefreshDatabase'i ve yalnızca teste özel tabloları (tests/Support/Database/Migrations) içerir.
 pest()->extend(TestCase::class)
-    ->use(RefreshDatabase::class)
     ->in('Feature');

@@ -35,7 +35,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Özel dosyalar adresle sunulmaz (storage/{path} rotası kaydedilmez); medya public/media'dadır.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

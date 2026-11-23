@@ -5,16 +5,14 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\ArchRules;
 use Tests\Support\PhpSource;
 
 /*
 | Mimari kurallar – TG-TST-08, TG-ARC-01, TG-CFG-03.
+| Belirteç taramasıyla uygulanan kurallar Tests\Support\ArchRules'tadır; atlatma örnekleriyle sınanmaları
+| tests/Arch/ArchRulesTest.php'dedir.
 */
-
-const FORBIDDEN_FUNCTIONS = ['exec', 'shell_exec', 'system', 'passthru', 'proc_open', 'popen', 'symlink', 'link'];
-
-/** Uygulama kodu sayılan, sınıf dışı dosyaları da içeren dizinler. */
-const APPLICATION_SOURCES = ['app', 'bootstrap/app.php', 'bootstrap/providers.php', 'config', 'database', 'routes', 'resources/views'];
 
 arch('Laravel düzeni')
     ->preset()->laravel()
@@ -37,17 +35,25 @@ arch('dış süreç başlatan API\'ler kullanılmaz')
     ])
     ->group('TG-TST-08', 'TG-ARC-01');
 
+// Pest kuralı yalnızca App\ sınıflarını görür; routes/console.php, bootstrap ve config de taranır.
+test('Process API\'si hiçbir uygulama dosyasında kullanılmaz', function (): void {
+    expect(ArchRules::processUsages(PhpSource::files(ArchRules::APPLICATION_SOURCES)))->toBe([]);
+})->group('TG-TST-08', 'TG-ARC-01');
+
+// Çalışma zamanı karşılığı: tests/Feature/Altyapi/ScheduleTest.php (tüm olaylar CallbackEvent).
+test('zamanlanmış işler Schedule::command veya Schedule::exec ile tanımlanmaz', function (): void {
+    expect(ArchRules::processScheduling(PhpSource::files(ArchRules::APPLICATION_SOURCES)))->toBe([]);
+})->group('TG-TST-08', 'TG-ARC-01');
+
 // Not: Pest'in `expect([...])->not->toBeUsed()` denetimi fonksiyonları function_exists() ile tanır;
 // disable_functions ile kapatılan fonksiyonlar "yok" sayıldığından bu kural belirteç taramasıyla yapılır.
 test('kapalı fonksiyonlar ve backtick hiçbir uygulama dosyasında çağrılmaz', function (): void {
-    $findings = PhpSource::functionCalls(PhpSource::files(APPLICATION_SOURCES), FORBIDDEN_FUNCTIONS);
-
-    expect($findings)->toBe([]);
+    expect(ArchRules::forbiddenFunctionCalls(PhpSource::files(ArchRules::APPLICATION_SOURCES)))->toBe([]);
 })->group('TG-TST-08', 'TG-ARC-01');
 
 test('env() yalnızca config/ altında çağrılır', function (): void {
     $sources = array_values(array_filter(
-        PhpSource::files([...APPLICATION_SOURCES, 'lang']),
+        PhpSource::files([...ArchRules::APPLICATION_SOURCES, 'lang']),
         fn (string $file): bool => ! str_contains($file, '/config/') && ! str_ends_with($file, '.blade.php'),
     ));
 
@@ -55,16 +61,12 @@ test('env() yalnızca config/ altında çağrılır', function (): void {
 })->group('TG-TST-08', 'TG-CFG-03');
 
 test('Blade şablonlarında env() ve kapalı fonksiyonlar çağrılmaz', function (): void {
-    $pattern = '/(?<![\w>:$\\\\])('.implode('|', ['env', ...FORBIDDEN_FUNCTIONS]).')\s*\(/i';
-    $findings = [];
+    $templates = array_values(array_filter(
+        PhpSource::files(['resources/views']),
+        fn (string $file): bool => str_ends_with($file, '.blade.php'),
+    ));
 
-    foreach (PhpSource::files(['resources/views']) as $file) {
-        if (preg_match_all($pattern, (string) file_get_contents($file), $matches) > 0) {
-            $findings[] = basename($file).': '.implode(', ', array_unique($matches[1]));
-        }
-    }
-
-    expect($findings)->toBe([]);
+    expect(ArchRules::bladeCalls($templates))->toBe([]);
 })->group('TG-TST-08', 'TG-CFG-03');
 
 arch('denetleyiciler veritabanına doğrudan erişmez')
@@ -78,15 +80,5 @@ arch('denetleyiciler veritabanına doğrudan erişmez')
     ->group('TG-TST-08');
 
 test('denetleyiciler sorgu yazmaz (sorgular model scope veya Domain sorgu sınıflarındadır)', function (): void {
-    $findings = PhpSource::methodCalls(PhpSource::files(['app/Http/Controllers']), [
-        '/^query$/',
-        '/^(or)?where/',
-        '/^(left|right|cross)?join/',
-        '/^(order|group)by/',
-        '/^having/',
-        '/raw$/',
-        '/^select/',
-    ]);
-
-    expect($findings)->toBe([]);
+    expect(ArchRules::controllerQueries(PhpSource::files(['app/Http/Controllers'])))->toBe([]);
 })->group('TG-TST-08');

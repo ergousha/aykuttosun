@@ -129,6 +129,25 @@ test('dipnotlar gönderme sırasıyla numaralanır ve sona eklenir', function ()
     );
 })->group('TG-APP-06');
 
+test('dipnot gibi adlandırılan başlıklar dipnot kimlikleriyle çakışmaz', function (): void {
+    $html = $this->renderer->render([
+        block('heading', ['level' => 2, 'text' => 'Dipnot 1']),
+        block('heading', ['level' => 2, 'text' => 'Dipnot']),
+        block('heading', ['level' => 2, 'text' => 'Dipnot']),
+        block('heading', ['level' => 2, 'text' => 'Dipnot ref 1']),
+        block('paragraph', ['text' => 'Metin[1][2].']),
+        block('footnote', ['number' => 1, 'text' => 'Bir.']),
+        block('footnote', ['number' => 2, 'text' => 'İki.']),
+    ]);
+
+    preg_match_all('/\sid="([^"]+)"/', $html, $ids);
+
+    expect($ids[1])->toBe([
+        'bolum-dipnot-1', 'bolum-dipnot', 'bolum-dipnot-2', 'bolum-dipnot-ref-1',
+        'dipnot-ref-1', 'dipnot-ref-2', 'dipnot-1', 'dipnot-2',
+    ])->and(array_unique($ids[1]))->toHaveCount(8);
+})->group('TG-APP-06');
+
 test('JSON dizgisi, Builder UUID anahtarları ve bozuk veri kabul edilir', function (): void {
     $json = json_encode([block('paragraph', ['text' => 'JSON'])]);
 

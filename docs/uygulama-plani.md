@@ -1,0 +1,146 @@
+# Uygulama Planı – aykuttosun.org Laravel + Filament
+
+Kaynaklar: [`docs/gereksinimler/is-gereksinimleri.md`](gereksinimler/is-gereksinimleri.md) ve [`docs/gereksinimler/teknik-gereksinimler.md`](gereksinimler/teknik-gereksinimler.md) — *İş Gereksinimleri Dokümanı V1.0 (20-11-2026)* (bundan sonra **İG**) ve *Teknik Gereksinim Dokümanı (22-11-2026)* (bundan sonra **TG**). Bu plan TG'nin **nasıl ve hangi sırayla** uygulanacağını belirler ve paralel çalışan ajanlar (ve geliştiriciler) için **bağlayıcı sözleşmedir**. TG ile çelişen bir madde varsa TG geçerlidir; çelişki bu dosyada "Karar" olarak kayda geçirilir.
+
+## 1. Sabitlenen sürümler
+
+| Bileşen | Sürüm | Not |
+|---|---|---|
+| PHP | 8.5 (`php:8.5-apache`, sunucu 8.5.13) | Docker imajı sunucuyla aynı yama sürümü |
+| MariaDB | `mariadb:11.8` (11.8.9) | `latest` yasak (TG-ENV-02) |
+| Laravel | 13.x | |
+| Filament | 5.x (Livewire 4) | Türkçe arayüz, yerleşik MFA (TOTP) |
+| Pest | 5.x (+ arch, Livewire eklentileri) | |
+| Larastan | 3.x, seviye 8 | |
+| Node | 24 (Vite derlemesi ve Cypress) | |
+| Yardımcı paketler | `smalot/pdfparser` (saf PHP PDF), `ezyang/htmlpurifier` (veya `mews/purifier`), `giggsey/libphonenumber-for-php`, `ifsnop/mysqldump-php` (saf PHP döküm), `intervention/image` (Imagick sürücüsü, GD yedek), `openspout/openspout` (XLSX) | `exec` gerektiren hiçbir paket kullanılmaz (TG-ARC-01) |
+
+## 2. Depo düzeni
+
+```
+/                     Laravel kökü (public_html'e çekilen dizin)
+├── .htaccess         her isteği public/ altına yönlendirir, gerisini reddeder (TG-ENV-07)
+├── app/
+│   ├── Domain/<Modül>/        saf iş mantığı (DB'siz unit test edilebilir; kapsam ≥ %90)
+│   ├── Models/                Eloquent modeller
+│   ├── Filament/Resources/<Modül>/   panel ekranları
+│   ├── Http/Controllers/Site/ ziyaretçi denetleyicileri (sorgu yazmaz; sorgular model scope / Domain sorgu sınıflarında)
+│   ├── Policies/              model başına policy (Laravel otomatik keşfi)
+│   └── Support/               çapraz kesen altyapı (PageCache, Csp, Http allowlist …)
+├── database/
+│   ├── migrations/            modül başına ayrılmış zaman damgası blokları (§5)
+│   ├── seeders/Modules/       modül başına seeder; DatabaseSeeder bu klasörü otomatik tarar
+│   └── legacy/                eski sitenin data.js ve risaleler.js kopyaları (aktarım kaynağı)
+├── resources/
+│   ├── css/site.css           mevcut assets/style.css (birebir korunur)
+│   ├── js/site.js             mevcut app.js davranışlarının Alpine + vanilla karşılığı
+│   ├── views/site/<modül>/    ziyaretçi Blade şablonları
+│   └── legacy-media/          eski sitedeki ikon ve logolar (aktarımla medya kütüphanesine alınır)
+├── routes/
+│   ├── web.php                yalnızca routes/site/*.php dosyalarını yükler
+│   └── site/<modül>.php       her modül kendi rota dosyasına sahiptir
+├── lang/tr/<modül>.php        modül başına çeviri dosyası
+├── tests/
+│   ├── Unit/<Modül>/  Feature/<Modül>/  Arch/
+│   └── senaryolar/<modül>/*.feature   Türkçe Gherkin (Cypress)
+├── docker/                    Dockerfile, php.ini, apache, whatsapp-mock
+├── docs/                      bu plan, gecis.md, karar kayıtları
+└── .github/                   iş akışları, rulesets/, PR şablonu, dependabot
+```
+
+Eski statik site `legacy` dalında ve `legacy-son` etiketinde yaşar. `main`'den statik HTML, `assets/`, `tools/` kaldırılır. **Tek istisna:** `.github/workflows/sync-tefekkurdenizi.yml` `main`'de kalır, çünkü zamanlanmış iş akışları varsayılan daldaki dosyadan çalışır ve bu iş `legacy` dalını checkout edip oraya yazar. Geçişten sonra kaldırılır (bkz. §9 açık konular).
+
+## 3. Ortak sözleşmeler (tüm modüller uyar)
+
+Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır.
+
+| Sözleşme | Konum | Ne sağlar |
+|---|---|---|
+| `ContentStatus` enum | `app/Domain/Publishing` | `draft`, `scheduled`, `published`, `archived`; Türkçe etiketler |
+| `PublicationStateMachine` | `app/Domain/Publishing` | izinli geçişler; `published_at` kuralları (TG-APP-02) |
+| `HasPublication` trait | `app/Models/Concerns` | `status`, `published_at`, `scopeVisible()` = `status IN (published, scheduled) AND published_at <= now()` (zamanlanmış yayın cron'a bağlı değil, TG-DB-04) |
+| `HasRevisions` trait | `app/Models/Concerns` | her kayıtta `revisions` tablosuna tam anlık görüntü; `restoreRevision()` yeni sürüm oluşturur (TG-APP-04) |
+| `Auditable` trait + `AuditLogger` | `app/Models/Concerns`, `app/Domain/Audit` | ekleme/düzenleme/durum değişikliği/silme kayıtları; `audit_logs` yalnızca ekleme (TG-DB-09, TG-SEC-06) |
+| `HasTurkishSlug` trait + `TurkishSlugger` | `app/Domain/Text` | Türkçe harf dönüşümlü, benzersizleştirilmiş slug (TG-APP-08) |
+| `TurkishNormalizer` | `app/Domain/Text` | İ→i, I→ı küçültme, â→a, î→i, û→u sadeleştirme; aramada sorguya da uygulanır (TG-DB-06) |
+| `HasSearchText` trait | `app/Models/Concerns` | `searchableText()` → `search_text` kolonu (FULLTEXT); `scopeSearch($q)` |
+| `ReadingTime`, `ExcerptGenerator` | `app/Domain/Text` | 200 kelime/dk; özet boşsa metinden üretim |
+| İçerik blokları | `app/Domain/Blocks` | Blok türleri: `heading`(h2/h3), `paragraph`, `list`, `arabic` (dir=rtl), `quote` (kaynaklı alıntı), `couplet` (beyit), `footnote`, `signature`. `BlockRenderer` JSON → güvenli HTML; `FootnoteNumberer`; `TableOfContents`; Filament `Builder` şeması `ContentBlocks::schema()` |
+| `HtmlSanitizer` | `app/Domain/Security` | izin listesiyle zengin metin temizleyici (TG-SEC-08) |
+| `Settings` | `app/Domain/Settings` + `settings` tablosu | anahtar-değer, önbellekli; `settings('site.motto')` |
+| `PageCache` | `app/Support/PageCache` | tam sayfa önbelleği (§4) |
+| Medya | `app/Models/Media`, `HasMedia` trait, `MediaPicker` Filament alanı | `mediables` çok biçimli ilişki, rol: `cover`, `audio`, `pdf`, `portrait`, `image` |
+| `PreviewUrl` | `app/Domain/Publishing` | imzalı, süreli önizleme adresi (TG-APP-03) |
+| `NavigationGroup` enum | `app/Filament` | panel menü grupları (§6) |
+| Test uç noktaları | `routes/site/_testing.php` | yalnızca `APP_ENV=testing`: `POST /_test/seed/{senaryo}`, `POST /_test/saat` (TG-TST-05) |
+
+İçerik tablolarının ortak kolonları (TG-DB-04): `id`, `slug` (unique), `status`, `published_at`, `sort_order`, `search_text` (+FULLTEXT), `created_by`, `updated_by`, zaman damgaları, `deleted_at`.
+
+## 4. Mimari kararlar
+
+1. **Zaman:** Uygulama ve veritabanı UTC. Gösterim `config('app.display_timezone') = Europe/Istanbul`; Filament tarih alanları ve Blade yardımcıları bu dilimle gösterir.
+2. **Dizinler:** `bootstrap/app.php`, `dirname(base_path()).'/.env'` varsa `.env`'i oradan okur (`useEnvironmentPath`), `dirname(base_path()).'/app-data'` varsa storage ve önbellek dosyalarını oraya yazar (TG-CFG-02, TG-CFG-04). Yerelde ve CI'da depo içi varsayılanlar kullanılır.
+3. **Medya:** `media` diski kökü `public/media`, adres `/media`. `storage:link` yok. Dosyalar Apache tarafından statik sunulur; böylece ses dosyalarında HTTP Range yerleşik çalışır (TG-APP-21). `public/media/.htaccess` PHP'yi kapatır (TG-ENV-08).
+4. **Tam sayfa önbelleği:** Ziyaretçi GET yanıtları (oturumsuz, sorgu dizesi dışlanmış, 200) file önbelleğinde saklanır. Anahtar bir **sürüm numarası** içerir; herhangi bir yayın içeriği, menü veya ayar kaydedildiğinde sürüm artar → tüm site önbelleği anında geçersizleşir (TG-APP-24). CSP nonce'u önbelleğe yer tutucu olarak yazılır ve her yanıtta taze nonce ile değiştirilir. Form içeren sayfalar (başvuru formu) önbelleğe alınmaz.
+5. **Ziyaretçi oturumu:** Önbelleklenebilir ziyaretçi sayfaları oturum başlatmayan `site` ara katman grubunda çalışır (çerez yok). Form gönderen uç noktalar `web` grubundadır (CSRF zorunlu, TG-SEC-07).
+6. **CSP:** Ziyaretçi sitesi nonce tabanlı katı CSP. Panel (Filament/Livewire/Alpine) için gereken gevşetmeler yalnızca `/panel` altında ve gerekçesiyle `docs/kararlar.md`'ye yazılır. Önizleme rotası panel içinden iframe'de açılabilmesi için `frame-ancestors 'self'` kullanır; diğer her yerde `'none'`.
+7. **İstatistik (TG-APP-25):** Sayfa görüntüleme sunucu tarafında, önbellekten sunulan yanıtlarda da sayılır (içerik türü + kimlik + gün toplamı). Sesli dinleme, oynatıcının bir kez gönderdiği, durum değiştirmeyen sayaç isteğiyle (`GET /i/dinle/{tür}/{id}`, hız sınırlı, 204) sayılır; IP ve çerez saklanmaz. Bu istek yalnızca bir sayaç artırdığı için CSRF istisnası değildir (GET).
+8. **Panel adresi:** `/panel`. Giriş Filament giriş sayfası; hatalı giriş koruması özel `LoginThrottle` ile `login_attempts` tablosunda hesap + IP bazında (TG-SEC-02).
+9. **Roller:** `roles` tablosu (`editor`, `admin`) + `users.role_id`. Yetkiler policy sınıflarında; Admin her şeyi yapar, Editör kullanıcı/ayar/menü/yedek/iletişim kanalı/logolar dışında her şeyi.
+10. **Dış HTTP:** Tüm giden istekler `Http` istemcisinin `allowlist` ara katmanından geçer; izinli alan adları `config/services.php` `outbound_allowlist` (TG-SEC-16). `allow_url_fopen` kullanılmaz.
+11. **Kuyruk ve zamanlayıcı:** `database` kuyruğu. `routes/console.php` içinde `Schedule::call/job` ile: kuyruk işleme (`queue:work --stop-when-empty --max-time=50` eşdeğeri in-process), deploy sonrası adımlar (RELEASE değişimi), çöp kutusu temizliği, yedek, anonimleştirme, zamanlanmış WhatsApp gönderimi. Harici süreç yok (TG-ARC-01/02).
+12. **Adresler:** Eski adres yapısı korunur (`/makale/{slug}`, `/deneme/{slug}`, `/siir/{slug}`, `/risale/{slug}`, `/sohbet/{slug}`, `/makaleler`, `/denemeler`, `/siirler`, `/sozler`, `/kitaplar`, `/sohbetler`, `/podcastler`, `/etkinlikler`, `/iletisim`, `/aykut-tosun`, `/uygulama`, `/yazilar`). Sondaki eğik çizgili eski adresler 301 ile eğik çizgisize gider; eski `/#/…` bağlantıları istemci tarafında yönlendirilir. Tüm eski adresler otomatik testle doğrulanır.
+
+## 5. Migration zaman damgası blokları
+
+Paralel çalışan dalların çakışmaması için her modül yalnızca kendi bloğunda migration üretir:
+
+| Blok | Modül |
+|---|---|
+| `2026_11_23_000000`–`000999` | Laravel iskeleti + çekirdek (users, roles, sessions, jobs, cache, settings, revisions, audit_logs) |
+| `2026_11_23_001000`–`001999` | Kimlik ve güvenlik (login_attempts, MFA alanları) |
+| `2026_11_23_002000`–`002999` | Medya |
+| `2026_11_23_003000`–`003999` | Site kabuğu (menus, menu_items, contact_channels) |
+| `2026_11_24_010000`… | Günlük hikmet |
+| `2026_11_24_020000`… | Makale ve deneme |
+| `2026_11_24_030000`… | Şiir |
+| `2026_11_24_040000`… | Sözler |
+| `2026_11_24_050000`… | Külliyat |
+| `2026_11_24_060000`… | Sohbet ve podcast |
+| `2026_11_24_070000`… | Sabit sayfalar, biyografi |
+| `2026_11_25_080000`… | Etkinlik ve başvuru |
+| `2026_11_25_090000`… | WhatsApp mesajlaşma |
+| `2026_11_25_100000`… | İstatistik, yedek, arama |
+
+## 6. Panel menüsü (Türkçe)
+
+`Özet` (dashboard) · `Günlük Hikmet` (Âyetler, Hadisler, Günün Sözü takvimi, Ana Sayfa Vitrini) · `Yazılar` (Makaleler, Denemeler, Şiirler, Sözler) · `Külliyat` (Seriler, Eserler) · `Sohbetler` (Seriler) · `Etkinlikler` (Etkinlikler, Başvurular, Engellenenler, Mesaj Şablonları) · `Medya` · `Site` (Sayfalar, Menüler, İletişim Kanalları, Ayarlar) · `Yönetim` (Kullanıcılar, Denetim Kaydı, Yedekler, Çöp Kutusu, İstatistikler).
+
+## 7. Dalgalar ve ajan orkestrasyonu
+
+Her dalga bir Workflow çalıştırmasıdır. Paralel ajanlar **ayrı git worktree'lerinde** ve ayrı dallarda çalışır; her biri kendi test veritabanını kullanır (`bin/test`, §8). Dalga sonunda bir **entegrasyon ajanı** dalları sırayla `feat/yeni-yapi` dalına birleştirir, her birleştirmeden sonra tüm test takımını koşar. Ardından **bağımsız doğrulayıcılar** dalganın TG kimliklerini tek tek karşı-kanıt arayarak denetler; bulgular düzeltme turuna girer. Bir dalga yeşil olmadan sonraki başlamaz.
+
+| Dalga | İş paketleri (paralel) | Kapsanan TG kimlikleri |
+|---|---|---|
+| **A – Temel** (sıralı) | A1 iskelet, Docker, araçlar, Makefile, dizin düzeni, CI'ın yerel karşılıkları · A2 çekirdek sözleşmeler (§3) | ARC-01..03, ENV-01..08, CFG-01..05, DB-01..05/09/10, TST-08 |
+| **B – Altyapı** | B1 kimlik ve güvenlik (roller, giriş koruması, parola, oturum, MFA, başlıklar, CSP, hız sınırları, /health, hata sayfaları, kullanıcı ve denetim ekranları) · B2 medya kütüphanesi · B3 site kabuğu (Blade düzeni, mevcut CSS, tema, okuma araçları, paylaşım, PWA, menüler, iletişim kanalları, ayarlar) · B4 CI/CD (ci, security, deploy, nightly, rulesets, Dependabot, PR şablonu, pre-commit, Cypress + Türkçe Cucumber altyapısı, deploy sonrası cron adımları) | SEC-01..12/18, APP-01/03/05(iskelet)/19/20/23, ENV-06/07, GIT-*, CI-*, TST-03..07 |
+| **C – İçerik** | C1 günlük hikmet + vitrin · C2 makale ve deneme (blok editör, PDF'ten taslak, PDF indir, sesli dinle) · C3 şiir · C4 sözler · C5 külliyat · C6 sohbet ve podcast · C7 biyografi, iletişim sayfası, uygulama rehberi, sabit sayfalar | APP-02/04/06..13/21/22, DB-06 |
+| **D – Etkinlik ve operasyon** | D1 etkinlik + başvuru formu + başvuru yönetimi · D2 WhatsApp (şablonlar, gönderim, webhook, mock) · D3 arama, istatistik, tam sayfa önbelleği ayarı, yedek, çöp kutusu, anonimleştirme, dashboard · D4 veri aktarımı (TG-DB-12) + adres eşleme | APP-14..18/24/25, SEC-13..17, DB-07/08/11/12 |
+| **E – Sağlamlaştırma** | gereksinim kapsam denetimi (her TG-APP/TG-SEC için test, TST-01), güvenlik incelemesi, Lighthouse/erişilebilirlik, docs/gecis.md provası | TST-01/02, kabul kriterleri |
+
+## 8. Yerel çalışma ve ajan kuralları
+
+- Yerelde PHP yoktur; **her PHP/Composer/Node komutu Docker'da** çalışır: `bin/php`, `bin/composer`, `bin/npm`, `bin/test`, `make lint|test|senaryo`.
+- `bin/test`, çalıştığı dizinden türetilen ayrı bir veritabanında (`test_<dizin>`) ortak `db` konteynerine karşı koşar; böylece paralel worktree'ler birbirini bozmaz.
+- Yeni worktree'de ilk komut `bin/worktree-setup`: ana checkout'taki `vendor/` ve `node_modules/` klasörlerini APFS klonuyla kopyalar (sembolik bağ kullanılmaz; Composer autoload yolları bozulur).
+- Ajan yalnızca kendi modülünün dosyalarına ve kendi migration bloğuna yazar. Ortak dosyaya (ör. `composer.json`, `NavigationGroup`, `config/*`) dokunmak gerekirse değişikliği en küçük tutar ve raporunda belirtir.
+- Her TG kimliği en az bir testte geçer: Pest testinde `->group('TG-APP-14')` veya açıklamada kimlik; senaryolarda `@TG-APP-14` etiketi (TST-01).
+- Commit mesajları Conventional Commits; `Co-Authored-By` satırı eklenmez.
+- Gerçek WhatsApp, Zoom, SMTP, Turnstile çağrılmaz; gerçek telefon numarası kullanılmaz (TST-06). Test numaraları `+90 555 000 00 0X` aralığından.
+
+## 9. Açık konular ve kullanıcı kararı gerekenler
+
+- **GitHub tarafı:** Rulesets, Environments (`staging`, `production`), deploy anahtarı, secret scanning ayarları depoda JSON/doküman olarak hazırlanır; uygulanması depo sahibinin onayıyla yapılır.
+- **Hostinger tarafı:** staging alt alan adı, veritabanları, hPanel PHP ayarları (TG §3.2) ve cron elle yapılır; adımlar `docs/gecis.md`'de.
+- **tefekkurdenizi.com eşitlemesi:** Geçişten sonra günlük âyet/hadis/söz yeni panelden girilecek. Otomatik eşitlemenin yeni yapıda bir Artisan komutu olarak sürmesi isteniyorsa ayrıca karar verilmeli; bu planda yalnızca ilk aktarım (TG-DB-12) var.
+- **WhatsApp ücreti:** Gönderim, ayarlardaki `whatsapp.enabled` anahtarıyla kapalı başlar (TG §12).

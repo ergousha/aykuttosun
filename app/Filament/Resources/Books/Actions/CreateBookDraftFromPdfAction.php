@@ -6,7 +6,6 @@ namespace App\Filament\Resources\Books\Actions;
 
 use App\Domain\Content\ContentType;
 use App\Filament\Content\CreateDraftFromPdfAction;
-use App\Filament\Forms\Components\MediaPicker;
 use App\Filament\Resources\Books\BookResource;
 use App\Models\BookSeries;
 use Filament\Forms\Components\Select;
@@ -22,10 +21,8 @@ class CreateBookDraftFromPdfAction extends CreateDraftFromPdfAction
     {
         parent::setUp();
 
-        $pdfField = array_map(
-            static fn (mixed $component): mixed => $component instanceof MediaPicker ? $component->extraAttributes(['data-test' => 'pdf-taslak-dosya']) : $component,
-            is_array($this->schema) ? $this->schema : [],
-        );
+        // PDF seçim kutusu ve onun `pdf-taslak-dosya` adı üst sınıftan gelir (K-C2-10); yalnızca seri seçimi eklenir.
+        $pdfField = is_array($this->schema) ? $this->schema : [];
 
         $this->label('PDF\'ten bölümlü taslak')
             ->modalHeading('PDF\'ten bölümlü taslak')

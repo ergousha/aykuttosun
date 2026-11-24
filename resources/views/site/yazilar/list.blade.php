@@ -26,7 +26,9 @@
                                 <b data-test="yazi-satiri-baslik">{{ $writing->title }}</b>
                                 <span>
                                     @if ($writing->signed_at)
-                                        <time datetime="{{ $writing->signed_at->format('Y-m-d') }}">{{ $writing->signedDate() }}</time> ·
+                                        <time
+                                            datetime="{{ $writing->signed_at->format('Y-m-d') }}">{{ $writing->signedDate() }}</time>
+                                        ·
                                     @endif
                                     {{ ExcerptGenerator::generate($writing->summary(), 90) }}
                                 </span>

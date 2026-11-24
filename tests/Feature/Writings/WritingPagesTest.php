@@ -92,7 +92,7 @@ test('liste eski sitenin satırlarını çizer: numara, başlık, tarih · kısa
         '<h1>Makaleler</h1>',
         '<a class="row" href="/makale/kalplerin-anahtari-sukur" data-test="yazi-satiri">',
         '<span class="num">1</span>',
-        '<time datetime="2026-08-25">25 Ağustos 2026</time> ·',
+        'datetime="2026-08-25">25 Ağustos 2026</time>',
         'İnsan, sahip olmadıklarını düşündükçe fakirleşir; sahip olduklarını fark ettikçe…',
         '<a class="row" href="/makale/kalbin-en-buyuk-hastaligi-gaflet" data-test="yazi-satiri">',
         '<span class="num">2</span>',
@@ -135,7 +135,7 @@ test('liste ve okuma sayfası türün sırasını izler; elle sıra ayarı sitey
 
     $this->get('/makaleler')->assertSeeInOrder(['>Eski<', '>Yeni<'], escape: false);
     $this->get($older->path())
-        ->assertSee('<a class="next" href="/makale/yeni" data-test="yazi-sonraki"><small>Sonraki →</small><b>Yeni</b></a>', escape: false)
+        ->assertSeeInOrder(['<a class="next" href="/makale/yeni" data-test="yazi-sonraki">', '<small>Sonraki →</small>', '<b>Yeni</b>'], escape: false)
         ->assertDontSee('data-test="yazi-onceki"', escape: false);
 })->group('TG-APP-24');
 
@@ -157,8 +157,12 @@ test('okuma sayfası: başlık bandı, okuma araçları, dropcap, önceki/sonrak
         '<p class="dropcap">İnsan, sahip olmadıklarını',
         '<p>Gerçek zenginlik',
         '<div class="pager" data-test="yazi-gecis">',
-        '<a href="/makale/onceki-yazi" data-test="yazi-onceki"><small>← Önceki</small><b>Önceki Yazı</b></a>',
-        '<a class="next" href="/makale/sonraki-yazi" data-test="yazi-sonraki"><small>Sonraki →</small><b>Sonraki Yazı</b></a>',
+        '<a href="/makale/onceki-yazi" data-test="yazi-onceki">',
+        '<small>← Önceki</small>',
+        '<b>Önceki Yazı</b>',
+        '<a class="next" href="/makale/sonraki-yazi" data-test="yazi-sonraki">',
+        '<small>Sonraki →</small>',
+        '<b>Sonraki Yazı</b>',
     ], escape: false)
         ->assertSee('<title>Kalplerin Anahtarı: Şükür – Makale | Aykut Tosun</title>', escape: false)
         ->assertSee('<meta property="og:type" content="article">', escape: false)

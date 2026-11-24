@@ -34,6 +34,18 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * Tüm takım tek süreçte, üretimdeki 256M bellek sınırıyla koşar (K-A1-01). Her testin uygulama örneği döngüsel
+     * başvurularla tutulur; PHP'nin çöp toplayıcısı eşiğe kadar beklediği için bellek birikip sınırı aşıyordu
+     * (docs/kararlar.md K-C2-11).
+     */
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+
+        gc_collect_cycles();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     protected function migrateFreshUsing(): array

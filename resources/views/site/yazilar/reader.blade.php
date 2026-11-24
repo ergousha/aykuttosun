@@ -6,12 +6,10 @@
     $toc (list<TocEntry>), $neighbours (Neighbours), $preview.
 --}}
 @php
-    $headline = implode(' · ', array_filter([
-        $type->label(),
-        'Aykut Tosun',
-        $writing->signedDate(),
-        $writing->reading_time.' dk okuma',
-    ]));
+    $headline = implode(
+        ' · ',
+        array_filter([$type->label(), 'Aykut Tosun', $writing->signedDate(), $writing->reading_time . ' dk okuma']),
+    );
 @endphp
 @extends('site.layouts.app')
 
@@ -46,10 +44,16 @@
             @if ($neighbours->previous || $neighbours->next)
                 <div class="pager" data-test="yazi-gecis">
                     @if ($neighbours->previous)
-                        <a href="{{ $neighbours->previous->path() }}" data-test="yazi-onceki"><small>← Önceki</small><b>{{ $neighbours->previous->title }}</b></a>
+                        <a href="{{ $neighbours->previous->path() }}" data-test="yazi-onceki">
+                            <small>← Önceki</small>
+                            <b>{{ $neighbours->previous->title }}</b>
+                        </a>
                     @endif
                     @if ($neighbours->next)
-                        <a class="next" href="{{ $neighbours->next->path() }}" data-test="yazi-sonraki"><small>Sonraki →</small><b>{{ $neighbours->next->title }}</b></a>
+                        <a class="next" href="{{ $neighbours->next->path() }}" data-test="yazi-sonraki">
+                            <small>Sonraki →</small>
+                            <b>{{ $neighbours->next->title }}</b>
+                        </a>
                     @endif
                 </div>
             @endif

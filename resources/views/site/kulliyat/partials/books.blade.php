@@ -14,7 +14,8 @@
     @foreach ($books as $book)
         @php($readUrl = route('site.risale', ['slug' => $book->slug], absolute: false))
         <div class="book" data-test="eser-karti">
-            <a class="cover" href="{{ $readUrl }}" aria-label="{{ $book->seriesShortLabel() }}: {{ $book->title }}" data-test="eser-kapak">
+            <a class="cover" href="{{ $readUrl }}" aria-label="{{ $book->seriesShortLabel() }}: {{ $book->title }}"
+                data-test="eser-kapak">
                 <x-media.picture :media="$book->firstMedia(MediaRole::Cover)" sizes="(min-width: 860px) 240px, 45vw" :alt="$book->seriesShortLabel() . ': ' . $book->title" />
             </a>
             <a class="book-t" href="{{ $readUrl }}" data-test="eser-basligi"><b>{{ $book->title }}</b></a>

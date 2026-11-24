@@ -1,14 +1,14 @@
 /* Külliyat: seriler, eserler, risaleler (C5) için ziyaretçi stilleri. */
 
 /* <x-media.picture> görseli <picture> içine sarar; eski .book .cover img ve .r-intro img kuralları aynen işlesin. */
-.book .cover picture {
-    display: block;
-    height: 100%;
-}
-
 .r-intro picture {
     display: block;
     flex: none;
+}
+
+.book .cover picture {
+    display: block;
+    height: 100%;
 }
 
 /* Eski görselde width/height öznitelikleri yoktu; kapak 96 px genişlikte orantılı kalsın. */

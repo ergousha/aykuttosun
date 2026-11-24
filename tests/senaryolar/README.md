@@ -82,7 +82,7 @@ Cypress onları `cy.request` ile çağırır (karar: `docs/kararlar.md` K-B4-06)
 
 **Yeni senaryo tohumu:** `tests/Senaryo/Seeders/<Ad>Seeder.php`, `Tests\Senaryo\ScenarioSeeder`'dan türer,
 `run()` içinde veriyi kurar, Cypress'e dönecek değerleri `$this->remember('anahtar', $deger)` ile kaydeder.
-Mevcut tohumlar: `empty`, `panel-user`.
+Mevcut tohumlar: `empty`, `panel-user`, `sabit-sayfalar` (C7: sistem sayfaları, sahte iletişim kanalları; `kullanici`, `yeni_kanal`).
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
@@ -114,6 +114,14 @@ yazılır.
 | `surum-gecmisi` | Panel düzenleme sayfası: "Sürüm geçmişi" düğmesi (pencerede "Bu sürüme dön") | C0 |
 | `pdf-taslak` | Panel liste sayfası: "PDF'ten taslak oluştur" düğmesi | C0 |
 | `icerik-sil`, `icerik-geri-yukle`, `icerik-kalici-sil` | Panel düzenleme sayfası: çöp kutusuna at / geri yükle / kalıcı sil (yalnızca Admin) | C0 |
+| `biyografi-portre`, `biyografi-giris`, `biyografi-etiketleri`, `biyografi-metni`, `biyografi-alinti` | Biyografi (/aykut-tosun): portre `<img>`, öne çıkan giriş paragrafı, etiketler, paragraflar, âyet kutusu | C7 |
+| `iletisim-okul`, `iletisim-aykut`, `iletisim-kanali` | İletişim (/iletisim): Tefekkür Denizi İrfan Okulu ve Aykut Tosun sütunları, kanal bağlantısı | C7 |
+| `uygulama-sekmesi`, `uygulama-adimlari-ios`, `uygulama-adimlari-android`, `uygulama-adimlari-desktop` | Uygulama rehberi (/uygulama): platform sekme düğmesi, platformun adım kartı | C7 |
+| `uygulama-yukle`, `uygulama-paylas` | Uygulama rehberi: "Uygulamayı Yükle" (yalnızca tarayıcı destekliyorsa görünür), "Bu bağlantıyı paylaş" | C7 |
+| `sayfa-metni` | Genel sayfa (/sayfa/{slug}): içerik bloklarının kapsayıcısı | C7 |
+| `sayfa-ekle`, `sayfa-olustur`, `sayfa-kaydet`, `sayfa-sitede-ac` | Panel Site › Sayfalar: "Yeni sayfa", oluşturma ve kaydetme düğmeleri, "Sitede aç" bağlantısı | C7 |
+| `sayfa-basligi`, `sayfa-alt-basligi`, `sayfa-govdesi` | Panel sayfa formu: başlık, alt başlık/giriş metni (`<input>`/`<textarea>`), içerik blokları | C7 |
+| `biyografi-giris-alani`, `uygulama-adim-ios`, `uygulama-adim-android`, `uygulama-adim-desktop` | Panel sayfa formu: biyografinin giriş paragrafı, rehberin platform adımları (`<input>`) | C7 |
 
 ## Başlangıç senaryoları
 
@@ -122,3 +130,4 @@ yazılır.
 | `guvenlik/gizli-yollar.feature` (`@duman`, TG-ENV-07) | Etkin, geçiyor |
 | `kimlik/giris.feature` (`@panel`) | Etkin, geçiyor |
 | `kabuk/ana-sayfa.feature` (`@ziyaretci`) | Etkin, iki görünümde geçiyor |
+| `sayfalar/*.feature` (`@sayfalar`: biyografi, iletişim, uygulama rehberi, yeni sayfa) | Etkin, iki görünümde geçiyor |

@@ -38,6 +38,8 @@ const accounts = [
             '/panel/iletisim-kanallari',
             '/panel/iletisim-kanallari/create',
             '/panel/ayarlar',
+            '/panel/sayfalar',
+            '/panel/sayfalar/create',
         ],
         modals: [
             ['/panel/users', 'Devre dışı bırak'],
@@ -50,12 +52,22 @@ const accounts = [
     {
         email: process.env.EDITOR_EMAIL ?? 'editor@aykuttosun.test',
         password: process.env.EDITOR_PASSWORD ?? 'yerel-editor-parola',
-        pages: ['/panel', '/panel/profile', '/panel/medya'],
+        pages: ['/panel', '/panel/profile', '/panel/medya', '/panel/sayfalar', '/panel/sayfalar/create'],
         modals: [],
     },
 ];
 
-const publicPages = ['/', '/cevrimdisi', '/olmayan-sayfa', '/health', '/panel/login', '/panel/password-reset/request'];
+const publicPages = [
+    '/',
+    '/aykut-tosun',
+    '/iletisim',
+    '/uygulama',
+    '/cevrimdisi',
+    '/olmayan-sayfa',
+    '/health',
+    '/panel/login',
+    '/panel/password-reset/request',
+];
 const problems = [];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

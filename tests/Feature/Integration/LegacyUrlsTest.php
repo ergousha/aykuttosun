@@ -61,7 +61,7 @@ test('eski sitenin her adresi tohumlanmış veriyle açılır; sondaki eğik çi
 
             $location = (string) $redirect->headers->get('Location');
 
-            if ($redirect->getStatusCode() !== 301 || parse_url($location, PHP_URL_PATH) !== $path || legacyRequest($location === $path ? $path : (string) parse_url($location, PHP_URL_PATH))->getStatusCode() !== 200) {
+            if ($redirect->getStatusCode() !== 301 || parse_url($location, PHP_URL_PATH) !== $path || legacyRequest($location === $path ? $path : parse_url($location, PHP_URL_PATH))->getStatusCode() !== 200) {
                 $failures[] = "$path/ → {$redirect->getStatusCode()} $location";
             }
         }

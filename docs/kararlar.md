@@ -90,7 +90,7 @@ açıkça yazmayan kararlar. Her kayıt: bağlam, karar, gerekçe. En yeni kayı
 - **Karar:** Laravel'in varsayılan `users`, `cache`, `jobs` migration'ları planın çekirdek bloğuna taşındı:
   `2026_11_23_000000`, `…000001`, `…000002`. A2 çekirdek sözleşmeleri `2026_11_23_000100` ve sonrasını kullanır.
 
-### K-A1-12 · Oturum çerezi yerelde de Secure
+### K-A1-12 · Oturum çerezi yerelde de Secure (yerine geçen: K-B1-05)
 - **Karar:** `session.secure` varsayılanı `true` (TG-SEC-04). Tarayıcılar `http://localhost` için Secure
   çerezleri kabul eder. Uygulamaya `localhost` dışındaki bir adla HTTP üzerinden erişilecekse (ör. Docker ağındaki
   Cypress konteynerinden `http://app`), o ortamda `SESSION_SECURE_COOKIE=false` verilmelidir.
@@ -732,8 +732,8 @@ Bağımsız doğrulamada bulunan açıklar ve kararlar. Her düzeltmenin onu yen
   `pwa.description`. Varsayılanlar `SiteShell::DEFAULTS`'tadır (ayar yoksa veya veritabanına erişilemezse).
   Kayıt, değişen anahtarları denetim kaydına (`summary.settings`) yazar ve `PageCache::bump()` çağırır.
 - **Logolar:** Şimdilik depodaki marka dosyalarından (`public/brand`, `public/icons`) seçilir
-  (`App\Support\Site\BrandAssets`). **TODO(entegrasyon):** B2'nin `MediaPicker` alanı birleşince dört logo alanı
-  MediaPicker'a çevrilmeli. PWA simgeleri (manifest) sabit dosyalardır (`public/icons`); panelden değişmez.
+  (`App\Support\Site\BrandAssets`). Entegrasyonda MediaPicker'a çevrilmedi; gerekçe ve
+  sonraki adım K-BE-08'de. PWA simgeleri (manifest) sabit dosyalardır (`public/icons`); panelden değişmez.
 
 ### K-B3-05 · Yalnızca Admin ekranları (plan §4.9)
 - **Karar:** `App\Policies\AdminOnlyPolicy` (soyut; etkin Admin her şeyi yapar, Editör ve pasif kullanıcı hiçbir şey):
@@ -903,7 +903,7 @@ Bağımsız doğrulamada bulunan açıklar ve kararlar. Her düzeltmenin onu yen
   TG'nin istediği `cypress-axe` henüz 15'e kadar destekliyor. `.npmrc` `ignore-scripts=true` olduğundan npm
   Cypress ikilisini indirmez; ikili imajdadır.
 - **Çalıştırma:** `bin/senaryo` (K-B4-01'deki ilkeyle): `senaryo_<worktree>` veritabanı, `storage`/
-  `bootstrap/cache`/`public/media` tmpfs olan geçici uygulama konteyneri (`SESSION_SECURE_COOKIE=false`, K-A1-12;
+  `bootstrap/cache`/`public/media` tmpfs olan geçici uygulama konteyneri (`SESSION_SECURE_COOKIE=false`, K-B1-05: testing ortamında Secure açıktır;
   önbellek/oturum/tam sayfa önbelleği veritabanında; `MAIL_MAILER=array`), Cypress konteyneri uygulamaya ağ
   içinden `http://aykuttosun-senaryo-<worktree>` ile bağlanır. Ana makinede port açılmaz.
 - **Etiket süzme:** Cypress 15 "expose" dönemine geçtiği için Cucumber ön işlemcisi etiketleri `config.expose`'tan
@@ -965,3 +965,86 @@ Bağımsız doğrulamada bulunan açıklar ve kararlar. Her düzeltmenin onu yen
   `gitleaks git --staged`. `make hooks` `core.hooksPath`'i ayarlar; bu ayar ortak Git yapılandırmasındadır ve
   tüm worktree'leri etkiler, bu yüzden otomatik kurulmaz. `.gitleaks.toml` varsayılan kuralları genişletir;
   yalnızca açıkça sahte test/yerel değerler izin listesindedir.
+
+## B-E – Dalga B entegrasyonu (24-11-2026)
+
+### K-BE-01 · Birleştirme ve çakışma çözümleri
+- **Sıra:** B1 → B2 → B3 → B4, her biri `--no-ff`; her birleştirmeden sonra `bin/test` ve `make lint` yeşil.
+- **`bootstrap/providers.php`:** `SecurityServiceProvider` ve `MediaServiceProvider` birlikte (AppServiceProvider'dan
+  sonra, AdminPanelProvider'dan önce).
+- **`bootstrap/app.php`:** global ara katmanlar tek `prepend` çağrısında: `ForceHttps`, `SecurityHeaders`,
+  `ApplyTestingState`. `site` grubu: `RedirectTrailingSlash`, `CachePublicPage`, `SubstituteBindings`. Güvenlik
+  başlıkları global ve en dışta olduğundan `CachePublicPage`'in önündedir; HIT yanıtları başlıkları ve taze nonce'u
+  alır (`SecurityHeadersTest`).
+- **Kilit dosyaları:** `composer.lock` B4'ün kilidinden alınıp `bin/composer update chillerlan/php-qrcode` ile
+  B3'ün kök bağımlılığı eklendi (yalnızca içerik özeti değişti); `package-lock.json` B4'ün kilidinden alınıp
+  `npm install` ile `alpinejs` → `@alpinejs/csp` (B3) uygulandı. Elle karma düzenlenmedi.
+- **`eslint.config.js`:** B3'ün service worker bloğu, B1'in `tests/Browser` bloğu ve B4'ün senaryo blokları birlikte;
+  Node betikleri bloğu `tests/senaryolar/araclar` dizinini de kapsar.
+
+### K-BE-02 · Senaryo `data-test` adları
+- **Karar:** `tests/senaryolar/README.md`'deki anlaşılan adlar arayüze eklendi: giriş formu `giris-eposta`,
+  `giris-parola`, `giris-gonder` (`App\Filament\Auth\Login`), Özet `panel-ozet` (`resources/views/filament/pages/
+  dashboard.blade.php`), kabuk `site-baslik` (`<header class="topbar">`), `site-menu` (masaüstü ana menü; eski
+  `nav-header`), `tema-dugmesi` (eski `theme-toggle`), `site-alt-bilgi` (eski `footer`). Varlıkları Pest ile de
+  denetlenir (`LoginThrottleTest`, `DashboardTest`, `SiteLayoutTest`, grup TG-TST-04).
+- **Yeni adlar** Türkçe kebab-case yazılır ve senaryo bir öğeye dayandığı anda README tablosuna eklenir. B2/B3'ün
+  senaryo yokken verdiği İngilizce adlar (`menu-open`, `preview-iframe`, `settings-save` …) şimdilik yerinde kalır;
+  bir senaryo onlardan birine dayanacaksa ad Türkçeye çevrilir ve tabloya yazılır (toplu yeniden adlandırma,
+  dayanan senaryo yokken gereksiz değişiklik olurdu).
+
+### K-BE-03 · Kabuk senaryosunda tema denetimi
+- **Bağlam:** B3, varsayılanla aynı tema seçildiğinde `td-theme` kaydını siler ve varsayılan "cihaz ayarı" ise
+  `data-theme`'i kaldırır (site ayarındaki varsayılan değişince ziyaretçiler de izlesin, K-B3). B4'ün adımları eski
+  sitedeki gibi her zaman `localStorage["td-theme"] == data-theme` bekliyordu.
+- **Karar:** B3'ün davranışı korunur. Adımlar görünen temayı (`data-theme`, yoksa `prefers-color-scheme`) denetler;
+  "tema tercihi hatırlanır" sayfayı yeniden yükleyip görünen temanın aynı kaldığını doğrular.
+
+### K-BE-04 · Erişilebilirlik denetimi giriş animasyonunu bekler
+- **Bağlam:** Ana içerik `.fade` animasyonuyla (0,3 sn, opaklık 0→1) açılır; axe bu sırada renk karşıtlığını yarı
+  saydam metinle ölçüp `color-contrast` ihlali veriyordu (gerçek renkler 15:1 ve 5:1 üzeri).
+- **Karar:** `cy.erisilebilirlikDenetle()` sonlu animasyonların bitmesini bekler; ihlaller (kural, etki, öğeler)
+  `cy.task('log')` ile koşum çıktısına yazılır.
+
+### K-BE-05 · `/health` sürümü `ReleaseState`'ten okur
+- **Karar:** `App\Support\Health\HealthCheck` RELEASE dosyasını kendisi okumaz; deploy sonrası adımlarla ortak
+  okuyucu `App\Support\Deployment\ReleaseState::currentRelease()` kullanılır, üzerine commit kimliği biçim
+  denetimi (7–64 onaltılık karakter, aksi halde `dev`) uygulanır. `HealthCheck::RELEASE_FILE` kaldırıldı.
+  `HealthTest` artık deponun köküne RELEASE yazmaz; geçici bir dosyayla `ReleaseState` bağlar.
+
+### K-BE-06 · Bakım sayfasında nonce
+- **Bağlam:** Deploy sonrası adımlar bakımı `down --render errors::503` ile açar; Laravel sayfayı bir kez çizer ve
+  her istekte aynı gövdeyi döner. B3'ün 503 görünümündeki satır içi betik (tema, yazı boyutu) çizim anındaki nonce'u
+  taşıdığından `SecurityHeaders`'ın yazdığı yeni nonce'lu CSP onu engelliyordu.
+- **Karar:** `SecurityHeaders`, uygulama bakımdayken dönen 503 yanıtlarındaki `nonce="…"` değerlerini o isteğin
+  nonce'uyla değiştirir (gövde kendi şablonumuzdur). Test: `SecurityHeadersTest` "bakım sayfası …" (bakım dosyaları
+  geçici storage'a yazılır; çalışma kopyasındaki geliştirme sitesi bakıma girmez).
+
+### K-BE-07 · CSP tamamlamaları
+- **Panel `frame-src 'self'`:** `PreviewAction` imzalı önizlemeyi aynı kökenden iframe'de açar; panel politikası
+  site politikasındaki `frame-src https://www.youtube-nocookie.com`'u devralıyordu ve çerçeveyi engelliyordu.
+- **Vite geliştirme sunucusu:** `public/hot` varken (yalnızca `APP_ENV=local`) sunucunun kökeni `font-src` ve
+  `img-src`'ye de eklenir; B3'ün kendi sunucumuzdaki yazı tipleri geliştirmede `localhost:5173`'ten gelir ve
+  engelleniyordu. Üretim politikası değişmez.
+- `tests/Browser/csp-probe.mjs` B2/B3 panel sayfalarını, medya yükleme penceresini, `/cevrimdisi` ve 404 sayfasını
+  da gezer.
+
+### K-BE-08 · Logo ayarları MediaPicker'a çevrilmedi
+- **Bağlam:** B3'ün dört logo/görsel ayarı (üst bar logosu, paylaşım görseli, uygulama simgesi, Tefekkür Denizi
+  logosu) depodaki `public/brand` ve `public/icons` dosyalarından seçilir; B2'nin `MediaPicker`'ı değeri bir modelin
+  `mediables` ilişkisine yazar (`dehydrated(false)`), ayarlar sayfasında model yoktur.
+- **Karar:** Şimdilik depodaki marka dosyalarından seçim kalır. Gerekçe: (1) üst bar logosu SVG'dir ve medya
+  kütüphanesi güvenlik gereği SVG kabul etmez (TG-SEC-11, K-B2); (2) marka seti sürüm denetimindedir ve hata
+  sayfaları (5xx) veritabanına dokunmadan logo gösterebilir; (3) MediaPicker'ı modelsiz ayara bağlamak, medya
+  silinince kırık logo ve "nerede kullanılıyor" listesinde görünmeme sorununu getirir.
+- **Sonraki adım (açık konu):** İG "Kurumsal Logo ve Simge Yönetimi" yeni bir logonun panelden yüklenmesini
+  gerektirirse: `settings` için bir sahip modeli (ör. `BrandAsset` kaydı, `HasMedia`) eklenip PNG/WebP logolar
+  MediaPicker ile bağlanır, SVG varsayılanlar depoda kalır. Koddaki notlar bu karara yönlendirildi.
+
+### K-BE-09 · Geliştirme ortamının güncellenmesi
+- Ana checkout'ta `bin/composer install`, `bin/npm ci` (node konteyneri yeniden başlatıldı; `@alpinejs/csp`),
+  `bin/artisan migrate` (fresh değil) ve yalnızca yeni modül tohumu `SiteShellSeeder` (tekrar çalıştırılabilir:
+  ayarlar `setDefault`, menü konum başına bir kez, iletişim kanalları tablo boşsa) denetim kaydı kapalıyken
+  çalıştırıldı. `DevelopmentUserSeeder` yeniden çalıştırılmadı (yerel parolaları README değerine döndürürdü).
+- `.env`'e yeni anahtar gerekmedi; `APP_ENV=local` olduğundan oturum çerezi Secure değildir ve Safari dahil giriş
+  http://localhost:8080 üzerinden çalışır (K-B1-05, README).

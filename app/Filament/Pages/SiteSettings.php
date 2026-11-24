@@ -157,7 +157,7 @@ class SiteSettings extends Page
                     ->description('Depodaki marka dosyalarından seçilir.')
                     ->columns(2)
                     ->schema([
-                        // TODO(entegrasyon): B2'nin MediaPicker alanı birleşince bu dört alan MediaPicker'a çevrilmeli.
+                        // Depodaki marka dosyaları; medya kütüphanesi (MediaPicker) bilerek kullanılmaz: docs/kararlar.md K-BE-08.
                         Select::make('logo_header')
                             ->label('Üst bar logosu')
                             ->options($brand)

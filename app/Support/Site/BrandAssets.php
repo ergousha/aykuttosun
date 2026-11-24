@@ -8,8 +8,8 @@ namespace App\Support\Site;
  * Depodaki marka dosyaları (public/brand: Aykut Tosun logo varyasyonları; public/icons: uygulama simgeleri,
  * Tefekkür Denizi logoları, paylaşım görseli). Ayarlar ekranındaki logo seçimleri bu listeden yapılır.
  *
- * TODO(entegrasyon): Medya kütüphanesi (B2) birleştiğinde logo alanları MediaPicker'a çevrilmeli; o zaman
- * ayarda medya adresi saklanır ve bu liste yalnızca varsayılanlar için kalır.
+ * Logo alanları medya kütüphanesine (MediaPicker) bağlanmadı: SVG logolar kütüphaneye yüklenemez ve hata sayfaları
+ * veritabanına dokunmadan logo gösterir. Gerekçe ve ileride yapılacaklar: docs/kararlar.md K-BE-08.
  */
 final class BrandAssets
 {

@@ -73,7 +73,7 @@ Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır. Ayrınt
 | Güvenlik başlıkları ve CSP | `app/Http/Middleware/SecurityHeaders` (global), `config/security.php` `csp` | site ve panel politikaları; yeni kaynak (ör. bot doğrulama) yalnızca bu yapılandırmaya gerekçesiyle eklenir (K-B1-08/09) |
 | Hız sınırları | `SecurityServiceProvider::RATE_LIMITS`, `App\Support\Http\NamedRateLimit` | `login`, `password-reset`, `katilim`, `arama` (IP/dk); rotada `throttle:katilim` (TG-SEC-10, K-B1-10) |
 | Dış HTTP izin listesi | `App\Support\Http\OutboundAllowlist`, `config/services.php` `outbound_allowlist` | `Http` facade'ının tüm istekleri (§4.10, K-B1-03) |
-| Medya | `app/Models/Media`, `HasMedia` trait, `MediaPicker` Filament alanı | `mediables` çok biçimli ilişki, rol: `cover`, `audio`, `pdf`, `portrait`, `image` |
+| Medya | `App\Models\Media`, `App\Models\Concerns\HasMedia`, `App\Filament\Forms\Components\MediaPicker`, `<x-media.picture>` (`App\View\Components\Media\Picture`), `App\Support\Media\MediaUploader`, `App\Domain\Media\MediaRole` | `mediables` çok biçimli ilişki, rol: `cover`, `audio`, `pdf`, `portrait`, `image`; `syncMedia()`, `firstMedia()`, `hasMediaFor()`; listelerde `->with('media.variants')`; programla yükleme `MediaUploader::upload()` (K-B2-07) |
 | `PreviewUrl` + `VerifyPreviewSignature` | `app/Domain/Publishing`, `app/Http/Middleware` | imzalı, süreli önizleme adresi (TG-APP-03) |
 | `NavigationGroup` enum | `app/Filament` | panel menü grupları (§6) |
 | Site düzeni | `resources/views/site/layouts/app.blade.php`, `App\Support\Site\PageMeta`, `SiteShell`, `StructuredData` | ziyaretçi sayfalarının ortak kabuğu, baş etiketleri, JSON-LD; JS davranış kancaları (K-B3-01) |
@@ -82,7 +82,9 @@ Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır. Ayrınt
 | Roller | `roles` tablosu, `App\Domain\Access\RoleName`, `User::isAdmin()/isEditor()/canManageContent()` | panel erişimi: etkin ve rolü olan kullanıcı (§4.9) |
 | `ContentPolicy` | `app/Policies` | içerik policy tabanı: Editör + Admin; kalıcı silme yalnızca Admin |
 | `ContentColumns`, `TracksAuthors` | `app/Support/Database`, `app/Models/Concerns` | içerik tablosu ortak kolonları ve created_by/updated_by |
-| Test uç noktaları | `routes/site/_testing.php` | yalnızca `APP_ENV=testing`: `POST /_test/seed/{senaryo}`, `POST /_test/saat` (TG-TST-05) |
+| Test uç noktaları | `routes/site/_testing.php`; denetleyiciler ve tohumlar `tests/Senaryo/` (autoload-dev), saat `App\Http\Middleware\ApplyTestingState` | yalnızca `APP_ENV=testing`: `POST /_test/seed/{senaryo}` (`Tests\Senaryo\Seeders\<Ad>Seeder`), `POST /_test/saat` (TG-TST-05, K-B4-06) |
+| Senaryo `data-test` adları | `tests/senaryolar/README.md` "Anlaşılan data-test adları" | Cypress yalnızca `data-test` ile seçer (TG-TST-04); yeni adlar tabloya yazılır (K-BE-02) |
+| Sürüm (`RELEASE`) ve deploy sonrası adımlar | `App\Support\Deployment\ReleaseState`, `PostDeploy`, `routes/console.php` `post-deploy` | deploy kökteki `RELEASE`'e commit SHA yazar; `/health` ve deploy sonrası adımlar aynı okuyucuyu kullanır; bakım sayfası `errors::503` (TG-ENV-06, TG-ENV-10, K-B4-03, K-B4-04) |
 
 İçerik tablolarının ortak kolonları (TG-DB-04): `id`, `slug` (unique), `status`, `published_at`, `sort_order`, `search_text` (+FULLTEXT), `created_by`, `updated_by`, zaman damgaları, `deleted_at`.
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Schema;
+use Pest\Arch\Repositories\ObjectsRepository;
 use Tests\Support\ArchRules;
 use Tests\Support\PhpSource;
 
@@ -13,6 +14,16 @@ use Tests\Support\PhpSource;
 | Belirteç taramasıyla uygulanan kurallar Tests\Support\ArchRules'tadır; atlatma örnekleriyle sınanmaları
 | tests/Arch/ArchRulesTest.php'dedir.
 */
+
+// Pest arch, taradığı tüm dosyaların çözümlemesini süreç boyunca tekil bir depoda saklar (~100 MB). bin/test
+// takımların hepsini tek süreçte koştuğundan, arkadan gelen Feature testleri 256 MB sınırına dayanıyordu;
+// dosya bitince depo bırakılır (K-C3-08).
+afterAll(function (): void {
+    Closure::bind(static function (): void {
+        ObjectsRepository::$instance = null;
+    }, null, ObjectsRepository::class)();
+    gc_collect_cycles();
+});
 
 arch('Laravel düzeni')
     ->preset()->laravel()

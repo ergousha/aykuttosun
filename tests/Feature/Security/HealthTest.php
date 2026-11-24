@@ -2,11 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Support\Health\HealthCheck;
+use App\Support\Deployment\ReleaseState;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 
+// RELEASE deploy sonrası adımlarla ortak okuyucudan (ReleaseState) okunur; testler deponun köküne yazmaz.
+beforeEach(function (): void {
+    $this->releaseFile = sys_get_temp_dir().'/health-release-'.bin2hex(random_bytes(6));
+    $this->app->instance(ReleaseState::class, new ReleaseState($this->app, new Filesystem, $this->releaseFile));
+});
+
 afterEach(function (): void {
-    @unlink(base_path(HealthCheck::RELEASE_FILE));
+    @unlink($this->releaseFile);
 });
 
 test('/health sürüm, veritabanı ve migration durumunu döner; gizli bilgi içermez', function (): void {
@@ -28,7 +35,7 @@ test('/health sürüm, veritabanı ve migration durumunu döner; gizli bilgi iç
 })->group('TG-ENV-06');
 
 test('sürüm, deploy\'un yazdığı RELEASE dosyasındaki commit kimliğidir', function (string $content, string $release): void {
-    file_put_contents(base_path(HealthCheck::RELEASE_FILE), $content);
+    file_put_contents($this->releaseFile, $content);
 
     expect($this->getJson('/health')->json('release'))->toBe($release);
 })->with([

@@ -100,7 +100,7 @@ When('editör toplu içe aktarmaya {string} yapıştırıp seçilenleri eklerse'
     cy.dt('soz-toplu-aktar').filter(':visible').first().click();
     cy.dt('toplu-sozler').should('be.visible').type(metin.replaceAll('\\n', '{enter}'), { delay: 0 });
     cy.dt('toplu-aktar-ileri').filter(':visible').click();
-    cy.contains('Aynısı var', { timeout: 20000 }).should('be.visible');
+    cy.get('[data-test="toplu-onizleme"]', { timeout: 20000 }).should('be.visible').and('contain', 'Aynısı var');
     cy.dt('toplu-aktar-onay').filter(':visible').click();
     cy.contains('1 söz eklendi').should('exist');
 });

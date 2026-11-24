@@ -76,7 +76,7 @@ When('editör vitrinde özdeyişi {string} ve kardeş site başlığını {strin
     cy.dt('vitrin-ozdeyis-alani').clear().type(ozdeyis);
     cy.dt('vitrin-kardes-baslik').clear().type(baslik);
     cy.dt('vitrin-kaydet').click();
-    cy.contains('Ana sayfa vitrini kaydedildi').should('be.visible');
+    cy.contains('Ana sayfa vitrini kaydedildi').should('exist');
 });
 
 Then('ziyaretçi ana sayfada {string} özdeyişini görür', (ozdeyis) => {

@@ -8,6 +8,16 @@
  */
 @import url('./fonts.css');
 
+/* İçerik modüllerinin stilleri (Dalga C, K-C0-05): her modül yalnızca kendi dosyasını düzenler. */
+@import url('./moduller/sesli-dinle.css');
+@import url('./moduller/gunluk-hikmet.css');
+@import url('./moduller/yazilar.css');
+@import url('./moduller/siir.css');
+@import url('./moduller/sozler.css');
+@import url('./moduller/kulliyat.css');
+@import url('./moduller/sohbet.css');
+@import url('./moduller/sayfalar.css');
+
 /* 2. İçerik blokları (App\Domain\Blocks\BlockRenderer) */
 .footnotes {
     margin-top: 2.4em;

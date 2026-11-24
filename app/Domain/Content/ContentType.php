@@ -7,6 +7,7 @@ namespace App\Domain\Content;
 use App\Models\Article;
 use App\Models\Essay;
 use App\Models\Hadith;
+use App\Models\Poem;
 use App\Models\Saying;
 use App\Models\Verse;
 use Filament\Support\Contracts\HasLabel;
@@ -82,7 +83,7 @@ enum ContentType: string implements HasLabel
             self::Soz => Saying::class,
             self::Makale => Article::class,
             self::Deneme => Essay::class,
-            self::Siir => 'App\Models\Poem',
+            self::Siir => Poem::class,
             self::KulliyatSerisi => 'App\Models\BookSeries',
             self::Eser => 'App\Models\Book',
             self::Sohbet => 'App\Models\TalkSeries',

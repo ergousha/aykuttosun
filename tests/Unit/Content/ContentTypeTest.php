@@ -6,6 +6,7 @@ use App\Domain\Content\ContentType;
 use App\Models\Article;
 use App\Models\Essay;
 use App\Models\Hadith;
+use App\Models\Poem;
 use App\Models\Saying;
 use App\Models\User;
 use App\Models\Verse;
@@ -19,7 +20,7 @@ test('içerik türleri, takma adları ve model sınıfları sözleşmedeki gibid
         'soz' => Saying::class,
         'makale' => Article::class,
         'deneme' => Essay::class,
-        'siir' => 'App\Models\Poem',
+        'siir' => Poem::class,
         'kulliyat-serisi' => 'App\Models\BookSeries',
         'eser' => 'App\Models\Book',
         'sohbet' => 'App\Models\TalkSeries',
@@ -61,7 +62,7 @@ test('model ve morph değerinden tür bulunur', function (): void {
         ->and(ContentType::fromModelClass(User::class))->toBeNull()
         ->and(ContentType::tryFromModel($other))->toBeNull()
         ->and(ContentType::tryFromMorph('kulliyat-serisi'))->toBe(ContentType::KulliyatSerisi)
-        ->and(ContentType::tryFromMorph('App\Models\Poem'))->toBe(ContentType::Siir)
+        ->and(ContentType::tryFromMorph(Poem::class))->toBe(ContentType::Siir)
         ->and(ContentType::tryFromMorph('bilinmeyen'))->toBeNull();
 
     // Morph takma adıyla kayıtlı bir sınıf (gerçek modeller Dalga C'de yazılır).

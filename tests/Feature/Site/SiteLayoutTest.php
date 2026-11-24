@@ -1,0 +1,223 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domain\Site\ContactChannelType;
+use App\Domain\Site\ContactGroup;
+use App\Domain\Site\MenuLinkType;
+use App\Domain\Site\MenuLocation;
+use App\Models\ContactChannel;
+use App\Models\Menu;
+use App\Models\MenuItem;
+use App\Support\Site\SiteShell;
+use Database\Seeders\Modules\SiteShellSeeder;
+
+beforeEach(function (): void {
+    config(['page-cache.enabled' => false]);
+    $this->seed(SiteShellSeeder::class);
+});
+
+function siteHtml(string $path = '/'): string
+{
+    return (string) test()->get($path)->assertOk()->getContent();
+}
+
+/**
+ * @return list<string> belirtilen data-test değerli bağlantıların metinleri
+ */
+function linkTexts(string $html, string $dataTest): array
+{
+    preg_match_all('/<a [^>]*data-test="'.preg_quote($dataTest, '/').'"[^>]*>([^<]*)</', $html, $matches);
+
+    return array_map(static fn (string $text): string => html_entity_decode(trim($text)), $matches[1]);
+}
+
+test('düzen eski sitenin kabuğunu çizer: üst menü, yan menü, alt çubuk, sayfa altı', function (): void {
+    $html = siteHtml();
+
+    expect(linkTexts($html, 'nav-header-link'))->toBe(['Ana Sayfa', 'Aykut Tosun', 'Sohbetler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
+        ->and(linkTexts($html, 'footer-link'))->toBe(['İletişim', 'Mobil Uygulama'])
+        ->and(linkTexts($html, 'drawer-link'))->toContain('Mesnevî-i Şerîf Sohbetleri', 'Makaleler', 'Podcastler');
+
+    expect($html)
+        ->toContain('<p class="drawer-group">Sohbetler</p>')
+        ->toContain('class="sub"')
+        ->toContain('<header class="topbar" id="topbar">')
+        ->toContain('<nav class="tabbar" aria-label="Hızlı erişim" data-test="tabbar">')
+        ->toContain('<span>Sözler</span>')
+        ->toContain('<link rel="manifest" href="/manifest.webmanifest">')
+        ->toContain('<meta name="td-theme-default" content="system">');
+})->group('TG-APP-20');
+
+test('etkin menü öğesi isteğin yoluna göre işaretlenir', function (): void {
+    $html = siteHtml('/cevrimdisi');
+    expect($html)->not->toMatch('/class="on"[^>]*data-test="nav-header-link">Ana Sayfa/');
+
+    $home = siteHtml('/');
+    expect($home)->toMatch('/<a href="\/" class="on"\s+aria-current="page"\s+data-test="nav-header-link">Ana Sayfa<\/a>/');
+})->group('TG-APP-20');
+
+test('menü öğesi alt yollarda ve ek eşleşme yollarında etkin sayılır', function (): void {
+    $menu = Menu::query()->where('location', MenuLocation::Header->value)->firstOrFail();
+    $menu->items()->delete();
+    MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Yazılar', 'url' => '/cevrimdisi-degil', 'match_paths' => ['/cevrimdisi']]);
+    MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Kök', 'url' => '/']);
+
+    $html = siteHtml('/cevrimdisi');
+
+    expect($html)->toMatch('/class="on"\s+data-test="nav-header-link">Yazılar/')
+        ->and($html)->not->toMatch('/class="on"[^>]*>Kök/');
+})->group('TG-APP-20');
+
+test('kapalı, güvensiz adresli ve rotası olmayan öğeler gösterilmez', function (): void {
+    $menu = Menu::query()->where('location', MenuLocation::Footer->value)->firstOrFail();
+    MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Kapalı', 'url' => '/kapali', 'is_active' => false]);
+    MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Zararlı', 'url' => 'javascript:alert(1)']);
+    MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Protokolsüz', 'url' => '//kotu.example']);
+    MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Yok', 'link_type' => MenuLinkType::Route, 'route_name' => 'boyle.bir.rota.yok']);
+    MenuItem::query()->create(['menu_id' => $menu->id, 'label' => 'Dış', 'url' => 'https://www.tefekkurdenizi.com/', 'opens_in_new_tab' => true]);
+
+    $html = siteHtml();
+
+    expect(linkTexts($html, 'footer-link'))->toBe(['İletişim', 'Mobil Uygulama', 'Dış'])
+        ->and($html)->not->toContain('javascript:')
+        ->and($html)->toMatch('#href="https://www.tefekkurdenizi.com/"\s+target="_blank" rel="noopener"#');
+})->group('TG-APP-20', 'TG-SEC-08');
+
+test('alt öğesi kalmamış grup başlığı ve alt çubukta dördüncüden sonraki öğeler gösterilmez', function (): void {
+    $drawer = Menu::query()->where('location', MenuLocation::Drawer->value)->firstOrFail();
+    $group = MenuItem::query()->where('menu_id', $drawer->id)->where('label', 'Yazılar')->firstOrFail();
+    MenuItem::query()->where('parent_id', $group->id)->update(['is_active' => false]);
+
+    $tabbar = Menu::query()->where('location', MenuLocation::Tabbar->value)->firstOrFail();
+    MenuItem::query()->create(['menu_id' => $tabbar->id, 'label' => 'Beşinci', 'url' => '/besinci', 'sort_order' => 99]);
+
+    $html = siteHtml();
+
+    expect($html)->not->toContain('<p class="drawer-group">Yazılar</p>')
+        ->and(substr_count($html, 'data-test="tabbar-link"'))->toBe(4)
+        ->and($html)->not->toContain('Beşinci');
+})->group('TG-APP-20');
+
+test('alt öğe menü kimliğini üst öğeden alır', function (): void {
+    $drawer = Menu::query()->where('location', MenuLocation::Drawer->value)->firstOrFail();
+    $header = Menu::query()->where('location', MenuLocation::Header->value)->firstOrFail();
+    $group = MenuItem::query()->where('menu_id', $drawer->id)->where('link_type', MenuLinkType::Group->value)->firstOrFail();
+
+    $child = MenuItem::query()->create(['menu_id' => $header->id, 'parent_id' => $group->id, 'label' => 'Alt', 'url' => '/alt']);
+
+    expect($child->menu_id)->toBe($drawer->id);
+})->group('TG-APP-20');
+
+test('sayfa altı özdeyiş, telif metni ve kanalları ayarlardan gelir', function (): void {
+    settings()->set(SiteShell::MOTTO, 'Yeni özdeyiş');
+    settings()->set(SiteShell::MOTTO_SIGNATURE, 'İmza');
+    settings()->set(SiteShell::COPYRIGHT, 'Telif metni.');
+    settings()->set(SiteShell::FOOTER_NOTE, 'Ek not');
+    ContactChannel::query()->create(['group' => ContactGroup::Author, 'type' => ContactChannelType::YouTube, 'label' => 'YouTube', 'url' => 'https://www.youtube.com/@ornek', 'show_in_footer' => true]);
+    ContactChannel::query()->create(['group' => ContactGroup::Author, 'type' => ContactChannelType::Email, 'label' => 'E-posta', 'handle' => 'ornek@example.com', 'show_in_footer' => true]);
+    ContactChannel::query()->create(['group' => ContactGroup::School, 'type' => ContactChannelType::Instagram, 'label' => 'Gizli', 'url' => 'https://instagram.com/x', 'show_in_footer' => false]);
+    ContactChannel::query()->create(['group' => ContactGroup::School, 'type' => ContactChannelType::Instagram, 'label' => 'Pasif', 'url' => 'https://instagram.com/y', 'show_in_footer' => true, 'is_active' => false]);
+
+    $html = siteHtml();
+
+    expect($html)
+        ->toContain('“Yeni özdeyiş” — İmza')
+        ->toContain('Telif metni.')
+        ->toContain('<p class="f-note">Ek not</p>')
+        ->toMatch('#href="https://www.youtube.com/@ornek"\s+target="_blank" rel="noopener"#')
+        ->toMatch('#href="mailto:ornek@example.com"\s+data-test="footer-channel"#')
+        ->not->toContain('Gizli')
+        ->not->toContain('Pasif');
+})->group('TG-APP-20');
+
+test('ayar ve menü metinleri kaçışlanır (XSS yok)', function (): void {
+    $payload = '<script>alert("x")</script><img src=x onerror=alert(1)>';
+    settings()->set(SiteShell::MOTTO, $payload);
+    settings()->set(SiteShell::SITE_NAME, 'Ad "><svg onload=alert(1)>');
+    $menu = Menu::query()->where('location', MenuLocation::Header->value)->firstOrFail();
+    MenuItem::query()->create(['menu_id' => $menu->id, 'label' => $payload, 'url' => '/x"><script>alert(2)</script>']);
+
+    $html = siteHtml();
+
+    expect($html)
+        ->not->toContain('<script>alert')
+        ->not->toContain('<img src=x')
+        ->not->toContain('<svg onload')
+        ->toContain('&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;')
+        ->toContain('href="/x&quot;&gt;&lt;script&gt;alert(2)&lt;/script&gt;"');
+})->group('TG-SEC-08');
+
+test('her satır içi betik nonce taşır; satır içi olay işleyicisi ve style özniteliği yoktur', function (string $path): void {
+    $html = (string) $this->get($path)->getContent();
+
+    preg_match_all('/<script\b[^>]*>/i', $html, $scripts);
+    expect($scripts[0])->not->toBeEmpty();
+
+    foreach ($scripts[0] as $tag) {
+        if (str_contains($tag, ' src=')) {
+            continue;
+        }
+        expect($tag)->toContain('nonce="'.csp_nonce().'"');
+    }
+
+    expect($html)->not->toMatch('/\son[a-z]+\s*=/i')
+        ->and($html)->not->toMatch('/<[^>]+\sstyle\s*=/i')
+        ->and($html)->not->toContain('<style');
+})->with(['/', '/cevrimdisi', '/olmayan-sayfa'])->group('TG-SEC-08');
+
+test('etkileşimli öğelerin hepsi data-test taşır', function (): void {
+    $html = siteHtml();
+
+    preg_match_all('/<(a|button|input|select|textarea)\b[^>]*>/i', $html, $elements);
+
+    $missing = array_values(array_filter($elements[0], static fn (string $tag): bool => ! str_contains($tag, 'data-test=')));
+
+    expect($missing)->toBe([]);
+})->group('TG-TST-04');
+
+test('baş etiketleri: başlık, açıklama, canonical, Open Graph ve JSON-LD', function (): void {
+    $html = siteHtml('/');
+
+    expect($html)
+        ->toContain('<title>Aykut Tosun | Tasavvuf, İrfan ve Mesnevî Sohbetleri</title>')
+        ->toContain('<link rel="canonical" href="'.rtrim((string) config('app.url'), '/').'/">')
+        ->toContain('<meta property="og:image" content="'.rtrim((string) config('app.url'), '/').'/icons/og-image.png">')
+        ->toContain('<meta name="twitter:card" content="summary_large_image">')
+        ->toContain('<script type="application/ld+json" nonce="')
+        ->toContain('"@type":"WebSite"');
+
+    $offline = siteHtml('/cevrimdisi');
+    expect($offline)->toContain('<title>Çevrimdışı | Aykut Tosun</title>')
+        ->toContain('<meta name="robots" content="noindex,follow">');
+})->group('TG-APP-20');
+
+test('varsayılan tema ve logo ayarlardan gelir', function (): void {
+    settings()->set(SiteShell::DEFAULT_THEME, 'dark');
+    settings()->set(SiteShell::LOGO_HEADER, '/brand/svg/aykut-tosun-yatay-beyaz.svg');
+
+    $html = siteHtml();
+
+    expect($html)->toContain('<meta name="td-theme-default" content="dark">')
+        ->toContain('src="/brand/svg/aykut-tosun-yatay-beyaz.svg"')
+        ->not->toContain('width="1173"');
+})->group('TG-APP-20');
+
+test('veritabanına erişilemezse kabuk varsayılanlarla çizilir', function (): void {
+    config([
+        'database.connections.kapali' => [...config('database.connections.mariadb'), 'database' => 'olmayan_veritabani_b3'],
+        'database.default' => 'kapali',
+    ]);
+    settings()->flush();
+
+    try {
+        $shell = app(SiteShell::class);
+
+        expect($shell->siteName())->toBe('Aykut Tosun')
+            ->and($shell->menu(MenuLocation::Header))->toBe([])
+            ->and($shell->footerChannels())->toBe([]);
+    } finally {
+        config(['database.default' => 'mariadb']);
+        DB::purge('kapali');
+    }
+})->group('TG-SEC-18');

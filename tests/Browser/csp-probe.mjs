@@ -9,7 +9,12 @@
 //   PUPPETEER_DIR=/tmp/csp-probe BASE_URL=http://localhost:8080 node tests/Browser/csp-probe.mjs
 //
 // Ortam: BASE_URL, CHROME_PATH (varsayılan macOS Google Chrome), ADMIN_EMAIL/ADMIN_PASSWORD,
-// EDITOR_EMAIL/EDITOR_PASSWORD (varsayılan: README'deki sahte yerel kullanıcılar).
+// EDITOR_EMAIL/EDITOR_PASSWORD (varsayılan: README'deki sahte yerel kullanıcılar), PROBE_TIMEOUT (sayfa ve bekleme
+// zaman aşımı, ms; varsayılan 90000 — yük altında Docker'da panel sayfaları 30 sn'yi aşabiliyor), PROBE_SETTLE
+// (her sayfadan sonra bekleme, ms; varsayılan 300).
+//
+// "edit:/panel/makaleler" biçimindeki yol, listedeki ilk kaydın düzenleme sayfasıdır; "ilk:/makaleler|/makale/"
+// biçimi listedeki ilk "/makale/…" bağlantısını açar (kayıt kimlikleri veritabanına göre değişir).
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -19,7 +24,39 @@ const require = createRequire(process.env.PUPPETEER_DIR ? `${process.env.PUPPETE
 const puppeteer = require('puppeteer-core');
 
 const base = process.env.BASE_URL ?? 'http://localhost:8080';
+const timeout = Number(process.env.PROBE_TIMEOUT ?? 90000);
+const settle = Number(process.env.PROBE_SETTLE ?? 300);
 const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+// Dalga C içerik ekranları (K-CE-07): liste, oluşturma, ilk kaydın düzenleme sayfası; eserde bölüm sayfası.
+const contentResources = [
+    '/panel/ayetler',
+    '/panel/hadisler',
+    '/panel/gunluk-takvim',
+    '/panel/sozler',
+    '/panel/makaleler',
+    '/panel/denemeler',
+    '/panel/siirler',
+    '/panel/kulliyat-serileri',
+    '/panel/eserler',
+    '/panel/sohbet-serileri',
+];
+const contentPanelPages = [
+    '/panel/ana-sayfa-vitrini',
+    ...contentResources.flatMap((path) => [path, `${path}/create`, `edit:${path}`]),
+    'section:/panel/eserler',
+];
+const contentPanelModals = [
+    ['edit:/panel/makaleler', 'Sürüm geçmişi'],
+    ['edit:/panel/makaleler', 'Önizle'],
+    ['edit:/panel/siirler', 'Önizle'],
+    ['edit:/panel/eserler', 'Önizle'],
+    ['/panel/makaleler', "PDF'ten taslak"],
+    ['/panel/eserler', "PDF'ten bölümlü taslak"],
+    ['/panel/sozler', 'Toplu içe aktar'],
+    ['/panel/sozler', 'Hızlı ekle'],
+    ['/panel/gunluk-takvim', 'Toplu planla'],
+];
 
 const accounts = [
     {
@@ -40,8 +77,11 @@ const accounts = [
             '/panel/ayarlar',
             '/panel/sayfalar',
             '/panel/sayfalar/create',
+            'edit:/panel/sayfalar',
+            ...contentPanelPages,
         ],
         modals: [
+            ...contentPanelModals,
             ['/panel/users', 'Devre dışı bırak'],
             // Pencere açıldıktan sonra bir görsel seçilir: FilePond önizlemesi blob: görsel çizer (img-src).
             ['/panel/medya', 'Dosya yükle', { upload: true }],
@@ -52,13 +92,37 @@ const accounts = [
     {
         email: process.env.EDITOR_EMAIL ?? 'editor@aykuttosun.test',
         password: process.env.EDITOR_PASSWORD ?? 'yerel-editor-parola',
-        pages: ['/panel', '/panel/profile', '/panel/medya', '/panel/sayfalar', '/panel/sayfalar/create'],
-        modals: [],
+        pages: [
+            '/panel',
+            '/panel/profile',
+            '/panel/medya',
+            '/panel/sayfalar',
+            '/panel/sayfalar/create',
+            ...contentPanelPages,
+        ],
+        modals: contentPanelModals,
     },
 ];
 
 const publicPages = [
     '/',
+    '/sozler',
+    '/yazilar',
+    '/makaleler',
+    'ilk:/makaleler|/makale/',
+    '/denemeler',
+    'ilk:/denemeler|/deneme/',
+    '/siirler',
+    'ilk:/siirler|/siir/',
+    '/kitaplar',
+    'ilk:/kitaplar|/risale/',
+    '/sohbetler',
+    'ilk:/sohbetler|/sohbet/',
+    '/podcastler',
+    '/arama',
+    '/arama?q=irfan',
+    '/sitemap.xml',
+    '/robots.txt',
     '/aykut-tosun',
     '/iletisim',
     '/uygulama',
@@ -76,6 +140,8 @@ const browser = await puppeteer.launch({ executablePath: chrome, headless: true,
 async function newPage(label) {
     const context = await browser.createBrowserContext();
     const page = await context.newPage();
+    page.setDefaultTimeout(timeout);
+    page.setDefaultNavigationTimeout(timeout);
     await page.setViewport({ width: 1280, height: 800 });
     await page.evaluateOnNewDocument(() => {
         document.addEventListener('securitypolicyviolation', (event) => {
@@ -147,7 +213,7 @@ async function uploadSampleImage(page, label) {
     const previewed = await page
         .waitForFunction(
             () => [...document.querySelectorAll('.filepond--image-preview canvas, .filepond--item')].length > 0,
-            { timeout: 5000 },
+            { timeout: Math.min(timeout, 15000) },
         )
         .then(() => true)
         .catch(() => false);
@@ -159,9 +225,58 @@ async function uploadSampleImage(page, label) {
     await sleep(1500);
 }
 
+// Listedeki ilk eşleşen bağlantının yolu (ör. ilk makale, ilk kaydın düzenleme sayfası).
+async function firstLink(page, listPath, pattern) {
+    await page.goto(base + listPath, { waitUntil: 'networkidle0' });
+    const href = await page.evaluate(
+        (source) =>
+            [...document.querySelectorAll('a[href]')]
+                .map((a) => a.getAttribute('href'))
+                .find((h) => new RegExp(source).test(h)),
+        pattern.source,
+    );
+
+    if (!href) {
+        problems.push(`${listPath}: ${pattern} bağlantısı bulunamadı`);
+        return null;
+    }
+
+    return href.startsWith('http') ? new URL(href).pathname : href;
+}
+
+async function resolvePath(page, path) {
+    if (path.startsWith('edit:')) {
+        const list = path.slice(5);
+        return firstLink(page, list, new RegExp(`^(${base})?${list}/\\d+/edit$`));
+    }
+
+    if (path.startsWith('section:')) {
+        const edit = await resolvePath(page, `edit:${path.slice(8)}`);
+        return edit === null ? null : firstLink(page, edit, /\/bolumler\/\d+$/);
+    }
+
+    if (path.startsWith('ilk:')) {
+        const [list, prefix] = path.slice(4).split('|');
+        return firstLink(page, list, new RegExp(`^(${base})?${prefix}[a-z0-9-]+$`));
+    }
+
+    return path;
+}
+
+async function visit(page, path) {
+    const resolved = await resolvePath(page, path);
+
+    if (resolved !== null) {
+        await page.goto(base + resolved, { waitUntil: 'networkidle0' });
+        await sleep(settle);
+    }
+
+    return resolved;
+}
+
 const guest = await newPage('ziyaretçi');
 for (const path of publicPages) {
-    await guest.goto(base + path, { waitUntil: 'networkidle0' });
+    await visit(guest, path);
 }
 
 for (const account of accounts) {
@@ -172,12 +287,13 @@ for (const account of accounts) {
     await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[type=submit]')]);
 
     for (const path of account.pages) {
-        await page.goto(base + path, { waitUntil: 'networkidle0' });
-        await sleep(300);
+        await visit(page, path);
     }
 
     for (const [path, button, options = {}] of account.modals) {
-        await page.goto(base + path, { waitUntil: 'networkidle0' });
+        if ((await visit(page, path)) === null) {
+            continue;
+        }
 
         if (!(await clickButton(page, button))) {
             problems.push(`[${account.email}] ${path}: "${button}" düğmesi bulunamadı`);

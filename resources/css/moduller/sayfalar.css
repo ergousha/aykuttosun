@@ -6,12 +6,3 @@
         grid-template-columns: 1fr;
     }
 }
-
-/*
- * Uygulama rehberi: sunucuda çizilen QR kodu (site.partials.qr-code). site.css'teki genel "svg { stroke:
- * currentColor; stroke-width: 1.8 }" kuralı QR modüllerini kalın çizgiyle örtüp kodu okunmaz yapıyordu (koyu
- * temada açık renk). Modüller yalnızca dolgu ile çizilir.
- */
-.qr svg path {
-    stroke: none;
-}

@@ -41,3 +41,9 @@
     Diyelim ki ses kaydı olmayan yayında bir şiir var
     Eğer ki ziyaretçi bu şiirin sayfasını açarsa
     O zaman sayfada ciddi bir erişilebilirlik sorunu bulunmaz
+
+  @TG-APP-21
+  Senaryo: Sesli şiir sayfasında "Sesli Dinle" oynatıcısıyla ciddi erişilebilirlik sorunu yoktur
+    Diyelim ki ses kaydı yüklenmiş yayında bir şiir var
+    Eğer ki ziyaretçi bu şiirin sayfasını açarsa
+    O zaman sayfada ciddi bir erişilebilirlik sorunu bulunmaz

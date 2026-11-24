@@ -4,7 +4,14 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\AuditLogs;
 
+use App\Domain\Content\ContentType;
 use App\Models\AuditLog;
+use App\Models\ContactChannel;
+use App\Models\DailyWisdomEntry;
+use App\Models\HomeFeaturedItem;
+use App\Models\Media;
+use App\Models\Menu;
+use App\Models\MenuItem;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
@@ -15,9 +22,19 @@ use Illuminate\Support\Carbon;
  */
 final class AuditLogPresenter
 {
-    /** @var array<class-string, string> */
+    /**
+     * İçerik modelleri ContentType'ın Türkçe adını alır ("Makale #3"); diğer denetlenen modeller buradadır.
+     *
+     * @var array<class-string, string>
+     */
     private const array MODEL_LABELS = [
         User::class => 'Kullanıcı',
+        Media::class => 'Medya',
+        Menu::class => 'Menü',
+        MenuItem::class => 'Menü öğesi',
+        ContactChannel::class => 'İletişim kanalı',
+        DailyWisdomEntry::class => 'Günlük hikmet takvimi',
+        HomeFeaturedItem::class => 'Ana sayfa vitrini',
     ];
 
     /** @var array<string, string> */
@@ -35,7 +52,7 @@ final class AuditLogPresenter
         }
 
         $class = Relation::getMorphedModel($log->auditable_type) ?? $log->auditable_type;
-        $label = self::MODEL_LABELS[$class] ?? class_basename($class);
+        $label = self::MODEL_LABELS[$class] ?? ContentType::tryFromMorph($log->auditable_type)?->label() ?? class_basename($class);
 
         return $log->auditable_id === null ? $label : $label.' #'.$log->auditable_id;
     }

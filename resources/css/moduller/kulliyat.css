@@ -47,25 +47,4 @@
     margin-bottom: 0;
 }
 
-/*
- * Açık temada site.css'in altın rengi (#b98d3e) krem zeminde küçük yazı için yeterli karşıtlıkta değil (2,7:1); okuyucu
- * üst etiketi ve imza satırı biraz koyu altınla AA'yı (4,7:1) sağlar. Koyu tema eski renkte kalır.
- */
-.reader {
-    --kulliyat-altin-yazi: #87672a;
-}
-
-[data-theme='dark'] .reader {
-    --kulliyat-altin-yazi: var(--gold);
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) .reader {
-        --kulliyat-altin-yazi: var(--gold);
-    }
-}
-
-.reader .r-intro .eyebrow,
-.prose.risale .r-sign {
-    color: var(--kulliyat-altin-yazi);
-}
+/* Okuyucu üst etiketi ve imza satırının karşıtlığı genel kuraldadır: site-extra.css "Altın yazı" (K-CE-07). */

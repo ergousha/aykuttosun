@@ -5,6 +5,7 @@
  *   2. BlockRenderer'ın yeni işaretlemesi (liste, dipnot, imza tarihi).
  *   3. Eski sitedeki satır içi stillerin sınıf karşılıkları (katı CSP: style özniteliği kullanılmaz).
  *   4. Kabuğa eklenen küçük parçalar (hata kodu, QR, yeni iletişim kanalı renkleri).
+ *   5. Altın yazı karşıtlığı (Dalga C entegrasyonu, K-CE-07).
  */
 @import url('./fonts.css');
 
@@ -18,6 +19,38 @@
 @import url('./moduller/sohbet.css');
 @import url('./moduller/sayfalar.css');
 @import url('./moduller/arama.css');
+
+/*
+ * 5. Altın yazı karşıtlığı (docs/kararlar.md K-CE-07; K-C1-10, K-C3-11 ve C5'in modül içi düzeltmelerinin yerine).
+ * site.css'in açık temadaki altını (#b98d3e) krem kart zemininde küçük yazı için 2,7–3:1 karşıtlık verir (WCAG AA
+ * 4,5:1, axe "color-contrast"). Açık temada küçük altın yazılar metin rengiyle %35 koyulaştırılır (~5:1); koyu tema
+ * ve koyu zeminli kutular (karşılama, Günün Sözü, kardeş site) eski renkte kalır. Simgeler ve süsler değişmez.
+ */
+:root {
+    --gold-text: color-mix(in srgb, var(--gold) 65%, var(--ink));
+}
+
+:root[data-theme='dark'] {
+    --gold-text: var(--gold);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+        --gold-text: var(--gold);
+    }
+}
+
+.eyebrow,
+.row .num,
+.tag,
+.r-sign,
+.drawer-group {
+    color: var(--gold-text);
+}
+
+.td-link .eyebrow {
+    color: var(--gold);
+}
 
 /* 2. İçerik blokları (App\Domain\Blocks\BlockRenderer) */
 .footnotes {
@@ -222,8 +255,13 @@ a.card.event-row {
     height: 100%;
 }
 
+/*
+ * QR modülleri yalnızca dolguyla çizilir: site.css'teki genel "svg { stroke: currentColor; stroke-width: 1.8 }" kuralı
+ * modülleri kalın çizgiyle örtüp kodu okunmaz yapıyordu (K-C7-05; ortak parçanın yanına taşındı, K-CE-07).
+ */
 .qr svg path {
     fill: #0b2338;
+    stroke: none;
 }
 
 .qr-caption {

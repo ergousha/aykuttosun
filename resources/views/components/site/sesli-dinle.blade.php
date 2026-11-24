@@ -29,7 +29,7 @@
             value="0" aria-label="Dinleme konumu" aria-valuetext="0:00 / {{ $totalTime() }}"
             data-sesli-dinle-cubuk data-test="sesli-dinle-cubuk">
         <div class="sesli-dinle-atla">
-            <button type="button" class="btn sm" data-sesli-dinle-atla="-15" aria-label="15 saniye geri"
+            <button type="button" class="btn sm" data-sesli-dinle-atla="-15" aria-label="15 sn geri"
                 data-test="sesli-dinle-geri">
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path d="M4 12a8 8 0 1 0 2.6-5.9" />
@@ -37,7 +37,7 @@
                 </svg>
                 15 sn
             </button>
-            <button type="button" class="btn sm" data-sesli-dinle-atla="15" aria-label="15 saniye ileri"
+            <button type="button" class="btn sm" data-sesli-dinle-atla="15" aria-label="15 sn ileri"
                 data-test="sesli-dinle-ileri">
                 15 sn
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

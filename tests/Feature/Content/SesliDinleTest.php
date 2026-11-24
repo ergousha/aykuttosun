@@ -139,8 +139,8 @@ test('Sesli Dinle: oynatıcı yerel audio, süre, sayaç adresi ve Türkçe eri�
         ->toContain('max="754"')
         ->toContain('aria-valuetext="0:00 / 12:34"')
         ->toContain('>12:34<')
-        ->toContain('aria-label="15 saniye geri"')
-        ->toContain('aria-label="15 saniye ileri"')
+        ->toContain('aria-label="15 sn geri"')
+        ->toContain('aria-label="15 sn ileri"')
         ->not->toContain('style=')
         ->not->toMatch('/\son[a-z]+=/');
 

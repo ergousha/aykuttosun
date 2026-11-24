@@ -164,3 +164,17 @@ test('araç imajları sürüm etiketi ve sha256 özetiyle sabitlenir', function 
     $package = json_decode(repoFile('package.json'), true, flags: JSON_THROW_ON_ERROR);
     expect(repoFile('docker/araclar/Dockerfile'))->toContain('cypress/included:'.$package['devDependencies']['cypress'].'@');
 })->group('TG-CI-01');
+
+test('gitleaks izin listesi testlerin sahte parolalarını kapsar, gerçek görünen değerleri kapsamaz', function (): void {
+    preg_match_all("/^\\s*'''(.+)''',?$/m", repoFile('.gitleaks.toml'), $matches);
+    $allowed = static fn (string $value): bool => array_filter($matches[1], static fn (string $regex): bool => preg_match('/'.$regex.'/', $value) === 1) !== [];
+
+    // `make secrets` tüm Git geçmişini tarar; kimlik testlerindeki sahte parola geçmişte de vardır (K-BD-11).
+    foreach (['dogru-parola-12345', 'yerel-admin-parola', 'Senaryo-Parola-2026!', 'gizli-anahtar-1', 'sahte-token'] as $fake) {
+        expect($allowed($fake))->toBeTrue();
+    }
+
+    foreach (['dogru-parola-12345-gercek', 'b2f0c1d9e8a7f6e5d4c3b2a1', 'ghp_0123456789abcdefghijklmnopqrstuvwxyz'] as $real) {
+        expect($allowed($real))->toBeFalse();
+    }
+})->group('TG-CFG-06', 'TG-TST-10');

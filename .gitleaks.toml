@@ -14,4 +14,6 @@ regexes = [
     '''^sahte-[a-z0-9-]+$''',
     '''^yerel-(admin|editor)-parola$''',
     '''^Senaryo-Parola-\d{4}!$''',
+    # Kimlik testlerinin sahte parolası (tests/Feature/Security, K-BD-11); Git geçmişinde de vardır.
+    '''^dogru-parola-\d+$''',
 ]

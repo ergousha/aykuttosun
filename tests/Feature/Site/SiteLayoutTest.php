@@ -42,7 +42,7 @@ test('düzen eski sitenin kabuğunu çizer: üst menü, yan menü, alt çubuk, s
     expect($html)
         ->toContain('<p class="drawer-group">Sohbetler</p>')
         ->toContain('class="sub"')
-        ->toContain('<header class="topbar" id="topbar">')
+        ->toContain('<header class="topbar" id="topbar" data-test="site-baslik">')
         ->toContain('<nav class="tabbar" aria-label="Hızlı erişim" data-test="tabbar">')
         ->toContain('<span>Sözler</span>')
         ->toContain('<link rel="manifest" href="/manifest.webmanifest">')

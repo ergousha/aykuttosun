@@ -49,6 +49,10 @@ class AdminPanelProvider extends PanelProvider
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             // Policy'si olmayan kaynak veya eksik policy metodu hata verir (TG-APP-01).
             ->strictAuthorization()
+            // Kuyruktaki uzun işlerin sonucu (ör. PDF'ten taslak, K-C0-09). Yoklama kapalı: açık sekme oturumu canlı
+            // tutmasın (K-B1-05); bildirimler sayfa açılışında/gezinmede görünür.
+            ->databaseNotifications()
+            ->databaseNotificationsPolling(null)
             ->brandName('Aykut Tosun')
             ->colors([
                 'primary' => Color::Amber,

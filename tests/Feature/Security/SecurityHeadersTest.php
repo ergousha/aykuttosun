@@ -145,7 +145,11 @@ test('panel gevşetmeleri yalnızca /panel altındadır', function (): void {
         ->toContain("frame-src 'self'")
         ->toContain("frame-ancestors 'none'")
         ->toContain("object-src 'none'")
+        // Yükleme önizlemesi (FilePond) blob: görsel kullanır; sitede blob: yoktur (K-BD-06).
+        ->toContain("img-src 'self' data: blob:")
+        ->toContain("worker-src 'self' blob:")
         ->and($site)->not->toContain("'unsafe-eval'")
+        ->not->toContain('blob:')
         ->not->toContain("'unsafe-inline'")
         ->toContain('frame-src https://www.youtube-nocookie.com;');
 })->group('TG-SEC-09');

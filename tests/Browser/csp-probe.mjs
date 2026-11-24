@@ -10,7 +10,10 @@
 //
 // Ortam: BASE_URL, CHROME_PATH (varsayılan macOS Google Chrome), ADMIN_EMAIL/ADMIN_PASSWORD,
 // EDITOR_EMAIL/EDITOR_PASSWORD (varsayılan: README'deki sahte yerel kullanıcılar).
+import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const require = createRequire(process.env.PUPPETEER_DIR ? `${process.env.PUPPETEER_DIR}/` : import.meta.url);
 const puppeteer = require('puppeteer-core');
@@ -38,7 +41,8 @@ const accounts = [
         ],
         modals: [
             ['/panel/users', 'Devre dışı bırak'],
-            ['/panel/medya', 'Dosya yükle'],
+            // Pencere açıldıktan sonra bir görsel seçilir: FilePond önizlemesi blob: görsel çizer (img-src).
+            ['/panel/medya', 'Dosya yükle', { upload: true }],
             ['/panel/audit-logs', 'Görüntüle'],
             ['/panel/profile', 'Kur'],
         ],
@@ -103,6 +107,46 @@ async function clickButton(page, text) {
     return false;
 }
 
+// Tarayıcıda çizilen küçük bir JPEG'i geçici dosyaya yazar ve penceredeki dosya alanına verir.
+async function uploadSampleImage(page, label) {
+    const base64 = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 500;
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#3a6ea5';
+        context.fillRect(0, 0, 800, 500);
+
+        return canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+    });
+    const file = join(tmpdir(), 'csp-probe-gorsel.jpg');
+    writeFileSync(file, Buffer.from(base64, 'base64'));
+
+    const input = await page.$('.fi-modal-window input[type=file], [role=dialog] input[type=file]');
+
+    if (input === null) {
+        problems.push(`${label}: pencerede dosya alanı bulunamadı`);
+        return;
+    }
+
+    await input.uploadFile(file);
+
+    // FilePond önizlemesi çizilene kadar bekle; CSP engellerse ihlal console.error ile toplanır.
+    const previewed = await page
+        .waitForFunction(
+            () => [...document.querySelectorAll('.filepond--image-preview canvas, .filepond--item')].length > 0,
+            { timeout: 5000 },
+        )
+        .then(() => true)
+        .catch(() => false);
+
+    if (!previewed) {
+        problems.push(`${label}: yüklenen görsel FilePond'da görünmedi`);
+    }
+
+    await sleep(1500);
+}
+
 const guest = await newPage('ziyaretçi');
 for (const path of publicPages) {
     await guest.goto(base + path, { waitUntil: 'networkidle0' });
@@ -120,7 +164,7 @@ for (const account of accounts) {
         await sleep(300);
     }
 
-    for (const [path, button] of account.modals) {
+    for (const [path, button, options = {}] of account.modals) {
         await page.goto(base + path, { waitUntil: 'networkidle0' });
 
         if (!(await clickButton(page, button))) {
@@ -129,6 +173,11 @@ for (const account of accounts) {
         }
 
         await sleep(800);
+
+        if (options.upload) {
+            await uploadSampleImage(page, `[${account.email}] ${path}`);
+        }
+
         await page.keyboard.press('Escape');
         await sleep(300);
     }

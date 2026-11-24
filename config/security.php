@@ -65,6 +65,11 @@ return [
             // "Önizle" (App\Filament\Actions\PreviewAction) imzalı önizleme sayfasını aynı kökenden iframe'de açar;
             // önizleme rotası da yalnızca 'self' tarafından çerçevelenebilir (K-B3-13).
             'frame-src' => ["'self'"],
+            // Dosya yükleme alanı (FilePond, medya kütüphanesi ve MediaPicker "+" penceresi) seçilen görselin
+            // önizlemesini blob: adresinden çizer ve görseli blob: Web Worker'da işler (K-BD-06). Vite kökeni
+            // geliştirmede yine eklenir.
+            'img-src' => ["'self'", 'data:', 'blob:'],
+            'worker-src' => ["'self'", 'blob:'],
         ],
     ],
 

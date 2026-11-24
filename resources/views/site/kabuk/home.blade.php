@@ -22,7 +22,7 @@
                     {{ $shell->setting(SiteShell::MOTTO_SIGNATURE) }}</small></p>
             <div class="ctas">
                 <a class="btn btn-gold" href="/sohbetler" data-test="hero-talks">
-                    @include('site.partials.icon', ['icon' => SiteIcon::Play])Sohbetleri İzle
+                    @include('site.partials.icon', ['icon' => SiteIcon::PlayTriangle])Sohbetleri İzle
                 </a>
                 <a class="btn" href="/aykut-tosun" data-test="hero-bio">Aykut Tosun</a>
             </div>

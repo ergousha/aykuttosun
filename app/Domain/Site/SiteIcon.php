@@ -15,6 +15,7 @@ enum SiteIcon: string implements HasLabel
 {
     case Home = 'home';
     case Play = 'play';
+    case PlayTriangle = 'play-triangle';
     case Document = 'document';
     case Quote = 'quote';
     case Menu = 'menu';
@@ -53,6 +54,7 @@ enum SiteIcon: string implements HasLabel
         return match ($this) {
             self::Home => 'Ev (Ana Sayfa)',
             self::Play => 'Oynat (Sohbetler)',
+            self::PlayTriangle => 'Oynat üçgeni',
             self::Document => 'Belge (Yazılar)',
             self::Quote => 'Tırnak (Sözler)',
             self::Menu => 'Menü',
@@ -101,6 +103,8 @@ enum SiteIcon: string implements HasLabel
         return match ($this) {
             self::Home => '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
             self::Play => '<path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="m10 9 5 3-5 3z"/>',
+            // Eski sitenin ana sayfa düğmesi ve kart simgesi (çerçevesiz üçgen).
+            self::PlayTriangle => '<path d="M7 4v16l13-8z"/>',
             self::Document => '<path d="M4 5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 12h8M8 16h6"/>',
             self::Quote => '<path d="M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6"/>',
             self::Menu => '<path d="M4 7h16M4 12h16M4 17h16"/>',

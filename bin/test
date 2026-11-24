@@ -3,12 +3,40 @@
 #   1. Paylaşılan db servisinin ayakta ve sağlıklı olduğundan emin olur.
 #   2. root ile test_<git kökünün adı> veritabanını oluşturur ve uygulama kullanıcısına yetki verir.
 #   3. vendor/bin/pest'i APP_ENV=testing ve o veritabanıyla, disable_functions etkin çalıştırır.
-# Ek argümanlar Pest'e aynen geçer: bin/test --filter=Arch, bin/test tests/Unit
-# --coverage ile çağrılırsa pcov açılır.
-# Argümansız çağrılınca CI ve make test'teki gibi iki ayrı süreç koşar: önce Unit+Arch, sonra Feature. Her
-# süreç üretimdeki 256M bellek sınırıyla çalışır; Pest arch'ın kaynak ağacı çözümlemesi (~200 MB) Feature
-# testlerinin belleğine taşınmaz (docs/kararlar.md K-CE-02).
+# Ek argümanlar Pest'e aynen geçer. --coverage… ile çağrılırsa pcov açılır.
+# Süreçler (docs/kararlar.md K-CE-02, K-CD-08): tüm takım tek PHP sürecinde 256M'ye sığmaz, bu yüzden
+#   - argüman test SEÇMİYORSA (argümansız, --compact, --coverage, --parallel, --stop-on-failure …) CI ve make test'teki
+#     gibi iki ayrı süreç koşar: önce Unit+Arch, sonra Feature; argümanlar ikisine de eklenir;
+#   - argüman test SEÇİYORSA (--filter…, --testsuite…, --group…, --dirty, var olan bir dosya/dizin yolu) tek süreç koşar.
+#   Örnekler: bin/test · bin/test --compact · bin/test --filter=Arch · bin/test tests/Unit · bin/test --group=TG-APP-07
+# BIN_TEST_PLAN=1 ile hiçbir şey koşmadan çalıştırılacak Pest komutlarını yazar (bin/test-plan-check).
 source "$(dirname "$0")/_lib.sh"
+
+# Argümanlar belirli testleri seçiyor mu? (Seçiyorsa tek süreç yeter.)
+selects_tests() {
+    local arg
+    for arg in "$@"; do
+        case "$arg" in
+            --filter* | --testsuite* | --group* | --dirty | --covers* | --uses*) return 0 ;;
+            -*) ;;
+            *) [ -e "$arg" ] && return 0 ;;
+        esac
+    done
+    return 1
+}
+
+if selects_tests "$@"; then
+    runs=("")
+else
+    runs=(Unit,Arch Feature)
+fi
+
+if [ "${BIN_TEST_PLAN:-}" = "1" ]; then
+    for suite in "${runs[@]}"; do
+        echo "pest${suite:+ --testsuite=$suite}${*:+ $*}"
+    done
+    exit 0
+fi
 
 db_name="$(at_test_db_name)"
 
@@ -32,12 +60,12 @@ done
 
 echo "Test veritabanı: $db_name" >&2
 
-if [ "$#" -gt 0 ]; then
+if [ "${runs[0]}" = "" ]; then
     at_php_run runtime php ${pest_args[@]+"${pest_args[@]}"} vendor/bin/pest "$@"
 fi
 
 status=0
-for suite in Unit,Arch Feature; do
+for suite in "${runs[@]}"; do
     echo "Takım: $suite" >&2
     (at_php_run runtime php ${pest_args[@]+"${pest_args[@]}"} vendor/bin/pest --testsuite="$suite" "$@") || status=$?
 done

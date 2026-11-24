@@ -35,7 +35,7 @@ lint-php: ## Pint, PHPStan (Larastan seviye 8), Rector kuru koşum
 lint-ui: ## ESLint, Prettier (Blade dahil), Stylelint
 	bin/npm run --silent lint
 
-lint-meta: ## composer validate, public/media denetimi (TG-CI-09), actionlint, zizmor, Gherkin denetimi
+lint-meta: ## composer validate, public/media denetimi (TG-CI-09), actionlint, zizmor, Gherkin denetimi, bin/test süreç planı
 	bin/composer validate --strict --no-check-publish
 	@if [ -n "$$(git ls-files public/media)" ]; then \
 		echo "Hata: public/media altında Git'te izlenen dosya var (TG-CI-09):"; \
@@ -44,6 +44,7 @@ lint-meta: ## composer validate, public/media denetimi (TG-CI-09), actionlint, z
 	fi
 	bin/workflow-lint
 	bin/npm run --silent lint:gherkin
+	bin/test-plan-check
 
 test: test-unit test-component kapsam ## CI ile aynı: unit + komponent testleri, migration gidiş-dönüşü, kapsam eşiği
 

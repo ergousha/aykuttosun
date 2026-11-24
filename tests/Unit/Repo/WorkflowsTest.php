@@ -257,3 +257,17 @@ test('paket taze paket listesini (packages.php) taşır; diğer önbellek dosyal
         ->toContain('bootstrap/cache/packages.php (paket listesi) yok')
         ->toContain('paket listesinde geliştirme paketi var');
 })->group('TG-CFG-04', 'TG-TST-10');
+
+test('bin/test test seçmeyen argümanlarla (--compact, --coverage) da iki süreç koşar; plan lint-meta\'da denetlenir', function (): void {
+    $script = repoFile('bin/test');
+    $check = repoFile('bin/test-plan-check');
+
+    expect($script)->toContain('--filter* | --testsuite* | --group* | --dirty')
+        ->toContain('runs=(Unit,Arch Feature)')
+        ->toContain('bin/test --compact')
+        ->not->toContain('if [ "$#" -gt 0 ]; then')
+        ->and($check)->toContain("expect_plan \"\$(two_runs '--compact')\" --compact")
+        ->toContain("expect_plan \"\$(two_runs '--coverage')\" --coverage")
+        ->and(repoFile('Makefile'))->toMatch('/^lint-meta:.*(?:\n\t.*)*\n\tbin\/test-plan-check$/m')
+        ->and(repoFile('README.md'))->toContain('`bin/test-plan-check`');
+})->group('TG-CI-08', 'TG-TST-10');

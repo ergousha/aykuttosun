@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# bin/test'in argümanlara göre kaç Pest süreci koşacağını denetler (lint-meta; docs/kararlar.md K-CD-08).
+# Test seçmeyen argümanlar (--compact, --coverage …) tek süreçte tüm takımı koşup 256M'yi aşmamalı: iki süreç
+# (Unit+Arch, Feature) beklenir. Hiçbir test koşmaz, veritabanına dokunmaz (BIN_TEST_PLAN=1).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+failures=0
+
+expect_plan() {
+    local expected="$1"
+    shift
+    local actual
+    actual="$(BIN_TEST_PLAN=1 bin/test "$@")"
+    if [ "$actual" != "$expected" ]; then
+        echo "Hata: bin/test $* için beklenen:" >&2
+        echo "$expected" >&2
+        echo "gelen:" >&2
+        echo "$actual" >&2
+        failures=$((failures + 1))
+    fi
+}
+
+two_runs() {
+    printf 'pest --testsuite=Unit,Arch%s\npest --testsuite=Feature%s' "${1:+ $1}" "${1:+ $1}"
+}
+
+expect_plan "$(two_runs '')"
+expect_plan "$(two_runs '--compact')" --compact
+expect_plan "$(two_runs '--coverage')" --coverage
+expect_plan "$(two_runs '--exclude-group yavas')" --exclude-group yavas
+expect_plan "pest --filter=Arch" --filter=Arch
+expect_plan "pest --filter Arch --compact" --filter Arch --compact
+expect_plan "pest --group=TG-APP-07" --group=TG-APP-07
+expect_plan "pest tests/Unit" tests/Unit
+expect_plan "pest --testsuite=Feature --coverage-clover=coverage/feature.xml" --testsuite=Feature --coverage-clover=coverage/feature.xml
+
+if [ "$failures" -gt 0 ]; then
+    exit 1
+fi
+
+echo "bin/test süreç planı doğru." >&2

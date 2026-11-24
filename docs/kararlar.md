@@ -2328,6 +2328,18 @@ Seriler, eserler/risaleler ve okuyucu (İG §4.5, §7). Migration bloğu `2026_1
   `/etkinlikler` (Dalga D) için yalnızca 5xx olmadığı denetlenir (şimdilik 404). Ayrıca site haritası eski adreslerin
   hepsini içerir ve haritadaki her adres açılır.
 
+### K-CE-10 · Geliştirme ortamının güncellenmesi (veri kaybı yok)
+- `docker/`, Composer ve npm bağımlılıkları dalga boyunca değişmedi: yeniden derleme, `composer install`, `npm ci` ve
+  node konteynerinin yeniden başlatılması gerekmedi; `.env.example`'da `.env`'de olmayan anahtar yok.
+- Ana checkout'ta her birleştirmeden sonra `bin/artisan migrate` (fresh değil; 13 yeni migration). Ardından yalnızca
+  modül tohumları dosya adı sırasıyla (`GunlukHikmet`, `Kulliyat`, `Page`, `Poem`, `SiteShell` — menü rotaları —,
+  `Sozler`, `TalkSeries`, `Yazilar`) `AuditLogger::withoutLogging()` içinde çalıştırıldı (DatabaseSeeder gibi; denetim
+  kaydına tohum satırı düşmez). Hepsi idempotenttir: ikinci çalıştırma hiçbir sayıyı değiştirmedi. `DevelopmentUserSeeder`
+  yeniden çalıştırılmadı.
+- Önce/sonra: kullanıcılar 2/2, menüler 4/4, menü öğeleri 30/30 (20'si `url`'den `route`'a çevrildi), iletişim kanalları 10/10,
+  ayarlar 15/16 (`sozler.benzerlik_esigi`), denetim kaydı 72/72, medya 0/4 (tohumların örnek ses/PDF/görselleri).
+  Mevcut dev veritabanının sayfa altına "Sitede Ara" öğesi eklenmedi (K-CE-05); istenirse Site › Menüler'den.
+
 ### K-CE-11 · Ortak dosya değişiklikleri
 - `bin/test`, `phpunit.xml`, `tests/TestCase.php`, `tests/Arch/ArchTest.php`, `tests/Unit/Foundation/DisabledFunctionsTest.php`,
   `rector.php` (K-CE-01/02); `app/Domain/Content/ContentType.php` ve testleri; `database/seeders/Modules/SiteShellSeeder.php`

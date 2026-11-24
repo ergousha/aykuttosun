@@ -1374,3 +1374,121 @@ class ListArticles extends ListRecords
   (`ContentType`), `app/Domain/Site/SiteIcon.php` (`Headphones`), `resources/css/site-extra.css` (`@import`
   listesi), `resources/js/site.js` (modül içe aktarmaları), `tests/Support/Models/TestArticle.php`
   (`DraftableFromPdf`), `docs/uygulama-plani.md` §3, `tests/senaryolar/README.md`.
+
+## C3 – Şiir (24-11-2026)
+
+İG §4.3, TG-APP-10. Model `App\Models\Poem` (tür `siir`, K-C0-01), tablo `poems` (`2026_11_24_030000`), saf
+ayrıştırıcı ve eski site dönüştürücüsü `app/Domain/Poetry`, panel `Yazılar › Şiirler` (`/panel/siirler`), ziyaretçi
+`/siirler`, `/siir/{slug}`, önizleme `/onizleme/siir/{id}`.
+
+### K-C3-01 · Veri modeli ve eski alanların karşılığı
+- **Tablo:** `title`, `body` (düz metin; satır sonu mısra, boş satır kıta), `signature` (yazar imzası, 255, çok
+  satırlı olabilir), `written_at` (yazılış tarihi, isteğe bağlı) + `ContentColumns` (slug, durum, yayın tarihi, sıra,
+  `search_text` + FULLTEXT, yazarlar, soft delete). Ses ve PDF `mediables` üzerinden (`audio`, `pdf` rolleri).
+- **Eski alan → yeni alan** (`database/legacy/data.js` `siirler[]`; asıl aktarım D4'te):
+
+  | Eski | Yeni |
+  |---|---|
+  | `slug` | `poems.slug` (olduğu gibi) |
+  | `title` | `poems.title` |
+  | `body` (imza dışındaki kıtalar) | `poems.body` (`PoemParser::normalize`; 12 şiirin hepsinde metin aynı kalır) |
+  | `body`'nin son kıtası, yalnızca imzaysa ("Aykut TOSUN" + tarih, "(Fakir)", "Aykut TOSUN / 13.09.2026") | `poems.signature` (olduğu gibi; 10 şiirde var) |
+  | dizideki sıra | `poems.sort_order` (1'den) |
+  | — (şiirlerde `tarih` yoktu) | `poems.written_at` boş; `published_at` için öneri `LegacyPoem::$signatureDate` (imzadaki tarih), yoksa D4 belirler |
+  | — (şiirlerde `pdf`/ses yoktu) | `mediables` (`pdf`, `audio`) |
+  | `tools/build.js` açıklama/JSON-LD | hesaplanır (`PoemExcerpt`) |
+
+- **D4 için:** `LegacyPoemConverter::fromDataJs(file_get_contents(database_path('legacy/data.js')))` →
+  `list<LegacyPoem>` (`slug`, `title`, `body`, `signature`, `sortOrder`, `signatureDate`, `fullText()`); tek gövde için
+  `LegacyPoemConverter::convert($body)`. Gerçek 12 şiirle gidiş-dönüş testi: kıta ve mısra sayıları, metnin tamamı ve
+  eski `app.js` işaretlemesi birebir (`tests/Unit/Poetry/PoetryTest.php`).
+
+### K-C3-02 · Ayrıştırma kuralları (TG-APP-10)
+- `App\Domain\Poetry\PoemParser`: CRLF, CR, U+2028/2029 → LF; her satırın başındaki ve sonundaki yatay boşluk (boşluk,
+  sekme, bölünmez boşluk, sıfır genişlikli boşluk, BOM) kırpılır; yalnızca boşluktan oluşan satır boş satırdır; art
+  arda bir veya daha çok boş satır tek kıta ayırıcısıdır; baştaki/sondaki boş satırlar atılır. Mısralar hiçbir zaman
+  birleştirilmez, bölünmez, yeniden akıtılmaz; satır içi boşluk korunur. Geçersiz UTF-8'de satır kaybolmaz.
+- **Girinti korunmaz:** eski şiirlerin hiçbiri satır başı girintisi kullanmıyor ve `.prose.poem p { white-space:
+  pre-line }` girintiyi zaten göstermiyordu. Kırpılınca saklanan metin ile görünen aynı olur (editör panelde
+  görünmeyen bir girinti bırakmaz).
+- Model kayıtta `body` ve `signature`'ı normalleştirir (boş imza `null`); panelde kaydedilen metin normalleşmiş
+  hâliyle döner. Alanın üstünde "N kıta, M mısra" ipucu alandan çıkınca ve kaydedince güncellenir
+  (`live(onBlur: true)`: yazarken her tuşta Livewire gidiş-dönüşü ve imleç sıçraması olmasın). Yalnızca boşluktan
+  oluşan metin "Şiir metnini yazın." ile reddedilir.
+
+### K-C3-03 · Ziyaretçi sayfaları eski siteyle aynı
+- **İşaretleme:** `<div class="prose poem">` içinde her kıta bir `<p>`, mısralar `<p>` içinde satır sonuyla
+  (`PoemRenderer`); imza eski sitedeki gibi son `<p>`. Tüm metin kaçışlanır (`'` → `&apos;`; eski `&#39;` ile aynı
+  metin). Liste `.list > a.row` (numara = sıradaki yer, özet, `<time>`), okuma sayfası `article.reader` + okuma araçları
+  + `.pager` (önceki/sonraki yalnızca görünür şiirler arasında, `sort_order, id` sırasıyla).
+- **Özet:** eski `excerpt()` kesilen yerdeki noktalamayı korur ("…saltanatını,…"); `ExcerptGenerator` kırptığı için
+  şiirde eski algoritma `PoemExcerpt`'tedir. Açıklama: ilk üç mısra " / " ile, 158 karakter; JSON-LD `CreativeWork`
+  (`genre: Şiir`, `text`: ilk 500 karakter) + `BreadcrumbList`; liste `CollectionPage` + `ItemList`, açıklamada ilk
+  beş başlık (`tools/build.js` ile aynı). Canonical eğik çizgisiz (K-B3-11).
+- **Yazılış tarihi** eski `tarih` davranışıyla: başlık bandında "Şiir · Aykut Tosun · 16 Kasım 2026", listede
+  `<time>`. Eski şiirlerde tarih yoktu; dönüştürücü bu alanı boş bıraktığı için aktarılan sayfalar eskisiyle aynı
+  görünür (tarih imzada kalır).
+- **Eklenenler:** "Sesli Dinle" oynatıcısı okuma araçlarından sonra, şiirden önce (yalnızca ses varsa); listede
+  gösterge satırın metin sütununda (`.siir-simge`, `resources/css/moduller/siir.css`: `.row .t span` kuralı onu da
+  blok/tek satır yapıyordu; altın yalnızca simgede, metin `--muted`: küçük altın metin açık temada 4,5:1 karşıtlığın
+  altında kalıyor); "PDF olarak indir" şiirden sonra (yalnızca PDF varsa); şiir yokken "Henüz yayımlanmış şiir
+  yok." metni. Gerçek Chrome'da eski sayfalarla yan yana ekran görüntüsü: fark yok (ses göstergesi/oynatıcı hariç).
+
+### K-C3-04 · Sıra
+- Sırası verilmeden eklenen şiir listenin sonuna eklenir (çöp kutusundakiler dahil en büyük `sort_order` + 1; eski
+  sitede yeni şiir sondaydı). Panelde elle sıralama `ContentTable::configure(…, reorderModel: Poem::class)`
+  (`AuditedReordering`, K-BD-04).
+
+### K-C3-05 · Önizleme rotası: literal önek + `type` varsayılanı
+- `VerifyPreviewSignature` türü `{type}` rota parametresinden okur; literal önekli `/onizleme/siir/{id}` rotası
+  `->defaults('type', ContentType::Siir->value)` ile bu değeri verir. Laravel arch ön ayarı denetleyicide yalnızca
+  kaynak metot adlarına izin verdiği için önizleme ayrı, tek işlemli `PoemPreviewController`'dadır. Diğer modüller
+  aynı kalıbı kullanabilir. Çöp kutusundaki şiirin önizlemesi 404.
+
+### K-C3-06 · Panel ekranı
+- `Yazılar › Şiirler` (sıra 30). Sol sütunda başlık, kalıcı adres, şiir metni (22 satır, eş aralıklı yazı tipi —
+  panel CSP'si satır içi stile izin verir, K-B2-08 —, yazım denetimi kapalı), yazar imzası (iki satır), yazılış
+  tarihi; sağda yayın alanları ve "Ses ve PDF" (`MediaPicker`). Tablo: başlık + "N kıta, M mısra", ses simgesi, durum,
+  yayın tarihi; süzgeçler, çöp kutusu, geri yükle, kalıcı sil (yalnızca Admin) `ContentTable`'dan. Düzenleme
+  sayfası: Önizle + Sürüm geçmişi (alan adları "Şiir metni", "Yazar imzası", "Yazılış tarihi") + çöp kutusu işlemleri.
+  Yetki `PoemPolicy extends ContentPolicy`.
+
+### K-C3-07 · Tohumlar
+- `PoemSeeder` (üretimde hiçbir şey eklemez): eski sitenin 12 şiiri (dönüştürücüyle; sıra, imza, yayında, yayın
+  tarihi imzadaki tarih), "Edeb Yâ Hû"ya örnek ses (`FixtureMedia::audio()`), bir taslak ("Seher Vakti"). Slug ile
+  anahtarlanır; çöp kutusundakiler dahil var olan şiire dokunulmaz (ikinci çalıştırma kopya üretmez, editörün
+  değişikliği korunur). D4 aynı slug'ları kullandığı için geliştirme veritabanında da çakışmaz.
+- Senaryo tohumu `siir` (`tests/Senaryo/Seeders/SiirSeeder.php`): senaryo konteynerinde medya diski gerçek
+  (tmpfs) olduğu için `FixtureMedia` null döner; ses `MediaUploader::upload(FixtureMedia::path('sessiz.mp3'), …)` ile
+  yüklenir.
+
+### K-C3-08 · Tek süreçte tüm test takımı: Pest arch deposu bırakılır
+- **Bağlam:** `bin/test` Unit, Arch ve Feature takımlarını tek PHP sürecinde (256 MB) koşar. Pest arch, taradığı
+  dosyaların çözümlemesini süreç boyunca tekil `ObjectsRepository`'de tutuyor; Feature testleri ~190 MB ile
+  başlıyordu ve yeni modül sınıflarıyla `MediaUploadTest` (finfo 7 MB) sınırı aştı ("Allowed memory size …
+  exhausted"). `make test` takımları ayrı süreçte koştuğu için CI etkilenmiyordu.
+- **Karar:** `tests/Arch/ArchTest.php` `afterAll` ile depoyu bırakır (`gc_collect_cycles`). Feature başlangıcı ~107 MB;
+  tüm takım tek süreçte yeşil. Bellek sınırı (üretimle aynı 256 MB, K-A1-01) değiştirilmedi.
+
+### K-C3-09 · Rector: ContentType'taki sınıf adları dizgi kalır
+- `App\Models\Poem` var olunca Rector'ün `StringClassNameToClassConstantRector` kuralı `ContentType::modelClass()` ve
+  `ContentTypeTest`'teki `'App\Models\Poem'` dizgisini `Poem::class`'a çeviriyor, Domain'i modele bağlıyor ve testteki
+  "eski kayıtlarda sınıf adı" denetimini değiştiriyordu. Her Dalga C modeli aynı satırlara dokunacağı için (birleştirme
+  çakışması) kural bu iki dosyada `rector.php`'de kapatıldı. Diğer modüller bu iki dosyayı değiştirmemelidir.
+
+### K-C3-10 · Diğer modüllerin kullanacağı parçalar
+- **Yazılar sayfası (C2):** `Poem::visible()->count()` (denetleyicide izinli yerel scope çağrısı) "Şiirler" kartındaki
+  sayı; adres `route('site.siirler')` (`/siirler`). `Poem::forListing()` görünür şiirleri panel sırasıyla ve medyasıyla
+  verir; `$poem->path()`, `$poem->excerpt()`, `$poem->renderedPoem()` (ana sayfa "Okuma Köşesi", C1).
+- **Arama (D3):** `Poem::query()->search($q)` (`searchableText()` = başlık + şiir + imza).
+- Ortak dosya değişiklikleri: `rector.php` (K-C3-09), `tests/Arch/ArchTest.php` (K-C3-08),
+  `tests/senaryolar/README.md` (data-test adları, `siir` tohumu, senaryo dosyaları).
+
+### K-C3-11 · Açık konu: "Sesli Dinle" oynatıcısının erişilebilirlik bulguları (C0 bileşeni)
+- `cy.erisilebilirlikDenetle()` sesli şiir sayfasında C0'ın `<x-site.sesli-dinle>` bileşeninde iki "serious" ihlal
+  buldu: `.sesli-dinle-ust .eyebrow` ("SESLİ DİNLE", açık temada `--gold` #b98d3e / `--card` #fffdf8 ≈ 2,9:1 <
+  4,5:1) ve "15 sn" düğmelerinde `label-content-name-mismatch` (görünen metin "15 sn", erişilebilir ad "15 saniye
+  geri/ileri"; ses komutuyla kullananlar düğmeyi "15 sn" diye çağıramaz). Bileşen C0'a ait ve sesli içeriği olan her
+  modülü etkilediği için bu pakette değiştirilmedi; şiirin erişilebilirlik senaryoları listeyi (ses göstergesiyle) ve
+  sessiz şiir sayfasını denetler. Entegrasyonda bileşende düzeltilmeli (ör. başlık metni `--ink`/`--muted`, simge
+  altın; düğmelerin `aria-label`'ı "15 sn geri" / "15 sn ileri") ve sesli sayfa da denetime alınmalıdır.

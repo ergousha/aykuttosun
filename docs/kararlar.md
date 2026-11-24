@@ -2349,3 +2349,148 @@ Seriler, eserler/risaleler ve okuyucu (İG §4.5, §7). Migration bloğu `2026_1
 - Yeni: `app/Support/Search/*`, `app/Support/Site/Sitemap.php`, `routes/site/{arama,sitemap}.php`,
   `resources/css/moduller/arama.css`, `resources/views/site/arama/index.blade.php`, `tests/Feature/Integration/*`,
   `tests/Support/Content/*`.
+
+## C-D1 – Dalga C doğrulama düzeltmeleri, 1. tur (24-11-2026)
+
+Bağımsız doğrulayıcıların 15 bulgusu; hepsi yeniden üretildi, hiçbiri yanlış alarm değildi. Her düzeltmenin gerileme
+testi `TG-TST-10` grubundadır ve düzeltme olmadan başarısız olur (düzeltmeler geri alınarak denendi: 27 yeni test
+kırmızı).
+
+### K-CD-01 · Dipnotlar eserde bölüm kapsamlıdır; PDF'te sayfa sayfa numaralar belge boyunca yeniden sıralanır (TG-APP-07, TG-APP-09)
+- **Bağlam:** Eser bölüm bölüm düzenlenir ve editöre "Metinde [numara] ile gönderilir" denir; her bölüm doğal olarak
+  [1]'den başlar. Okuyucu ise gövdeyi tek belge sayıyordu: aynı numaralı ikinci dipnot yok sayılıyor, ikinci bölümün
+  notu kayboluyor, göndermesi birinci bölümün notuna gidiyordu. Sayfa sayfa yeniden başlayan PDF dipnotları (1, 2, 1, 2)
+  da aynı biçimde kayboluyordu.
+- **Karar (model):** Dipnotun kapsamı vardır. Makale, deneme ve sayfada kapsam belgenin tamamıdır (değişmedi). Eserde
+  (`RenderOptions::risale()` → `sectionFootnotes`) her H2 bölümü ayrı kapsamdır: `[n]` önce kendi bölümündeki `n`
+  numaralı dipnota, bölümde yoksa en yakın sonraki, sonra en yakın önceki bölümdekine gider (PDF'te sayfa altındaki
+  not araya giren bölüm başlığından sonraya düşebilir). Yayın numaraları eser boyunca tek sıradır (ilk gönderme
+  sırası; gönderilmeyenler sona); `dipnot-N` / `dipnot-ref-N` çapaları bu yüzden benzersiz kalır, içindekiler (H2
+  çapaları) etkilenmez. Kayıtta yeniden numaralama seçilmedi: editörün yazdığı `[1]` kaydedince `[7]`'ye dönüşür ve
+  bölüm taşınınca yeniden değişirdi.
+- **PDF taslağı:** `PdfDraftBuilder` göndermeyi geçtiği sayfayla işaretler. Dipnot numaraları belgede tekse olduğu
+  gibi kalır; tekrar ediyorsa dipnotlar blok sırasıyla 1'den numaralanır ve her gönderme aynı sayfadaki (yoksa sonraki,
+  o da yoksa önceki sayfadaki) aynı numaralı nota bağlanır; taslağa uyarı eklenir. Makale taslağı da böylece doğru olur.
+- **Panel:** Bölüm sayfasında ve yeni eser formunda dipnot numarası ipucu "Numara yalnızca bu bölümde geçerlidir (her
+  bölüm 1'den başlayabilir); sitede eser boyunca sırayla numaralanır". Aynı kapsamda aynı numaralı iki dipnot
+  (yayında biri kaybolurdu) artık kaydedilmez (`ContentBlocks::uniqueFootnotesRule`, her içerik türünde).
+- **Eski risaleler:** `database/legacy/risaleler.js`'te dipnot yok; dört risalenin çizimi değişiklikten önceki
+  SHA-256 özetleriyle aynı (testli).
+
+### K-CD-02 · PDF üst/alt bilgi sezgisi gövde, başlık ve dipnot silmez (TG-APP-09)
+- **Bağlam:** 100 karakterden kısa, rakamlar atılınca sayfaların yarısında geçen HER satır, sayfanın neresinde olursa
+  olsun atılıyordu: her sayfanın başındaki "N. Pencere" + besmele, 50 "Bölüm N: …" başlığı, her paragrafın aynı son
+  satırı ve yalnızca numarası farklı "[1] …" dipnotları siliniyor, editöre haber verilmiyordu.
+- **Karar:** Aday yalnızca sayfanın başındaki ve sonundaki en çok üç satırdır (sayfa numarası satırları sayılmaz) ve
+  kenardan içeri doğru kesintisiz aday satırlar dizisidir. Aday satır: sayfaların en az yarısında (en az iki) aynı,
+  hiçbir sayfada iki kez geçmeyen (paragraf sonu tekrarları elenir) ve gövde satırından kısa (gövde satırlarının
+  tipik uzunluğunun %75'i). Asla atılmaz: dipnot (`[n] …`), numaralı başlık ("1. …", "IV. …"), "Ad N:" biçimli başlık,
+  bilinen başlık sözcükleri, iri puntolu satır. Gövde cümlesini sürdürebilecek kenar satırı (küçük harfle başlar; üstte
+  cümleyi bitirmeden küçük harfle başlayan satıra bağlanır; altta üstündeki satır cümleyi bitirmemiştir) tek başına
+  kanıt sayılmaz: başka sayfalarda kesin kanıtlanmışsa atılır. Atılan satırlar taslak uyarısında listelenir
+  («…»; ilk beşi). Chrome'un sayfa sonuna yazdığı üst/alt bilgi de böylece atılır.
+- **Testler:** TextPdf'in ürettiği çok sayfalı PDF'lerle doğrulayıcının üç durumu (6 sayfalık pencereler, 50 sayfa,
+  2 sayfalık dipnotlu) ve gerçek üst bilgi / tek paragraflı sayfa karşı örnekleri. TextPdf artık satır başına punto
+  ve Latin-1 harfleri (ö ü ç â î û) yazabilir.
+
+### K-CD-03 · Risale açıklaması eski sitedeki gibi yalnızca ilk paragraftır
+- `Book::metaDescription()` = "<ad> risalesi: <ilk paragraf bloğu>" (158 karakter). Kesme eski `excerpt()` ile birebir:
+  kesilen yerdeki noktalama korunur ("…ezberler,…"). Bu algoritma `ExcerptGenerator::legacy()` olarak paylaşıldı;
+  şiir özeti (`PoemExcerpt::excerpt`) de onu kullanır. Dört eski risalenin açıklaması `origin/legacy` sayfalarıyla aynı.
+
+### K-CD-04 · Arama sonuçları önbelleğe alınmaz (TG-APP-23)
+- `/arama?q=…` yanıtı `Cache-Control: no-store, private` taşır; service worker `no-store` yanıtı hiç saklamaz, çevrimdışı
+  iken eski sonuç yerine çevrimdışı sayfası görünür. `/arama` `BYPASS_PREFIXES`'e eklenmedi: önek aynı zamanda o
+  sayfanın Referer'ıyla yapılan istekleri de dışarıda bırakır; aramadan açılan içerik sayfaları çevrimdışı okunamazdı.
+  Sorgusuz `/arama` önbelleğe girebilir (boş form).
+
+### K-CD-05 · Arşivden ileri tarihli "Yayında" ile zamanlamaya geçilemez (TG-APP-02)
+- K-A2-02 arşivden zamanlamayı yasaklıyordu; "Yayında" + ileri tarih ise fiilen Zamanlanmış'a çevrildiği için kural
+  atlanıyordu (tarihi hâlâ ileride olan arşiv kaydı yalnızca durumu değiştirilerek de zamanlanıyordu). Durum makinesi
+  Yayında'nın Zamanlanmış'a döndüğü dalda da `canTransition(from, Zamanlanmış)` arar; ihlal `published_at` alanının
+  altında: "Arşiv" durumundaki içerik ileri bir tarihe zamanlanamaz; önce Taslak'a alın ya da yayın tarihini bugün veya
+  geçmiş bir tarih yapın.
+
+### K-CD-06 · Önizleme çerçevesinde tema çapadan önce eklenir (TG-APP-03)
+- Eser bölümü önizlemesinin adresi `#çapa` ile biter; `&tema=` çapanın içine düştüğü için "Koyu" yalnızca çapayı
+  değiştiriyor, çerçeve yeniden yüklenmiyordu. Çerçeve adresi sorgu ve çapa olarak ayrılır; `tema` sorguya, çapa sona.
+
+### K-CD-07 · Görünmeyen içeriğe giden menü öğesi gösterilmez (TG-APP-02, TG-APP-20)
+- `SiteNavigation` iç adresleri site rotalarıyla eşler: `site.sohbet|makale|deneme|siir|risale|sayfa` ayrıntı rotaları
+  ve sistem sayfası rotaları. Kaydı olup ziyaretçiye görünmeyen (taslak, zamanlanmış, arşiv, çöp kutusu) içeriğin öğesi
+  üst menü, yan menü ve alt çubukta çizilmez. Kaydı hiç olmayan adres olduğu gibi kalır (menü içerikten önce kurulabilir).
+- Tür başına iki sorgu (var olan ve görünen kısa adlar); sonuç PageCache sürümü + menü yolları anahtarıyla bir gün
+  önbellekte durur: içerik kaydedilince, silinince veya zamanlanmış yayının anı gelince sürüm arttığı için bayatlamaz,
+  sayfa başına sorgu eklenmez (külliyat sayfalarının sorgu bütçesi korunur).
+
+### K-CD-08 · `bin/test` test seçmeyen argümanlarla da iki süreç koşar
+- `bin/test --compact` (ve `--coverage`) tüm takımı tek süreçte koşup 256 MB'ı aşıyordu. Artık yalnızca test seçen
+  argümanlar (`--filter…`, `--testsuite…`, `--group…`, `--dirty`, `--covers…`, `--uses…`, var olan dosya/dizin yolu)
+  tek süreç açar; diğerleri Unit+Arch ve Feature süreçlerine eklenir. `BIN_TEST_PLAN=1` hiçbir şey koşmadan planı
+  yazar; `bin/test-plan-check` planı denetler ve `make lint-meta`'da koşar. README ve betik başlığı güncellendi.
+
+### K-CD-09 · Toplu söz aktarımında tekrarlar kaynak ve sırayla bulunur (TG-APP-11)
+- Yapıştırılan metin ve CSV satırları ikisi de 1'den numaralanıyor, önceki satırlar numarayla tutulduğu için CSV
+  satırları yapıştırılanların üzerine yazıyordu: tam tekrar "yeni" ve seçili geliyordu. Önceki satırlar artık önizleme
+  sırasıyla tutulur; CSV satırları "CSV 3. satır" diye anılır (`ImportLine::label()`, `duplicateOf` satır adıdır).
+
+### K-CD-10 · Kaydedince kısa adres alanı normalleştirilmiş değeri gösterir (TG-APP-08)
+- `EditContentRecord::afterSave()` kayıtta `slug` varsa alanı modelden yeniler (`HasTurkishSlug`'ın ürettiği adres).
+
+### K-CD-11 · Büyük belgeler 500 vermez
+- **Anlık görüntü:** `EditContentRecord` formda alanı olmayan büyük kolonları Livewire durumuna koymaz (`search_text`
+  hiçbir formda yok; `EditBook` gövdeyi de atar, gövde bölüm sayfalarında düzenlenir). 3.600 bloklu (~450 KB) eserde
+  düzenleme sayfası anlık görüntüsü 50 KB'ın altında, istek tepe belleği 64 MB'ın altında; "Değişiklikleri kaydet"
+  gövdeye dokunmadan çalışır.
+- **Ölçüm (yerel, 256M):** Builder'lı düzenleme sayfası blok başına ~0,2 MB bellek ve ~36 KB HTML harcar
+  (50 blok ≈ 12 MB, 200 ≈ 40 MB, 400 ≈ 80 MB); 1.350 bloklu tek bölüm 256 MB'ı aşıyordu.
+- **Eser:** `PdfSections` 50 bloktan (`MAX_SECTION_BLOCKS`) uzun bölümü "Başlık (2)", "Başlık (3)" … diye böler;
+  başlıksız girişin devamı "Giriş (2)"; hiç başlığı olmayan uzun metin "Bölüm 1", "Bölüm 2" … olur.
+- **Makale/deneme:** 200 bloktan (`Writing::MAX_DRAFT_BLOCKS`; ~40 MB, anlık görüntü Livewire'ın 1 MB sınırının
+  altında) uzun PDF taslağı reddedilir: "PDF bir makale için çok uzun (N blok; en çok 200). Bölümlü eser olarak aktarın
+  ya da PDF'i parçalara bölüp ayrı ayrı yükleyin." `PdfDraftFailed::TOO_LONG`; `CreateDraftFromPdf` modelin reddini de
+  hata bildirimi olarak iletir, kayıt oluşmaz.
+
+### K-CD-12 · Filament'in eksik Türkçe anahtarları tamamlandı
+- Filament 5.12'nin `tr` dosyalarında 54 anahtar eksikti; ekran okuyucular ham anahtar okuyordu (tablo sıralama
+  konumu, kayıt taşıma düğmeleri, Builder "taşındı" duyurusu, aranabilir seçim kutusu, genel arama yönergeleri …).
+  Yalnızca eksikler `lang/vendor/<ad alanı>/tr/` altına yazıldı (Laravel paket dosyasının üzerine birleştirir):
+  `filament-forms`, `filament-tables`, `filament-panels` (global-search, list-records), `filament-schemas`, `filament`
+  (copyable, loading), `filament-query-builder`. `FilamentTranslationsTest` kullanılan on paketin her `en` anahtarının
+  `tr`'de bulunduğunu ve yer tutucuların korunduğunu denetler; bilerek İngilizce bırakılan anahtar yok. Yer tutucu
+  istisnası tek: `filament-actions::delete.multiple.modal.heading` (Filament'in Türkçe dosyası ":label"i anlam
+  bozulduğu için bilerek atar).
+
+### K-CD-13 · Bölüm taşıma ve silme de parmak izini doğrular (C5)
+- Yalnızca kaydetme parmak izini denetliyordu; başka bir editör bölümü taşıdıktan sonra "Bölümü sil" eski sıra
+  numarasıyla başka bölümü siliyordu. Kaydet, Yukarı/Aşağı taşı ve Bölümü sil aynı `ensureSectionUnchanged()`'den geçer
+  (kaydın taze gövdesi); uyuşmazsa "Bölüm bu arada değişti" ve işlem yapılmaz. Silme onayı bölümün adını gösterir.
+
+### K-CD-14 · Eserin gövde önbelleği gövdenin kendisine bağlıdır
+- `Book` çizilmiş gövde, içindekiler ve düz metni hangi ham gövdeden ürettiğiyle birlikte saklar; gövde nasıl değişirse
+  değişsin (atama, `refresh()`, sürüm geri yükleme, `setRawAttributes`) yeniden üretilir. `saved()` kancasına bağlı
+  eski temizlik kaldırıldı; geri yüklemede bayat arama metni yazılmıyordu ama panelden ulaşılmıyordu.
+
+### K-CD-15 · Uygulama rehberinin data-test adları Türkçe
+- `uygulama-adimlari-desktop` / `uygulama-adim-desktop` → `…-bilgisayar` (`AppGuidePlatform::testName()`); platform
+  anahtarı `desktop` eski betiğin `data-os-pane` değeri olduğu için değişmedi. Senaryo adımları ve README tablosu
+  güncellendi.
+
+### K-CD-16 · Ortak dosyalar ve ortam notu
+- Ortak dosya dokunuşları: `bin/test`, `bin/test-plan-check` (yeni), `Makefile` (`lint-meta`), `README.md`,
+  `tests/senaryolar/README.md`, `app/Domain/Blocks/{ContentBlocks,FootnoteNumberer,RenderOptions,BlockRenderer}.php`,
+  `app/Domain/Text/ExcerptGenerator.php` (yeni `legacy()`), `app/Domain/Publishing/*`, `app/Filament/Content/Pages/EditContentRecord.php`,
+  `app/Jobs/CreateDraftFromPdf.php`, `app/Support/Site/SiteNavigation.php`, `resources/views/filament/actions/preview-frame.blade.php`,
+  `lang/vendor/**` (yeni), `tests/Support/Pdf/TextPdf.php`. Migration yok; geliştirme veritabanına dokunulmadı.
+- `make test` (kapsamlı, yük altında) `LoginThrottleTest`'te kalan süreyi saniyeyle karşılaştıran iki testi bir kez
+  kırdı (60 yerine 59: ölçümler arasına saniye sınırı girdi). İki test saati dondurur (TG-TST-09); davranış değişmedi.
+- Gerçek Chrome (geliştirme uygulaması, 390×844 ve 1280×800): `/`, `/risale/insan`, `/uygulama`, `/sohbetler`,
+  `/arama?q=irfan` ve panelde eser düzenleme, bölüm sayfası (önizleme Koyu → çerçeve `tema=dark#çapa` ile koyu
+  yüklenir; silme onayında bölüm adı), Sözler sıralama kipi, Makaleler, Sayfalar: CSP ihlali ve konsol hatası yok, ham
+  çeviri anahtarı yok, eser düzenleme anlık görüntüsünde gövde/arama metni yok. Geliştirme verisi değiştirilmedi.
+- Son durum: `make lint` yeşil; `bin/test` ve `bin/test --compact` Unit+Arch 597, Feature 738 test; `make test` kapsam
+  app/ %97,83, app/Domain %98,86; senaryolar `--mobilde-hepsi` masaüstü 84/84, mobil 84/84; argümansız masaüstü 84/84,
+  mobil 52/52.
+- Ortam: Docker Desktop'ın virtiofs sunucusu Rector'ın `.rector-cache` dosyalarında tanıtıcı sızdırıyor; sonraki
+  Rector koşusu bu dosyaları açarken kilitlenebiliyor (`request_wait_answer`). Çözüm: `.rector-cache`'i silip
+  (Git'te izlenmez) yeniden koşmak.

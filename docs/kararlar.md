@@ -1489,7 +1489,7 @@ Günün sözü sözler havuzundan geldiği için (TG-APP-06) iki paket birlikte 
   sözler sayfasının kartı), `PageMeta(noindex: true)`. Taslak/zamanlanmış/arşiv önizlenir, çöp kutusundaki 404
   (`App\Support\Content\PreviewRecords`).
 
-### K-C1-10 · Âyet/hadis kartı başlığının karşıtlığı
+### K-C1-10 · Âyet/hadis kartı başlığının karşıtlığı (yerine geçen: K-CE-07)
 - **Bağlam:** Eski sitenin açık temasında `.eyebrow` rengi `--gold` (#b98d3e) kart zemininde (#fffdf8) 2,98:1;
   axe "color-contrast" (ciddi) ihlali verir. B3'ün ana sayfasında açık zeminli `.eyebrow` yoktu.
 - **Karar:** `gunluk-hikmet.css`'te yalnızca `.verse .eyebrow`: `color-mix(in srgb, var(--gold) 65%, var(--ink))`
@@ -1680,7 +1680,7 @@ Günün sözü sözler havuzundan geldiği için (TG-APP-06) iki paket birlikte 
   `resources/css/moduller/yazilar.css` (liste göstergesi) ve `resources/js/moduller/yazilar.js` (boş; davranışlar
   site.js kancalarıyla) kullanıldı.
 
-### K-C2-11 · Test takımının belleği: her testten sonra çöp toplama
+### K-C2-11 · Test takımının belleği: her testten sonra çöp toplama (yerine geçen: K-CE-02)
 - **Bağlam:** `bin/test` tüm takımı tek PHP sürecinde, üretimdeki `memory_limit = 256M` ile koşar (K-A1-01; ayarın
   kendisi `DisabledFunctionsTest`'te denetlenir). Dalga C öncesi takımın tepe belleği ölçümle 253 MB'tı; bu paketin
   testleriyle 271 MB'a çıkıp `PdfDraftTest`'te "Allowed memory size exhausted" ile düşüyordu. Her testin uygulama örneği
@@ -1777,7 +1777,7 @@ ayrıştırıcı ve eski site dönüştürücüsü `app/Domain/Poetry`, panel `Y
   (tmpfs) olduğu için `FixtureMedia` null döner; ses `MediaUploader::upload(FixtureMedia::path('sessiz.mp3'), …)` ile
   yüklenir.
 
-### K-C3-08 · Tek süreçte tüm test takımı: Pest arch deposu bırakılır
+### K-C3-08 · Tek süreçte tüm test takımı: Pest arch deposu bırakılır (yerine geçen: K-CE-02)
 - **Bağlam:** `bin/test` Unit, Arch ve Feature takımlarını tek PHP sürecinde (256 MB) koşar. Pest arch, taradığı
   dosyaların çözümlemesini süreç boyunca tekil `ObjectsRepository`'de tutuyor; Feature testleri ~190 MB ile
   başlıyordu ve yeni modül sınıflarıyla `MediaUploadTest` (finfo 7 MB) sınırı aştı ("Allowed memory size …
@@ -1785,7 +1785,7 @@ ayrıştırıcı ve eski site dönüştürücüsü `app/Domain/Poetry`, panel `Y
 - **Karar:** `tests/Arch/ArchTest.php` `afterAll` ile depoyu bırakır (`gc_collect_cycles`). Feature başlangıcı ~107 MB;
   tüm takım tek süreçte yeşil. Bellek sınırı (üretimle aynı 256 MB, K-A1-01) değiştirilmedi.
 
-### K-C3-09 · Rector: ContentType'taki sınıf adları dizgi kalır
+### K-C3-09 · Rector: ContentType'taki sınıf adları dizgi kalır (yerine geçen: K-CE-01)
 - `App\Models\Poem` var olunca Rector'ün `StringClassNameToClassConstantRector` kuralı `ContentType::modelClass()` ve
   `ContentTypeTest`'teki `'App\Models\Poem'` dizgisini `Poem::class`'a çeviriyor, Domain'i modele bağlıyor ve testteki
   "eski kayıtlarda sınıf adı" denetimini değiştiriyordu. Her Dalga C modeli aynı satırlara dokunacağı için (birleştirme
@@ -1799,7 +1799,7 @@ ayrıştırıcı ve eski site dönüştürücüsü `app/Domain/Poetry`, panel `Y
 - Ortak dosya değişiklikleri: `rector.php` (K-C3-09), `tests/Arch/ArchTest.php` (K-C3-08),
   `tests/senaryolar/README.md` (data-test adları, `siir` tohumu, senaryo dosyaları).
 
-### K-C3-11 · Açık konu: "Sesli Dinle" oynatıcısının erişilebilirlik bulguları (C0 bileşeni)
+### K-C3-11 · Açık konu: "Sesli Dinle" oynatıcısının erişilebilirlik bulguları (C0 bileşeni; çözüldü: K-CE-07)
 - `cy.erisilebilirlikDenetle()` sesli şiir sayfasında C0'ın `<x-site.sesli-dinle>` bileşeninde iki "serious" ihlal
   buldu: `.sesli-dinle-ust .eyebrow` ("SESLİ DİNLE", açık temada `--gold` #b98d3e / `--card` #fffdf8 ≈ 2,9:1 <
   4,5:1) ve "15 sn" düğmelerinde `label-content-name-mismatch` (görünen metin "15 sn", erişilebilir ad "15 saniye
@@ -2190,3 +2190,147 @@ Seriler, eserler/risaleler ve okuyucu (İG §4.5, §7). Migration bloğu `2026_1
   bağlantıları (üst bar, yan menü, davet çubuğu, ana sayfa) adres olarak kalabilir; adres değişmez.
 - **Denetim kaydı:** `AuditLogPresenter::MODEL_LABELS`'a `Page::class => 'Sayfa'` eklenmesi önerilir (şimdilik "Page #3").
 - **Ana sayfa (C1):** eski ana sayfanın JSON-LD'sindeki tam `Person` düğümü için `PageRenderer::person()`.
+
+## C-E – Dalga C entegrasyonu (24-11-2026)
+
+### K-CE-01 · Birleştirme ve çakışma çözümleri
+- **Sıra:** C1+C4 → C2 → C3 → C5 → C6 → C7, her biri `--no-ff`; her birleştirmeden sonra `bin/test` ve `make lint`
+  yeşil. Bağımlılık dosyaları (composer/package kilitleri, `docker/`) hiçbir dalda değişmedi.
+- **`docs/kararlar.md`, `tests/senaryolar/README.md`:** iki tarafın bölümleri/satırları paket sırasıyla birleştirildi
+  (kimlik çakışması yok); README'deki "Mevcut tohumlar" satırı tek paragrafta birleşti. `icindekiler` adı C2 (yazı) ve
+  C5 (risale) satırlarında aynı anlamla (içindekiler kutusu) geçer; ikisi de `nav.r-toc`'tur.
+- **`ContentType` gösterimi:** her yerde `::class` (C1/C2/C5/C6/C7'nin Rector çıktısı). C3'ün `rector.php` istisnası
+  (K-C3-09) kaldırıldı. Gerekçe: bütün model sınıfları artık var; `::class` adlandırma değişikliğini PHPStan/IDE'nin
+  yakalamasını sağlar, Rector'ün varsayılan kuralına istisna gerekmez. `Foo::class` derleme anında dizgidir: Domain
+  sınıfı modeli yüklemez, veritabanına dokunmaz (DB'siz unit testler değişmedi). `ContentTypeTest`'teki "eski kayıtta
+  baştaki ters bölü" denemesi `'\\'.Article::class` olarak korundu. Çakışmalar her birleştirmede "bizim" sürüm alınıp
+  `bin/tool rector` + `pint` ile yeni sınıflar eklenerek çözüldü.
+- **`tests/TestCase.php`:** C2 ve C7'nin iki ayrı `tearDown()`'u otomatik birleşmede yan yana geldi (ölümcül hata);
+  birleştirmede tek yönteme indirildi, ardından K-CE-02 ile tümüyle kaldırıldı.
+- **Birleştirme sonrası düzeltmeler:** C2'den sonra vitrin türleri testi gerçek `deneme` türünü bekler; C3'ten sonra
+  /yazilar şiir kartı (K-CE-03'teki gibi) bağlandı.
+
+### K-CE-02 · Test süreçlerinin belleği: tek çözüm, üretim sınırı korunur
+- **Bağlam:** Dört paket dört ayrı çözüm getirmişti: `phpunit.xml`'de `memory_limit=1G` + `DisabledFunctionsTest`'in
+  `get_cfg_var()` okuması (C1), her testten sonra `gc_collect_cycles()` (C2), 128 MB üstünde çöp toplama (C7), Pest arch
+  deposunun `Closure::bind` ile bırakılması (C3). Birleşik takımda ölçüm (256M, `bin/test` tek süreç): her testten sonra
+  çöp toplasa bile Feature takımına **~243 MB gerçek yığınla** girip `PdfDraftTest`'te bitiyordu. Neden döngüsel çöp
+  değil: Arch takımı (Pest arch'ın bütün kaynak ağacı çözümlemesi) tek başına 200 MB gerçek bellek ister; PHP bu
+  bölütleri geri vermez ve sonraki büyük ayırmalar (2 MB+) yeni bölüt ister. Feature takımı tek başına, elle çöp
+  toplamadan 167 MB (kapsamla 207 MB).
+- **Karar:** `bin/test` argümansız çağrılınca CI ve `make test` gibi **iki ayrı süreç** koşar (`--testsuite=Unit,Arch`,
+  sonra `--testsuite=Feature`); argümanlı çağrılar (`--filter`, yol) tek süreçtir. Her süreç üretimdeki 256M ile
+  çalışır. `phpunit.xml` 1G, `TestCase::tearDown()` çöp toplama ve `ArchTest`'in depo bırakma kodu kaldırıldı;
+  `DisabledFunctionsTest` yeniden çalışan sürecin gerçek `ini_get('memory_limit')` değerini denetler (testler üretim
+  sınırıyla koşar, sınır gerçekten sınanır).
+- **Ölçüm (birleşik dal, 256M):** `bin/test` Unit+Arch 215 MB / Feature 167 MB; `make test-unit` (pcov) 229 MB,
+  `make test-component` (pcov) 207 MB tepe gerçek bellek. Pay: Unit+Arch ~27 MB. Arch çözümlemesi kaynak ağacıyla
+  büyüdüğünden Dalga D'de bu pay izlenmeli; aşılırsa Arch kendi sürecine (ve gerekirse araç ayarlarıyla, PHPStan gibi)
+  ayrılır — çalışma zamanı kodu değil statik denetimdir.
+
+### K-CE-03 · Ana sayfa ve /yazilar modüllere bağlandı
+- **Kart sözleşmesi:** `ShowcaseContent`'i Dalga C'nin bütün içerik modelleri uygular: `Writing` (özet `summary()`,
+  `/makale|deneme/{slug}`), `Poem` (eski `excerpt()` algoritması `PoemExcerpt`, `/siir/{slug}`), `Book` (alt başlık,
+  yoksa metin; `/risale/{slug}`), `BookSeries` (açıklama, `/kitaplar`), `TalkSeries` (eski ana sayfa kartı gibi kısa
+  tanıtım `summary`, yoksa açıklamanın başı; `/sohbet/{slug}`), `Page` (`meta_description`/`subtitle`, `path()`).
+  Gerekçe: `ShowcaseCard`'ın yedek alan okuması (`summary`, `excerpt` …) gerçek modellerde aynı adlı yöntemlere
+  (`Writing::summary()`, `Poem::excerpt()`) çarpıp Eloquent'in "ilişki döndürmeli" hatasını veriyordu. Sözleşmeyi
+  uygulayan modelin özeti yeniden kırpılmaz (şiirin eski "…" kırpımı korunur). Yedek kurallar yalnızca test modelleri
+  içindir; `sayfa` yedek adresi `/sayfa/{slug}` oldu.
+- **İrfan Meclisleri:** görünür seriler `sort_order` sırasıyla ilk 4 (eski site: 4). **İrfan Risaleleri:**
+  `KulliyatCatalog::featuredBooks(4)` (rafların sırasıyla görünür eserler; seri ve medya yüklü) ve /kitaplar'ın kart
+  ızgarası `site.kulliyat.partials.books` (eski ana sayfayla aynı işaretleme). **Okuma Köşesi:** öne çıkarılan kayıtlar
+  (yedi tür) panel sırasıyla; öne çıkarma yoksa eski sitedeki gibi en yeni makale, deneme ve şiir. Silinen, taslak,
+  zamanı gelmemiş, serisi gizli kayıt atlanır. Görünürlük modelin kendi `visible` kapsamıyla (`hasNamedScope`: eserin
+  öznitelikli `#[Scope]`'u dahil).
+- **Sorgu sayısı:** tür başına tek kayıt sorgusu + tek medya sorgusu; öne çıkarılan, sohbet ve risale sayısı artınca
+  ana sayfanın sorgu sayısı değişmez (test; 30'un altında).
+- **JSON-LD:** ana sayfa eski sitedeki tam `Person` düğümünü `PageRenderer::person()` ile verir (biyografi sayfasından).
+- **Panel vitrini:** seçici yedi türün gerçek kayıtlarını (taslaklar dahil, çöp kutusu hariç) Türkçe aramayla önerir.
+- **/yazilar şiir kartı:** her zaman görünür; sayı `Poem::query()->visible()->count()`, adres
+  `route('site.siirler', absolute: false)` (eski `/siirler`).
+
+### K-CE-04 · Menüler: modül öğeleri adlandırılmış rotaya çevrilir (migration yok)
+- **Karar:** `SiteShellSeeder::ROUTE_ITEMS` eski adres → rota adı eşlemesidir (`/aykut-tosun`→`site.biyografi`,
+  `/sohbetler`, `/podcastler`, `/kitaplar`, `/yazilar`, `/makaleler`, `/denemeler`, `/siirler`, `/sozler`,
+  `/iletisim`, `/uygulama`). `SiteShellSeeder::convertModuleUrls()` tohumun her çalışmasında yalnızca adresi bu
+  yollardan biriyle birebir aynı (sondaki eğik çizgi hariç) `url` öğelerini `route` yapar; etiket, sıra, etkinlik,
+  simge ve `match_paths` korunur, öğe eklenmez/silinmez, rota yoksa dokunulmaz, ikinci çalıştırmada çevrilecek öğe
+  kalmaz. Bağlantı adresi değişmez (rota aynı yolu üretir), bu yüzden editörün eklediği aynı adresli öğe de güvenle
+  çevrilir; sorgulu (`/sozler?q=…`), dış veya başka adresli öğelere dokunulmaz. Yeni veritabanında menüler önce eski
+  `url` biçimiyle kurulur ve aynı çalıştırmada çevrilir (eski sitenin menü tanımı tek yerde kalır).
+- **Seri öğeleri** (`/sohbet/mesnevi` …) `url` kalır: rota parametrelidir ve menü seçicisi (`SiteRoutes`) yalnızca
+  parametresiz rotaları sunar; seriler editörün menüsüdür, TalkSeries'ten otomatik üretim editörün düzenini ezerdi.
+  Seri adresi değişirse menü elle güncellenir. Yan menünün seri bağlantılarının tohumdaki görünür serilere gittiği
+  testlidir. `/etkinlikler` Dalga D'ye kadar `url` kalır.
+
+### K-CE-05 · Site geneli arama (TG-APP-22, İG §7)
+- **Karar:** Plan aramayı D3'e koyar; Dalga C TG-APP-22'nin ve TG §9.2'nin arama senaryosunun sahibi olduğu için temel
+  arama burada yazıldı. `App\Support\Search\SiteSearch::search($q)`: on içerik türünde (makale, deneme, şiir, eser,
+  külliyat serisi, sohbet, sayfa, söz, âyet, hadis) `visible()` + `HasSearchText::scopeSearch()` (FULLTEXT; sorguya da
+  `TurkishNormalizer`), tür başına en çok 10 sonuç (en yeni önce, fazlası için not), tür başına tek sorgu ve yalnızca
+  gereken kolonlar (risale gövdesi ve `search_text` okunmaz). Sorgu en çok 100 karakter; normalleşince boş kalan sorgu
+  aranmaz. Âyet/hadisin sayfası olmadığından sonuçta kaynak ve metin bağlantısız gösterilir; söz `/sozler`'e gider.
+- **Sayfa:** `GET /arama?q=…` (`site.arama`, `routes/site/arama.php`, `site` grubu + `throttle:arama` 30/dk/IP),
+  `PageMeta(noindex: true)`, canonical `/arama`. Sorgu dizeli istek tam sayfa önbelleğine girmez (CachePublicPage);
+  sorgusuz `/arama` yalnızca formdur. Görünüm eski sitenin parçalarıyla: başlık bandı, sözler sayfasının arama kutusu
+  (`.search-row`), yazı listelerinin satırları (`.list > .row`); ek kurallar `resources/css/moduller/arama.css`.
+  D3 bu temeli (istatistik, ağırlıklandırma) genişletebilir.
+- **Giriş noktası:** Eski sitede genel arama yoktu. Yeni veritabanlarında sayfa altı menüsüne "Sitede Ara"
+  (`route` `site.arama`) eklenir; var olan veritabanlarına tohum öğe EKLEMEZ (editörün sildiği öğe geri gelmesin),
+  Admin isterse Site › Menüler'den ekler. Üst bara arama düğmesi konmadı (eski düzeni değiştirmemek için).
+- **Testler:** her türde "İRFÂN" = "irfan" = "irfân" aynı sonuçlar; görünmeyenler yok; sınır ve sorgu sayısı; önbellek,
+  noindex, dizi sorgu; hız sınırı. Senaryo: `icerik/makale.feature` "Arama şapkalı harf ve büyük-küçük harf farkını
+  gözetmez" (TG §9.2, irfan / İRFÂN / irfân). Türkçe kural gereği "IRFAN" (noktasız I → ı) "ırfan" olarak aranır.
+
+### K-CE-06 · Podcastler ve yan menü
+- `/podcastler` yalnızca görünür ve Spotify **veya** Apple bağlantısı olan serileri listeler (C6 sorgusu); yan menünün
+  "Sohbetler" grubundaki seri bağlantıları tohumdaki görünür serilerle aynı sıradadır ve her biri açılır; bir seri
+  yayından kalkınca /podcastler'dan hemen düşer (önbellek yenilenir). Test: `tests/Feature/Integration/TalkNavigationTest`.
+
+### K-CE-07 · Ortak düzeltmeler: erişilebilirlik, QR, denetim kaydı, CSP denetimi
+- **"Sesli Dinle":** "15 sn" düğmelerinin erişilebilir adı "15 sn geri" / "15 sn ileri" (görünen metni içerir; axe
+  `label-content-name-mismatch`, K-C3-11). K-C0-02'deki "15 saniye geri/ileri" adları bununla değişti.
+- **Altın yazı karşıtlığı (tek kural):** `site-extra.css` "5. Altın yazı": `--gold-text` açık temada
+  `color-mix(in srgb, var(--gold) 65%, var(--ink))` (~5:1), koyu temada (`data-theme=dark` ve sistem tercihi) eski
+  `--gold`. `.eyebrow`, `.row .num`, `.tag`, `.r-sign`, `.drawer-group` bunu kullanır; koyu zeminli kutular (karşılama,
+  Günün Sözü, kardeş site) eski altında kalır. C1'in `.verse .eyebrow` ve C5'in `.reader` kuralları kaldırıldı.
+  Görünüm farkı: açık temada küçük altın yazılar biraz koyu altın. Sesli şiir sayfası erişilebilirlik senaryosuna
+  eklendi (`siir/okuma.feature`).
+- **QR:** `.qr svg path { stroke: none }` C7'nin modül dosyasından ortak QR kurallarının yanına (`site-extra.css`) taşındı.
+- **Denetim kaydı:** `AuditLogPresenter` içerik modellerini `ContentType` adıyla ("Makale #3", "Sayfa #1"), ayrıca
+  Medya, Menü, Menü öğesi, İletişim kanalı, Günlük hikmet takvimi ve Ana sayfa vitrini adlarıyla gösterir.
+- **`tests/Browser/csp-probe.mjs`:** bütün Dalga C ziyaretçi sayfaları (listeler, ilk kaydın sayfası, /arama, site
+  haritası) ve panel ekranları (liste, oluşturma, ilk kaydın düzenleme sayfası, eser bölüm sayfası, vitrin; sürüm
+  geçmişi, önizleme, PDF'ten taslak, toplu içe aktarma, hızlı ekle, toplu planla pencereleri) Admin ve Editör ile.
+  Zaman aşımı `PROBE_TIMEOUT` (varsayılan 90 sn), bekleme `PROBE_SETTLE` ile ayarlanır.
+
+### K-CE-08 · /sitemap.xml ve /robots.txt
+- **Karar:** Eski sitenin statik `sitemap.xml`/`robots.txt`'si yerine rotalar (`routes/site/sitemap.php`, `site`
+  grubu; `public/robots.txt` kaldırıldı, Apache'de statik dosya rotayı gölgelerdi). Site haritası eski dosyanın
+  sırasıyla: `/`, biyografi, `/sohbetler` + seriler, `/podcastler`, `/kitaplar` + risaleler, `/yazilar`, `/makaleler` +
+  makaleler, `/denemeler` + denemeler, `/siirler` + şiirler, `/sozler`, iletişim, uygulama rehberi, genel sayfalar.
+  Yalnızca görünen kayıtlar; adresler APP_URL'den mutlak ve eğik çizgisiz; ayrıntı sayfalarında `lastmod` (son
+  güncelleme), öncelikler eskisi gibi (1.0 / 0.8 / 0.6). Âyet, hadis, söz ve külliyat serisinin kendi sayfası yoktur.
+  `/etkinlikler` Dalga D'de eklenecek.
+- **Önbellek:** XML tam sayfa önbelleğine girmez (yalnızca `text/html` saklanır); `Sitemap::xml()` varsayılan önbellekte
+  `sitemap:<PageCache sürümü>` anahtarıyla 1 gün durur. İçerik kaydedilince sürüm arttığı, zamanlanmış yayın anı gelince
+  `bumpAt` sürümü artırdığı için harita hemen yenilenir (testli).
+- **robots.txt:** eskisi gibi her şeye izinli; `Sitemap:` satırı APP_URL'den.
+
+### K-CE-09 · Eski adreslerin tamamı testli
+- `tests/Feature/Integration/LegacyUrlsTest`: `origin/legacy` dalındaki her `index.html`'in adresi (49 adres;
+  liste `tests/Support/Content/legacy-index-paths.txt`, testler git çalıştıramadığı için dosyada, üretme komutu
+  başında) `DatabaseSeeder` ile tohumlanmış veride eğik çizgisiz 200, sondaki eğik çizgiyle 301 → aynı yol → 200.
+  `/etkinlikler` (Dalga D) için yalnızca 5xx olmadığı denetlenir (şimdilik 404). Ayrıca site haritası eski adreslerin
+  hepsini içerir ve haritadaki her adres açılır.
+
+### K-CE-11 · Ortak dosya değişiklikleri
+- `bin/test`, `phpunit.xml`, `tests/TestCase.php`, `tests/Arch/ArchTest.php`, `tests/Unit/Foundation/DisabledFunctionsTest.php`,
+  `rector.php` (K-CE-01/02); `app/Domain/Content/ContentType.php` ve testleri; `database/seeders/Modules/SiteShellSeeder.php`
+  (K-CE-04/05); `resources/css/site-extra.css` (arama yuvası, altın yazı, QR); `resources/views/components/site/sesli-dinle.blade.php`;
+  `app/Filament/Resources/AuditLogs/AuditLogPresenter.php`; `tests/Browser/csp-probe.mjs`; `tests/senaryolar/README.md`;
+  `docs/uygulama-plani.md` §3, §4.12, §8; `README.md` (`bin/test`).
+- Yeni: `app/Support/Search/*`, `app/Support/Site/Sitemap.php`, `routes/site/{arama,sitemap}.php`,
+  `resources/css/moduller/arama.css`, `resources/views/site/arama/index.blade.php`, `tests/Feature/Integration/*`,
+  `tests/Support/Content/*`.

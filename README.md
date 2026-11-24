@@ -107,7 +107,7 @@ Hızlı test koşumu için doğrudan `bin/test` (kapsamsız) kullanılabilir. CI
 | `bin/artisan` | Artisan, üretimdeki kısıtlarla (sunucudaki cron da aynı kısıtla çalışır) |
 | `bin/composer` | Composer (araç ayarlarıyla; `proc_open` gerektirir) |
 | `bin/tool <phpstan\|pint\|rector\|psalm>` | Statik analiz ve biçim araçları (araç ayarlarıyla) |
-| `bin/test [pest argümanları]` | Testleri bu dizine özel `test_<dizin>` veritabanında koşar |
+| `bin/test [pest argümanları]` | Testleri bu dizine özel `test_<dizin>` veritabanında koşar; argümansız CI gibi iki süreçte (Unit+Arch, Feature) |
 | `bin/pest` | `vendor/bin/pest`'i olduğu gibi çalıştırır (veritabanı hazırlamaz) |
 | `bin/npm`, `bin/npx` | Node 24 |
 | `bin/worktree-setup` | Yeni bir git worktree'yi çalışır hale getirir (aşağıya bakın) |

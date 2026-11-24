@@ -5,6 +5,9 @@
 #   3. vendor/bin/pest'i APP_ENV=testing ve o veritabanıyla, disable_functions etkin çalıştırır.
 # Ek argümanlar Pest'e aynen geçer: bin/test --filter=Arch, bin/test tests/Unit
 # --coverage ile çağrılırsa pcov açılır.
+# Argümansız çağrılınca CI ve make test'teki gibi iki ayrı süreç koşar: önce Unit+Arch, sonra Feature. Her
+# süreç üretimdeki 256M bellek sınırıyla çalışır; Pest arch'ın kaynak ağacı çözümlemesi (~200 MB) Feature
+# testlerinin belleğine taşınmaz (docs/kararlar.md K-CE-02).
 source "$(dirname "$0")/_lib.sh"
 
 db_name="$(at_test_db_name)"
@@ -28,4 +31,14 @@ for arg in "$@"; do
 done
 
 echo "Test veritabanı: $db_name" >&2
-at_php_run runtime php ${pest_args[@]+"${pest_args[@]}"} vendor/bin/pest "$@"
+
+if [ "$#" -gt 0 ]; then
+    at_php_run runtime php ${pest_args[@]+"${pest_args[@]}"} vendor/bin/pest "$@"
+fi
+
+status=0
+for suite in Unit,Arch Feature; do
+    echo "Takım: $suite" >&2
+    (at_php_run runtime php ${pest_args[@]+"${pest_args[@]}"} vendor/bin/pest --testsuite="$suite" "$@") || status=$?
+done
+exit "$status"

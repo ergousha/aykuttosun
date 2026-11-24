@@ -24,8 +24,8 @@ test('kapalı fonksiyon çağrısı hata fırlatır', function (): void {
 })->group('TG-ENV-03', 'TG-ARC-01');
 
 test('PHP ayarları üretim hedefleriyle aynıdır', function (string $directive, string|bool $expected): void {
-    // memory_limit: phpunit.xml test sürecinde yükseltir (K-C14-01); burada app.ini'deki değer denetlenir.
-    $value = $directive === 'memory_limit' ? (string) get_cfg_var($directive) : (string) ini_get($directive);
+    // Çalışan test sürecinin gerçek değeri: testler de üretimdeki 256M ile koşar (docs/kararlar.md K-CE-02).
+    $value = (string) ini_get($directive);
 
     if (is_bool($expected)) {
         expect(filter_var($value, FILTER_VALIDATE_BOOLEAN))->toBe($expected);

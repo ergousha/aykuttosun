@@ -50,7 +50,7 @@ test('örnek PDF başlık, ara başlık, paragraf, liste ve dipnotlara ayrılır
 
     expect($draft->title)->toBe('Tevekkül ve Sabır Üzerine')
         ->and($draft->pageCount)->toBe(2)
-        ->and($draft->warnings)->toBe([])
+        ->and($draft->warnings)->toBe(['Sayfa üst/alt bilgisi sayılıp her sayfadan atılan satırlar: «Aykut Tosun · Örnek Belge». Metinde eksik görürseniz PDF ile karşılaştırın.'])
         ->and($draft->blocks)->toBe([
             ['type' => 'paragraph', 'data' => ['text' => 'İnsan, hayatın her anında bir imtihanla karşı karşıyadır. Kimi zaman bir nimetin şükrüyle, kimi zaman bir sıkıntının sabrıyla sınanır. Bu yazıda tevekkülün ne olduğunu, ne olmadığını ve sabırla nasıl el ele yürüdüğünü sade bir dille ele almaya çalışacağız.']],
             ['type' => 'heading', 'data' => ['level' => 2, 'text' => '1. Giriş']],

@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Tests\Support\Pdf;
 
 /**
- * Testler için metinli küçük PDF üretir (Helvetica, yalnızca ASCII). Her sayfa satır listesidir; satırlar
- * yukarıdan aşağı 16 birim aralıkla yazılır. $encrypted: sondaki trailer'a /Encrypt eklenir.
+ * Testler için metinli küçük PDF üretir (Helvetica, WinAnsi: ASCII ve ö ü ç â î û gibi Latin-1 harfleri; ğ ş ı
+ * yazılamaz). Her sayfa satır listesidir; satırlar yukarıdan aşağı 16 birim aralıkla yazılır. Satır metin ya da
+ * [metin, punto] olabilir (varsayılan 12 punto; iri puntolu başlıklar için). $encrypted: trailer'a /Encrypt eklenir.
  */
 final class TextPdf
 {
     /**
-     * @param  list<list<string>>  $pages
+     * @param  list<list<string|array{0: string, 1: float|int}>>  $pages
      */
     public static function make(array $pages, bool $encrypted = false, ?string $title = null): string
     {
@@ -29,7 +30,9 @@ final class TextPdf
             $stream = "BT /F1 12 Tf 72 760 Td 16 TL\n";
 
             foreach ($lines as $line) {
-                $stream .= '('.str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $line).") Tj T*\n";
+                [$text, $size] = is_array($line) ? $line : [$line, 12];
+                $text = mb_convert_encoding($text, 'Windows-1252', 'UTF-8');
+                $stream .= '/F1 '.$size.' Tf ('.str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $text).") Tj T*\n";
             }
 
             $stream .= 'ET';

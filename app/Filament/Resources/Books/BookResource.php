@@ -139,7 +139,7 @@ class BookResource extends ContentResource
                         ->viewData(static fn (?Book $record): array => self::sectionLinks($record)),
                 ])
                 ->visibleOn('edit'),
-            ContentBlocks::make('body')
+            ContentBlocks::make('body', sectionFootnotes: true)
                 ->label('Metin')
                 ->helperText('Bölüm başlığı, paragraf, maddeli liste, kaynaklı alıntı (âyet, hadis, kelâm-ı kibâr), beyit ve kapanış imzası. Kayıttan sonra metin bölüm bölüm düzenlenir.')
                 ->visibleOn('create'),

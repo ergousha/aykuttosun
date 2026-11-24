@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Blocks\BlockRenderer;
 use App\Domain\Blocks\RenderOptions;
+use App\Domain\Kulliyat\LegacyRisaleler;
 
 function block(string $type, array $data): array
 {
@@ -128,6 +129,68 @@ test('dipnotlar gönderme sırasıyla numaralanır ve sona eklenir', function ()
         .'</ol></section>'
     );
 })->group('TG-APP-06');
+
+test('risalede dipnotlar bölüm içinde çözülür: her bölüm [1]\'den başlasa da notlar kaybolmaz, yayında tek sırayla numaralanır', function (): void {
+    $html = $this->renderer->render([
+        block('heading', ['level' => 2, 'text' => 'Birinci']),
+        block('paragraph', ['text' => 'Bölüm 1 dipnot göndermesi[1].']),
+        block('footnote', ['number' => 1, 'text' => 'Bölüm 1 dipnotu']),
+        block('heading', ['level' => 2, 'text' => 'İkinci']),
+        block('paragraph', ['text' => 'Bölüm 2 dipnot göndermesi[1] ve ikinci[2].']),
+        block('footnote', ['number' => 1, 'text' => 'Bölüm 2 dipnotu']),
+        block('footnote', ['number' => 2, 'text' => 'Bölüm 2 ikinci dipnotu']),
+    ], RenderOptions::risale());
+
+    expect($html)
+        ->toContain('Bölüm 1 dipnot göndermesi<sup class="fn-ref"><a id="dipnot-ref-1" href="#dipnot-1">1</a></sup>.')
+        ->toContain('Bölüm 2 dipnot göndermesi<sup class="fn-ref"><a id="dipnot-ref-2" href="#dipnot-2">2</a></sup> ve ikinci<sup class="fn-ref"><a id="dipnot-ref-3" href="#dipnot-3">3</a></sup>.')
+        ->toEndWith('<section class="footnotes" aria-label="Dipnotlar"><ol>'
+            .'<li id="dipnot-1">Bölüm 1 dipnotu <a class="fn-back" href="#dipnot-ref-1" aria-label="Metne dön">↩</a></li>'
+            .'<li id="dipnot-2">Bölüm 2 dipnotu <a class="fn-back" href="#dipnot-ref-2" aria-label="Metne dön">↩</a></li>'
+            .'<li id="dipnot-3">Bölüm 2 ikinci dipnotu <a class="fn-back" href="#dipnot-ref-3" aria-label="Metne dön">↩</a></li>'
+            .'</ol></section>');
+
+    // Makalede belge tek kapsamdır: aynı numaralı ikinci dipnot yok sayılır (değişmedi).
+    expect($this->renderer->render([
+        block('paragraph', ['text' => 'Bir[1].']),
+        block('footnote', ['number' => 1, 'text' => 'Birinci']),
+        block('heading', ['level' => 2, 'text' => 'İkinci']),
+        block('footnote', ['number' => 1, 'text' => 'Yok sayılır']),
+    ], RenderOptions::article()))->not->toContain('Yok sayılır');
+})->group('TG-APP-07', 'TG-TST-10');
+
+test('risalede bölümünde karşılığı olmayan gönderme en yakın sonraki, yoksa önceki bölümdeki dipnota gider', function (): void {
+    $html = $this->renderer->render([
+        block('heading', ['level' => 2, 'text' => 'Birinci']),
+        block('paragraph', ['text' => 'Sayfa sonu göndermesi[4].']),
+        block('heading', ['level' => 2, 'text' => 'İkinci']),
+        block('footnote', ['number' => 4, 'text' => 'Sayfa altındaki not']),
+        block('heading', ['level' => 2, 'text' => 'Üçüncü']),
+        block('paragraph', ['text' => 'Geriye gönderme[4], olmayan[6].']),
+    ], RenderOptions::risale());
+
+    expect($html)
+        ->toContain('Sayfa sonu göndermesi<sup class="fn-ref"><a id="dipnot-ref-1" href="#dipnot-1">1</a></sup>.')
+        ->toContain('Geriye gönderme<sup class="fn-ref"><a id="dipnot-ref-1-2" href="#dipnot-1">1</a></sup>, olmayan[6].')
+        ->toContain('<li id="dipnot-1">Sayfa altındaki not');
+})->group('TG-APP-07');
+
+test('eski risalelerin çizimi dipnot kapsamından etkilenmez (database/legacy/risaleler.js)', function (): void {
+    $root = dirname(__DIR__, 3).'/database/legacy/';
+    $hashes = [];
+
+    foreach (LegacyRisaleler::parse((string) file_get_contents($root.'data.js'), (string) file_get_contents($root.'risaleler.js')) as $risale) {
+        $hashes[$risale->slug] = hash('sha256', $this->renderer->render($risale->blocks, RenderOptions::risale()));
+    }
+
+    // Değişiklikten önceki çizimin özetleri.
+    expect($hashes)->toBe([
+        'insan' => 'e376e0c06b6171e4f5a2223b113847809ce9267790913624b252f5dfee340b9c',
+        'hakiki-tevhid' => '822285d4fdd5da077c5f38176363c8914c1b32c323497a8de4b27465f53f8377',
+        'ihsan' => '55552bb598f1325203a7790e453223e8035182f000e74811a83400ebb21ce1fb',
+        'tevekkul' => '538087106e63df3d1622f0b77664c6e2d207c10d0e8b76afbff2b0ef6465cc0b',
+    ]);
+})->group('TG-APP-07');
 
 test('dipnot gibi adlandırılan başlıklar dipnot kimlikleriyle çakışmaz', function (): void {
     $html = $this->renderer->render([

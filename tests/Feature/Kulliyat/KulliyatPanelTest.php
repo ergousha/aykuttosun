@@ -247,6 +247,62 @@ test('bölüm başka yerden değiştiyse kayıt yazılmaz; bölüm taşınır ve
         ->and($book->latestRevision()?->version)->toBeGreaterThan(3);
 })->group('TG-APP-12', 'TG-APP-04');
 
+test('bölüm başka yerden taşındıysa taşıma ve silme eski sıra numarasıyla yanlış bölüme uygulanmaz', function (): void {
+    $book = KulliyatFixtures::book();
+    $admin = Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => 1]);
+    $other = Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => 1]);
+
+    // Başka bir editör aynı bölümü aşağı taşır: 1 numaralı sırada artık "Son Söz" vardır.
+    $book->update(['body' => BookSections::move($book->body, 1, 1)]);
+    $titles = array_column(BookSections::split($book->refresh()->body), 'title');
+
+    $admin->assertActionExists('deleteSection', fn ($action): bool => str_contains((string) $action->getModalDescription(), '1. İmanın Ufku: İhsan'))
+        ->callAction('deleteSection')
+        ->assertNotified('Bölüm bu arada değişti')
+        ->assertNoRedirect();
+
+    $other->callAction('moveDown')
+        ->assertNotified('Bölüm bu arada değişti')
+        ->assertNoRedirect();
+
+    expect(array_column(BookSections::split($book->refresh()->body), 'title'))->toBe($titles)
+        ->and($titles)->toBe(['Giriş', 'Son Söz', '1. İmanın Ufku: İhsan']);
+})->group('TG-APP-12', 'TG-TST-10');
+
+test('her bölüm dipnotlarını 1\'den numaralayabilir: okuyucuda iki bölümün notları da görünür, göndermeler kendi notuna gider', function (): void {
+    $book = KulliyatFixtures::book();
+    $series = $book->series;
+
+    foreach ([1, 2] as $section) {
+        Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => $section])
+            ->fillForm(['blocks' => [
+                ['type' => 'paragraph', 'data' => ['text' => 'Bölüm '.$section.' dipnot göndermesi[1]']],
+                ['type' => 'footnote', 'data' => ['number' => 1, 'text' => 'Bölüm '.$section.' dipnotu']],
+            ]])
+            ->assertSee('Numara yalnızca bu bölümde geçerlidir')
+            ->call('save')
+            ->assertHasNoFormErrors();
+    }
+
+    $html = (string) $this->get('/risale/'.$book->refresh()->slug)->assertOk()->getContent();
+
+    expect($series?->isVisible())->toBeTrue()
+        ->and($html)->toContain('Bölüm 1 dipnot göndermesi<sup class="fn-ref"><a id="dipnot-ref-1" href="#dipnot-1">1</a></sup>')
+        ->toContain('Bölüm 2 dipnot göndermesi<sup class="fn-ref"><a id="dipnot-ref-2" href="#dipnot-2">2</a></sup>')
+        ->toContain('<li id="dipnot-1">Bölüm 1 dipnotu')
+        ->toContain('<li id="dipnot-2">Bölüm 2 dipnotu');
+
+    // Aynı bölümde aynı numaralı ikinci dipnot yayında kaybolurdu: kaydedilmez.
+    Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => 1])
+        ->fillForm(['blocks' => [
+            ['type' => 'paragraph', 'data' => ['text' => 'Gönderme[1]']],
+            ['type' => 'footnote', 'data' => ['number' => 1, 'text' => 'Bir']],
+            ['type' => 'footnote', 'data' => ['number' => 1, 'text' => 'Yine bir']],
+        ]])
+        ->call('save')
+        ->assertHasFormErrors(['blocks']);
+})->group('TG-APP-07', 'TG-APP-12', 'TG-TST-10');
+
 test('bölüm sayfası önizlemesi bölüm çapasına gider; düzenleme yetkisi olmayan açamaz', function (): void {
     $book = KulliyatFixtures::book();
     $component = Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => 1]);

@@ -11,8 +11,10 @@ use App\Domain\Text\ArabicDetector;
  * PDF satırlarından içerik blokları kurar (K-C0-09). Saf PHP; PdfTextExtractor'ın çıktısıyla veya elle
  * kurulan satırlarla (testler) çalışır. Kurallar sezgiseldir; sonuç her zaman TASLAKTIR ve editör gözden geçirir.
  *
- * 1. Sayfa üst/alt bilgileri: sayfaların en az yarısında (rakamlar yok sayılarak) tekrarlanan kısa satırlar ve
- *    yalnızca sayfa numarası olan satırlar atılır.
+ * 1. Sayfa üst/alt bilgileri (K-CD-02): yalnızca sayfanın başındaki veya sonundaki (en çok üç) satırlar aday olur.
+ *    Sayfaların en az yarısında bu kenarlarda, rakamlar yok sayılarak aynı olan, her sayfada bir kez geçen ve
+ *    gövde satırından kısa satırlar atılır; başlık ve dipnot kalıbına uyan satır asla atılmaz. Atılan satırlar
+ *    taslak uyarısında listelenir. Yalnızca sayfa numarası olan satırlar da atılır.
  * 2. Aynı görsel satırdaki parçalar (üst simge dipnot işareti dahil) birleşir; küçük puntolu üst simge rakam
  *    "[n]" olur. Metindeki "[n]" işaretleri korunur.
  * 3. Başlık tahmini: ilk sayfanın başındaki iri puntolu satırlar, yoksa ilk kısa satır, yoksa belge bilgisi,
@@ -24,7 +26,9 @@ use App\Domain\Text\ArabicDetector;
  *    Paragraf sınırı: boş satır, büyük satır aralığı, ilk satır girintisi veya noktalamayla biten kısa satır.
  * 6. Liste: "•", "-", "–", "*" ile veya "1)" / numaralı (başlık değilse) başlayan satırlar; konumlu metinde
  *    madde işareti kaybolmuş, girintili kısa satırlar.
- * 7. Dipnot: "[n] metin" ile (veya küçük puntoda "n metin") başlayan satırlar.
+ * 7. Dipnot: "[n] metin" ile (veya küçük puntoda "n metin") başlayan satırlar. Numaralar sayfa sayfa yeniden
+ *    başlıyorsa (aynı numara iki kez) dipnotlar belge boyunca 1'den yeniden numaralanır; metindeki [n] aynı
+ *    sayfadaki (yoksa sonraki, o da yoksa önceki sayfadaki) n numaralı dipnota bağlanır (K-CD-01).
  * 8. Çoğunluğu Arap harfli paragraf arabic bloğu olur.
  */
 final class PdfDraftBuilder
@@ -52,6 +56,12 @@ final class PdfDraftBuilder
 
     private const string PAGE_NUMBER = '/^(?:(?:sayfa|s\.)\s*)?[-–—]?\s*\d{1,4}\s*(?:[-–—]\s*)?(?:(?:\/|of|\/ )\s*\d{1,4})?$/iu';
 
+    /** Üst/alt bilgi adayı: sayfanın başında ve sonunda bakılan satır sayısı. */
+    public const int RUNNING_ZONE = 3;
+
+    /** Metindeki dipnot göndermesinin geçici işareti: \u{E000}numara\u{E001}sayfa\u{E002}. */
+    private const string MARKER = '/\x{E000}(\d{1,3})\x{E001}(\d+)\x{E002}/u';
+
     private float $bodySize = 0.0;
 
     private float $lineGap = 0.0;
@@ -75,6 +85,14 @@ final class PdfDraftBuilder
     /** @var array{number: int, text: string}|null */
     private ?array $footnote = null;
 
+    private int $footnotePage = 1;
+
+    /** @var array<int, int> dipnot bloğunun sırası → bulunduğu sayfa */
+    private array $footnotePages = [];
+
+    /** @var array<string, string> üst/alt bilgi diye atılan satırlar: anahtar → ilk görülen metin */
+    private array $runningLines = [];
+
     public function build(PdfText $text, ?string $fallbackTitle = null): PdfDraft
     {
         $this->reset();
@@ -87,11 +105,23 @@ final class PdfDraftBuilder
         $this->measureHeadings($lines);
 
         $this->assemble($lines);
+        $renumbered = $this->resolveFootnotes();
 
         $warnings = [];
 
         if ($text->truncated) {
             $warnings[] = 'Belge uzun olduğu için yalnızca ilk '.count($text->pages).' sayfa aktarıldı ('.$text->pageCount.' sayfadan); kalanını elle ekleyin.';
+        }
+
+        if ($this->runningLines !== []) {
+            $shown = array_slice($this->runningLines, 0, 5);
+            $warnings[] = 'Sayfa üst/alt bilgisi sayılıp her sayfadan atılan satırlar: «'.implode('», «', $shown).'»'
+                .(count($this->runningLines) > count($shown) ? ' ve '.(count($this->runningLines) - count($shown)).' satır daha' : '')
+                .'. Metinde eksik görürseniz PDF ile karşılaştırın.';
+        }
+
+        if ($renumbered) {
+            $warnings[] = 'Dipnot numaraları sayfa sayfa yeniden başladığı için dipnotlar belge boyunca 1\'den yeniden numaralandı; göndermeleri gözden geçirin.';
         }
 
         return new PdfDraft($title, $this->blocks, $text->pageCount, $warnings);
@@ -108,6 +138,9 @@ final class PdfDraftBuilder
         $this->paragraph = [];
         $this->list = null;
         $this->footnote = null;
+        $this->footnotePage = 1;
+        $this->footnotePages = [];
+        $this->runningLines = [];
     }
 
     // --- 1. Üst/alt bilgi ve sayfa numaraları ---------------------------------------------------------------
@@ -119,45 +152,210 @@ final class PdfDraftBuilder
     private function dropRunningLines(array $pages): array
     {
         $pages = array_map(fn (array $lines): array => array_map(fn (PdfLine $line): PdfLine => $line->withText($this->clean($line->text)), $lines), $pages);
-        $repeated = [];
 
-        if (count($pages) >= 2) {
-            $seen = [];
+        if (count($pages) < 2) {
+            return $pages;
+        }
 
-            foreach ($pages as $lines) {
-                $keys = [];
+        $threshold = max(2, (int) ceil(count($pages) / 2));
+        $candidates = $this->runningCandidates($pages, $threshold);
 
-                foreach ($lines as $line) {
-                    $key = self::runningKey($line->text);
+        if ($candidates === []) {
+            return $pages;
+        }
 
-                    if ($key !== null) {
-                        $keys[$key] = true;
+        $maxLength = 0.75 * $this->estimateTypicalLength($pages, $candidates);
+        $largeSize = 1.12 * $this->estimateBodySize($pages);
+        /** @var array<int, array<int, string>> $marked sayfa → satır → anahtar */
+        $marked = [];
+        /** @var array<string, array<int, true>> $zonePages anahtar → kenarda görüldüğü sayfalar */
+        $zonePages = [];
+
+        foreach ($pages as $page => $lines) {
+            $text = array_values(array_filter($lines, fn (PdfLine $line): bool => trim($line->text) !== '' && ! $this->isPageNumber($line->text)));
+            $indexes = array_keys(array_filter($lines, fn (PdfLine $line): bool => trim($line->text) !== '' && ! $this->isPageNumber($line->text)));
+
+            foreach ([1, -1] as $direction) {
+                $count = count($text);
+
+                for ($seen = 0; $seen < min(self::RUNNING_ZONE, $count); $seen++) {
+                    $position = $direction === 1 ? $seen : $count - 1 - $seen;
+                    $line = $text[$position];
+                    $key = $this->runningKey($line->text);
+
+                    if ($key === null || ! isset($candidates[$key]) || $this->isProtectedLine($line, $maxLength, $largeSize)) {
+                        break;
                     }
-                }
 
-                foreach (array_keys($keys) as $key) {
-                    $seen[$key] = ($seen[$key] ?? 0) + 1;
+                    $marked[$page][$indexes[$position]] = $key;
+
+                    // Gövdedeki cümlenin parçası olabilecek kenar satırı (küçük harfle başlar; üstte, cümleyi bitirmeden
+                    // küçük harfle başlayan satıra bağlanır; altta, üstündeki satır cümleyi bitirmemiştir) tek başına
+                    // üst/alt bilgi kanıtı sayılmaz: yalnızca başka sayfalarda kesin kanıtlanmışsa atılır ve içeri
+                    // doğru bakılmaz.
+                    $inner = $text[$position + $direction] ?? null;
+
+                    if ($this->mayContinueBody($line, $inner, $direction)) {
+                        break;
+                    }
+
+                    $zonePages[$key][$page] = true;
                 }
             }
-
-            $threshold = max(2, (int) ceil(count($pages) / 2));
-            $repeated = array_filter($seen, static fn (int $count): bool => $count >= $threshold);
         }
 
         $result = [];
 
-        foreach ($pages as $lines) {
-            $result[] = array_values(array_filter($lines, static function (PdfLine $line) use ($repeated): bool {
-                $key = self::runningKey($line->text);
+        foreach ($pages as $page => $lines) {
+            $kept = [];
 
-                return $key === null || ! isset($repeated[$key]);
-            }));
+            foreach ($lines as $index => $line) {
+                $key = $marked[$page][$index] ?? null;
+
+                if ($key !== null && count($zonePages[$key] ?? []) >= $threshold) {
+                    $this->runningLines[$key] ??= trim($line->text);
+
+                    continue;
+                }
+
+                $kept[] = $line;
+            }
+
+            $result[] = $kept;
         }
 
         return $result;
     }
 
-    private static function runningKey(string $text): ?string
+    /**
+     * Sayfaların en az $threshold kadarında geçen ve hiçbir sayfada birden çok kez geçmeyen kısa satırlar
+     * (her paragrafın sonundaki aynı cümle gibi gövde tekrarları aday olmaz).
+     *
+     * @param  list<list<PdfLine>>  $pages
+     * @return array<string, true>
+     */
+    private function runningCandidates(array $pages, int $threshold): array
+    {
+        $pageCounts = [];
+        $repeatedOnPage = [];
+
+        foreach ($pages as $lines) {
+            $counts = [];
+
+            foreach ($lines as $line) {
+                $key = $this->runningKey($line->text);
+
+                if ($key !== null) {
+                    $counts[$key] = ($counts[$key] ?? 0) + 1;
+                }
+            }
+
+            foreach ($counts as $key => $count) {
+                $pageCounts[$key] = ($pageCounts[$key] ?? 0) + 1;
+
+                if ($count > 1) {
+                    $repeatedOnPage[$key] = true;
+                }
+            }
+        }
+
+        $candidates = [];
+
+        foreach ($pageCounts as $key => $count) {
+            if ($count >= $threshold && ! isset($repeatedOnPage[$key])) {
+                $candidates[$key] = true;
+            }
+        }
+
+        return $candidates;
+    }
+
+    private function mayContinueBody(PdfLine $line, ?PdfLine $inner, int $direction): bool
+    {
+        if (preg_match('/^\p{Ll}/u', trim($line->text)) === 1) {
+            return true;
+        }
+
+        if (! $inner instanceof PdfLine) {
+            return false;
+        }
+
+        return $direction === 1
+            ? ! $this->endsWithTerminal(trim($line->text)) && preg_match('/^\p{Ll}/u', trim($inner->text)) === 1
+            : ! $this->endsWithTerminal(trim($inner->text));
+    }
+
+    /**
+     * Başlık, dipnot veya gövde genişliğinde satır üst/alt bilgi sayılmaz.
+     */
+    private function isProtectedLine(PdfLine $line, float $maxLength, float $largeSize): bool
+    {
+        $text = trim($line->text);
+
+        return preg_match(self::FOOTNOTE, $text) === 1
+            || preg_match(self::NUMBERED_HEADING, $text) === 1
+            || preg_match('/^\p{L}+\s+\d+\s*[:.\-–—]/u', $text) === 1
+            || $this->isHeadingWord($text)
+            || ($maxLength > 0 && mb_strlen($text) > $maxLength)
+            || ($largeSize > 0 && $line->hasGeometry() && (float) $line->size >= $largeSize);
+    }
+
+    /**
+     * Aday olmayan (gövde) satırların tipik uzunluğu; gövde satırı yoksa 0 (genişlik ölçütü uygulanmaz).
+     *
+     * @param  list<list<PdfLine>>  $pages
+     * @param  array<string, true>  $candidates
+     */
+    private function estimateTypicalLength(array $pages, array $candidates): float
+    {
+        $lengths = [];
+
+        foreach ($pages as $lines) {
+            foreach ($lines as $line) {
+                $length = mb_strlen(trim($line->text));
+                $key = $this->runningKey($line->text);
+
+                if ($length >= 20 && ($key === null || ! isset($candidates[$key]))) {
+                    $lengths[] = $length;
+                }
+            }
+        }
+
+        if ($lengths === []) {
+            return 0.0;
+        }
+
+        sort($lengths);
+
+        return (float) $lengths[(int) floor((count($lengths) - 1) * 0.8)];
+    }
+
+    /**
+     * @param  list<list<PdfLine>>  $pages
+     */
+    private function estimateBodySize(array $pages): float
+    {
+        $sizes = [];
+
+        foreach ($pages as $lines) {
+            foreach ($lines as $line) {
+                if ($line->hasGeometry()) {
+                    $key = (string) (round((float) $line->size * 2) / 2);
+                    $sizes[$key] = ($sizes[$key] ?? 0) + mb_strlen($line->text);
+                }
+            }
+        }
+
+        if ($sizes === []) {
+            return 0.0;
+        }
+
+        arsort($sizes);
+
+        return (float) array_key_first($sizes);
+    }
+
+    private function runningKey(string $text): ?string
     {
         $text = trim($text);
 
@@ -500,6 +698,7 @@ final class PdfDraftBuilder
                 || ($this->isSmall($line) && $breaksHere && preg_match('/^(\d{1,3})\s+(\S.*)$/u', $text, $match) === 1)) {
                 $this->flushAll();
                 $this->footnote = ['number' => (int) $match[1], 'text' => trim($match[2])];
+                $this->footnotePage = $line->page;
                 $previous = $line;
                 $boundary = false;
 
@@ -523,7 +722,7 @@ final class PdfDraftBuilder
 
             if ($this->isHeading($line, $afterSentence, $this->nextLine($lines, $i))) {
                 $this->flushAll();
-                $this->blocks[] = $this->block(BlockType::Heading, ['level' => $this->headingLevel($line), 'text' => $this->headingText($text)]);
+                $this->blocks[] = $this->block(BlockType::Heading, ['level' => $this->headingLevel($line), 'text' => $this->headingText($this->mark($text, $line->page))]);
                 $previous = $line;
                 $boundary = true;
 
@@ -681,13 +880,13 @@ final class PdfDraftBuilder
         $text = $line->text;
 
         if (preg_match(self::BULLET, $text, $match) === 1) {
-            $this->startItem('unordered', $match[1]);
+            $this->startItem('unordered', $this->mark($match[1], $line->page));
 
             return true;
         }
 
         if (preg_match(self::ORDERED, $text, $match) === 1 && ($breaksHere || $this->list !== null)) {
-            $this->startItem('ordered', $match[2]);
+            $this->startItem('ordered', $this->mark($match[2], $line->page));
 
             return true;
         }
@@ -697,12 +896,12 @@ final class PdfDraftBuilder
             && (! $previous instanceof PdfLine || $breaksHere || $this->list !== null || ! $this->isIndented($previous))) {
             if ($this->list !== null && $this->list['items'] !== [] && preg_match('/[.,;:!?]$/u', end($this->list['items'])) !== 1 && preg_match('/^\p{Ll}/u', $text) === 1) {
                 $last = array_key_last($this->list['items']);
-                $this->list['items'][$last] = self::joinText($this->list['items'][$last], $text);
+                $this->list['items'][$last] = self::joinText($this->list['items'][$last], $this->mark($text, $line->page));
 
                 return true;
             }
 
-            $this->startItem($this->list['style'] ?? 'unordered', $text);
+            $this->startItem($this->list['style'] ?? 'unordered', $this->mark($text, $line->page));
 
             return true;
         }
@@ -712,7 +911,7 @@ final class PdfDraftBuilder
             $last = array_key_last($this->list['items']);
 
             if ($last !== null) {
-                $this->list['items'][$last] = self::joinText($this->list['items'][$last], $text);
+                $this->list['items'][$last] = self::joinText($this->list['items'][$last], $this->mark($text, $line->page));
 
                 return true;
             }
@@ -753,7 +952,7 @@ final class PdfDraftBuilder
         $text = '';
 
         foreach ($this->paragraph as $line) {
-            $text = self::joinText($text, $line->text);
+            $text = self::joinText($text, $this->mark($line->text, $line->page));
         }
 
         $this->paragraph = [];
@@ -776,10 +975,79 @@ final class PdfDraftBuilder
     private function flushFootnote(): void
     {
         if ($this->footnote !== null) {
+            $this->footnotePages[count($this->blocks)] = $this->footnotePage;
             $this->blocks[] = $this->block(BlockType::Footnote, $this->footnote);
         }
 
         $this->footnote = null;
+    }
+
+    /**
+     * Metindeki [n] göndermesini sayfasıyla işaretler; resolveFootnotes() yeniden [n] yazar.
+     */
+    private function mark(string $text, int $page): string
+    {
+        return (string) preg_replace('/\[(\d{1,3})\]/u', "\u{E000}$1\u{E001}".$page."\u{E002}", $text);
+    }
+
+    /**
+     * Dipnot numaraları belgede tekse göndermeler olduğu gibi kalır. Sayfa sayfa yeniden başlıyorsa dipnotlar
+     * blok sırasıyla 1'den numaralanır ve her gönderme aynı sayfadaki (yoksa en yakın sonraki, sonra en yakın
+     * önceki sayfadaki) aynı numaralı dipnota bağlanır.
+     *
+     * @return bool yeniden numaralandı mı
+     */
+    private function resolveFootnotes(): bool
+    {
+        $numbers = [];
+
+        foreach (array_keys($this->footnotePages) as $index) {
+            $numbers[$index] = (int) ($this->blocks[$index]['data']['number'] ?? 0);
+        }
+
+        $renumber = count($numbers) !== count(array_unique($numbers));
+        /** @var array<int, array<int, int>> $byPage sayfa → eski numara → yeni numara */
+        $byPage = [];
+        $next = 0;
+
+        foreach ($numbers as $index => $number) {
+            $new = $renumber ? ++$next : $number;
+            $byPage[$this->footnotePages[$index]][$number] ??= $new;
+            $this->blocks[$index]['data']['number'] = $new;
+        }
+
+        ksort($byPage);
+        $unmark = (fn (string $text): string => (string) preg_replace_callback(self::MARKER, static function (array $match) use ($byPage): string {
+            $number = (int) $match[1];
+            $page = (int) $match[2];
+            $found = $byPage[$page][$number] ?? null;
+
+            foreach ($byPage as $notePage => $notes) {
+                if ($found === null && $notePage > $page && isset($notes[$number])) {
+                    $found = $notes[$number];
+                }
+            }
+
+            foreach (array_reverse($byPage, true) as $notePage => $notes) {
+                if ($found === null && $notePage < $page && isset($notes[$number])) {
+                    $found = $notes[$number];
+                }
+            }
+
+            return '['.($found ?? $number).']';
+        }, $text));
+
+        foreach ($this->blocks as $index => $block) {
+            if (is_string($block['data']['text'] ?? null)) {
+                $this->blocks[$index]['data']['text'] = $unmark($block['data']['text']);
+            }
+
+            if (is_array($block['data']['items'] ?? null)) {
+                $this->blocks[$index]['data']['items'] = array_map(static fn (mixed $item): mixed => is_string($item) ? $unmark($item) : $item, $block['data']['items']);
+            }
+        }
+
+        return $renumber;
     }
 
     /**

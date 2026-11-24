@@ -68,7 +68,7 @@ test('dipnot numaralayıcı ilk gönderme sırasına göre numaralar', function 
         ['type' => 'arabic', 'data' => ['text' => '[2]']],
     ]);
 
-    expect($result['map'])->toBe([5 => 1, 2 => 2])
+    expect($result['map'])->toBe([0 => [5 => 1, 2 => 2]])
         ->and($result['notes'])->toBe([
             ['number' => 1, 'original' => 5, 'text' => 'beş'],
             ['number' => 2, 'original' => 2, 'text' => 'iki'],

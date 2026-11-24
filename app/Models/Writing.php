@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Domain\Blocks\BlockText;
 use App\Domain\Content\ContentType;
 use App\Domain\Pdf\PdfDraft;
+use App\Domain\Pdf\PdfDraftFailed;
 use App\Domain\Publishing\ContentStatus;
 use App\Domain\Settings\Settings;
 use App\Domain\Text\ExcerptGenerator;
@@ -38,7 +39,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *   özet (auto_excerpt, ExcerptGenerator) ve okuma süresi (reading_time, 200 kelime/dk) hesaplanır (TG-APP-08).
  * - Ziyaretçiye görünürlük HasPublication::scopeVisible(); liste sırası tür ayarına göre siteOrdered()
  *   (WritingOrder: tarih veya elle sıra).
- * - PDF'ten taslak (TG-APP-09): createDraftFromPdf() her zaman Taslak oluşturur.
+ * - PDF'ten taslak (TG-APP-09): createDraftFromPdf() her zaman Taslak oluşturur; MAX_DRAFT_BLOCKS'tan uzunu reddeder.
  *
  * @property int $id
  * @property string $title
@@ -72,6 +73,13 @@ abstract class Writing extends Model implements DraftableFromPdf, ShowcaseConten
     use TracksAuthors;
 
     /** Listede gösterilen ve sıralamada kullanılan kolonlar (gövde ve arama metni yüklenmez). */
+    /**
+     * PDF taslağında en çok blok: makale/deneme tek formda düzenlenir; daha uzun PDF Türkçe iletiyle reddedilir,
+     * bölümlü eser olarak aktarılması önerilir (K-CD-11; 200 blokluk düzenleme sayfası ~40 MB, Livewire yükü
+     * 1 MB sınırının altında).
+     */
+    public const int MAX_DRAFT_BLOCKS = 200;
+
     public const array LIST_COLUMNS = ['id', 'title', 'slug', 'subtitle', 'excerpt', 'auto_excerpt', 'signed_at', 'reading_time', 'status', 'published_at', 'sort_order'];
 
     #[\Override]
@@ -135,6 +143,10 @@ abstract class Writing extends Model implements DraftableFromPdf, ShowcaseConten
      */
     public static function createDraftFromPdf(PdfDraft $draft, Media $pdf, User $user, array $options): Model
     {
+        if (count($draft->blocks) > self::MAX_DRAFT_BLOCKS) {
+            throw PdfDraftFailed::tooLong(count($draft->blocks), self::MAX_DRAFT_BLOCKS, mb_strtolower(static::contentType()->label()));
+        }
+
         return static::query()->create([
             'title' => $draft->title,
             'body' => $draft->blocks,

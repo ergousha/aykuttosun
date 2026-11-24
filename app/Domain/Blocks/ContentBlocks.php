@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Blocks;
 
+use Closure;
 use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Builder\Block as BuilderBlock;
 use Filament\Forms\Components\Repeater;
@@ -16,15 +17,18 @@ use Filament\Forms\Components\ToggleButtons;
  * Panelde içerik gövdesi için Filament Builder alanı. Kaydedilen değer
  * list<array{type: string, data: array}> biçimindedir ve BlockRenderer ile çizilir.
  *
- * Kullanım: ContentBlocks::make('body') (modelde 'body' => 'array' cast'i).
+ * Kullanım: ContentBlocks::make('body') (modelde 'body' => 'array' cast'i). Bölüm bölüm düzenlenen eserde
+ * ContentBlocks::make('blocks', sectionFootnotes: true): dipnot numaraları bölüm (H2) içinde geçerlidir
+ * (RenderOptions::risale(), K-CD-01). Aynı kapsamda aynı numaralı iki dipnot kaydedilemez.
  */
 final class ContentBlocks
 {
-    public static function make(string $name = 'body'): Builder
+    public static function make(string $name = 'body', bool $sectionFootnotes = false): Builder
     {
         return Builder::make($name)
             ->label('İçerik')
-            ->blocks(self::schema())
+            ->blocks(self::schema($sectionFootnotes))
+            ->rule(static fn (): Closure => self::uniqueFootnotesRule($sectionFootnotes))
             ->addActionLabel('Blok ekle')
             ->blockNumbers(false)
             ->blockPickerColumns(2)
@@ -34,9 +38,42 @@ final class ContentBlocks
     }
 
     /**
+     * Aynı kapsamda (belge veya eserde bölüm) aynı numaralı ikinci dipnot yayında yok sayılırdı; kayıt reddedilir.
+     *
+     * @return Closure(string, mixed, Closure): void
+     */
+    public static function uniqueFootnotesRule(bool $sectionFootnotes): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($sectionFootnotes): void {
+            $blocks = BlockDocument::parse($value);
+            $scopes = FootnoteNumberer::scopes($blocks, $sectionFootnotes);
+            $seen = [];
+            $duplicates = [];
+
+            foreach ($blocks as $index => $block) {
+                $number = $block->type === BlockType::Footnote ? $block->int('number') : 0;
+
+                if ($number < 1) {
+                    continue;
+                }
+
+                if (isset($seen[$scopes[$index]][$number])) {
+                    $duplicates[$number] = '['.$number.']';
+                }
+
+                $seen[$scopes[$index]][$number] = true;
+            }
+
+            if ($duplicates !== []) {
+                $fail('Aynı numaralı birden çok dipnot var: '.implode(', ', $duplicates).'. Her dipnota '.($sectionFootnotes ? 'bu bölümde ' : '').'farklı bir numara verin.');
+            }
+        };
+    }
+
+    /**
      * @return list<BuilderBlock>
      */
-    public static function schema(): array
+    public static function schema(bool $sectionFootnotes = false): array
     {
         $inlineHelp = 'Kalın için **metin**, italik için *metin*, dipnot göndermesi için [1] yazın.';
 
@@ -112,7 +149,9 @@ final class ContentBlocks
                 ->schema([
                     TextInput::make('number')
                         ->label('Dipnot numarası')
-                        ->helperText('Metinde [numara] ile gönderilir; sitede sırayla yeniden numaralanır.')
+                        ->helperText($sectionFootnotes
+                            ? 'Metinde [numara] ile gönderilir. Numara yalnızca bu bölümde geçerlidir (her bölüm 1\'den başlayabilir); sitede eser boyunca sırayla numaralanır.'
+                            : 'Metinde [numara] ile gönderilir; sitede sırayla yeniden numaralanır.')
                         ->integer()
                         ->minValue(1)
                         ->maxValue(999)

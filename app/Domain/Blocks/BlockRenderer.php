@@ -26,7 +26,7 @@ final class BlockRenderer
 
     public const string FOOTNOTE_REF_ID = 'dipnot-ref-';
 
-    /** @var array<int, int> */
+    /** @var array<int, int> geçerli kapsamda editörün numarası → yayın numarası */
     private array $footnoteMap = [];
 
     /** @var array<int, int> yayın numarası → kaç kez gönderildi */
@@ -37,8 +37,7 @@ final class BlockRenderer
         $options ??= new RenderOptions;
         $blocks = BlockDocument::parse($blocks);
 
-        $footnotes = FootnoteNumberer::number($blocks);
-        $this->footnoteMap = $footnotes['map'];
+        $footnotes = FootnoteNumberer::number($blocks, $options->sectionFootnotes);
         $this->referenceCounts = [];
 
         $anchors = [];
@@ -51,6 +50,7 @@ final class BlockRenderer
         $dropcapPending = $options->dropcap;
 
         foreach ($blocks as $index => $block) {
+            $this->footnoteMap = $footnotes['map'][$footnotes['scopes'][$index]] ?? [];
             $html .= match ($block->type) {
                 BlockType::Heading => $this->heading($block, $anchors[$index] ?? null, $options),
                 BlockType::Paragraph => $this->paragraph($block, $index, $dropcapPending),

@@ -55,7 +55,7 @@ class EditBookSection extends EditRecord
                 ->maxLength(255)
                 ->visible(fn (): bool => $this->section > 0 || $this->isTitledSection())
                 ->extraInputAttributes(['data-test' => 'bolum-basligi-duzenle']),
-            ContentBlocks::make('blocks')
+            ContentBlocks::make('blocks', sectionFootnotes: true)
                 ->label('Bölüm metni')
                 ->helperText('Paragraf, maddeli liste, kaynaklı alıntı, beyit, alt başlık ve imza. Araya "Bölüm başlığı" düzeyinde bir başlık eklerseniz bölüm o noktadan ikiye ayrılır.'),
         ])->columns(1);
@@ -116,9 +116,11 @@ class EditBookSection extends EditRecord
                 ->icon(Heroicon::OutlinedTrash)
                 ->color('danger')
                 ->requiresConfirmation()
-                ->modalDescription('Bölüm başlığı ve metni gövdeden çıkarılır. Gerekirse sürüm geçmişinden geri alınabilir.')
+                ->modalHeading(fn (): string => '"'.$this->sectionLabel().'" bölümünü sil')
+                ->modalDescription(fn (): string => '"'.$this->sectionLabel().'" bölümünün başlığı ve metni gövdeden çıkarılır. Gerekirse sürüm geçmişinden geri alınabilir.')
                 ->authorize('update')
                 ->action(function () {
+                    $this->ensureSectionUnchanged();
                     $this->record->body = BookSections::remove($this->record->body, $this->section);
                     $this->record->save();
 
@@ -148,18 +150,7 @@ class EditBookSection extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         /** @var Book $record */
-        $sections = BookSections::split($record->body);
-
-        if (! isset($sections[$this->section]) || BookSections::fingerprint($sections[$this->section]) !== $this->fingerprint) {
-            Notification::make()
-                ->danger()
-                ->title('Bölüm bu arada değişti')
-                ->body('Metin başka bir yerden güncellendi. Sayfayı yenileyip değişikliğinizi yeniden yapın.')
-                ->persistent()
-                ->send();
-
-            $this->halt();
-        }
+        $this->ensureSectionUnchanged($record);
 
         try {
             $record->body = BookSections::replace($record->body, $this->section, is_string($data['heading'] ?? null) ? $data['heading'] : null, $data['blocks'] ?? []);
@@ -175,8 +166,33 @@ class EditBookSection extends EditRecord
         return $record;
     }
 
+    /**
+     * Sayfa açıldığından beri bölüm başka bir yerden değiştiyse (başka bir editör taşıdı, sildi veya düzenledi)
+     * kaydetme, taşıma ve silme yapılmaz: aynı sıra numarası artık başka bir bölümü gösterebilir.
+     */
+    private function ensureSectionUnchanged(?Book $record = null): void
+    {
+        $record ??= $this->record;
+        $record->refresh();
+        $sections = BookSections::split($record->body);
+
+        if (isset($sections[$this->section]) && BookSections::fingerprint($sections[$this->section]) === $this->fingerprint) {
+            return;
+        }
+
+        Notification::make()
+            ->danger()
+            ->title('Bölüm bu arada değişti')
+            ->body('Metin başka bir yerden güncellendi. Sayfayı yenileyip değişikliğinizi yeniden yapın.')
+            ->persistent()
+            ->send();
+
+        $this->halt();
+    }
+
     private function move(int $direction): void
     {
+        $this->ensureSectionUnchanged();
         $this->record->body = BookSections::move($this->record->body, $this->section, $direction);
         $this->record->save();
 

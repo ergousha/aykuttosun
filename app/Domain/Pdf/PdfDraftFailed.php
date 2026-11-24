@@ -20,6 +20,8 @@ final class PdfDraftFailed extends RuntimeException
 
     public const string UNREADABLE = 'unreadable';
 
+    public const string TOO_LONG = 'too-long';
+
     public function __construct(string $message, public readonly string $reason)
     {
         parent::__construct($message);
@@ -38,6 +40,15 @@ final class PdfDraftFailed extends RuntimeException
     public static function tooLarge(int $maxBytes): self
     {
         return new self('PDF taslak için çok büyük (en fazla '.FileSize::human($maxBytes).'). Belgeyi bölümler hâlinde yükleyin.', self::TOO_LARGE);
+    }
+
+    /**
+     * Tek formda düzenlenen içerik (makale, deneme) için çok uzun taslak: sayfa belleği ve Livewire yükü sınırı
+     * (K-CD-11).
+     */
+    public static function tooLong(int $blocks, int $maxBlocks, string $label): self
+    {
+        return new self('PDF bir '.$label.' için çok uzun ('.$blocks.' blok; en çok '.$maxBlocks.'). Bölümlü eser olarak aktarın ya da PDF\'i parçalara bölüp ayrı ayrı yükleyin.', self::TOO_LONG);
     }
 
     public static function unreadable(): self

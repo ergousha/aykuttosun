@@ -14,9 +14,14 @@ use App\Domain\Pdf\PdfDraft;
  * - Başlıktan önceki bloklar başlıksız giriş olarak başta kalır.
  * - PDF'te hiç H2 yoksa ama H3 (ör. "1.2 Alt Bölüm") varsa H3'ler bölüm başlığına yükseltilir; hiç başlık
  *   yoksa metin tek bölüm olarak kalır (editör başlıkları panelde ekler).
+ * - Bölüm sayfası bir bölümü tek formda açar; çok uzun bölüm (yüzlerce blok) belleği ve sayfayı şişirir
+ *   (K-CD-11). MAX_SECTION_BLOCKS'tan uzun bölüm parçalara ayrılır: "Başlık (2)", "Başlık (3)" …; başlıksız
+ *   girişin devamı "Giriş (2)" olur. Hiç başlığı olmayan uzun metin "Bölüm 1", "Bölüm 2" … olarak bölünür.
  */
 final class PdfSections
 {
+    public const int MAX_SECTION_BLOCKS = 50;
+
     /**
      * @return list<array{type: string, data: array<string, mixed>}>
      */
@@ -25,11 +30,9 @@ final class PdfSections
         $source = self::hasSections($draft) ? $draft : self::promoteSubheadings($draft);
         $blocks = [];
 
-        foreach ($source->sections() as $section) {
-            $title = trim((string) $section['title']);
-
-            if ($title !== '') {
-                $blocks[] = ['type' => BlockType::Heading->value, 'data' => ['level' => 2, 'text' => $title]];
+        foreach (self::limited(self::merged($source->sections())) as $section) {
+            if ($section['title'] !== null) {
+                $blocks[] = ['type' => BlockType::Heading->value, 'data' => ['level' => 2, 'text' => $section['title']]];
             }
 
             foreach ($section['blocks'] as $block) {
@@ -38,6 +41,72 @@ final class PdfSections
         }
 
         return $blocks;
+    }
+
+    /**
+     * Boş başlıklı bölümün blokları bir öncekine (yoksa başlıksız girişe) katılır.
+     *
+     * @param  list<array{title: string|null, blocks: list<array{type: string, data: array<string, mixed>}>}>  $sections
+     * @return list<array{title: string|null, blocks: list<array{type: string, data: array<string, mixed>}>}>
+     */
+    private static function merged(array $sections): array
+    {
+        $titles = [];
+        $blocks = [];
+
+        foreach ($sections as $section) {
+            $title = trim((string) $section['title']);
+
+            if ($title === '' && $titles !== []) {
+                $last = array_key_last($blocks);
+                $blocks[$last] = [...$blocks[$last], ...$section['blocks']];
+
+                continue;
+            }
+
+            $titles[] = $title === '' ? null : $title;
+            $blocks[] = $section['blocks'];
+        }
+
+        $result = [];
+
+        foreach ($titles as $index => $title) {
+            $result[] = ['title' => $title, 'blocks' => $blocks[$index]];
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  list<array{title: string|null, blocks: list<array{type: string, data: array<string, mixed>}>}>  $sections
+     * @return list<array{title: string|null, blocks: list<array{type: string, data: array<string, mixed>}>}>
+     */
+    private static function limited(array $sections): array
+    {
+        $untitled = count($sections) === 1 && $sections[0]['title'] === null;
+        $result = [];
+
+        foreach ($sections as $section) {
+            $chunks = array_chunk($section['blocks'], self::MAX_SECTION_BLOCKS);
+
+            if (count($chunks) <= 1) {
+                $result[] = $section;
+
+                continue;
+            }
+
+            foreach ($chunks as $index => $chunk) {
+                $title = match (true) {
+                    $untitled => 'Bölüm '.($index + 1),
+                    $index === 0 => $section['title'],
+                    default => ($section['title'] ?? 'Giriş').' ('.($index + 1).')',
+                };
+
+                $result[] = ['title' => $title, 'blocks' => $chunk];
+            }
+        }
+
+        return $result;
     }
 
     /**

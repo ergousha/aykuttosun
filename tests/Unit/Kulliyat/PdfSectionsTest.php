@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Kulliyat\BookSections;
 use App\Domain\Kulliyat\PdfSections;
 use App\Domain\Pdf\PdfDraft;
 
@@ -49,3 +50,17 @@ test('boş bölüm başlığı atlanır', function (): void {
     expect(PdfSections::blocks(new PdfDraft('X', [pdfSectionsHeading('  '), pdfSectionsParagraph('Metin.')])))
         ->toBe([pdfSectionsParagraph('Metin.')]);
 })->group('TG-APP-09');
+
+test('uzun bölümler düzenlenebilir parçalara ayrılır; başlıksız uzun metin "Bölüm n" olur', function (): void {
+    $paragraphs = static fn (int $count, string $prefix): array => array_map(static fn (int $index): array => pdfSectionsParagraph($prefix.' '.$index), range(1, $count));
+    $max = PdfSections::MAX_SECTION_BLOCKS;
+
+    $untitled = new PdfDraft('Uzun', $paragraphs(2 * $max + 1, 'p'));
+    $long = new PdfDraft('Uzun', [...$paragraphs($max + 1, 'giriş'), pdfSectionsHeading('Birinci'), ...$paragraphs(2 * $max, 'b')]);
+
+    expect(PdfSections::titles($untitled))->toBe(['Bölüm 1', 'Bölüm 2', 'Bölüm 3'])
+        ->and(PdfSections::blocks($untitled))->toHaveCount(2 * $max + 1 + 3)
+        ->and(PdfSections::titles($long))->toBe(['Giriş (2)', 'Birinci', 'Birinci (2)'])
+        ->and(array_map(static fn (array $section): int => count($section['blocks']), BookSections::split(PdfSections::blocks($long))))
+        ->toBe([$max, 1, $max, $max]);
+})->group('TG-APP-09', 'TG-TST-10');

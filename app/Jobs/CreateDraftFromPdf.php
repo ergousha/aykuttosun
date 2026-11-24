@@ -35,7 +35,8 @@ use Throwable;
  * dakika boşaltır (K-AD-01). Akış:
  *   1. Medya PDF ve yayımlanmış (işleniyorsa 30 sn sonra yeniden denenir).
  *   2. PdfDrafter metni bloklara ayırır (şifreli/metinsiz/bozuk PDF → Türkçe hata bildirimi).
- *   3. Hedef model (ContentType → DraftableFromPdf) kaydı oluşturur; durum HER ZAMAN Taslak'a zorlanır,
+ *   3. Hedef model (ContentType → DraftableFromPdf) kaydı oluşturur (model PdfDraftFailed ile reddedebilir, ör. çok
+ *      uzun makale); durum HER ZAMAN Taslak'a zorlanır,
  *      istenirse PDF kayda "pdf" rolüyle bağlanır. Kayıt isteği yapan kullanıcı adına yazılır (created_by,
  *      sürüm ve denetim kaydı).
  *   4. Kullanıcıya panel bildirimi: "Taslağı aç" bağlantısı (kaynağın düzenleme sayfası) veya hata nedeni.
@@ -102,6 +103,11 @@ final class CreateDraftFromPdf implements ShouldQueue
 
         try {
             $record = DB::transaction(fn (): Model => $this->createRecord($class, $draft, $media, $user));
+        } catch (PdfDraftFailed $exception) {
+            // Hedef tür taslağı kabul etmedi (ör. makale için çok uzun PDF, K-CD-11).
+            $this->notifyFailure($user, $exception->getMessage());
+
+            return;
         } finally {
             $previousUser instanceof User ? Auth::setUser($previousUser) : Auth::forgetUser();
         }

@@ -11,6 +11,7 @@ use App\Domain\Publishing\PreviewUrl;
 use App\Domain\Site\ContactChannelType;
 use App\Domain\Site\ContactGroup;
 use App\Http\Controllers\Site\PageController;
+use App\Http\Controllers\Site\SystemPageController;
 use App\Models\ContactChannel;
 use App\Models\Page;
 use App\Support\Site\SiteRoutes;
@@ -286,7 +287,7 @@ test('rotalar: sistem adresleri ve /sayfa/ öneki başka bir modül rotasıyla �
     foreach (PageTemplate::cases() as $template) {
         $route = Route::getRoutes()->getByName($template->routeName());
 
-        expect($route?->getActionName())->toStartWith(PageController::class.'@');
+        expect($route?->getControllerClass())->toBeIn([PageController::class, SystemPageController::class]);
     }
 
     foreach (['aykut-tosun', 'iletisim', 'uygulama'] as $uri) {

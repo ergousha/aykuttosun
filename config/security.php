@@ -62,6 +62,9 @@ return [
             // Filament şablonlarındaki nonce'suz <style> blokları ve style="…" öznitelikleri. Nonce ile
             // 'unsafe-inline' birlikte verilemez (tarayıcı 'unsafe-inline'ı yok sayar); bu yüzden nonce yok.
             'style-src' => ["'self'", "'unsafe-inline'"],
+            // "Önizle" (App\Filament\Actions\PreviewAction) imzalı önizleme sayfasını aynı kökenden iframe'de açar;
+            // önizleme rotası da yalnızca 'self' tarafından çerçevelenebilir (K-B3-13).
+            'frame-src' => ["'self'"],
         ],
     ],
 

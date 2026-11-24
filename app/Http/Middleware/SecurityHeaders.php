@@ -9,6 +9,7 @@ use App\Support\Csp\ContentSecurityPolicy;
 use App\Support\Csp\CspNonce;
 use Closure;
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Vite;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +21,9 @@ use Symfony\Component\HttpFoundation\Response;
  * GLOBAL ara katmandır ve en dışta çalışır (bootstrap/app.php): "site" grubundaki CachePublicPage'in
  * önünde olduğu için önbellekten sunulan (HIT) yanıtlar, hata sayfaları ve panel yanıtları da başlıkları
  * alır. Nonce isteğe özeldir (CspNonce, scoped); Vite ve Filament/Livewire etiketleri aynı değeri kullanır.
+ *
+ * Bakım sayfası (`down --render errors::503`, deploy sonrası adımlar) bakım açılırken bir kez çizilir ve her istekte
+ * aynı gövdeyle sunulur; içindeki eski nonce, bu isteğin nonce'uyla değiştirilir.
  */
 final readonly class SecurityHeaders
 {
@@ -28,6 +32,7 @@ final readonly class SecurityHeaders
         private ContentSecurityPolicy $policy,
         private Vite $vite,
         private Config $config,
+        private Application $app,
     ) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -39,6 +44,10 @@ final readonly class SecurityHeaders
 
         /** @var Response $response */
         $response = $next($request);
+
+        if ($response->getStatusCode() === 503 && $this->app->isDownForMaintenance()) {
+            $this->refreshPrerenderedNonce($response, $nonce);
+        }
 
         $headers = $response->headers;
         $isPreview = $this->isPreview($request);
@@ -63,6 +72,17 @@ final readonly class SecurityHeaders
         header_remove('X-Powered-By');
 
         return $response;
+    }
+
+    private function refreshPrerenderedNonce(Response $response, string $nonce): void
+    {
+        $content = $response->getContent();
+
+        if (is_string($content) && $content !== '') {
+            $response->setContent(
+                preg_replace('/\bnonce="[A-Za-z0-9_\-+\/=]*"/', 'nonce="'.$nonce.'"', $content) ?? $content,
+            );
+        }
     }
 
     private function isPanel(Request $request): bool

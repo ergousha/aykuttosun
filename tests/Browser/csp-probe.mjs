@@ -22,9 +22,23 @@ const accounts = [
     {
         email: process.env.ADMIN_EMAIL ?? 'admin@aykuttosun.test',
         password: process.env.ADMIN_PASSWORD ?? 'yerel-admin-parola',
-        pages: ['/panel', '/panel/users', '/panel/users/create', '/panel/audit-logs', '/panel/profile'],
+        pages: [
+            '/panel',
+            '/panel/users',
+            '/panel/users/create',
+            '/panel/audit-logs',
+            '/panel/profile',
+            '/panel/medya',
+            '/panel/medya?gorunum=list',
+            '/panel/menuler',
+            '/panel/menuler/create',
+            '/panel/iletisim-kanallari',
+            '/panel/iletisim-kanallari/create',
+            '/panel/ayarlar',
+        ],
         modals: [
             ['/panel/users', 'Devre dışı bırak'],
+            ['/panel/medya', 'Dosya yükle'],
             ['/panel/audit-logs', 'Görüntüle'],
             ['/panel/profile', 'Kur'],
         ],
@@ -32,12 +46,12 @@ const accounts = [
     {
         email: process.env.EDITOR_EMAIL ?? 'editor@aykuttosun.test',
         password: process.env.EDITOR_PASSWORD ?? 'yerel-editor-parola',
-        pages: ['/panel', '/panel/profile'],
+        pages: ['/panel', '/panel/profile', '/panel/medya'],
         modals: [],
     },
 ];
 
-const publicPages = ['/', '/health', '/panel/login', '/panel/password-reset/request'];
+const publicPages = ['/', '/cevrimdisi', '/olmayan-sayfa', '/health', '/panel/login', '/panel/password-reset/request'];
 const problems = [];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -55,13 +69,16 @@ async function newPage(label) {
         });
     });
     page.on('console', (message) => {
-        if (['error', 'warn', 'warning'].includes(message.type())) {
+        // /olmayan-sayfa bilerek 404'tür; tarayıcının bunun için yazdığı ileti sorun sayılmaz.
+        const expected404 = page.url().endsWith('/olmayan-sayfa') && message.text().includes('status of 404');
+
+        if (['error', 'warn', 'warning'].includes(message.type()) && !expected404) {
             problems.push(`[${label}] ${page.url()} console.${message.type()}: ${message.text()}`);
         }
     });
     page.on('pageerror', (error) => problems.push(`[${label}] ${page.url()} JS hatası: ${error.message}`));
     page.on('response', (response) => {
-        if (response.status() >= 400) {
+        if (response.status() >= 400 && !response.url().endsWith('/olmayan-sayfa')) {
             problems.push(`[${label}] HTTP ${response.status()} ${response.url()}`);
         }
     });

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Support\Csp\ContentSecurityPolicy;
+use App\Support\Deployment\PostDeploy;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
@@ -82,6 +85,29 @@ test('önbellekten sunulan (HIT) sayfa da başlıkları ve yeni bir nonce alır'
     $hit->assertHeader('X-Frame-Options', 'DENY')->assertHeader('X-Content-Type-Options', 'nosniff');
 })->group('TG-SEC-09', 'TG-APP-24');
 
+test('bakım sayfası (down --render) her istekte taze nonce ile sunulur', function (): void {
+    // Deploy sonrası adımlar bakım modunu App\Support\Deployment\PostDeploy::DOWN_OPTIONS ile açar. Bakım
+    // dosyaları geçici bir storage dizinine yazılır; çalışma kopyasındaki (geliştirme sitesi) storage değişmez.
+    $sandbox = sys_get_temp_dir().'/maintenance-nonce-'.bin2hex(random_bytes(6));
+    mkdir($sandbox.'/framework', 0755, true);
+    $this->app->useStoragePath($sandbox);
+    config(['app.maintenance.driver' => 'file']);
+
+    Artisan::call('down', PostDeploy::DOWN_OPTIONS);
+
+    try {
+        app()->forgetScopedInstances();
+        $response = $this->get('/')->assertStatus(503);
+
+        expect($response->getContent())->toContain('Kısa bir bakım çalışması')
+            ->toContain('nonce="'.cspNonceOf($response).'"')
+            ->and(cspProblems($response))->toBe([]);
+    } finally {
+        Artisan::call('up');
+        (new Filesystem)->deleteDirectory($sandbox);
+    }
+})->group('TG-SEC-09', 'TG-SEC-18', 'TG-ENV-10');
+
 test('HTTPS yanıtları 1 yıllık HSTS taşır', function (): void {
     $this->get('https://localhost/')
         ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -116,10 +142,12 @@ test('panel gevşetmeleri yalnızca /panel altındadır', function (): void {
 
     expect($panel)->toContain("'unsafe-eval'")
         ->toContain("style-src 'self' 'unsafe-inline'")
+        ->toContain("frame-src 'self'")
         ->toContain("frame-ancestors 'none'")
         ->toContain("object-src 'none'")
         ->and($site)->not->toContain("'unsafe-eval'")
-        ->not->toContain("'unsafe-inline'");
+        ->not->toContain("'unsafe-inline'")
+        ->toContain('frame-src https://www.youtube-nocookie.com;');
 })->group('TG-SEC-09');
 
 test('panel sayfalarında nonce\'suz betik, satır içi olay işleyicisi veya javascript: adresi yoktur', function (string $url): void {
@@ -134,16 +162,22 @@ test('panel sayfalarında nonce\'suz betik, satır içi olay işleyicisi veya ja
     '/panel/users/{id}/edit',
     '/panel/audit-logs',
     '/panel/profile',
+    '/panel/medya',
+    '/panel/menuler',
+    '/panel/menuler/create',
+    '/panel/iletisim-kanallari',
+    '/panel/iletisim-kanallari/create',
+    '/panel/ayarlar',
 ])->group('TG-SEC-09');
 
 test('giriş ve parola sıfırlama sayfalarında nonce\'suz betik yoktur', function (string $url): void {
     expect(cspProblems($this->get($url)->assertOk()))->toBe([]);
 })->with(['/panel/login', '/panel/password-reset/request'])->group('TG-SEC-09');
 
-test('Vite geliştirme sunucusu yalnızca verildiğinde betik, stil ve bağlantı kaynaklarına eklenir', function (): void {
-    $policy = new ContentSecurityPolicy(['script-src' => ["'self'", '{nonce}'], 'connect-src' => ["'self'"], 'img-src' => ["'self'"]], [], ['http://localhost:5173']);
+test('Vite geliştirme sunucusu yalnızca verildiğinde betik, stil, bağlantı, yazı tipi ve görsel kaynaklarına eklenir', function (): void {
+    $policy = new ContentSecurityPolicy(['script-src' => ["'self'", '{nonce}'], 'connect-src' => ["'self'"], 'font-src' => ["'self'"], 'img-src' => ["'self'"], 'media-src' => ["'self'"]], [], ['http://localhost:5173']);
 
-    expect($policy->forSite('abc'))->toBe("script-src 'self' 'nonce-abc' http://localhost:5173; connect-src 'self' http://localhost:5173 ws://localhost:5173; img-src 'self'")
+    expect($policy->forSite('abc'))->toBe("script-src 'self' 'nonce-abc' http://localhost:5173; connect-src 'self' http://localhost:5173 ws://localhost:5173; font-src 'self' http://localhost:5173; img-src 'self' http://localhost:5173; media-src 'self'")
         ->and(config('app.env'))->toBe('testing')
         ->and(app(ContentSecurityPolicy::class)->forSite('abc'))->not->toContain('5173');
 })->group('TG-SEC-09');

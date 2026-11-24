@@ -13,6 +13,8 @@ namespace App\Support\Csp;
  */
 final readonly class ContentSecurityPolicy
 {
+    private const array DEV_SERVER_DIRECTIVES = ['script-src', 'style-src', 'connect-src', 'font-src', 'img-src'];
+
     /**
      * @param  array<string, list<string>>  $site
      * @param  array<string, list<string>>  $panel
@@ -48,7 +50,8 @@ final readonly class ContentSecurityPolicy
         $parts = [];
 
         foreach ($directives as $name => $sources) {
-            if (in_array($name, ['script-src', 'style-src', 'connect-src'], true)) {
+            // Geliştirme sunucusu CSS'in başvurduğu yazı tiplerini ve görselleri de kendi kökeninden sunar.
+            if (in_array($name, self::DEV_SERVER_DIRECTIVES, true)) {
                 $sources = [...$sources, ...$this->devServerSources($name)];
             }
 

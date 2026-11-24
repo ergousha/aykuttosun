@@ -620,11 +620,8 @@ Bağımsız doğrulamada bulunan açıklar ve kararlar. Her düzeltmenin onu yen
   `nosniff` ile döndü (çalışmadı); dizin listesi 403; mp3'te `Range: bytes=0-99` → `206`, `Content-Range: bytes
   0-99/5000`, `Content-Length: 100`; tam istekte `Accept-Ranges: bytes`. Range desteği Apache'nin statik dosya
   sunumundandır; Laravel'de medya için rota yoktur (testle denetlenir).
-- **Tekrarlanabilir test:** `tests/Feature/Media/MediaDirectoryTest.php` "gerçek Apache" grubu `SMOKE_BASE_URL`
-  verildiğinde (ör. `.env`'e `SMOKE_BASE_URL=http://aykuttosun-b2-web`, test konteyneri aynı ağda ve aynı çalışma
-  dizininde) public/media altına geçici dosyalar koyup istek atar; verilmezse atlanır. CI'da (B4) uygulama konteyneri
-  ayaktayken bu değişkenle koşulmalıdır. Hostinger LiteSpeed kullanıyorsa aynı denetim deploy sonrası duman testinde
-  tekrarlanmalıdır.
+- **Tekrarlanabilir test:** `tests/Canli/MediaApacheTest.php`; `bin/senaryo` her koşumda çalıştırır (K-BD-05).
+  Hostinger LiteSpeed kullanıyorsa aynı denetim deploy sonrası duman testinde tekrarlanmalıdır.
 
 ### K-B2-07 · Modüllerin kullanacağı sözleşmeler
 - **İçerik modeli:** `use App\Models\Concerns\HasMedia;` → `syncMedia(MediaRole, id|Media|liste|null)` (sıra = liste
@@ -1048,3 +1045,118 @@ Bağımsız doğrulamada bulunan açıklar ve kararlar. Her düzeltmenin onu yen
   çalıştırıldı. `DevelopmentUserSeeder` yeniden çalıştırılmadı (yerel parolaları README değerine döndürürdü).
 - `.env`'e yeni anahtar gerekmedi; `APP_ENV=local` olduğundan oturum çerezi Secure değildir ve Safari dahil giriş
   http://localhost:8080 üzerinden çalışır (K-B1-05, README).
+
+## B-D1 – Dalga B doğrulama düzeltmeleri, 1. tur (24-11-2026)
+
+Bağımsız doğrulayıcıların bulguları. Her düzeltmenin gerileme testi `TG-TST-10` grubundadır.
+
+### K-BD-01 · Hatalı giriş hesap sayacı çözümlenen kimliğe bağlıdır (TG-SEC-02)
+- **Bağlam:** Hesap sayacının anahtarı girilen adresin küçük harfli haliydi; `users.email` ise
+  `utf8mb4_unicode_ci` ile aksan duyarsız karşılaştırılır. `édítor@…`, `editör@…` gibi her varyant aynı kullanıcıya
+  giriş yapıp kendi boş sayacını alıyordu; kilitli hesaba doğru parolayla girilebiliyor, IP değiştirerek hesap
+  boyutu tümüyle aşılabiliyordu. Başarılı giriş de asıl sayacı siliyordu.
+- **Karar:** `LoginThrottle::accountIdentity()` adresi veritabanında arar (karşılaştırmayı harmanlama yapar);
+  kullanıcı varsa anahtar `user:<id>`, yoksa NFKD + birleşik işaretler atılmış + küçük harf adres. Başarılı girişte
+  `clear(User)` kullanıcının sayacını siler. `users.email`'i ikili harmanlamaya çevirmek tüm uygulamada büyük/küçük
+  harf davranışını değiştireceği için seçilmedi.
+
+### K-BD-02 · Deneme parola denetiminden önce atomik olarak sayılır (TG-SEC-02)
+- **Bağlam:** Bekleme denetimi ile hatanın sayılması ayrıydı; eşzamanlı istekler denetimi birlikte geçiyor (10
+  istekte 9 parola denendi, 5 sayıldı), yeni satırlarda `SELECT … FOR UPDATE` + `INSERT` kilitlenmeye (deadlock,
+  HTTP 500, sayılmayan deneme) düşüyordu.
+- **Karar:** Giriş sayfası `LoginThrottle::reserve()` ile denemeyi parola denetiminden ÖNCE sayar: satırlar önce
+  `INSERT IGNORE` ile kilitsiz oluşturulur, sonra anahtar sırasıyla `FOR UPDATE` kilitlenir (sabit sıra, eşzamanlı
+  isteklerin birbirini kilitlemesini önler); hesap veya IP beklemedeyse hiçbir şey sayılmadan reddedilir. Parola
+  doğruysa (giriş veya iki adımlı doğrulama adımı) ya da deneme parola denetimine ulaşmadıysa (form doğrulaması, hız
+  sınırı) `release()` sayılanı ve bu denemenin başlattığı beklemeyi geri alır; başarılı giriş IP sayacını artırmaz.
+  İşlemler kilitlenmede 5 kez yeniden denenir. İki adımlı doğrulamadan sonraki yeniden denetim gibi `reserve()`
+  dışındaki yollar `recordFailure()` kullanır.
+- **Doğrulama:** Geliştirme uygulamasına aynı anda 10 hatalı giriş (yeni hesap ve IP), üç kez: her seferinde
+  `{invalid: 4, locked: 6}`, sayaç tam 5, HTTP 500 yok. Ardından doğru parolayla giriş: hesap sayacı silindi, IP
+  sayacı 0.
+
+### K-BD-03 · Parola sıfırlama bağlantısı APP_URL'den; bilinmeyen Host reddedilir; e-posta Türkçe (TG-SEC-03)
+- **Bağlam:** Sıfırlama bağlantısı isteğin Host başlığından üretiliyordu; `Host: evil.example` ile istenen
+  bağlantı saldırganın alan adına gidiyordu (hesap ele geçirme). E-posta İngilizceydi.
+- **Karar:** `RequestPasswordReset::request()` yalnızca kendi süresince URL kökünü ve şemasını `APP_URL`'ye
+  zorlar. Kök genel olarak (`URL::forceRootUrl` her istekte) zorlanmadı: site `www.` gibi başka bir adla da
+  açılırsa varlık ve Livewire adresleri başka kökene gider, CSP `'self'` ve oturum çerezi bozulurdu. Ek olarak
+  `bootstrap/app.php`'de `$middleware->trustHosts()`: üretimde Host yalnızca APP_URL'nin alan adı ve alt alan adları
+  olabilir, diğerleri 400 (Laravel bunu local/testing'de atlar). Laravel'in sıfırlama bildirimi ve e-posta
+  şablonunun metinleri `lang/tr.json`'dadır.
+
+### K-BD-04 · Tablo sıralaması denetim kaydı ve önbellek yenilemesi yazar (TG-SEC-06, TG-APP-24)
+- **Bağlam:** Filament `->reorderable()` sıralamayı tek bir sorgu-oluşturucu UPDATE'iyle yazar; model olayları
+  çalışmaz. İletişim kanallarının sırası değişince denetim kaydı düşmüyor, tam sayfa önbelleği yenilenmiyordu.
+- **Karar:** `App\Filament\Tables\AuditedReordering::for(Model::class)` `->afterReordering()`'e verilir: bir
+  "Düzenleme" kaydı (`summary: {reorder: [yeni sıradaki kimlikler]}`, panelde "Yeni sıra: #3, #2, #1") ve
+  `PageCache::bump()`. Bir test, `app/Filament` altında `->reorderable(` kullanan her dosyanın bunu bağladığını
+  denetler (Dalga C içerik tabloları dahil). Menü öğeleri (Repeater, kayıt başına `save()`) ve içerik blokları
+  (sahip modelin `save()`'i) model olaylarını zaten tetikler.
+
+### K-BD-05 · Medya dizininin gerçek Apache denetimi her senaryo koşumunda (TG-ENV-08, TG-APP-21)
+- **Bağlam:** Gerçek Apache testleri `SMOKE_BASE_URL` olmadan atlanıyordu ve hiçbir yerde verilmiyordu; ayrıca
+  `Http` facade'ı testlerde dış isteği engellediği için verilse de çalışmazdı.
+- **Karar:** Testler `tests/Canli/MediaApacheTest.php`'ye taşındı (phpunit.xml takımlarında değil; `bin/test` koşmaz,
+  "2 skipped" kalktı). `bin/senaryo` geçici uygulama konteynerini başlattıktan sonra testleri AYNI konteynerde
+  `SMOKE_BASE_URL=http://127.0.0.1` ile koşar: dosyayı yazan PHP ile sunan Apache aynı `public/media`'yı (tmpfs,
+  `app:prepare-directories`'in `.htaccess`'i) görür; Laravel açılmaz, veritabanı kullanılmaz, istekler Guzzle ile.
+  Mobil koşumda tekrarlanmaz. `make senaryo` ve CI'daki `test-senaryo (masaustu)` işi böylece kapsar.
+  `.htaccess` kaldırılınca iki testin de düştüğü doğrulandı. `@duman` senaryosundaki `/media/deneme.php` canlı sitede
+  .htaccess'in varlığını (403, yoksa Laravel 404) denetler; PHP'nin çalışmadığını bu test kanıtlar.
+
+### K-BD-06 · Panel CSP'si yükleme önizlemesi için blob: kabul eder (TG-SEC-09)
+- **Bağlam:** FilePond (medya kütüphanesi "Dosya yükle", MediaPicker "+") seçilen görselin önizlemesini `blob:`
+  görselle çizer ve görseli `blob:` Web Worker'da işler; panel politikası ikisini de engelliyordu.
+- **Karar:** Yalnızca `csp.panel`: `img-src 'self' data: blob:`, `worker-src 'self' blob:`. Site politikasında
+  `blob:` yoktur (testle). `tests/Browser/csp-probe.mjs` yükleme penceresinde tarayıcıda çizilen 800×500 JPEG'i
+  seçer; gerçek Chrome'da ihlal yok.
+
+### K-BD-07 · Service worker: kabuk kırpılmaz, panel istekleri önbelleğe girmez (TG-APP-23)
+- **Kabuk:** Sitenin derlenmiş CSS/JS'i (`SW_CONFIG.assets`) kurulumda sürümlü, kırpılmayan kabuk önbelleğine
+  yazılır. Önceden en eski önce kırpılan `td-assets`'e (120 kayıt) yazılıyordu ve ~120 görselden sonra
+  siliniyordu. Gerçek Chrome: 125 görselden sonra kabukta üç derleme dosyası duruyor, `td-assets` 120.
+- **Panel:** `/css/filament`, `/js/filament`, `/fonts/filament` atlanan öneklere eklendi; ayrıca Referer'ı atlanan
+  bir önekte (ör. `/panel/medya`) olan istekler (medya küçük resimleri) önbelleğe alınmaz. Gerçek Chrome: panel
+  gezildikten sonra `td-assets`'te Filament yazı tipi yok.
+- **Kozmetik:** Ana sayfa "Sohbetleri İzle" düğmesi eski sitedeki çerçevesiz üçgeni kullanır
+  (`SiteIcon::PlayTriangle`, `M7 4v16l13-8z`). Ana sayfa C1'de yeniden yapılınca kart simgeleri de bunu kullanır.
+
+### K-BD-08 · Belgelenen Artisan komutları denetlenir
+- `config/filesystems.php` var olmayan `media:prepare` komutunu gösteriyordu; `app:prepare-directories` olarak
+  düzeltildi. `DocumentedCommandsTest`, config/app/routes/bin/docs/stubs ile README, CONTRIBUTING ve Makefile'da
+  `php artisan …` / `bin/artisan …` olarak geçen her komutun kayıtlı olduğunu denetler.
+
+### K-BD-09 · Deploy kuyruğu GitHub sınırı; CI çalıştırmaları commit'e özgü (TG-CI-04)
+- **Sapma (TG-CI-04):** GitHub bir eşzamanlılık grubunda en çok BİR bekleyen çalıştırma tutar; yenisi gelince
+  bekleyen iptal edilir (`cancel-in-progress: false` yalnızca ÇALIŞANI korur). Üretim onayı beklenirken iki merge daha
+  olursa aradaki deploy iptal olur. Bu GitHub Actions ile aşılamaz; kabul edildi çünkü en yeni çalıştırma main'in
+  ucunu yayımlar ve önceki commit'leri içerir, hiçbir değişiklik kaybolmaz. `deploy.yml` yorumu buna göre yazıldı.
+  Çalışan deploy hâlâ iptal edilmez.
+- **CI/güvenlik grupları:** `ci.yml` ve `security.yml` push'ta `github.ref` yerine `github.sha` ile gruplanır
+  (PR'da PR numarası, eski PR çalıştırması iptal). Önceden ardışık merge'de önceki commit'in bekleyen çalıştırması
+  iptal oluyor, o commit'in deploy'u `is-akislarini-bekle.sh`'te "cancelled" görüp kırmızıya düşüyordu.
+
+### K-BD-10 · Paket listesi (packages.php) sürümle gelir (TG-CFG-04)
+- **Bağlam:** Üretimde `packages.php` kalıcı `app-data/bootstrap-cache`'teydi; Laravel onu yalnızca yoksa yeniden
+  üretir. Kaldırılan bir paketin sağlayıcısı uygulamayı ve `schedule:run`'ı (deploy sonrası adımları) açılmaz
+  yapıyor, eklenen paketin sağlayıcısı kaydedilmiyordu.
+- **Karar:** `App\Foundation\Application::RELEASE_CACHE_FILES = ['cache/packages.php']` app-data'ya
+  taşınmaz, `public_html/bootstrap/cache`'ten okunur. `bin/build-package` composer `--no-dev`'in
+  (`package:discover`) ürettiği dosyayı pakette bırakır, varlığını ve geliştirme paketi içermediğini doğrular;
+  diğer önbellek dosyalarını (doğrulama açılışının yazdığı `services.php` dahil) çıkarır. `services.php` app-data'da
+  kalır: Laravel sağlayıcı listesi değişince onu kendisi yeniden üretir. Paket Git ağacında izlenen bir dosya olarak
+  gelir ve çalışma anında yazılmaz; Hostinger'ın çekmesini bozmaz.
+
+### K-BD-11 · gitleaks: kimlik testlerinin sahte parolası izin listesinde
+- `make secrets` (zorunlu `secrets` işi) B1'in test parolası `dogru-parola-12345` için 9 bulguyla düşüyordu; değer
+  Git geçmişinde olduğundan testte adını değiştirmek yetmez. `.gitleaks.toml`'a `^dogru-parola-\d+$` eklendi;
+  `make secrets`: sızıntı yok. Bir test izin listesinin sahte değerleri kapsadığını, gerçek görünenleri
+  kapsamadığını denetler.
+
+### K-BD-12 · Ortak dosya değişiklikleri
+- `bootstrap/app.php` (`trustHosts()`), `config/security.php` (panel `img-src`/`worker-src`),
+  `config/filesystems.php` (yorum), `.github/workflows/{ci,deploy,security}.yml` (eşzamanlılık), `bin/senaryo`,
+  `bin/build-package`, `app/Foundation/Application.php`, `.gitleaks.toml`, yeni `lang/tr.json`, yeni
+  `tests/Canli/`.
+

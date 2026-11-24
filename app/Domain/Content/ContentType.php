@@ -9,6 +9,7 @@ use App\Models\Book;
 use App\Models\BookSeries;
 use App\Models\Essay;
 use App\Models\Hadith;
+use App\Models\Page;
 use App\Models\Poem;
 use App\Models\Saying;
 use App\Models\TalkSeries;
@@ -90,7 +91,7 @@ enum ContentType: string implements HasLabel
             self::KulliyatSerisi => BookSeries::class,
             self::Eser => Book::class,
             self::Sohbet => TalkSeries::class,
-            self::Sayfa => 'App\Models\Page',
+            self::Sayfa => Page::class,
         };
     }
 

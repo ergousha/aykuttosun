@@ -2047,3 +2047,146 @@ Seriler, eserler/risaleler ve okuyucu (İG §4.5, §7). Migration bloğu `2026_1
   `'App\Models\TalkSeries'` dizgisi Rector tarafından `TalkSeries::class`'a çevrildi (sınıf var olunca Rector bunu
   zorunlu kılar); `resources/js/site/video.js` (B3 kancası: `allowFullscreen` satırı kaldırıldı, K-C6-03);
   `tests/senaryolar/README.md` (data-test adları, tohum, senaryo listesi).
+
+## C7 – Sabit sayfalar: biyografi, iletişim, uygulama rehberi (24-11-2026)
+
+### K-C7-01 · Tek `Page` modeli, şablon ve tipli şablon alanları
+- **Karar:** `pages` tablosu (`2026_11_24_070000`) ve `App\Models\Page` (ContentType `sayfa`). Ortak kolonlar
+  `ContentColumns` + `template` (`App\Domain\Pages\PageTemplate`: `biyografi`, `iletisim`, `uygulama`, `genel`),
+  `title`, `nav_label` (yol izi/menü kısa adı; boşsa başlık), `subtitle` (başlık bandının altındaki satır: biyografide
+  unvan satırı, diğerlerinde giriş metni), `meta_title`/`meta_description` (boşsa başlık / giriş metninden 158
+  karakterlik özet — eski `tools/build.js` `clip()`), `fields` (JSON, şablona özgü alanlar), `body` (JSON içerik
+  blokları, yalnızca genel sayfa).
+- **Tipli okuma:** `fields`'in karşılığı `App\Domain\Pages` değer nesneleridir: `BiographyFields` (etiketler, giriş
+  paragrafı, paragraflar, âyet/alıntı kutusu: metin, kaynak, kapanış; `knows_about`), `ContactFields` (iki sütun
+  başlığı), `AppGuideFields` + `AppGuidePlatform` (yükleme kartı, uygulama olarak açıkken notu, `ios`/`android`/
+  `desktop` sekmeleri: sekme adı, kart başlığı, adımlar; "Neden ekleyeyim?" notu; paylaş düğmesi). Model:
+  `biography()`, `contact()`, `appGuide()`, `templateFields()`. Kayıtta alanlar bu nesnelerden geçirilir (kırpılır, boş
+  liste öğeleri ve bilinmeyen anahtarlar atılır); sistem sayfasının `body`'si, genel sayfanın `fields`'i null'dır.
+- **Gerekçe:** Dört ayrı tablo yerine tek model: sürüm geçmişi, denetim kaydı, önizleme, arama, çöp kutusu ve panel kiti
+  tek yerde; şablon alanları değişse migration gerekmez (JSON), ama hoşgörüsüz değil (değer nesneleri tek doğruluk
+  kaynağı, saf PHP ve unit testli).
+- **Medya:** portre `MediaRole::Portrait` (biyografi), ses `MediaRole::Audio` (biyografi ve genel sayfa; "Sesli Dinle",
+  ses yoksa işaretleme yok — TG-APP-21). İletişim ve uygulama rehberinde ses alanı yoktur.
+- **Arama (TG-DB-06):** `searchableText()` başlık, kısa ad, alt başlık, meta alanları, şablon alanlarının düz metni
+  (rehber adımlarında biçim işaretleri atılmış) ve gövde bloklarını kapsar.
+
+### K-C7-02 · Genel sayfa adresi: `/sayfa/{slug}` öneki
+- **Karar:** Panelden eklenen sayfalar `/sayfa/{slug}` (`site.sayfa`) adresindedir; üst düzey `/{slug}` seçilmedi.
+  Gerekçe: `routes/site/*.php` alfabetik yüklenir, üst düzey yakalayıcı diğer modüllerin (ve gelecekteki) adreslerini
+  gölgeleyebilir veya onlar tarafından gölgelenebilir; önek ContentType adıyla (`sayfa`) ve önizleme adresiyle
+  (`/onizleme/sayfa/{id}`) tutarlıdır. Slug deseni `[a-z0-9]+(-[a-z0-9]+)*` (TurkishSlugger çıktısı).
+- Sistem sayfalarının `/sayfa/<slug>` karşılığı 404'tür (tek adres). Bir test, `sayfa/` önekinde yalnızca bu rotanın,
+  `aykut-tosun`, `iletisim`, `uygulama` adreslerinde yalnızca birer rotanın bulunduğunu tüm rota listesinde denetler.
+- Rota adları (menüde "Site sayfası" olarak seçilebilir): `site.biyografi` (/aykut-tosun), `site.iletisim`
+  (/iletisim), `site.uygulama` (/uygulama); sondaki eğik çizgili eski adresler `RedirectTrailingSlash` ile 301.
+- Denetleyiciler Laravel arch ön ayarına uyar: `SystemPageController` (invokable, şablon rotanın `template`
+  varsayılanından), `PageController@show`, `PagePreviewController`. Sorgular model scope'larındadır
+  (`ofTemplate`, `bySlug`, `previewable`, `visible`).
+
+### K-C7-03 · Sistem sayfalarının korunması
+- **Karar:** Biyografi, iletişim ve uygulama rehberi şablon başına **tek** kayıttır ve eski adresleri bozulamaz:
+  1. **Adres:** `Page::fillSlug()` sistem şablonunda slug'ı her kayıtta eski kısa ada yazar (panelde alan kilitli,
+     kod veya Livewire isteğiyle değiştirilse de geri yazılır). Genel sayfa bu kısa adları alamaz (`iletisim-2`).
+  2. **Tekillik:** `saving` sırasında aynı şablonda (çöp kutusu dahil) başka kayıt varsa `ValidationException`
+     (`template`); veritabanında slug benzersizliği ikinci bir sistem kaydını ayrıca engeller.
+  3. **Şablon değişmez:** kayıtlı sayfanın şablonu değiştirilemez (`ValidationException`).
+  4. **Silinemez:** `PagePolicy::delete/forceDelete` sistem sayfasında herkes için `false` (düğmeler görünmez, toplu
+     silmede satır seçilemez, toplu işlem kayıt başına policy'ye bakar); model `deleting` olayında
+     `App\Domain\Pages\SystemPageProtected` fırlatır (son savunma hattı).
+  5. **Oluşturma:** panelde şablon alanı yoktur; panelden yalnızca genel sayfa oluşturulur (model varsayılanı
+     `genel`). Sistem sayfaları tohumla (ve D4 aktarımıyla) bir kez gelir.
+- Durum değiştirilebilir: Editör bir sistem sayfasını taslağa/arşive alırsa adresi 404 döner (yayın kuralı), kayıt ve
+  adres korunur.
+
+### K-C7-04 · İletişim sayfası B3'ün kanallarını okur
+- **Karar:** İki sütun (`ContactGroup::School`, `ContactGroup::Author`) `ContactChannel::query()->active()->inGroup()
+  ->ordered()` ile çizilir; kanallar sayfada tekrarlanmaz. Sayfada yalnızca başlık, giriş metni ve iki sütun başlığı
+  düzenlenir. Kanal yönetimi Site › İletişim Kanalları'nda ve yalnızca Admin'dedir (Editör sayfayı düzenler, kanalları
+  göremez; testli). Adresi `LinkUrl::isSafe` değilse veya türetilemiyorsa kanal çizilmez.
+- **Bilinçli fark:** Eski sitede `tel:` ve `mailto:` bağlantıları da `target="_blank"` idi; yeni sayfada yeni sekme
+  yalnızca dış adreslerdedir (`ContactChannel::isExternal()`, sayfa altıyla aynı). Görünüm aynıdır.
+- Kanal eklenince/değişince `BumpsPageCache` tam sayfa önbelleğini yeniler; sayfa anında güncellenir (TG-APP-24, testli).
+
+### K-C7-05 · Uygulama rehberi adımları: küçük biçim dili
+- **Karar:** Adımlar panelde tekrarlayıcıyla (platform başına) düz metin olarak girilir; `App\Domain\Pages\StepMarkup`
+  önce her şeyi kaçışlar, sonra yalnızca `**kalın**` → `<b>`, `[[Tuş]]` → `<span class="kbd">`, `[[{simge}Tuş]]` →
+  simgeli tuş (`{…}` bir `SiteIcon` değeri: `ios-share`, `plus-square`, `dots`, `download`, `share` …) üretir. Eski
+  sayfanın adımları bu biçimle birebir aynı işaretlemeyi verir (unit testli). HTML girilemez (TG-SEC-08).
+- Sekmeler/paneller, yükleme düğmesi, uygulama olarak açık notu ve paylaş B3'ün kancalarıdır (`data-os-tab`/
+  `data-os-pane`, `data-install-native`, `data-install-button`, `data-standalone-note`, `data-share-site`); QR kodu
+  sunucuda `site.partials.qr-code` ile çizilir. Sekme anahtarları sabittir.
+- **QR düzeltmesi:** site.css'teki genel `svg { stroke: currentColor; stroke-width: 1.8 }` kuralı sunucuda çizilen QR
+  modüllerini kalın çizgiyle örtüyordu (açık temada siyah blok, koyu temada açık renk; okunmuyordu). `sayfalar.css`:
+  `.qr svg path { stroke: none; }` (gerçek Chrome'da eski sayfayla aynı görünüm).
+
+### K-C7-06 · Biyografi görünümü ve kişi düğümü
+- **Karar:** Eski işaretleme aynen: `.bio-top` (portre `<x-media.picture>`, LCP olduğu için `priority`), `.prose.bio-lead`,
+  `.tags/.tag`, `.prose.mt` paragraflar, `.verse.mt` âyet kutusu + `.src`, `.mt.prose` kapanış, `.listen` düğmeleri
+  ("Sohbetler" → `/sohbetler`; YouTube ve Instagram, Aykut Tosun sütunundaki ilk etkin YouTube/Instagram kanalından —
+  veri tekrarı yok). Ses varsa "Sesli Dinle" etiketlerin altında. Portre yüklenmemişse `.bio-top-solo` ile giriş
+  paragrafı tam genişlik (`sayfalar.css`).
+- **JSON-LD:** `ProfilePage` + `Person` (eski `tools/build.js` PERSON): `jobTitle` unvan satırından (" · " → ", "),
+  `description` giriş paragrafı, `knowsAbout` panel alanı, `image` portre, `sameAs` Aykut Tosun sütunundaki web
+  profilleri + tefekkurdenizi.com, `affiliation` Tefekkür Denizi İrfan Okulu; iletişimde `ContactPage`; hepsinde yol
+  izi. `App\Support\Pages\PageRenderer::person()` tam kişi düğümünü başka modüllere (ör. C1 ana sayfa) verir.
+
+### K-C7-07 · Önizleme rotası
+- **Karar:** `GET /onizleme/sayfa/{id}` (`site.sayfa.onizleme`, `web` + `VerifyPreviewSignature`) literal öneklidir;
+  `VerifyPreviewSignature` türü `type` parametresinden okuduğu için rota `->defaults('type', 'sayfa')` taşır. Ortak
+  `/onizleme/{type}/{id}` deseni kullanılmadı: aynı URI'yi kaydeden modüller birbirinin rotasını ezer. Her şablon,
+  durumdan bağımsız (taslak, zamanlanmış, arşiv, çöp kutusu) önizlenir; `PageMeta(noindex: true)`.
+
+### K-C7-08 · Eski alan → yeni alan
+| Eski (legacy) | Yeni |
+|---|---|
+| data.js `bio[0]` | biyografi `fields.lead` (öne çıkan giriş, `.prose.bio-lead`; meta açıklamasının kaynağı) |
+| data.js `bio[1…]` | biyografi `fields.paragraphs[]` |
+| data.js `bioAyet.metin` / `.kaynak` / `.son` | biyografi `fields.quote_text` / `quote_source` / `quote_closing` |
+| data.js `site.portrait` (Wix adresi) | biyografi `mediables` rol `portrait` (D4 dosyayı indirip `MediaUploader` ile yükler; tohum indirmez, katı CSP dış görsele izin vermez) |
+| app.js biyografi etiketleri (Ney, Müzik Terapi, Tasavvuf, Mesnevî, Eğitim) | biyografi `fields.tags[]` |
+| app.js/aykut-tosun başlık bandı "Eğitimci · Neyzen · …" | biyografi `subtitle` |
+| build.js biyografi başlığı "Aykut Tosun Kimdir? Biyografi" | biyografi `meta_title` |
+| build.js PERSON `knowsAbout`, `jobTitle`, `sameAs`, `affiliation` | `fields.knows_about[]`; `subtitle`; Aykut Tosun sütunu kanalları; sabit (PageRenderer) |
+| app.js biyografi düğmeleri (Sohbetler, YouTube, Instagram) | sabit "Sohbetler" + Aykut Tosun sütunundaki YouTube/Instagram kanalı |
+| data.js `iletisim.*` | B3 `contact_channels` (SiteShellSeeder; bu paket tekrar etmez) |
+| iletisim/ başlık, giriş metni, sütun başlıkları | iletişim `title`, `subtitle`, `fields.school_heading`, `fields.author_heading` |
+| build.js iletişim açıklaması | iletişim `meta_description` |
+| uygulama/ başlık, giriş, "Mobil Uygulama" yol izi | uygulama `title`, `subtitle`, `nav_label` |
+| uygulama/ "Tek dokunuşla yükle" kartı, "✓ Harika!" notu | `fields.install_title`, `install_text`, `install_button`, `standalone_note` |
+| uygulama/ iPhone/iPad, Android, Bilgisayar sekme + adımları | `fields.platforms.{ios,android,desktop}.tab/heading/steps[]` (StepMarkup) |
+| uygulama/ "Neden ekleyeyim?" ve "Bu bağlantıyı paylaş" | `fields.why_title`, `why_text`, `share_label` |
+| build.js uygulama açıklaması | uygulama `meta_description` |
+- Eşleme kodu `App\Domain\Pages\LegacyPages` (saf PHP; gerçek `database/legacy/data.js` ile unit testli); D4 aynı
+  sınıfı kullanabilir.
+
+### K-C7-09 · Tohumlar
+- `Database\Seeders\Modules\PageSeeder` her ortamda üç sistem sayfasını eski sitenin metniyle **yayında** kurar
+  (gerçek içerik, sahte veri değil; testte gerçek telefon yok — kanallar B3'ün). Şablonun kaydı (çöp kutusu dahil)
+  varsa dokunmaz: ikinci çalıştırma kopya üretmez, editörün değişikliğini ezmez (testli). Yalnızca `local`: örnek
+  portre (`FixtureMedia::image`, "Örnek portre (yerel)") ve örnek genel sayfa "Sıkça Sorulan Sorular".
+- Senaryo tohumu `sabit-sayfalar` (`tests/Senaryo/Seeders/SabitSayfalarSeeder`): sistem sayfaları, sahte kanallar
+  (+90 555 000 00 01, ornek.test), isteğe bağlı panel kullanıcısı ve sonradan eklenmiş kanal.
+- `Database\Factories\PageFactory`: `published()`, `system(PageTemplate)`.
+
+### K-C7-10 · Ortak dosyalar ve entegrasyon notları
+- **Dokunulan ortak dosyalar:** `tests/senaryolar/README.md` (data-test tablosu, tohumlar, başlangıç senaryoları),
+  `tests/Browser/csp-probe.mjs` (sayfa ekranları ve ziyaretçi sayfaları), `tests/TestCase.php` (aşağıda),
+  `app/Domain/Content/ContentType.php` ve `tests/Unit/Content/ContentTypeTest.php` (`Page` sınıfı artık var olduğu için
+  Rector `'App\Models\Page'` dizgisini `Page::class`'a çevirir; diğer modüller kendi satırlarında aynısını yapacaktır),
+  `docs/kararlar.md` (bu bölüm).
+- **Test belleği (`tests/TestCase.php`):** `bin/test` tüm takımı tek PHP sürecinde, üretimdeki `memory_limit = 256M`
+  ile koşar (DisabledFunctionsTest bunu denetler). Bu paketin testleri eklenince takım C0'ın `PdfDraftTest`'inde
+  bellek sınırına çarptı. Ölçüm (Content testlerinden hemen önce): temel dal 187,6 MB, bu dal 242,5 MB kullanım; tek bir
+  `gc_collect_cycles()` 87 bin döngüyü (47 MB) topluyor, canlı bellek 195 MB, takım sonunda 214 MB. Yani fark sızıntı
+  değil, her testin bırakıp PHP'nin otomatik toplama eşiğine kadar biriken eski uygulama örnekleriydi (Arch testleri
+  tek başına ~100 MB canlı ayrıştırma verisi tutar ve önce koşar). **Karar:** `TestCase::tearDown()` kullanım 128 MB'ı
+  aşınca `gc_collect_cycles()` çağırır; sınır yükseltilmedi (testler üretim sınırıyla koşmaya devam eder). Dalga C'nin
+  diğer modülleri de aynı sınıra yaklaşacağından entegrasyonda bu satır korunmalıdır.
+- **Menüler (B3 `SiteShellSeeder`, entegrasyonda):** üst menü ve yan menüdeki "Aykut Tosun" (`/aykut-tosun`) →
+  `route` `site.biyografi`; "İletişim" (`/iletisim`, üst menü, yan menü, sayfa altı) → `route` `site.iletisim`;
+  sayfa altı "Mobil Uygulama" (`/uygulama`) → `route` `site.uygulama`. Var olan veritabanlarında menü öğeleri elle
+  veya tek seferlik bir güncellemeyle çevrilmelidir (tohum dolu menüye dokunmaz). Kabuktaki sabit `/uygulama`
+  bağlantıları (üst bar, yan menü, davet çubuğu, ana sayfa) adres olarak kalabilir; adres değişmez.
+- **Denetim kaydı:** `AuditLogPresenter::MODEL_LABELS`'a `Page::class => 'Sayfa'` eklenmesi önerilir (şimdilik "Page #3").
+- **Ana sayfa (C1):** eski ana sayfanın JSON-LD'sindeki tam `Person` düğümü için `PageRenderer::person()`.

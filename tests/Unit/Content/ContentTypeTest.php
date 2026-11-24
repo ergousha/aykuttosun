@@ -8,6 +8,7 @@ use App\Models\Book;
 use App\Models\BookSeries;
 use App\Models\Essay;
 use App\Models\Hadith;
+use App\Models\Page;
 use App\Models\Poem;
 use App\Models\Saying;
 use App\Models\TalkSeries;
@@ -27,7 +28,7 @@ test('içerik türleri, takma adları ve model sınıfları sözleşmedeki gibid
         'kulliyat-serisi' => BookSeries::class,
         'eser' => Book::class,
         'sohbet' => TalkSeries::class,
-        'sayfa' => 'App\Models\Page',
+        'sayfa' => Page::class,
     ]);
 })->group('TG-APP-02', 'TG-APP-03');
 

@@ -22,6 +22,9 @@ abstract class TestCase extends BaseTestCase
      */
     public const string TEST_MIGRATIONS = 'tests/Support/Database/Migrations';
 
+    /** Bu kullanımın üzerinde her testten sonra döngüsel çöp toplanır (bayt). */
+    private const int COLLECT_GARBAGE_ABOVE = 128 * 1024 * 1024;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -33,16 +36,15 @@ abstract class TestCase extends BaseTestCase
         Http::preventStrayRequests();
     }
 
-    /**
-     * Tüm takım tek süreçte, üretimdeki 256M bellek sınırıyla koşar (K-A1-01). Her testin uygulama örneği döngüsel
-     * başvurularla tutulur; PHP'nin çöp toplayıcısı eşiğe kadar beklediği için bellek birikip sınırı aşıyordu
-     * (docs/kararlar.md K-C2-11).
-     */
     protected function tearDown(): void
     {
         parent::tearDown();
 
-        gc_collect_cycles();
+        // Her test kendi uygulama örneğini kurup bırakır; bu döngüsel çöp PHP'nin otomatik toplama eşiğine kadar
+        // birikiyor ve tek süreçte koşan tam takımı üretimdeki 256M sınırına dayatıyordu (docs/kararlar.md K-C7-10).
+        if (memory_get_usage() > self::COLLECT_GARBAGE_ABOVE) {
+            gc_collect_cycles();
+        }
     }
 
     /**

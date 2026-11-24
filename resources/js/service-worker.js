@@ -3,13 +3,16 @@
 // (App\Support\Site\ServiceWorker): { version, shell, assets, bypass, offline }.
 //
 // Strateji
-// - Uygulama kabuğu (ana sayfa, çevrimdışı sayfası, manifest, simgeler, logo) kurulumda önbelleğe alınır.
-//   Önbellek adı sürümlüdür; her derlemede değişir, eski kabuk önbellekleri silinir.
-// - Derlenmiş dosyalar (/build/…) ve görseller/yazı tipleri: önce önbellek (dosya adları içerik özetlidir).
+// - Uygulama kabuğu (ana sayfa, çevrimdışı sayfası, manifest, simgeler, logo ve sitenin derlenmiş CSS/JS
+//   dosyaları) kurulumda sürümlü kabuk önbelleğine alınır. Bu önbellek kırpılmaz: çok sayıda görsel gezilse de
+//   kabuk çevrimdışı kalır. Her derlemede adı değişir, eski kabuk önbellekleri silinir.
+// - Diğer derlenmiş dosyalar (/build/…) ve görseller/yazı tipleri: önce önbellek (dosya adları içerik özetlidir),
+//   en fazla ASSET_LIMIT kayıt, en eskisi önce silinir.
 // - Sayfalar: önce ağ, olmazsa önbellek, o da yoksa çevrimdışı sayfası. Ziyaret edilen sayfalar sürümden bağımsız
 //   bir önbellekte tutulur (yeni sürüm yayınlansa da çevrimdışı okunabilir), en fazla PAGE_LIMIT sayfa.
-// - Panel, Livewire, test uç noktaları, önizleme ve sayaç istekleri, GET olmayan istekler (form gönderimi),
-//   Range istekleri (ses) ve "Cache-Control: no-store" yanıtlar hiçbir zaman önbelleğe alınmaz.
+// - Panel, Livewire, Filament dosyaları, test uç noktaları, önizleme ve sayaç istekleri, panel sayfalarının
+//   yaptığı her istek (ör. medya küçük resimleri), GET olmayan istekler (form gönderimi), Range istekleri (ses) ve
+//   "Cache-Control: no-store" yanıtlar hiçbir zaman önbelleğe alınmaz.
 const SHELL_CACHE = 'td-shell-' + SW_CONFIG.version;
 const ASSET_CACHE = 'td-assets';
 const PAGE_CACHE = 'td-pages';
@@ -21,7 +24,6 @@ self.addEventListener('install', (event) => {
     event.waitUntil(
         (async () => {
             const shell = await caches.open(SHELL_CACHE);
-            const assets = await caches.open(ASSET_CACHE);
             const fetchInto = async (cache, url) => {
                 try {
                     const response = await fetch(url, { cache: 'no-cache', credentials: 'same-origin' });
@@ -32,7 +34,8 @@ self.addEventListener('install', (event) => {
             };
             await Promise.all([
                 ...SW_CONFIG.shell.map((url) => fetchInto(shell, url)),
-                ...SW_CONFIG.assets.map((url) => fetchInto(assets, url)),
+                // Sitenin derlenmiş CSS/JS'i kabuğun parçasıdır: kırpılan varlık önbelleğine değil kabuğa yazılır.
+                ...SW_CONFIG.assets.map((url) => fetchInto(shell, url)),
             ]);
             await self.skipWaiting();
         })(),
@@ -59,10 +62,20 @@ function isStorable(response) {
     return !/no-store/i.test(cacheControl);
 }
 
+function startsWithAny(pathname) {
+    return SW_CONFIG.bypass.some((prefix) => pathname === prefix || pathname.startsWith(prefix));
+}
+
 function isBypassed(url, request) {
     if (url.origin !== self.location.origin) return true;
     if (request.headers.has('range')) return true;
-    return SW_CONFIG.bypass.some((prefix) => url.pathname === prefix || url.pathname.startsWith(prefix));
+    if (startsWithAny(url.pathname)) return true;
+    // Panel sayfasının istediği görsel ve yazı tipleri de önbelleğe girmez (silinen medya, kabuğun kırpılması).
+    if (request.referrer) {
+        const referrer = new URL(request.referrer);
+        if (referrer.origin === self.location.origin && startsWithAny(referrer.pathname)) return true;
+    }
+    return false;
 }
 
 async function trim(cacheName, limit) {

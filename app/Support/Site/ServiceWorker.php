@@ -26,15 +26,30 @@ final readonly class ServiceWorker
         '/icons/apple-touch-icon.png',
     ];
 
-    /** Derleme girdileri: kabuk önbelleğine bunların JS ve CSS çıktıları eklenir. */
+    /** Derleme girdileri: bunların JS ve CSS çıktıları kırpılmayan kabuk önbelleğine eklenir (SW_CONFIG.assets). */
     public const array BUILD_ENTRIES = [
         'resources/css/site.css',
         'resources/css/site-extra.css',
         'resources/js/site.js',
     ];
 
-    /** Hiç önbelleğe alınmayan yol önekleri: panel, Livewire, test uç noktaları, önizleme, sayaç. */
-    public const array BYPASS_PREFIXES = ['/panel', '/livewire', '/filament', '/_test', '/onizleme', '/i/', '/sw.js'];
+    /**
+     * Hiç önbelleğe alınmayan yol önekleri: panel, Livewire, Filament'in yayımlanan dosyaları (/css, /js, /fonts
+     * altında), test uç noktaları, önizleme, sayaç. Bu öneklerdeki sayfaların yaptığı istekler de (Referer)
+     * önbelleğe alınmaz.
+     */
+    public const array BYPASS_PREFIXES = [
+        '/panel',
+        '/livewire',
+        '/filament',
+        '/css/filament',
+        '/js/filament',
+        '/fonts/filament',
+        '/_test',
+        '/onizleme',
+        '/i/',
+        '/sw.js',
+    ];
 
     public function __construct(
         private BuildManifest $build,

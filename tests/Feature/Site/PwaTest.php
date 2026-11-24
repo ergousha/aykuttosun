@@ -129,3 +129,27 @@ test('site betiği servis çalışanını kaydeder, kurulum istemini ve QR/OS se
         ->toContain('[data-os-tab]')
         ->toContain("store.set(TOAST_KEY, 'x')");
 })->group('TG-APP-23');
+
+test('sitenin derlenmiş CSS/JS dosyaları kırpılmayan kabuk önbelleğine yazılır', function (): void {
+    $script = (string) file_get_contents(resource_path(ServiceWorker::SOURCE));
+
+    // Kurulumda yalnızca sürümlü kabuk önbelleği açılır; derleme çıktıları da oraya yazılır. ASSET_CACHE yalnızca
+    // çalışma anındaki görsel/yazı tiplerini tutar ve kırpılır (en eski önce): kabuk dosyaları orada olsaydı ~120
+    // görselden sonra silinirdi.
+    preg_match("/addEventListener\\('install'.*?\\n}\\);/s", $script, $install);
+
+    expect($install[0] ?? '')->toContain('SW_CONFIG.assets.map((url) => fetchInto(shell, url))')
+        ->toContain('SW_CONFIG.shell.map((url) => fetchInto(shell, url))')
+        ->not->toContain('ASSET_CACHE')
+        ->and($script)->toContain('trim(ASSET_CACHE, ASSET_LIMIT)')
+        ->not->toContain('trim(SHELL_CACHE');
+})->group('TG-APP-23', 'TG-TST-10');
+
+test('panel dosyaları ve panel sayfalarının istekleri service worker önbelleğine girmez', function (): void {
+    $config = ServiceWorker::fromApplication(app(SiteShell::class))->config();
+    $script = (string) file_get_contents(resource_path(ServiceWorker::SOURCE));
+
+    expect($config['bypass'])->toContain('/panel', '/livewire', '/css/filament', '/js/filament', '/fonts/filament')
+        ->and($script)->toContain('if (request.referrer) {')
+        ->toContain('startsWithAny(referrer.pathname)');
+})->group('TG-APP-23', 'TG-TST-10');

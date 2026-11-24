@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Resources\ContactChannels\Tables;
 
 use App\Domain\Site\ContactGroup;
+use App\Filament\Tables\AuditedReordering;
+use App\Models\ContactChannel;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
@@ -19,6 +21,8 @@ class ContactChannelsTable
     {
         return $table
             ->reorderable('sort_order')
+            // Sıralama model olaylarını tetiklemez: denetim kaydı ve sayfa önbelleği elle (K-BD-04).
+            ->afterReordering(AuditedReordering::for(ContactChannel::class))
             ->defaultSort('sort_order')
             ->defaultGroup(Group::make('group')->label('Sütun')->collapsible())
             ->groupingSettingsHidden()

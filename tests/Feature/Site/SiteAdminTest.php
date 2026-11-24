@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Domain\Audit\AuditAction;
 use App\Domain\Site\ContactChannelType;
 use App\Domain\Site\ContactGroup;
 use App\Domain\Site\MenuLinkType;
 use App\Domain\Site\MenuLocation;
 use App\Filament\Pages\SiteSettings;
+use App\Filament\Resources\AuditLogs\AuditLogPresenter;
 use App\Filament\Resources\ContactChannels\ContactChannelResource;
 use App\Filament\Resources\ContactChannels\Pages\CreateContactChannel;
 use App\Filament\Resources\ContactChannels\Pages\ListContactChannels;
@@ -115,11 +117,36 @@ test('iletişim kanalları sürükle-bırak ile sıralanır', function (): void 
 
     expect([$a->sort_order, $b->sort_order])->toBe([1, 2]);
 
+    $logs = AuditLog::query()->count();
+    $version = app(PageCache::class)->version();
+
     Livewire::test(ListContactChannels::class)
         ->call('reorderTable', [(string) $b->id, (string) $a->id]);
 
-    expect([$a->fresh()?->sort_order, $b->fresh()?->sort_order])->toBe([2, 1]);
-})->group('TG-APP-20');
+    // Sıralama sorgu-oluşturucuyla yazılır, model olayları çalışmaz: denetim kaydı ve önbellek ayrıca (K-BD-04).
+    $log = AuditLog::query()->latest('id')->firstOrFail();
+
+    expect([$a->fresh()?->sort_order, $b->fresh()?->sort_order])->toBe([2, 1])
+        ->and(AuditLog::query()->count())->toBe($logs + 1)
+        ->and($log->action)->toBe(AuditAction::Update)
+        ->and($log->auditable_type)->toBe($a->getMorphClass())
+        ->and($log->summary)->toBe(['reorder' => [$b->id, $a->id]])
+        ->and(AuditLogPresenter::summary($log))->toBe("Yeni sıra: #{$b->id}, #{$a->id}")
+        ->and(app(PageCache::class)->version())->toBeGreaterThan($version);
+})->group('TG-APP-20', 'TG-SEC-06', 'TG-APP-24', 'TG-TST-10');
+
+test('sıralanabilir her panel tablosu denetim kaydı ve önbellek yenilemesi bağlar', function (): void {
+    $files = array_filter(
+        iterator_to_array(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(app_path('Filament'), FilesystemIterator::SKIP_DOTS))),
+        fn (SplFileInfo $file): bool => $file->getExtension() === 'php' && str_contains((string) file_get_contents($file->getPathname()), '->reorderable(\''),
+    );
+
+    expect($files)->not->toBeEmpty();
+
+    foreach ($files as $file) {
+        expect((string) file_get_contents($file->getPathname()))->toContain('->afterReordering(AuditedReordering::for(');
+    }
+})->group('TG-SEC-06', 'TG-TST-10');
 
 test('Admin menüyü iç içe öğelerle düzenler; site anında güncellenir', function (): void {
     $admin = User::factory()->admin()->create();

@@ -57,6 +57,10 @@ final class AuditLogPresenter
             }
         }
 
+        if (is_array($summary['reorder'] ?? null)) {
+            $parts[] = 'Yeni sıra: '.implode(', ', array_map(static fn (mixed $key): string => '#'.self::scalar($key), $summary['reorder']));
+        }
+
         $reason = $summary['reason'] ?? null;
 
         if (is_string($reason)) {

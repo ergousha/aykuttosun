@@ -1,0 +1,282 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domain\Audit\AuditAction;
+use App\Domain\Content\ContentType;
+use App\Domain\Kulliyat\KulliyatCatalog;
+use App\Domain\Media\MediaRole;
+use App\Domain\Media\MediaType;
+use App\Domain\Publishing\ContentStatus;
+use App\Filament\Actions\PreviewAction;
+use App\Filament\Content\RevisionHistoryAction;
+use App\Filament\NavigationGroup;
+use App\Filament\Resources\Books\BookResource;
+use App\Filament\Resources\Books\Pages\CreateBook;
+use App\Filament\Resources\Books\Pages\EditBook;
+use App\Filament\Resources\Books\Pages\ListBooks;
+use App\Filament\Resources\BookSeries\BookSeriesResource;
+use App\Filament\Resources\BookSeries\Pages\CreateBookSeries;
+use App\Filament\Resources\BookSeries\Pages\EditBookSeries;
+use App\Filament\Resources\BookSeries\Pages\ListBookSeries;
+use App\Models\AuditLog;
+use App\Models\Book;
+use App\Models\BookSeries;
+use App\Models\User;
+use App\Support\PageCache\PageCache;
+use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\Support\Kulliyat\KulliyatFixtures;
+use Tests\Support\Media\CreatesMedia;
+
+beforeEach(function (): void {
+    Storage::fake('media', ['url' => '/media']);
+    Filament::setCurrentPanel(Filament::getPanel('panel'));
+    $this->editor = User::factory()->editor()->create();
+    $this->admin = User::factory()->admin()->create();
+    $this->actingAs($this->editor);
+});
+
+test('Külliyat menü grubunda Seriler ve Eserler ekranları Editör ve Admin için açılır', function (User $user): void {
+    $this->actingAs($user);
+    $book = KulliyatFixtures::book();
+
+    expect(BookSeriesResource::getNavigationGroup())->toBe(NavigationGroup::Collection)
+        ->and(BookResource::getNavigationGroup())->toBe(NavigationGroup::Collection)
+        ->and(BookSeriesResource::getNavigationLabel())->toBe('Seriler')
+        ->and(BookResource::getNavigationLabel())->toBe('Eserler');
+
+    $this->get(BookSeriesResource::getUrl('index'))->assertOk()->assertSee('İrfan Risaleleri');
+    $this->get(BookSeriesResource::getUrl('create'))->assertOk();
+    $this->get(BookSeriesResource::getUrl('edit', ['record' => $book->series]))->assertOk()->assertSee('Sürüm geçmişi');
+    $this->get(BookResource::getUrl('index'))->assertOk()->assertSee('İhsan')->assertSee('PDF\'ten bölümlü taslak');
+    $this->get(BookResource::getUrl('create'))->assertOk()->assertSee('Seri sıra no');
+    $this->get(BookResource::getUrl('edit', ['record' => $book]))->assertOk()->assertSee('Bölüm ekle')->assertSee('Giriş');
+})->with([
+    'editör' => fn (): User => User::factory()->editor()->create(),
+    'yönetici' => fn (): User => User::factory()->admin()->create(),
+])->group('TG-APP-01');
+
+test('panel kullanıcısı olmayan veya pasif hesap ekranlara erişemez', function (): void {
+    $book = KulliyatFixtures::book();
+    $this->actingAs(User::factory()->editor()->create(['is_active' => false]));
+
+    $this->get(BookResource::getUrl('index'))->assertForbidden();
+    $this->get(BookSeriesResource::getUrl('edit', ['record' => $book->series]))->assertForbidden();
+})->group('TG-APP-01');
+
+test('yeni eser formu ilk seriyi ve sıradaki numarayı önerir; seri değişince numara yeniden önerilir', function (): void {
+    $series = KulliyatFixtures::series();
+    $other = KulliyatFixtures::series(['title' => 'İlmî ve Tasavvufî Eserler']);
+    KulliyatFixtures::book($series, ['title' => 'İnsan']);
+    KulliyatFixtures::book($series, ['title' => 'Hakiki Tevhid']);
+
+    Livewire::test(CreateBook::class)
+        ->assertFormSet(['series_id' => $series->id, 'series_number' => 3])
+        ->fillForm(['series_id' => $other->id])
+        ->assertFormSet(['series_number' => 1])
+        ->fillForm(['series_id' => $series->id, 'title' => 'İhsan', 'subtitle' => 'Allah\'ı Görüyormuşçasına Yaşamak', 'status' => 'published'])
+        ->assertFormSet(['series_number' => 3])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $book = Book::query()->where('title', 'İhsan')->sole();
+
+    expect($book->series_number)->toBe(3)
+        ->and($book->slug)->toBe('ihsan')
+        ->and($book->status)->toBe(ContentStatus::Published)
+        ->and($book->created_by)->toBe($this->editor->id);
+})->group('TG-APP-07');
+
+test('seride dolu numara (çöp kutusundakiler dahil) Türkçe iletiyle reddedilir', function (): void {
+    $series = KulliyatFixtures::series();
+    KulliyatFixtures::book($series, ['title' => 'İnsan']);
+    KulliyatFixtures::book($series, ['title' => 'Silinen'])->delete();
+    $third = KulliyatFixtures::book($series, ['title' => 'İhsan']);
+
+    Livewire::test(CreateBook::class)
+        ->fillForm(['series_id' => $series->id, 'series_number' => 2, 'title' => 'Kopya'])
+        ->call('create')
+        ->assertHasFormErrors(['series_number'])
+        ->assertSee('Bu seride 2 numaralı bir eser zaten var');
+
+    Livewire::test(EditBook::class, ['record' => $third->getRouteKey()])
+        ->fillForm(['series_number' => 3, 'title' => 'İhsan (düzeltilmiş)'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    Livewire::test(CreateBook::class)
+        ->fillForm(['series_id' => $series->id, 'series_number' => 0, 'title' => 'Sıfır'])
+        ->call('create')
+        ->assertHasFormErrors(['series_number']);
+
+    expect(Book::query()->where('title', 'Kopya')->exists())->toBeFalse()
+        ->and($third->refresh()->title)->toBe('İhsan (düzeltilmiş)');
+})->group('TG-APP-07');
+
+test('kapak, PDF ve ses medya seçicilerle bağlanır; yayın kuralı ihlali alanın altında görünür', function (): void {
+    $book = KulliyatFixtures::book();
+    $cover = CreatesMedia::make(MediaType::Image);
+    $pdf = CreatesMedia::make(MediaType::Pdf);
+    $audio = CreatesMedia::make(MediaType::Audio);
+
+    Livewire::test(EditBook::class, ['record' => $book->getRouteKey()])
+        ->fillForm(['cover' => $cover->id, 'pdf' => $pdf->id, 'audio' => $audio->id])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($book->mediaIdsFor(MediaRole::Cover))->toBe([$cover->id])
+        ->and($book->mediaIdsFor(MediaRole::Pdf))->toBe([$pdf->id])
+        ->and($book->mediaIdsFor(MediaRole::Audio))->toBe([$audio->id]);
+
+    Livewire::test(EditBook::class, ['record' => $book->getRouteKey()])
+        ->fillForm(['status' => 'scheduled', 'published_at' => Carbon::now()->subDay()])
+        ->call('save')
+        ->assertHasFormErrors(['published_at']);
+})->group('TG-APP-02', 'TG-APP-21');
+
+test('"Bölüm ekle" metnin sonuna bölüm başlığı ve paragraf ekler, kaydeder; içindekiler güncellenir', function (): void {
+    $book = KulliyatFixtures::book();
+    $version = app(PageCache::class)->version();
+
+    Livewire::test(EditBook::class, ['record' => $book->getRouteKey()])
+        ->assertActionVisible('addSection')
+        ->callAction('addSection', data: ['heading' => 'Kaynakça', 'text' => 'Kur\'ân-ı Kerîm'])
+        ->assertHasNoActionErrors()
+        ->assertNotified();
+
+    $book->refresh();
+
+    expect(array_map(static fn ($entry): string => $entry->text, $book->tableOfContents()))->toBe(['Giriş', '1. İmanın Ufku: İhsan', 'Son Söz', 'Kaynakça'])
+        ->and(array_slice($book->body ?? [], -2))->toBe([
+            ['type' => 'heading', 'data' => ['level' => 2, 'text' => 'Kaynakça']],
+            ['type' => 'paragraph', 'data' => ['text' => 'Kur\'ân-ı Kerîm']],
+        ])
+        ->and(app(PageCache::class)->version())->toBeGreaterThan($version)
+        ->and($book->latestRevision()?->version)->toBe(2);
+
+    Livewire::test(EditBook::class, ['record' => $book->getRouteKey()])
+        ->callAction('addSection', data: ['heading' => ''])
+        ->assertHasActionErrors(['heading' => 'required']);
+})->group('TG-APP-12');
+
+test('eser tablosu seriye göre süzülür; seri içinde sıralama denetim kaydı yazar ve önbelleği yeniler', function (): void {
+    $series = KulliyatFixtures::series();
+    $other = KulliyatFixtures::series(['title' => 'Başka seri']);
+    $first = KulliyatFixtures::book($series, ['title' => 'Bir']);
+    $second = KulliyatFixtures::book($series, ['title' => 'İki']);
+    $elsewhere = KulliyatFixtures::book($other, ['title' => 'Başka']);
+    $version = app(PageCache::class)->version();
+
+    Livewire::test(ListBooks::class)
+        ->assertCanSeeTableRecords([$first, $second, $elsewhere], inOrder: true)
+        ->filterTable('series_id', $other->id)
+        ->assertCanSeeTableRecords([$elsewhere])
+        ->assertCanNotSeeTableRecords([$first, $second])
+        ->resetTableFilters()
+        ->call('reorderTable', [(string) $second->id, (string) $first->id]);
+
+    $log = AuditLog::query()->where('action', AuditAction::Update->value)->latest('id')->firstOrFail();
+
+    expect($second->refresh()->sort_order)->toBeLessThan($first->refresh()->sort_order)
+        ->and($log->summary)->toBe(['reorder' => [$second->id, $first->id]])
+        ->and(app(PageCache::class)->version())->toBeGreaterThan($version)
+        ->and(app(KulliyatCatalog::class)->neighbours($first)['previous']?->id)->toBe($second->id);
+})->group('TG-SEC-06', 'TG-APP-24');
+
+test('çöp kutusu: Editör geri yükler, kalıcı silme yalnızca Admin\'de', function (): void {
+    $book = KulliyatFixtures::book();
+    $book->delete();
+
+    Livewire::test(ListBooks::class)
+        ->filterTable('trashed', false)
+        ->assertCanSeeTableRecords([$book])
+        ->assertActionVisible(TestAction::make('restore')->table($book))
+        ->assertActionHidden(TestAction::make('forceDelete')->table($book));
+
+    Livewire::test(EditBook::class, ['record' => $book->getRouteKey()])
+        ->assertActionVisible('restore')
+        ->assertActionHidden('forceDelete')
+        ->assertActionHidden('addSection');
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(ListBooks::class)
+        ->filterTable('trashed', false)
+        ->callAction(TestAction::make('forceDelete')->table($book));
+
+    expect(Book::withTrashed()->find($book->id))->toBeNull();
+})->group('TG-APP-01');
+
+test('seri: eseri olan seri silinemez; boş seri silinir, sıralanır ve "Yakında" görünür', function (): void {
+    $series = KulliyatFixtures::series();
+    KulliyatFixtures::book($series);
+    $empty = KulliyatFixtures::series(['title' => 'İlmî ve Tasavvufî Eserler']);
+
+    Livewire::test(ListBookSeries::class)
+        ->assertCanSeeTableRecords([$series, $empty], inOrder: true)
+        ->assertTableColumnFormattedStateSet('visible_books_count', 'Yakında', $empty)
+        ->assertTableColumnFormattedStateSet('visible_books_count', '1 eser', $series)
+        ->assertActionHidden(TestAction::make('delete')->table($series))
+        ->assertActionVisible(TestAction::make('delete')->table($empty))
+        ->call('reorderTable', [(string) $empty->id, (string) $series->id]);
+
+    expect($empty->refresh()->sort_order)->toBeLessThan($series->refresh()->sort_order);
+
+    Livewire::test(EditBookSeries::class, ['record' => $series->getRouteKey()])
+        ->assertActionHidden('delete')
+        ->assertActionVisible('preview');
+
+    $this->actingAs($this->admin);
+    Livewire::test(ListBookSeries::class)
+        ->selectTableRecords([$series->id, $empty->id])
+        ->callAction(TestAction::make('delete')->table()->bulk());
+
+    expect($series->refresh()->trashed())->toBeFalse()
+        ->and($empty->refresh()->trashed())->toBeTrue();
+})->group('TG-APP-01', 'TG-SEC-06');
+
+test('yeni seri oluşturulur ve sona eklenir', function (): void {
+    $first = KulliyatFixtures::series();
+
+    Livewire::test(CreateBookSeries::class)
+        ->fillForm(['title' => 'İlmî ve Tasavvufî Eserler', 'description' => 'Yakında yayımlanacak eserler.', 'status' => 'published'])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $series = BookSeries::query()->where('title', 'İlmî ve Tasavvufî Eserler')->sole();
+
+    expect($series->slug)->toBe('ilmi-ve-tasavvufi-eserler')
+        ->and($series->sort_order)->toBeGreaterThan($first->sort_order)
+        ->and($series->isVisible())->toBeTrue();
+})->group('TG-APP-02');
+
+test('sürüm geçmişi Türkçe alan adlarıyla açılır ve eski sürüme döner', function (): void {
+    $book = KulliyatFixtures::book(attributes: ['title' => 'İlk ad']);
+    $first = $book->latestRevision();
+    $book->update(['title' => 'Yeni ad', 'subtitle' => 'Yeni alt başlık']);
+
+    $action = RevisionHistoryAction::make()->fieldLabels(BookResource::FIELD_LABELS);
+    expect($action->descriptions($book)[$first?->id])->toBe('Şu anki hâlinden farklı: Eser adı, Alt başlık.');
+
+    Livewire::test(EditBook::class, ['record' => $book->getRouteKey()])
+        ->callAction('revisionHistory', data: ['revision' => $first?->id])
+        ->assertHasNoActionErrors()
+        ->assertFormSet(['title' => 'İlk ad']);
+
+    expect($book->refresh()->title)->toBe('İlk ad');
+})->group('TG-APP-04');
+
+test('önizleme işlemleri eser ve seri için imzalı adres üretir', function (): void {
+    $book = KulliyatFixtures::book();
+
+    Livewire::test(EditBook::class, ['record' => $book->getRouteKey()])->assertActionVisible('preview');
+
+    expect(PreviewAction::make()->previewType(ContentType::Eser)->getPreviewUrl($book))
+        ->toContain('/onizleme/eser/'.$book->id.'?expires=')
+        ->and(PreviewAction::make()->previewType(ContentType::KulliyatSerisi)->getPreviewUrl($book->series))
+        ->toContain('/onizleme/kulliyat-serisi/'.$book->series_id.'?expires=');
+})->group('TG-APP-03');

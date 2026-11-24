@@ -1,0 +1,51 @@
+{{--
+    Risale / eser okuyucusu (eski P.risale()): başlık bandı, kapak + seri etiketi + okuma süresi + PDF, Sesli Dinle
+    (yalnızca ses varsa), içindekiler (TG-APP-12), okuma araçları, gövde (<div class="prose risale">,
+    RenderOptions::risale()), "Bu risaleyi PDF olarak indir" (yalnızca PDF varsa) ve seri içinde önceki/sonraki.
+    .reader sınıfı site.js'in okuma ilerleme çubuğunu açar.
+--}}
+@php
+    use App\Domain\Media\MediaRole;
+    use App\Models\BookSeries;
+    use App\View\Components\Site\RecordMedia;
+@endphp
+@extends('site.layouts.app', ['meta' => $meta])
+
+@section('main')
+    @include('site.partials.page-head', [
+        'title' => $book->title,
+        'subtitle' => $book->subtitle,
+        'crumbs' => [['Kitaplar', '/kitaplar'], [$book->seriesLabel(), null]],
+    ])
+    <article class="reader" data-test="risale-okuyucu">
+        <div class="wrap narrow">
+            <div class="r-intro">
+                <x-media.picture :media="$book->firstMedia(MediaRole::Cover)" sizes="96px" :alt="$book->title . ' kapak'" />
+                <div>
+                    <span class="eyebrow">{{ BookSeries::COLLECTION_NAME }} · {{ $book->seriesShortLabel() }}</span>
+                    <p class="muted" data-test="okuma-suresi">Aykut Tosun · {{ $book->readingMinutes() }} dk okuma</p>
+                    <x-site.pdf-indir :record="$book" :bare="true" class="r-pdf" />
+                </div>
+            </div>
+            <x-site.sesli-dinle :record="$book" baslik="{{ $book->title }}" />
+            @include('site.kulliyat.partials.toc', ['entries' => $book->tableOfContents()])
+            @include('site.partials.reader-tools')
+            <div class="prose risale" data-test="risale-metni">{!! $book->renderedBody() !!}</div>
+            @if (RecordMedia::first($book, MediaRole::Pdf) !== null)
+                <div class="r-end">
+                    <x-site.pdf-indir :record="$book" :bare="true" class="btn-gold r-pdf" label="Bu risaleyi PDF olarak indir" />
+                </div>
+            @endif
+            @if ($neighbours['previous'] !== null || $neighbours['next'] !== null)
+                <div class="pager" data-test="risale-gecis">
+                    @if ($neighbours['previous'] !== null)
+                        <a href="{{ route('site.risale', ['slug' => $neighbours['previous']->slug], absolute: false) }}" data-test="onceki-risale"><small>← Önceki risale</small><b>{{ $neighbours['previous']->title }}</b></a>
+                    @endif
+                    @if ($neighbours['next'] !== null)
+                        <a class="next" href="{{ route('site.risale', ['slug' => $neighbours['next']->slug], absolute: false) }}" data-test="sonraki-risale"><small>Sonraki risale →</small><b>{{ $neighbours['next']->title }}</b></a>
+                    @endif
+                </div>
+            @endif
+        </div>
+    </article>
+@endsection

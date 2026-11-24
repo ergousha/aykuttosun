@@ -96,8 +96,16 @@ Then('ziyaretçi ana sayfada günün sözü olarak {string} sözünü görür', 
 });
 
 When('editör toplu içe aktarmaya {string} yapıştırıp seçilenleri eklerse', (metin) => {
+    // Penceredeki CSV alanı (FilePond) açılırken sunucudan yüklü dosyaları ister; yanıtı gelmeden "İleri"ye basılırsa
+    // gelen yanıt sihirbazı ilk adıma döndürür. Bu istek beklenir.
+    cy.intercept('POST', '**/livewire*/update', (istek) => {
+        if (JSON.stringify(istek.body).includes('getUploadedFiles')) {
+            istek.alias = 'dosyaAlani';
+        }
+    });
     cy.visit('/panel/sozler');
     cy.dt('soz-toplu-aktar').filter(':visible').first().click();
+    cy.wait('@dosyaAlani');
     cy.dt('toplu-sozler').should('be.visible').type(metin.replaceAll('\\n', '{enter}'), { delay: 0 });
     cy.dt('toplu-aktar-ileri').filter(':visible').click();
     cy.get('[data-test="toplu-onizleme"]', { timeout: 20000 }).should('be.visible').and('contain', 'Aynısı var');

@@ -1,1 +1,22 @@
 /* Şiir (C3) için ziyaretçi stilleri. */
+
+/*
+ * Şiir listesindeki "Sesli Dinle" göstergesi (<x-site.sesli-dinle-simge class="siir-simge">). Eski satır kuralı
+ * `.row .t span` (blok, tek satır) ve `.row svg` (18 px) göstergeye de uyuyordu; küçük, kalın bir etiket olarak geri
+ * alınır. Altın yalnızca simgede: küçük altın metin açık temada karşıtlık eşiğinin (4,5:1) altında kalıyor.
+ */
+.row .t .siir-simge {
+    display: inline-flex;
+    margin-top: 4px;
+    overflow: visible;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.row .t .siir-simge svg {
+    width: 14px;
+    height: 14px;
+    color: var(--gold);
+}

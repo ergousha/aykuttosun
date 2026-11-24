@@ -3,8 +3,9 @@
 declare(strict_types=1);
 
 use App\Domain\Content\ContentType;
+use App\Http\Controllers\Site\BookPreviewController;
+use App\Http\Controllers\Site\BookSeriesPreviewController;
 use App\Http\Controllers\Site\KulliyatController;
-use App\Http\Controllers\Site\KulliyatPreviewController;
 use App\Http\Middleware\VerifyPreviewSignature;
 use Illuminate\Support\Facades\Route;
 
@@ -19,11 +20,11 @@ Route::middleware('site')->group(static function (): void {
 
 // Önizleme (TG-APP-03, K-A2-03, K-B3-13): literal önekli adres; VerifyPreviewSignature türü rota varsayılanından okur.
 Route::middleware(['web', VerifyPreviewSignature::class])->group(static function (): void {
-    Route::get('/onizleme/eser/{id}', [KulliyatPreviewController::class, 'book'])
+    Route::get('/onizleme/eser/{id}', BookPreviewController::class)
         ->whereNumber('id')
         ->defaults('type', ContentType::Eser->value)
         ->name('site.onizleme.eser');
-    Route::get('/onizleme/kulliyat-serisi/{id}', [KulliyatPreviewController::class, 'series'])
+    Route::get('/onizleme/kulliyat-serisi/{id}', BookSeriesPreviewController::class)
         ->whereNumber('id')
         ->defaults('type', ContentType::KulliyatSerisi->value)
         ->name('site.onizleme.kulliyat-serisi');

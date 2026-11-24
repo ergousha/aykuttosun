@@ -95,7 +95,11 @@ When("editör bu PDF'ten {string} serisi için bölümlü taslak oluşturursa", 
     cy.dt('pdf-taslak').filter(':visible').first().click();
     cy.dt('pdf-taslak-dosya').filter(':visible').click();
     cy.contains('Örnek risale PDF').click();
-    cy.dt('pdf-taslak-seri').filter(':visible').find(':selected').should('contain.text', seri);
+    cy.dt('pdf-taslak-seri')
+        .filter(':visible')
+        .should(($secim) => {
+            expect($secim[0].selectedOptions[0].textContent).to.contain(seri);
+        });
     cy.contains('Taslak oluştur').click();
     cy.contains('Taslak hazırlanıyor').should('be.visible');
 });

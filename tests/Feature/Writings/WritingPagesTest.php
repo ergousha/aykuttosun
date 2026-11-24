@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Domain\Blocks\TableOfContents;
 use App\Domain\Blocks\TocEntry;
-use App\Domain\Content\ContentType;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
 use App\Domain\Publishing\ContentStatus;
@@ -12,8 +11,8 @@ use App\Domain\Publishing\PreviewUrl;
 use App\Domain\Writings\WritingOrder;
 use App\Models\Article;
 use App\Models\Essay;
+use App\Models\Poem;
 use App\Models\Writing;
-use App\Support\Content\ContentModels;
 use App\Support\PageCache\PageCache;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
@@ -22,7 +21,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Media\CreatesMedia;
-use Tests\Support\Models\TestArticle;
 
 beforeEach(function (): void {
     Storage::fake('media', ['url' => '/media']);
@@ -339,7 +337,7 @@ test('sondaki eğik çizgili eski adresler 301 ile eğik çizgisiz adrese gider'
     ['/deneme/naz-ve-niyaz/', '/deneme/naz-ve-niyaz'],
 ]);
 
-test('Yazılar sayfası makale ve deneme kartlarını görünür yazı sayılarıyla gösterir; şiir modülü yoksa şiir kartı yok', function (): void {
+test('Yazılar sayfası makale, deneme ve şiir kartlarını görünür kayıt sayılarıyla gösterir', function (): void {
     publishedWriting();
     publishedWriting(['title' => 'İkinci']);
     publishedWriting(['title' => 'Taslak', 'status' => ContentStatus::Draft, 'published_at' => null]);
@@ -355,18 +353,20 @@ test('Yazılar sayfası makale ve deneme kartlarını görünür yazı sayılar�
             '<p>1 deneme · Gönül yolculuğundan kısa tefekkürler</p>',
         ], escape: false)
         ->assertSee('<title>Yazılar: Makaleler, Denemeler ve Şiirler | Aykut Tosun</title>', escape: false)
-        ->assertDontSee('data-test="yazilar-siirler"', escape: false);
+        ->assertSee('<p>0 şiir · Aşk, hâl ve hakikat üzerine</p>', escape: false);
 
     expect(jsonLdGraph($response)[0]['@type'])->toBe('BreadcrumbList');
 });
 
-test('şiir modeli varsa Yazılar sayfasında şiir kartı görünür yazı sayısıyla çıkar', function (): void {
-    app(ContentModels::class)->use(ContentType::Siir, TestArticle::class);
-    TestArticle::query()->create(['title' => 'Şiir', 'status' => ContentStatus::Published, 'published_at' => Carbon::now()->subDay()]);
-    TestArticle::query()->create(['title' => 'Taslak şiir']);
+test('Yazılar sayfasındaki şiir kartı yalnızca görünür şiirleri sayar ve /siirler adresine gider', function (): void {
+    Poem::query()->create(['title' => 'Görünen şiir', 'body' => 'mısra', 'status' => ContentStatus::Published, 'published_at' => Carbon::now()->subDay()]);
+    Poem::query()->create(['title' => 'Taslak şiir', 'body' => 'mısra']);
+    Poem::query()->create(['title' => 'Zamanlanmış şiir', 'body' => 'mısra', 'status' => ContentStatus::Scheduled, 'published_at' => Carbon::now()->addDay()]);
+    Poem::query()->create(['title' => 'Silinen şiir', 'body' => 'mısra', 'status' => ContentStatus::Published, 'published_at' => Carbon::now()->subDay()])->delete();
 
     $this->get('/yazilar')->assertOk()->assertSee('<p>1 şiir · Aşk, hâl ve hakikat üzerine</p>', escape: false)
         ->assertSee('href="/siirler" data-test="yazilar-siirler"', escape: false);
+    $this->get('/siirler')->assertOk();
 });
 
 test('imzalı önizleme taslak ve çöp kutusundaki yazıyı noindex ile açar; imzasız adres 403', function (string $class, string $type): void {

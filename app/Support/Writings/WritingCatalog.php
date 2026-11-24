@@ -8,8 +8,8 @@ use App\Domain\Content\ContentType;
 use App\Domain\Writings\Neighbours;
 use App\Models\Article;
 use App\Models\Essay;
+use App\Models\Poem;
 use App\Models\Writing;
-use App\Support\Content\ContentModels;
 use Illuminate\Database\Eloquent\Collection;
 use InvalidArgumentException;
 
@@ -19,8 +19,6 @@ use InvalidArgumentException;
  */
 final readonly class WritingCatalog
 {
-    public function __construct(private ContentModels $models) {}
-
     /**
      * @return class-string<Writing>
      */
@@ -74,22 +72,10 @@ final readonly class WritingCatalog
     }
 
     /**
-     * Görünür şiir sayısı; şiir modülü (C3, App\Models\Poem) henüz yoksa null. "Yazılar" sayfasındaki şiir kartı için.
+     * "Yazılar" sayfasındaki şiir kartının sayısı: görünür şiirler (C3, K-C3-10).
      */
-    public function poemCount(): ?int
+    public function poemCount(): int
     {
-        $class = $this->models->classFor(ContentType::Siir);
-
-        if ($class === null) {
-            return null;
-        }
-
-        $query = $class::query();
-
-        if (method_exists($class, 'scopeVisible')) {
-            $query->scopes(['visible']);
-        }
-
-        return $query->count();
+        return Poem::query()->visible()->count();
     }
 }

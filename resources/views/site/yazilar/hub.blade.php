@@ -1,6 +1,6 @@
 {{--
     /yazilar (eski assets/app.js P.yazilar): makale ve deneme kartları, sayılarıyla. Değişkenler: $meta,
-    $articleCount, $essayCount, $poemCount (şiir modülü yoksa null).
+    $articleCount, $essayCount, $poemCount (görünür şiirler, C3).
 --}}
 @php
     use App\Domain\Content\ContentType;
@@ -30,16 +30,12 @@
                     <p>{{ $essayCount }} deneme · {{ WritingMeta::topics(ContentType::Deneme) }}</p>
                     <span class="more">Oku @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
                 </a>
-                {{-- ENTEGRASYON: Şiir kartı C3'ün modeli (App\Models\Poem, ContentType::Siir) varsa görünür; sayı
-                     WritingCatalog::poemCount() ile. C3 birleştirilince /siirler adresi ve sayının doğruluğu denetlenmeli. --}}
-                @if ($poemCount !== null)
-                    <a class="card" href="/siirler" data-test="yazilar-siirler">
-                        <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Quote])</div>
-                        <h3>Şiirler</h3>
-                        <p>{{ $poemCount }} şiir · {{ WritingMeta::topics(ContentType::Siir) }}</p>
-                        <span class="more">Oku @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
-                    </a>
-                @endif
+                <a class="card" href="{{ route('site.siirler', absolute: false) }}" data-test="yazilar-siirler">
+                    <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Quote])</div>
+                    <h3>Şiirler</h3>
+                    <p>{{ $poemCount }} şiir · {{ WritingMeta::topics(ContentType::Siir) }}</p>
+                    <span class="more">Oku @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
+                </a>
             </div>
         </div>
     </section>

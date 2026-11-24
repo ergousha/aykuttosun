@@ -1,7 +1,9 @@
 {{--
     /sohbet/{slug} ve /onizleme/sohbet/{id} (eski P.sohbet, videoBox(), listenBtns()). Oynatma listesi varsa
     tıklayınca yüklenen YouTube yer tutucusu (site.js initVideo: youtube-nocookie, tıklamadan önce üçüncü taraf istek
-    yok); yoksa YouTube kanalına yönlendiren bilgi kartı. Değişkenler: $series (TalkSeries), $preview (bool).
+    yok); yoksa YouTube kanalına yönlendiren bilgi kartı. Yer tutucu düğmenin erişilebilir adı görünen metnidir (eski
+    aria-label görünen metinle uyuşmuyordu: axe label-content-name-mismatch). Değişkenler: $series (TalkSeries),
+    $preview (bool).
 --}}
 @inject('schema', 'App\Support\Site\StructuredData')
 @inject('shell', 'App\Support\Site\SiteShell')
@@ -41,8 +43,7 @@
         <div class="wrap narrow">
             @if ($series->hasPlaylist())
                 <div class="video" data-pl="{{ $series->playlistId() }}" data-test="sohbet-oynatici">
-                    <button class="video-ph" type="button" aria-label="Oynatma listesini başlat"
-                        data-test="sohbet-oynatici-baslat">
+                    <button class="video-ph" type="button" data-test="sohbet-oynatici-baslat">
                         <div>
                             <div class="play">@include('site.partials.icon', ['icon' => SiteIcon::PlayTriangle])</div>
                             <b>{{ $series->title }}</b><br><small>Oynatma listesini izlemek için dokunun</small>

@@ -89,7 +89,7 @@ test('oynatma listesi olan seride tıklayınca yüklenen yer tutucu vardır; say
         ->toContain('<a href="/sohbetler" data-test="breadcrumb-link">Sohbetler</a>')
         ->toContain('<p>Mesnevî’nin hikmet dolu beyitleriyle insanın kendi hakikatine yolculuğu.</p>')
         ->toContain('<div class="video" data-pl="'.MESNEVI_PLAYLIST.'" data-test="sohbet-oynatici">')
-        ->toContain('<button class="video-ph" type="button" aria-label="Oynatma listesini başlat" data-test="sohbet-oynatici-baslat">')
+        ->toContain('<button class="video-ph" type="button" data-test="sohbet-oynatici-baslat">')
         ->toContain('<b>Mesnevî-i Şerîf Sohbetleri</b><br><small>Oynatma listesini izlemek için dokunun</small>')
         ->toContain('href="https://www.youtube.com/playlist?list='.MESNEVI_PLAYLIST.'" data-test="sohbet-youtube">')
         ->toContain('href="https://open.spotify.com/show/28Wk9dmuj7MA64AMIuGOdL" data-test="sohbet-spotify">')

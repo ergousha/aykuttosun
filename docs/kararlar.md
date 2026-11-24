@@ -1412,7 +1412,11 @@ class ListArticles extends ListRecords
   (`site.onizleme.sohbet`, `web` + `VerifyPreviewSignature`; literal önekte tür, rotanın `type` varsayılanıyla
   verilir). Görünmeyen (taslak, zamanlanmış, arşiv, çöp kutusu) seri 404; sondaki eğik çizgi 301.
 - **İşaretleme** eski `P.sohbetler`, `P.sohbet` (`videoBox`, `listenBtns`), `P.podcastler` ile aynıdır; tek fark
-  `data-test` öznitelikleri, `type="button"` ve satır içi stil yerine `.card-ico.centered` (K-B3-07). Kart metni eski
+  `data-test` öznitelikleri, `type="button"`, satır içi stil yerine `.card-ico.centered` (K-B3-07) ve yer tutucu
+  düğmesinde `aria-label` yok: eski "Oynatma listesini başlat" etiketi görünen metni ("<seri> · Oynatma listesini
+  izlemek için dokunun") içermiyordu, axe `label-content-name-mismatch` (ciddi) veriyordu; erişilebilir ad artık
+  görünen metindir. `site.js` video kancasında `allowFullscreen` kaldırıldı (`allow` zaten `fullscreen` içerir;
+  ikisi birlikte Chrome konsoluna uyarı yazıyordu). Kart metni eski
   `excerpt(text, 220)`; sayfa açıklaması 158, JSON-LD (`CreativeWorkSeries`, `sameAs`: liste + Spotify) 300 karakter.
   `/sohbetler` ve `/podcastler`'ın başlık/açıklaması eski build.js'teki sabit metinlerdir.
 - **Oynatıcı:** B3'ün `.video[data-pl] .video-ph` kancası kullanılır (yeni JS yok); sayfa yüklenirken hiçbir
@@ -1458,4 +1462,5 @@ class ListArticles extends ListRecords
   parametresizleri sunar) `url` türünde kalır; seri adresi değişirse menü elle güncellenir.
 - **Ortak dosyalar:** `app/Domain/Content/ContentType.php` ve `tests/Unit/Content/ContentTypeTest.php`'de
   `'App\Models\TalkSeries'` dizgisi Rector tarafından `TalkSeries::class`'a çevrildi (sınıf var olunca Rector bunu
-  zorunlu kılar); `tests/senaryolar/README.md` (data-test adları, tohum, senaryo listesi).
+  zorunlu kılar); `resources/js/site/video.js` (B3 kancası: `allowFullscreen` satırı kaldırıldı, K-C6-03);
+  `tests/senaryolar/README.md` (data-test adları, tohum, senaryo listesi).

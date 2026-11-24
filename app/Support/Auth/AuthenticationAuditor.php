@@ -39,7 +39,7 @@ final readonly class AuthenticationAuditor
             return;
         }
 
-        $this->throttle->clear($event->user->email);
+        $this->throttle->clear($event->user);
 
         // Sorgu ile: model olayları (denetim "düzenleme" kaydı, oturum sonlandırma) tetiklenmez.
         $event->user->newQuery()->whereKey($event->user->getKey())->update(['last_login_at' => Carbon::now()]);

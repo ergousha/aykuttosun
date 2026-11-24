@@ -1,5 +1,5 @@
 # language: tr
-@ziyaretci @wip
+@ziyaretci
 Özellik: Ziyaretçi sitesinin kabuğu
   Ana sayfa mobil ve masaüstü görünümde açılır; tema düğmesi açık ve koyu tema arasında geçiş yapar.
 

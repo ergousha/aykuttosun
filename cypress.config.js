@@ -42,6 +42,14 @@ export default defineConfig({
 
             on('file:preprocessor', createBundler({ plugins: [createEsbuildPlugin(config)] }));
 
+            // Erişilebilirlik ihlallerinin ayrıntısı terminale yazılır (komutlar.js erisilebilirlikDenetle).
+            on('task', {
+                log(mesaj) {
+                    console.log(mesaj);
+                    return null;
+                },
+            });
+
             // Video yalnızca başarısız senaryolarda saklanır.
             on('after:spec', (spec, results) => {
                 const basarisiz = results?.tests?.some((test) =>

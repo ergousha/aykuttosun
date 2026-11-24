@@ -108,5 +108,5 @@ yazılır.
 | Dosya | Durum |
 |---|---|
 | `guvenlik/gizli-yollar.feature` (`@duman`, TG-ENV-07) | Etkin, geçiyor |
-| `kimlik/giris.feature` | `@wip`: B1'in giriş sayfası `giris-*` ve `panel-ozet` adlarını taşıyınca `@wip` kaldırılır |
-| `kabuk/ana-sayfa.feature` (`@ziyaretci`) | `@wip`: B3'ün site kabuğu `site-*` ve `tema-dugmesi` adlarını taşıyınca `@wip` kaldırılır |
+| `kimlik/giris.feature` (`@panel`) | Etkin, geçiyor |
+| `kabuk/ana-sayfa.feature` (`@ziyaretci`) | Etkin, iki görünümde geçiyor |

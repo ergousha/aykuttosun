@@ -1,5 +1,5 @@
 # language: tr
-@panel @wip
+@panel
 Özellik: Yönetim paneline giriş
   Panel kullanıcıları e-posta ve parolalarıyla giriş yapar; hatalı girişte hesabın var olup olmadığı
   belli edilmez.

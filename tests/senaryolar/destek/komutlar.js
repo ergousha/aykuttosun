@@ -37,8 +37,29 @@ Cypress.Commands.add('tohumla', (senaryo, parametreler = {}) =>
  */
 Cypress.Commands.add('saat', (govde) => cy.request({ method: 'POST', url: '/_test/saat', body: govde }).its('body'));
 
+/** axe ihlallerini (kural, etki, öğeler) terminale yazar; hata nedeni koşum çıktısında görünür. */
+function ihlalleriYaz(ihlaller) {
+    const satirlar = ihlaller.map(
+        (ihlal) =>
+            `[a11y] ${ihlal.id} (${ihlal.impact}): ${ihlal.help}\n` +
+            ihlal.nodes.map((dugum) => `    ${dugum.target.join(' ')}`).join('\n'),
+    );
+
+    cy.task('log', satirlar.join('\n'), { log: false });
+}
+
 /** Ciddi ve kritik erişilebilirlik ihlali olmadığını denetler (axe-core). */
 Cypress.Commands.add('erisilebilirlikDenetle', () => {
+    // Sayfa girişindeki opaklık animasyonu (.fade, 0→1) sürerken ölçülen renk karşıtlığı yanlış ihlal verir;
+    // sonlu animasyonlar bitene kadar beklenir (sonsuz döngüler, ör. nabız efekti, beklenmez).
+    cy.document().then((doc) =>
+        Promise.all(
+            doc
+                .getAnimations()
+                .filter((animasyon) => animasyon.effect?.getComputedTiming().endTime !== Infinity)
+                .map((animasyon) => animasyon.finished.catch(() => null)),
+        ),
+    );
     cy.injectAxe();
-    cy.checkA11y(undefined, { includedImpacts: ['serious', 'critical'] });
+    cy.checkA11y(undefined, { includedImpacts: ['serious', 'critical'] }, ihlalleriYaz);
 });

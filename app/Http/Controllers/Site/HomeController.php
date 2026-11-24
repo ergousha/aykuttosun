@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Site;
 
 use App\Domain\Content\ContentType;
+use App\Domain\Kulliyat\KulliyatCatalog;
 use App\Http\Controllers\Controller;
 use App\Support\DailyWisdom\DailyWisdom;
 use App\Support\DailyWisdom\HomeShowcase;
 use App\Support\DailyWisdom\ShowcaseItems;
+use App\Support\Pages\PageRenderer;
 use Illuminate\Contracts\View\View;
 
 /**
@@ -22,7 +24,7 @@ final class HomeController extends Controller
 
     public const int BOOKS = 4;
 
-    public function __invoke(DailyWisdom $wisdom, ShowcaseItems $items, HomeShowcase $showcase): View
+    public function __invoke(DailyWisdom $wisdom, ShowcaseItems $items, HomeShowcase $showcase, KulliyatCatalog $kulliyat, PageRenderer $pages): View
     {
         $wisdom->rememberMidnight();
 
@@ -31,7 +33,8 @@ final class HomeController extends Controller
             'showcase' => $showcase,
             'reading' => $items->readingCorner(),
             'talks' => $items->listOf(ContentType::Sohbet, self::TALKS, 300),
-            'books' => $items->listOf(ContentType::Eser, self::BOOKS, 160),
+            'books' => $kulliyat->featuredBooks(self::BOOKS),
+            'person' => $pages->person(),
         ]);
     }
 }

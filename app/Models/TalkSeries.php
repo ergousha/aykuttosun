@@ -16,6 +16,7 @@ use App\Models\Concerns\HasRevisions;
 use App\Models\Concerns\HasSearchText;
 use App\Models\Concerns\HasTurkishSlug;
 use App\Models\Concerns\TracksAuthors;
+use App\Models\Contracts\ShowcaseContent;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
@@ -55,7 +56,7 @@ use Illuminate\Validation\ValidationException;
  */
 #[Unguarded]
 #[Table(name: 'talk_series')]
-class TalkSeries extends Model
+class TalkSeries extends Model implements ShowcaseContent
 {
     use Auditable;
     use HasPublication;
@@ -266,5 +267,24 @@ class TalkSeries extends Model
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
+    }
+
+    // Ana sayfa vitrini kartı (C1 K-C1-06, entegrasyon K-CE-03).
+    public function showcaseTitle(): string
+    {
+        return (string) $this->title;
+    }
+
+    /** Eski ana sayfa kartı serinin kısa tanıtımını (`kisa`) gösterir; yoksa açıklamanın başı. */
+    public function showcaseExcerpt(int $length): string
+    {
+        $summary = trim((string) $this->summary);
+
+        return $summary !== '' ? ExcerptGenerator::generate($summary, $length) : $this->excerpt($length);
+    }
+
+    public function showcaseUrl(): string
+    {
+        return $this->path();
     }
 }

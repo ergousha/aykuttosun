@@ -1,12 +1,12 @@
 {{--
     Ana sayfa (C1, İG §4.1): eski sitenin index.html'i ile aynı işaretleme ve sıra. Değişkenler (HomeController):
-    $wisdom (HomeWisdom), $showcase (HomeShowcase), $reading/$talks/$books (list<ShowcaseCard>).
+    $wisdom (HomeWisdom), $showcase (HomeShowcase), $reading/$talks (list<ShowcaseCard>), $books (list<Book>,
+    KulliyatCatalog::featuredBooks), $person (PageRenderer::person(): eski sitenin tam Person düğümü).
     Başka modüllerin verisine dayanan bölümler kart yoksa hiç çizilmez.
 --}}
 @inject('shell', 'App\Support\Site\SiteShell')
 @inject('schema', 'App\Support\Site\StructuredData')
 @php
-    use App\Domain\Media\MediaRole;
     use App\Domain\Site\SiteIcon;
     use App\Support\Site\LinkUrl;
     use App\Support\Site\PageMeta;
@@ -14,7 +14,7 @@
     $partner = $showcase->partner();
 @endphp
 @extends('site.layouts.app', [
-    'meta' => new PageMeta(title: 'Aykut Tosun | Tasavvuf, İrfan ve Mesnevî Sohbetleri', description: 'Aykut Tosun’un Mesnevî-i Şerîf ve İrfan sohbetleri, İrfan Risaleleri, makaleler, denemeler, şiirler ve hikmetli sözler. Kur’ân-ı Kerîm ve sahih sünnet ekseninde tasavvuf ve irfan.', titleIsFull: true, jsonLd: [$schema->website(), $schema->author()]),
+    'meta' => new PageMeta(title: 'Aykut Tosun | Tasavvuf, İrfan ve Mesnevî Sohbetleri', description: 'Aykut Tosun’un Mesnevî-i Şerîf ve İrfan sohbetleri, İrfan Risaleleri, makaleler, denemeler, şiirler ve hikmetli sözler. Kur’ân-ı Kerîm ve sahih sünnet ekseninde tasavvuf ve irfan.', titleIsFull: true, jsonLd: [$schema->website(), $person]),
 ])
 
 @section('main')
@@ -54,9 +54,7 @@
         </section>
     @endif
 
-    {{-- ENTEGRASYON: Sohbet serileri C6'nın App\Models\TalkSeries modelinden (ContentType::Sohbet) gelir; model
-         yoksa bölüm çizilmez. Kart: başlık + kısa açıklama + /sohbet/{slug} (ShowcaseCard; model farklı alan
-         adları kullanıyorsa App\Models\Contracts\ShowcaseContent'i uygulasın). --}}
+    {{-- İrfan Meclisleri: görünür sohbet serileri (C6 TalkSeries, ShowcaseContent: başlık, kısa tanıtım, /sohbet/{slug}). --}}
     @if ($talks !== [])
         <section class="section alt" data-test="sohbet-kartlari">
             <div class="wrap">
@@ -87,9 +85,8 @@
         </section>
     @endif
 
-    {{-- ENTEGRASYON: Okuma Köşesi panelde "Ana Sayfa Vitrini"nden öne çıkarılan kayıtlardır (home_featured_items:
-         ContentType + kimlik). Öne çıkarma yoksa eski sitedeki gibi en yeni makale, deneme ve şiir (C2 Article/Essay,
-         C3 Poem); hiçbiri yoksa bölüm çizilmez. --}}
+    {{-- Okuma Köşesi: panelde "Ana Sayfa Vitrini"nden öne çıkarılan kayıtlar (home_featured_items: ContentType +
+         kimlik). Öne çıkarma yoksa eski sitedeki gibi en yeni makale, deneme ve şiir; hiçbiri yoksa bölüm çizilmez. --}}
     @if ($reading !== [])
         <section class="section alt" data-test="okuma-kosesi">
             <div class="wrap">
@@ -112,8 +109,7 @@
         </section>
     @endif
 
-    {{-- ENTEGRASYON: İrfan Risaleleri C5'in App\Models\Book modelinden (ContentType::Eser): kapak (MediaRole::Cover),
-         başlık, alt başlık (subtitle), /risale/{slug} ve PDF (MediaRole::Pdf). Model yoksa bölüm çizilmez. --}}
+    {{-- İrfan Risaleleri: rafların sırasıyla ilk dört görünür eser (C5, /kitaplar ile aynı kart ızgarası). --}}
     @if ($books !== [])
         <section class="section" data-test="risale-kartlari">
             <div class="wrap">
@@ -122,34 +118,7 @@
                         <h2>İrfan Risaleleri</h2>
                     </div><a href="/kitaplar">Tümü →</a>
                 </div>
-                <div class="grid books">
-                    @foreach ($books as $book)
-                        @php
-                            $cover = $book->cover();
-                            $pdf = method_exists($book->record, 'firstMedia')
-                                ? $book->record->firstMedia(MediaRole::Pdf)
-                                : null;
-                            $subtitle = $book->attribute('subtitle');
-                        @endphp
-                        <div class="book">
-                            <a class="cover" href="{{ $book->url }}">
-                                @if ($cover)
-                                    <x-media.picture :media="$cover" sizes="(min-width: 768px) 233px, 45vw"
-                                        :alt="'İrfan Risaleleri ' . $loop->iteration . ': ' . $book->title" />
-                                @endif
-                            </a>
-                            <a class="book-t" href="{{ $book->url }}"><b>{{ $book->title }}</b></a>
-                            <small>{{ $subtitle !== '' ? $subtitle : 'İrfan Risaleleri – ' . $loop->iteration }}</small>
-                            <div class="book-btns">
-                                <a class="btn btn-gold sm" href="{{ $book->url }}">@include('site.partials.icon', ['icon' => SiteIcon::Book])Oku</a>
-                                @if ($pdf?->url())
-                                    <a class="btn sm" href="{{ $pdf->url() }}"
-                                        download>@include('site.partials.icon', ['icon' => SiteIcon::Download])PDF</a>
-                                @endif
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
+                @include('site.kulliyat.partials.books', ['books' => $books])
             </div>
         </section>
     @endif

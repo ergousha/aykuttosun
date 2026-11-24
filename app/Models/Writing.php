@@ -21,6 +21,7 @@ use App\Models\Concerns\HasSearchText;
 use App\Models\Concerns\HasTurkishSlug;
 use App\Models\Concerns\TracksAuthors;
 use App\Models\Contracts\DraftableFromPdf;
+use App\Models\Contracts\ShowcaseContent;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -57,7 +58,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CarbonImmutable|null $deleted_at
  */
 #[Fillable(['title', 'slug', 'subtitle', 'excerpt', 'body', 'signed_at', 'status', 'published_at', 'sort_order'])]
-abstract class Writing extends Model implements DraftableFromPdf
+abstract class Writing extends Model implements DraftableFromPdf, ShowcaseContent
 {
     use Auditable;
     use HasMedia;
@@ -253,5 +254,21 @@ abstract class Writing extends Model implements DraftableFromPdf
         if (is_string($this->excerpt) && trim($this->excerpt) === '') {
             $this->excerpt = null;
         }
+    }
+
+    // Ana sayfa vitrini kartı (C1 K-C1-06, entegrasyon K-CE-03).
+    public function showcaseTitle(): string
+    {
+        return (string) $this->title;
+    }
+
+    public function showcaseExcerpt(int $length): string
+    {
+        return ExcerptGenerator::generate($this->summary(), $length);
+    }
+
+    public function showcaseUrl(): string
+    {
+        return $this->path();
     }
 }

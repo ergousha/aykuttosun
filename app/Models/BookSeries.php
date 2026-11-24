@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Text\ExcerptGenerator;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasPublication;
 use App\Models\Concerns\HasRevisions;
 use App\Models\Concerns\HasSearchText;
 use App\Models\Concerns\HasTurkishSlug;
 use App\Models\Concerns\TracksAuthors;
+use App\Models\Contracts\ShowcaseContent;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -37,7 +39,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 #[Fillable(['title', 'description', 'slug', 'status', 'published_at', 'sort_order'])]
 #[Table(name: 'book_series')]
-class BookSeries extends Model
+class BookSeries extends Model implements ShowcaseContent
 {
     use Auditable;
     use HasPublication;
@@ -126,5 +128,21 @@ class BookSeries extends Model
         return [
             'sort_order' => 'integer',
         ];
+    }
+
+    // Ana sayfa vitrini kartı (C1 K-C1-06, entegrasyon K-CE-03).
+    public function showcaseTitle(): string
+    {
+        return (string) $this->title;
+    }
+
+    public function showcaseExcerpt(int $length): string
+    {
+        return ExcerptGenerator::generate((string) $this->description, $length);
+    }
+
+    public function showcaseUrl(): string
+    {
+        return '/kitaplar';
     }
 }

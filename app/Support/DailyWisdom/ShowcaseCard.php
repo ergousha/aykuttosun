@@ -19,7 +19,10 @@ use Illuminate\Database\Eloquent\Model;
  *   başlık  title → name → label
  *   metin   summary → excerpt → short_description → subtitle → description → searchableText() (özet)
  *   adres   ContentType'a göre eski adres düzeni: /makale/{slug}, /deneme/{slug}, /siir/{slug}, /risale/{slug},
- *           /sohbet/{slug}, /{slug} (sayfa), /kitaplar (külliyat serisi)
+ *           /sohbet/{slug}, /sayfa/{slug}, /kitaplar (külliyat serisi)
+ *
+ * Dalga C'nin bütün içerik modelleri ShowcaseContent'i uygular (docs/kararlar.md K-CE-03); yedek kurallar
+ * yalnızca sözleşmeyi uygulamayan (ör. test) modeller içindir.
  */
 final readonly class ShowcaseCard
 {
@@ -31,7 +34,7 @@ final readonly class ShowcaseCard
         'eser' => '/risale/{slug}',
         'sohbet' => '/sohbet/{slug}',
         'kulliyat-serisi' => '/kitaplar',
-        'sayfa' => '/{slug}',
+        'sayfa' => '/sayfa/{slug}',
     ];
 
     private const array EXCERPT_ATTRIBUTES = ['summary', 'excerpt', 'short_description', 'subtitle', 'description'];
@@ -47,12 +50,13 @@ final readonly class ShowcaseCard
     public static function fromModel(ContentType $type, Model $record, int $excerptLength = 130): ?self
     {
         if ($record instanceof ShowcaseContent) {
+            // Model kendi özetini kendi kuralıyla kısaltır (ör. şiirde eski excerpt()); yeniden kırpılmaz.
             $title = $record->showcaseTitle();
-            $excerpt = $record->showcaseExcerpt($excerptLength);
+            $excerpt = trim($record->showcaseExcerpt($excerptLength));
             $url = $record->showcaseUrl();
         } else {
             $title = self::firstString($record, ['title', 'name', 'label']);
-            $excerpt = self::fallbackExcerpt($record, $excerptLength);
+            $excerpt = ExcerptGenerator::generate(self::fallbackExcerpt($record, $excerptLength), $excerptLength);
             $url = self::fallbackUrl($type, $record);
         }
 
@@ -60,7 +64,7 @@ final readonly class ShowcaseCard
             return null;
         }
 
-        return new self($type, trim($title), ExcerptGenerator::generate($excerpt, $excerptLength), $url, $record);
+        return new self($type, trim($title), $excerpt, $url, $record);
     }
 
     /**

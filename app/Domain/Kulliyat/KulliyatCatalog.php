@@ -48,6 +48,16 @@ final class KulliyatCatalog
     }
 
     /**
+     * Ana sayfanın "İrfan Risaleleri" bölümü: rafların sırasıyla ilk $limit görünür eser (seri ve medya yüklü).
+     *
+     * @return list<Book>
+     */
+    public function featuredBooks(int $limit): array
+    {
+        return array_slice($this->shelves()->flatMap(static fn (BookSeries $series): array => $series->visibleBooks->all())->all(), 0, $limit);
+    }
+
+    /**
      * Ziyaretçiye görünen eser (yayında, serisi yayında); okuyucu için seri ve medya yüklü.
      */
     public function visibleBook(string $slug): ?Book

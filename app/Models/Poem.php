@@ -15,6 +15,7 @@ use App\Models\Concerns\HasRevisions;
 use App\Models\Concerns\HasSearchText;
 use App\Models\Concerns\HasTurkishSlug;
 use App\Models\Concerns\TracksAuthors;
+use App\Models\Contracts\ShowcaseContent;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -50,7 +51,7 @@ use Illuminate\Support\Carbon;
  */
 #[Table(name: 'poems')]
 #[Fillable(['title', 'slug', 'body', 'signature', 'written_at', 'status', 'published_at', 'sort_order'])]
-class Poem extends Model
+class Poem extends Model implements ShowcaseContent
 {
     use Auditable;
     use HasMedia;
@@ -227,5 +228,21 @@ class Poem extends Model
             ->visible()
             ->where(fn (Builder $query): Builder => $query->where($order, $direction, $this->sort_order)
                 ->orWhere(fn (Builder $same): Builder => $same->where($order, $this->sort_order)->where($this->qualifyColumn('id'), $direction, $this->id)));
+    }
+
+    // Ana sayfa vitrini kartı (C1 K-C1-06, entegrasyon K-CE-03).
+    public function showcaseTitle(): string
+    {
+        return (string) $this->title;
+    }
+
+    public function showcaseExcerpt(int $length): string
+    {
+        return PoemExcerpt::excerpt($this->fullText()->toText(), $length);
+    }
+
+    public function showcaseUrl(): string
+    {
+        return $this->path();
     }
 }

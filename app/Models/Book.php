@@ -23,6 +23,7 @@ use App\Models\Concerns\HasSearchText;
 use App\Models\Concerns\HasTurkishSlug;
 use App\Models\Concerns\TracksAuthors;
 use App\Models\Contracts\DraftableFromPdf;
+use App\Models\Contracts\ShowcaseContent;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -55,7 +56,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property-read BookSeries|null $series
  */
 #[Fillable(['series_id', 'series_number', 'title', 'subtitle', 'body', 'slug', 'status', 'published_at', 'sort_order'])]
-class Book extends Model implements DraftableFromPdf
+class Book extends Model implements DraftableFromPdf, ShowcaseContent
 {
     use Auditable;
     use HasMedia;
@@ -289,5 +290,23 @@ class Book extends Model implements DraftableFromPdf
         $series ??= BookSeries::query()->ordered()->first();
 
         return $series instanceof BookSeries ? $series : BookSeries::query()->create(['title' => 'Adsız seri']);
+    }
+
+    // Ana sayfa vitrini kartı (C1 K-C1-06, entegrasyon K-CE-03).
+    public function showcaseTitle(): string
+    {
+        return (string) $this->title;
+    }
+
+    public function showcaseExcerpt(int $length): string
+    {
+        $subtitle = trim((string) $this->subtitle);
+
+        return ExcerptGenerator::generate($subtitle !== '' ? $subtitle : $this->plainBody(), $length);
+    }
+
+    public function showcaseUrl(): string
+    {
+        return '/risale/'.$this->slug;
     }
 }

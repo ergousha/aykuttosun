@@ -12,6 +12,7 @@ use App\Domain\Pages\FieldValues;
 use App\Domain\Pages\PageFields;
 use App\Domain\Pages\PageTemplate;
 use App\Domain\Pages\SystemPageProtected;
+use App\Domain\Text\ExcerptGenerator;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasMedia;
 use App\Models\Concerns\HasPublication;
@@ -19,6 +20,7 @@ use App\Models\Concerns\HasRevisions;
 use App\Models\Concerns\HasSearchText;
 use App\Models\Concerns\HasTurkishSlug;
 use App\Models\Concerns\TracksAuthors;
+use App\Models\Contracts\ShowcaseContent;
 use Database\Factories\PageFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -59,7 +61,7 @@ use Illuminate\Validation\ValidationException;
  * @property Carbon|null $deleted_at
  */
 #[Fillable(['template', 'title', 'nav_label', 'subtitle', 'meta_title', 'meta_description', 'fields', 'body', 'slug', 'status', 'published_at', 'sort_order'])]
-class Page extends Model
+class Page extends Model implements ShowcaseContent
 {
     use Auditable;
 
@@ -259,5 +261,23 @@ class Page extends Model
         if (! $this->template->hasBody()) {
             $this->body = null;
         }
+    }
+
+    // Ana sayfa vitrini kartı (C1 K-C1-06, entegrasyon K-CE-03).
+    public function showcaseTitle(): string
+    {
+        return (string) $this->title;
+    }
+
+    public function showcaseExcerpt(int $length): string
+    {
+        $text = trim((string) $this->meta_description);
+
+        return ExcerptGenerator::generate($text !== '' ? $text : (string) $this->subtitle, $length);
+    }
+
+    public function showcaseUrl(): string
+    {
+        return $this->path();
     }
 }

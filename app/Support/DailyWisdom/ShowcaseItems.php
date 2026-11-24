@@ -206,7 +206,8 @@ final readonly class ShowcaseItems
 
         $query = $class::query();
 
-        if (method_exists($class, 'scopeVisible')) {
+        // Modelin kendi görünürlük kuralı (ör. eser: serisi de yayında olmalı, öznitelikli #[Scope]).
+        if ($query->getModel()->hasNamedScope('visible')) {
             $query->scopes(['visible']);
         }
 

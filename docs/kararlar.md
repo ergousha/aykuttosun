@@ -349,3 +349,130 @@ Bağımsız doğrulamada bulunan açıklar ve kararlar. Her düzeltmenin onu yen
 ### K-AD-05 · İçindekiler çapaları ve dipnotlar
 - **Karar:** "dipnot" ile başlayan başlık slug'larının önüne `bolum-` eklenir (`Dipnot 1` → `bolum-dipnot-1`);
   dipnot (`dipnot-N`) ve gönderme (`dipnot-ref-N`) kimlikleriyle çakışma olmaz.
+
+## B3 – Site kabuğu (24-11-2026)
+
+### K-B3-01 · Düzen sözleşmesi (ziyaretçi sayfaları)
+- **Karar:** Her ziyaretçi sayfası `@extends('site.layouts.app', ['meta' => new PageMeta(...)])` ile
+  `@section('main')` doldurur. `App\Support\Site\PageMeta`: başlık ("X | Aykut Tosun"; `titleIsFull`), açıklama,
+  canonical yolu (varsayılan isteğin yolu, sorgusuz), `ogType`, paylaşım görseli, `noindex`, JSON-LD düğümleri.
+  Baş etiketleri eski `tools/build.js` `headFor()` ile aynıdır. JSON-LD yardımcıları `App\Support\Site\StructuredData`
+  (`breadcrumbs()`, `website()`, `author()`); çıktı `JSON_HEX_TAG|JSON_HEX_AMP` ile kaçışlanır.
+- **Kabuk verisi:** `App\Support\Site\SiteShell` (`@inject('shell', …)`): ayarlar (varsayılanlarıyla, `SiteShell::DEFAULTS`),
+  menüler (`menu(MenuLocation)` → `NavItem` listesi), sayfa altı kanalları, mutlak adresler. Kapsayıcıda tekil
+  **değildir**: `scoped` bağlama testlerde istekler arasında kalıyor ve eski menü/yol gösteriyordu; her çizim yeni bir
+  örnek alır ve menüleri iki sorguda bir kez yükler (sonuç zaten tam sayfa önbelleğindedir).
+- **Ortak parçalar:** `site.partials.page-head` (başlık bandı + yol), `site.partials.reader-tools` (yazı boyutu, paylaş),
+  `site.partials.qr-code`, `site.partials.icon` (`App\Domain\Site\SiteIcon`: eski sitenin SVG simgeleri), `moon`, `waves`.
+- **Davranış kancaları (site.js, olay delegasyonu):** `data-share` (+`data-share-title|text|url`), `data-share-quote`
+  (sözü "“…” — Aykut Tosun" imzasıyla paylaşır), `data-copy-text` (+`data-copy-signed`), `data-fs="±1"` (yazı boyutu,
+  `td-rs`), `.reader` sayfalarında okuma ilerleme çubuğu, `data-goto` (bölüme kaydır), `.video[data-pl] .video-ph`
+  (YouTube listesi), `data-install-native|button|go|dismiss`, `data-os-tab`/`data-os-pane` (kurulum sekmeleri),
+  `data-share-site`, `data-standalone-note`, `data-reload`. Modüller kendi satır içi betiğini yazmaz.
+
+### K-B3-02 · Menüler (TG-APP-20, İG 6)
+- **Karar:** `menus` (konum başına tek menü: `header`, `drawer`, `tabbar`, `footer`) + `menu_items` (iki düzey:
+  `parent_id`). Bağlantı türü `url` (site yolu veya dış adres), `route` (adlandırılmış site rotası; rota yoksa öğe
+  gizlenir), `group` (yalnızca yan menüde, bağlantısız grup başlığı; alt öğesi kalmazsa gizlenir). `match_paths`
+  öğeyi ek yol öneklerinde "etkin" yapar (eski app.js'teki `data-nav` eşlemesinin veri karşılığı). Alt çubuk en fazla
+  4 öğe + sabit "Menü" düğmesi ve simge zorunludur.
+- **Güvenlik:** Adresler `App\Support\Site\LinkUrl` izin listesinden geçer (/yol, http(s), mailto, tel); form
+  `App\Rules\SafeLinkUrl` ile reddeder, şablon da çizmeden önce yeniden denetler (`javascript:`, `//alan` yok).
+- **Panel:** iç içe, sürükle-bırak tekrarlayıcı (`rootItems` → `children`); alt öğenin `menu_id`'si model olayında üst
+  öğeden alınır, sırası verilmeyen öğe sona eklenir.
+- **Tohum:** `SiteShellSeeder` eski sitenin dört menüsünü (tools/template.html) konum boşsa kurar; adresler
+  eğik çizgisizdir (plan §4.12). İçerik rotaları henüz yok, bu yüzden "Ana Sayfa" dışındakiler `url` türündedir.
+
+### K-B3-03 · İletişim kanalları
+- **Karar:** `contact_channels`: `group` (`okul` = Tefekkür Denizi İrfan Okulu, `aykut` = Aykut Tosun; iletişim
+  sayfasının iki sütunu), `type` (`ContactChannelType`: simge, eski `.ci.<sınıf>` rengi), `label`, `handle` (kartta
+  görünen kısa metin), `url` (boşsa telefon/WhatsApp/e-posta için `tel:`, `wa.me`, `mailto:` türetilir),
+  `show_in_footer`, `is_active`, `sort_order`. Kullanım: `ContactChannel::query()->active()->inGroup($g)->ordered()`.
+- **Tohum:** Eski `data.js` "iletisim" değerleri tablo boşsa eklenir, **test ortamında eklenmez** (TG-TST-06: testlerde
+  gerçek numara yok). Veri aktarımı (D4) bu tabloyu dolu bulabilir; yeniden aktarmamalı veya önce boşaltmalıdır.
+
+### K-B3-04 · Site ayarları ve logolar
+- **Karar:** Site › Ayarlar sayfası (`App\Filament\Pages\SiteSettings`) şu anahtarları yazar: `site.name`,
+  `site.description`, `site.default_theme` (system|light|dark), `site.motto`, `footer.motto_signature`,
+  `footer.copyright`, `footer.note`, `brand.logo_header`, `brand.og_image`, `brand.app_icon`, `brand.partner_logo`,
+  `pwa.description`. Varsayılanlar `SiteShell::DEFAULTS`'tadır (ayar yoksa veya veritabanına erişilemezse).
+  Kayıt, değişen anahtarları denetim kaydına (`summary.settings`) yazar ve `PageCache::bump()` çağırır.
+- **Logolar:** Şimdilik depodaki marka dosyalarından (`public/brand`, `public/icons`) seçilir
+  (`App\Support\Site\BrandAssets`). **TODO(entegrasyon):** B2'nin `MediaPicker` alanı birleşince dört logo alanı
+  MediaPicker'a çevrilmeli. PWA simgeleri (manifest) sabit dosyalardır (`public/icons`); panelden değişmez.
+
+### K-B3-05 · Yalnızca Admin ekranları (plan §4.9)
+- **Karar:** `App\Policies\AdminOnlyPolicy` (soyut; etkin Admin her şeyi yapar, Editör ve pasif kullanıcı hiçbir şey):
+  `MenuPolicy`, `MenuItemPolicy`, `ContactChannelPolicy` bunu genişletir. Ayarlar sayfası `canAccess()` ile aynı kuralı
+  uygular ve `save()` içinde yeniden denetler. Diğer yalnızca-Admin modüller (kullanıcılar, yedekler) bu tabanı
+  kullanabilir.
+
+### K-B3-06 · Tema
+- **Karar:** Ziyaretçi seçimi eski siteyle aynı anahtarda (`localStorage["td-theme"]` = light|dark) saklanır; seçim
+  yoksa site ayarı (`site.default_theme`, `<meta name="td-theme-default">`) uygulanır, o da "system" ise CSS
+  `prefers-color-scheme` karar verir. `<head>`'deki nonce'lu satır içi betik boyamadan önce `data-theme` ve `--rs`
+  (yazı boyutu) değerini koyar (FOUC yok). Düğme görünen temayı tersine çevirir; yeni tema varsayılanla aynıysa kayıt
+  silinir (site yeniden varsayılanı izler), değilse saklanır. Önizleme için `?tema=light|dark` parametresi kaydı
+  geçersiz kılar ama saklanmaz.
+
+### K-B3-07 · Katı CSP uyumu
+- **Karar:** Sitenin her satır içi `<script>`'i (JSON-LD dahil) `nonce="{{ csp_nonce() }}"` taşır; Vite etiketleri
+  `Vite::useCspNonce(csp_nonce())` ile nonce alır. Site işaretlemesinde `style` özniteliği, satır içi olay işleyicisi
+  ve `<style>` yoktur (testle denetlenir); eski sitedeki satır içi stillerin karşılığı `site-extra.css`'te sınıftır
+  (`.lead-sign`, `.app-card`, `.verse blockquote.pre-line`, `.prose.bio-lead`, `.card-ico.centered`,
+  `.listen-center`, `.search-row`, `.soz.is-highlighted`, `a.card.event-row`/`.event-date`, `.download-row`,
+  `.card.install-native`, `.card.mt-sm`). Betikler stilleri yalnızca CSSOM ile değiştirir.
+- **Alpine:** `alpinejs` yerine aynı sürümün CSP derlemesi `@alpinejs/csp` (yeni bağımlılık değil, aynı projenin
+  `unsafe-eval` gerektirmeyen paketi). Bileşenler `Alpine.data()` ile kaydedilir; şablonda ifade yazılmaz.
+- **B1 için:** site CSP'si `script-src 'nonce-…' 'self'`, `font-src 'self'`, `img-src 'self' data:` (site.css'teki arama
+  simgesi `data:` SVG'dir), `frame-src https://www.youtube-nocookie.com`, `worker-src 'self'`, `manifest-src 'self'`
+  gerektirir. Panelde önizleme çerçevesi için `frame-src 'self'`; önizleme rotası `frame-ancestors 'self'`.
+
+### K-B3-08 · Yazı tipleri kendi sunucumuzdan
+- **Karar:** Amiri, Cinzel, Cormorant Garamond, Source Sans 3 (eski Google Fonts ağırlıklarıyla) `resources/fonts`
+  altında woff2 olarak depodadır (latin, latin-ext, arabic alt kümeleri; ~540 KB; SIL OFL 1.1, lisans metinleri
+  yanında). `@font-face` kuralları `resources/css/fonts.css`, Vite bunları `/build/assets` altına özetli adla kopyalar.
+  Gövde ve başlık yazı tipinin latin dosyası `<link rel="preload">` ile önceden yüklenir. Derlemede ağ erişimi
+  gerekmez (laravel-vite-plugin'in uzak sağlayıcısı bu yüzden kullanılmadı).
+
+### K-B3-09 · "QR ile aç"
+- **Karar:** QR kodu sunucuda, saf PHP `chillerlan/php-qrcode` ile satır içi SVG üretilir (eski site cdnjs'ten
+  qrcodejs yüklüyordu; üçüncü taraf istek ve CSP istisnası yok). Paket zaten Filament'in MFA bağımlılığı
+  (`pragmarx/google2fa-qrcode`) üzerinden kuruluydu; doğrudan kullanıldığı için `composer.json`'a açıkça eklendi
+  (`^5.0`, yeni indirme yok).
+
+### K-B3-10 · PWA (TG-APP-23)
+- **Karar:** `/manifest.webmanifest` (`application/manifest+json`, ad/açıklama ayarlardan) ve `/sw.js`
+  (`application/javascript`, `no-store`, `Service-Worker-Allowed: /`) Laravel rotalarıdır. Service worker kaynağı
+  `resources/js/service-worker.js`; başına `SW_CONFIG` (sürüm, kabuk listesi, derlenmiş CSS/JS, atlanan önekler) eklenir.
+  Sürüm = derleme manifest'i + betik + kabuk listesinin özeti → her derlemede kabuk önbelleğinin adı değişir.
+- **Strateji:** kabuk (/, /cevrimdisi, manifest, simgeler, logo) kurulumda; `/build/*`, görsel ve yazı tipleri önce
+  önbellek (`td-assets`, en fazla 120); sayfalar önce ağ, sonra önbellek (`td-pages`, en fazla 80, sürümden bağımsız:
+  yeni deploy'dan sonra da çevrimdışı okunur), yoksa `/cevrimdisi`. GET olmayan istekler, Range istekleri, `no-store`
+  yanıtlar ve `/panel`, `/livewire`, `/filament`, `/_test`, `/onizleme`, `/i/` hiçbir zaman önbelleğe alınmaz.
+
+### K-B3-11 · Eski adresler
+- **Karar:** `App\Http\Middleware\RedirectTrailingSlash` `site` grubunun başındadır: `/makaleler/` → 301
+  `/makaleler` (sorgu korunur, `//alan` biçimi site içi yola indirgenir). Üretimde aynı işi önce `public/.htaccess`
+  yapar; ara katman testlerde ve .htaccess okunmayan ortamda davranışı garanti eder. Eski `/#/makale/x` bağlantıları
+  `<head>`'deki betikle `location.replace('/makale/x')` yapılır (yalnızca `[\w-/%.]` karakterleri, `//` yok).
+
+### K-B3-12 · Hata sayfaları (TG-SEC-18)
+- **Karar:** `resources/views/errors/minimal.blade.php` Laravel'in `errors::minimal` görünümünün yerine geçer; 403,
+  404, 419, 429, 500, 503 ve genel 4xx/5xx bunu kullanır (Türkçe başlık + açıklama + kod, site düzeniyle, `noindex`).
+  İstisna mesajı gösterilmez. 5xx sayfaları veritabanına hiç dokunmaz (`$minimal`); diğerlerinde veritabanına
+  erişilemezse kabuk varsayılanlara düşer. 503, deploy sırasındaki bakım modunda da kullanılır. İstisna işleme
+  ayarları (`APP_DEBUG`, raporlama) B1'dedir.
+
+### K-B3-13 · Önizleme çerçevesi (TG-APP-03)
+- **Karar:** `App\Filament\Actions\PreviewAction` ("Önizle"): kaydın imzalı adresini (`PreviewUrl::generate($tür, $id)`)
+  tam ekran bir modal içindeki iframe'de açar; açık/koyu tema (`?tema=`) ve mobil 390×844 / masaüstü 1280×800 seçimi,
+  "Yeni sekmede aç" bağlantısı vardır. İçerik modülü: `PreviewAction::make()->previewType('makale')` veya
+  `->previewUrlUsing(fn ($record) => …)`. Önizleme rotası ve görünümü modüle aittir; görünüm site düzenini
+  `PageMeta(noindex: true)` ile kullanmalıdır.
+
+### K-B3-14 · Ortak dosya değişiklikleri
+- `bootstrap/app.php` (site grubuna `RedirectTrailingSlash`), `composer.json/lock` (chillerlan/php-qrcode),
+  `package.json/lock` (`alpinejs` → `@alpinejs/csp`), `vite.config.js` (`site-extra.css` girdisi), `eslint.config.js`
+  (service worker globalleri), `routes/site/home.php` (yer tutucu yerine kabuk ana sayfası; C1 dolduracak),
+  `tests/Feature/Access/UserAccessTest.php` (modül tohumu artık boş değil), `docs/uygulama-plani.md` §3 (üç satır).

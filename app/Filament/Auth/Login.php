@@ -9,8 +9,11 @@ use App\Domain\Audit\AuditLogger;
 use App\Domain\Security\LockoutSchedule;
 use App\Models\User;
 use App\Support\Auth\LoginThrottle;
+use Filament\Actions\Action;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
 use Filament\Support\Components\Attributes\Exposed;
 use Filament\Support\Components\Attributes\Unexposed;
@@ -59,6 +62,22 @@ class Login extends BaseLogin
         ]);
     }
 
+    /** Senaryo testleri öğeleri yalnızca data-test ile seçer (TG-TST-04, tests/senaryolar/README.md). */
+    protected function getEmailFormComponent(): Component
+    {
+        return $this->withDataTest(parent::getEmailFormComponent(), 'giris-eposta');
+    }
+
+    protected function getPasswordFormComponent(): Component
+    {
+        return $this->withDataTest(parent::getPasswordFormComponent(), 'giris-parola');
+    }
+
+    protected function getAuthenticateFormAction(): Action
+    {
+        return parent::getAuthenticateFormAction()->extraAttributes(['data-test' => 'giris-gonder']);
+    }
+
     protected static function rateLimiterName(): string
     {
         return self::RATE_LIMITER;
@@ -80,6 +99,11 @@ class Login extends BaseLogin
         throw ValidationException::withMessages([
             'data.email' => __('auth.lockout', ['minutes' => LockoutSchedule::remainingMinutes($seconds)]),
         ]);
+    }
+
+    private function withDataTest(Component $component, string $name): Component
+    {
+        return $component instanceof TextInput ? $component->extraInputAttributes(['data-test' => $name]) : $component;
     }
 
     private function submittedEmail(): string

@@ -176,6 +176,16 @@ test('etkileşimli öğelerin hepsi data-test taşır', function (): void {
     expect($missing)->toBe([]);
 })->group('TG-TST-04');
 
+test('senaryoların anlaştığı kabuk data-test adları vardır', function (): void {
+    $html = siteHtml();
+
+    // tests/senaryolar/README.md "Anlaşılan data-test adları" ve tests/senaryolar/adimlar/kabuk.js.
+    expect($html)->toContain('<header class="topbar" id="topbar" data-test="site-baslik">')
+        ->toContain('data-test="site-menu"')
+        ->toMatch('/<button[^>]*data-theme-toggle[^>]*data-test="tema-dugmesi"/')
+        ->toContain('<footer class="footer" data-test="site-alt-bilgi">');
+})->group('TG-TST-04');
+
 test('baş etiketleri: başlık, açıklama, canonical, Open Graph ve JSON-LD', function (): void {
     $html = siteHtml('/');
 

@@ -17,11 +17,12 @@ test('Özet ekranı boş değildir: hesap bileşeni ve genel durum sayıları', 
     $this->actingAs($admin)->get('/panel')
         ->assertOk()
         ->assertSee('Özet')
+        ->assertSee('data-test="panel-ozet"', false)
         ->assertSeeLivewire(AccountWidget::class)
         ->assertSeeLivewire(OverviewStats::class);
 
     expect(Filament::getPanel('panel')->getPages())->toContain(Dashboard::class);
-})->group('TG-APP-05');
+})->group('TG-APP-05', 'TG-TST-04');
 
 test('Yönetici etkin kullanıcı, bugünkü işlem ve başarısız giriş sayılarını görür', function (): void {
     $admin = User::factory()->admin()->create();

@@ -20,6 +20,10 @@ class Dashboard extends BaseDashboard
     #[\Override]
     protected static ?string $navigationLabel = 'Özet';
 
+    /** Ana kapsayıcı data-test="panel-ozet" taşır (TG-TST-04, tests/senaryolar/README.md). */
+    #[\Override]
+    protected string $view = 'filament.pages.dashboard';
+
     public function getTitle(): string|Htmlable
     {
         return 'Özet';

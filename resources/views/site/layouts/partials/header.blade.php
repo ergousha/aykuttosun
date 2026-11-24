@@ -3,13 +3,13 @@
     use App\Domain\Site\SiteIcon;
     $logoSize = $shell->logoSize();
 @endphp
-<header class="topbar" id="topbar">
+<header class="topbar" id="topbar" data-test="site-baslik">
     <div class="topbar-in">
         <a class="brand" href="/" aria-label="Ana sayfa" data-test="brand-link">
             <img class="brand-logo" src="{{ $shell->logoUrl() }}" alt="{{ $shell->siteName() }}"
                 @if ($logoSize) width="{{ $logoSize[0] }}" height="{{ $logoSize[1] }}" @endif>
         </a>
-        <nav class="desk-nav" aria-label="Ana menü" data-test="nav-header">
+        <nav class="desk-nav" aria-label="Ana menü" data-test="site-menu">
             @foreach ($shell->menu(MenuLocation::Header) as $item)
                 @continue($item->isGroup())
                 <a href="{{ $item->href }}" @class(['on' => $item->active])
@@ -20,7 +20,7 @@
         </nav>
         <div class="top-actions">
             <button class="icon-btn" id="themeBtn" type="button" aria-label="Koyu / açık tema" data-theme-toggle
-                data-test="theme-toggle">
+                data-test="tema-dugmesi">
                 @include('site.partials.icon', ['icon' => SiteIcon::Moon])
             </button>
             <a class="btn btn-gold install-top" href="/uygulama" data-test="install-top-link">

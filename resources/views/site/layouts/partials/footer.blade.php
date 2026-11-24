@@ -5,7 +5,7 @@
     $mottoLine = '“' . $shell->setting(SiteShell::MOTTO) . '”' . ($signature !== '' ? ' — ' . $signature : '');
     $note = $shell->optionalSetting(SiteShell::FOOTER_NOTE);
 @endphp
-<footer class="footer" data-test="footer">
+<footer class="footer" data-test="site-alt-bilgi">
     <div class="wrap footer-in">
         <div>
             <p class="f-brand">{{ $shell->siteName() }}</p>

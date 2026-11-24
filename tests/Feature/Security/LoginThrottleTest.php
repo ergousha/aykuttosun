@@ -140,3 +140,12 @@ test('giriş formunda "beni hatırla" yoktur (30 dk hareketsizlik sınırı aş�
 
     Livewire::test(Login::class)->assertFormFieldDoesNotExist('remember');
 })->group('TG-SEC-04');
+
+test('giriş formu senaryoların anlaştığı data-test adlarını taşır', function (): void {
+    $html = (string) $this->get('/panel/login')->assertOk()->getContent();
+
+    // tests/senaryolar/README.md "Anlaşılan data-test adları"; tests/senaryolar/adimlar/kimlik.js.
+    expect($html)->toMatch('/<input[^>]*data-test="giris-eposta"/')
+        ->toMatch('/<input[^>]*data-test="giris-parola"/')
+        ->toMatch('/<button[^>]*data-test="giris-gonder"/');
+})->group('TG-TST-04');

@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Content;
+
+use Filament\Support\Contracts\HasLabel;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
+
+/**
+ * İçerik türleri (docs/kararlar.md K-C0-01). Değer aynı anda:
+ *   - çok biçimli ilişkilerin takma adıdır (Relation::morphMap: revisions, audit_logs, mediables),
+ *   - önizleme adresinin türüdür (/onizleme/<tür>/{id}, PreviewUrl, PreviewAction::previewType()),
+ *   - sesli dinleme sayacının türüdür (/i/dinle/<tür>/{id}, listen_counts.content_type).
+ *
+ * Değerler ve model sınıf adları sabittir; yeniden adlandırma veri migration'ı gerektirir.
+ */
+enum ContentType: string implements HasLabel
+{
+    case Ayet = 'ayet';
+    case Hadis = 'hadis';
+    case Soz = 'soz';
+    case Makale = 'makale';
+    case Deneme = 'deneme';
+    case Siir = 'siir';
+    case KulliyatSerisi = 'kulliyat-serisi';
+    case Eser = 'eser';
+    case Sohbet = 'sohbet';
+    case Sayfa = 'sayfa';
+
+    public function getLabel(): string
+    {
+        return $this->label();
+    }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Ayet => 'Âyet',
+            self::Hadis => 'Hadis',
+            self::Soz => 'Söz',
+            self::Makale => 'Makale',
+            self::Deneme => 'Deneme',
+            self::Siir => 'Şiir',
+            self::KulliyatSerisi => 'Külliyat serisi',
+            self::Eser => 'Eser',
+            self::Sohbet => 'Sohbet serisi',
+            self::Sayfa => 'Sayfa',
+        };
+    }
+
+    public function pluralLabel(): string
+    {
+        return match ($this) {
+            self::Ayet => 'Âyetler',
+            self::Hadis => 'Hadisler',
+            self::Soz => 'Sözler',
+            self::Makale => 'Makaleler',
+            self::Deneme => 'Denemeler',
+            self::Siir => 'Şiirler',
+            self::KulliyatSerisi => 'Külliyat serileri',
+            self::Eser => 'Eserler',
+            self::Sohbet => 'Sohbet serileri',
+            self::Sayfa => 'Sayfalar',
+        };
+    }
+
+    /**
+     * Modelin tam sınıf adı. Sınıflar Dalga C modüllerinde yazılır; yazılana kadar class_exists() false döner.
+     */
+    public function modelClass(): string
+    {
+        return match ($this) {
+            self::Ayet => 'App\Models\Verse',
+            self::Hadis => 'App\Models\Hadith',
+            self::Soz => 'App\Models\Saying',
+            self::Makale => 'App\Models\Article',
+            self::Deneme => 'App\Models\Essay',
+            self::Siir => 'App\Models\Poem',
+            self::KulliyatSerisi => 'App\Models\BookSeries',
+            self::Eser => 'App\Models\Book',
+            self::Sohbet => 'App\Models\TalkSeries',
+            self::Sayfa => 'App\Models\Page',
+        };
+    }
+
+    /**
+     * "Sesli Dinle" oynatıcısı ve dinleme sayacı bu türlerde vardır (İG §7, TG-APP-21).
+     */
+    public function listenable(): bool
+    {
+        return match ($this) {
+            self::Makale, self::Deneme, self::Siir, self::Soz, self::Eser, self::Sayfa => true,
+            default => false,
+        };
+    }
+
+    /**
+     * @return list<self>
+     */
+    public static function listenableCases(): array
+    {
+        return array_values(array_filter(self::cases(), static fn (self $type): bool => $type->listenable()));
+    }
+
+    /**
+     * Rota kısıtı: dinlenebilir türlerin değerleri ("makale|deneme|…").
+     */
+    public static function listenablePattern(): string
+    {
+        return implode('|', array_map(static fn (self $type): string => $type->value, self::listenableCases()));
+    }
+
+    /**
+     * Relation::morphMap() için [takma ad => model sınıfı].
+     *
+     * @return array<string, string>
+     */
+    public static function morphMap(): array
+    {
+        $map = [];
+
+        foreach (self::cases() as $type) {
+            $map[$type->value] = $type->modelClass();
+        }
+
+        return $map;
+    }
+
+    public static function fromModelClass(string $class): ?self
+    {
+        $class = ltrim($class, '\\');
+
+        foreach (self::cases() as $type) {
+            if ($type->modelClass() === $class) {
+                return $type;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Kaydın türü; içerik modeli değilse null. Morph takma adına ve sınıf adına bakar.
+     */
+    public static function tryFromModel(Model $model): ?self
+    {
+        return self::tryFrom($model->getMorphClass()) ?? self::fromModelClass($model::class);
+    }
+
+    /**
+     * Morph değerinden (takma ad veya eski kayıtlardaki sınıf adı) tür.
+     */
+    public static function tryFromMorph(string $morph): ?self
+    {
+        return self::tryFrom($morph) ?? self::fromModelClass(Relation::getMorphedModel($morph) ?? $morph);
+    }
+}

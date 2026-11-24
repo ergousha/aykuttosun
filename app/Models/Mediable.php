@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphPivot;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 
@@ -53,7 +54,7 @@ class Mediable extends MorphPivot
      */
     public function owner(): ?Model
     {
-        $class = $this->mediable_type;
+        $class = Relation::getMorphedModel($this->mediable_type) ?? $this->mediable_type;
 
         if (! class_exists($class) || ! is_subclass_of($class, Model::class)) {
             return null;

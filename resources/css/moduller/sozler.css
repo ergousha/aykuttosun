@@ -1,1 +1,19 @@
-/* Sözler (C4) için ziyaretçi stilleri. */
+/* Sözler (C4) için ziyaretçi stilleri. Eski sitedeki .soz kartı site.css'tedir; burada yalnızca yeni parçalar. */
+
+/* Kartın içindeki "Sesli Dinle" oynatıcısı (K-C0-02): kart zaten çerçeveli, oynatıcı sade ve sıkı. */
+.soz .sesli-dinle.soz-dinle {
+    margin: 4px 0 10px;
+    padding: 10px 12px;
+    gap: 12px;
+    box-shadow: none;
+}
+
+.soz .soz-dinle .sesli-dinle-oynat {
+    width: 44px;
+    height: 44px;
+}
+
+.soz .soz-dinle .sesli-dinle-oynat svg {
+    width: 20px;
+    height: 20px;
+}

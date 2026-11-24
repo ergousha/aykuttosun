@@ -1,0 +1,112 @@
+// Sözler sayfası ve panelde sözler (tests/senaryolar/sozler/*.feature). Veri adımları:
+// gunluk-hikmet/adimlar/hikmet-verisi.js ("sözler havuzunda … sözü de var", "… editör panele giriş yapmış").
+import { Then, When } from '@badeball/cypress-cucumber-preprocessor';
+
+function sozlerSayfasi(secenekler = {}) {
+    cy.visit('/sozler', secenekler);
+    cy.dt('soz-arama').should('be.visible');
+}
+
+When('ziyaretçi sözler sayfasını açarsa', () => {
+    sozlerSayfasi();
+});
+
+When('ziyaretçi sözler sayfasında {string} kelimesini ararsa', (sorgu) => {
+    sozlerSayfasi();
+    // Sayfa yüklendikten sonraki her istek sayılır; yazarken hiç istek gitmemeli (TG-APP-22).
+    cy.intercept('**', cy.spy().as('istek'));
+    cy.dt('soz-arama').type(sorgu);
+});
+
+Then('yalnızca {string} sözünü görür', (metin) => {
+    cy.dt('soz-karti').filter(':visible').should('have.length', 1).and('contain', metin);
+});
+
+Then('arama sırasında sunucuya istek gönderilmez', () => {
+    cy.get('@istek').should('not.have.been.called');
+});
+
+When('ziyaretçi sözler sayfasında rastgele söz isterse', () => {
+    sozlerSayfasi();
+    cy.dt('rastgele-soz').click();
+});
+
+Then('sözlerden biri vurgulanır', () => {
+    cy.dt('soz-karti').should(($kartlar) => {
+        const vurgulu = [...$kartlar].filter((kart) => kart.classList.contains('is-highlighted'));
+        expect(vurgulu).to.have.length(1);
+    });
+});
+
+When('ziyaretçi sözler sayfasında {string} sözünü kopyalarsa', (metin) => {
+    sozlerSayfasi({
+        onBeforeLoad(win) {
+            Object.defineProperty(win.navigator, 'clipboard', {
+                configurable: true,
+                value: { writeText: cy.stub().as('pano').resolves() },
+            });
+        },
+    });
+    cy.contains('[data-test="soz-karti"]', metin).find('[data-test="soz-kopyala"]').click();
+});
+
+Then('panoya {string} yazılır', (metin) => {
+    cy.get('@pano').should('have.been.calledWith', metin);
+});
+
+function hizliEkle(metin) {
+    cy.visit('/panel/sozler');
+    cy.dt('soz-hizli-ekle').filter(':visible').first().click();
+    cy.dt('soz-metin').should('be.visible').type(metin, { delay: 0 });
+}
+
+When('editör hızlı eklemede {string} sözünü yazarsa', (metin) => {
+    hizliEkle(metin);
+});
+
+When('editör hızlı eklemede {string} sözünü yazıp eklerse', (metin) => {
+    hizliEkle(metin);
+    cy.dt('soz-hizli-ekle-onay').click();
+    cy.contains('Söz eklendi').should('be.visible');
+});
+
+Then('onay vermeden kaydetmek istediğinde {string} uyarısını görür', (uyari) => {
+    cy.dt('soz-hizli-ekle-onay').click();
+    cy.contains(uyari).should('be.visible');
+});
+
+Then('ziyaretçi sözler sayfasında {string} sözünü görür', (metin) => {
+    sozlerSayfasi();
+    cy.contains('[data-test="soz-metni"]', metin).should('be.visible');
+});
+
+When('editör {string} sözünü günün sözü olarak atarsa', (metin) => {
+    cy.get('@hikmetVerisi').then((veri) => {
+        cy.visit(`/panel/sozler/${veri.sozler[metin]}/edit`);
+    });
+    cy.dt('gunun-sozu-ata').filter(':visible').first().click();
+    cy.dt('takvim-ata-onay').click();
+    cy.contains('günün sözü olarak atandı').should('be.visible');
+});
+
+Then('ziyaretçi ana sayfada günün sözü olarak {string} sözünü görür', (metin) => {
+    cy.visit('/');
+    cy.dt('gunun-sozu-metin').should('have.text', metin);
+});
+
+When('editör toplu içe aktarmaya {string} yapıştırıp seçilenleri eklerse', (metin) => {
+    cy.visit('/panel/sozler');
+    cy.dt('soz-toplu-aktar').filter(':visible').first().click();
+    cy.dt('toplu-sozler').should('be.visible').type(metin.replaceAll('\\n', '{enter}'), { delay: 0 });
+    cy.dt('toplu-aktar-ileri').filter(':visible').click();
+    cy.contains('Aynısı var').should('be.visible');
+    cy.dt('toplu-aktar-onay').filter(':visible').click();
+    cy.contains('1 söz eklendi').should('be.visible');
+});
+
+Then('sözler sayfasında {string} sözü yalnızca bir kez bulunur', (metin) => {
+    sozlerSayfasi();
+    cy.dt('soz-metni').should(($metinler) => {
+        expect([...$metinler].filter((oge) => oge.textContent.trim() === metin)).to.have.length(1);
+    });
+});

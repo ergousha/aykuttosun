@@ -1,0 +1,41 @@
+# language: tr
+@ziyaretci @sozler
+Özellik: Sözler sayfası
+  Ziyaretçi sözler arasında anlık arama yapar, rastgele bir söze gider ve sözü "— Aykut Tosun" imzasıyla
+  kopyalar. Arama sayfanın içinde çalışır; yazarken sunucuya istek gitmez.
+
+  Geçmiş:
+    Diyelim ki sözler havuzunda "İrfân, gönlün Hakk’a açılan penceresidir." sözü de var
+    Ve sözler havuzunda "Sabır, Allah’ın nizamı içinde yaşamaktır." sözü de var
+    Ve sözler havuzunda "Özlem vuslatın anahtarıdır." sözü de var
+
+  @TG-APP-22
+  Senaryo taslağı: Anlık arama şapkalı harf ve büyük-küçük harf farkını gözetmez
+    Eğer ki ziyaretçi sözler sayfasında "<sorgu>" kelimesini ararsa
+    O zaman yalnızca "İrfân, gönlün Hakk’a açılan penceresidir." sözünü görür
+    Ve arama sırasında sunucuya istek gönderilmez
+
+    Örnekler:
+      | sorgu |
+      | irfan |
+      | İRFÂN |
+      | irfân |
+
+  @TG-APP-22
+  Senaryo: Sonuç yoksa bilgi verilir
+    Eğer ki ziyaretçi sözler sayfasında "deniz" kelimesini ararsa
+    O zaman "Sonuç bulunamadı." mesajını görür
+
+  @TG-APP-22
+  Senaryo: Rastgele söz bir sözü öne çıkarır
+    Eğer ki ziyaretçi sözler sayfasında rastgele söz isterse
+    O zaman sözlerden biri vurgulanır
+
+  @TG-APP-11
+  Senaryo: Söz "— Aykut Tosun" imzasıyla kopyalanır
+    Eğer ki ziyaretçi sözler sayfasında "Özlem vuslatın anahtarıdır." sözünü kopyalarsa
+    O zaman panoya "“Özlem vuslatın anahtarıdır.” — Aykut Tosun" yazılır
+
+  Senaryo: Sözler sayfasında ciddi erişilebilirlik sorunu yoktur
+    Eğer ki ziyaretçi sözler sayfasını açarsa
+    O zaman sayfada ciddi bir erişilebilirlik sorunu bulunmaz

@@ -1,1 +1,33 @@
-/* Günlük hikmet ve ana sayfa vitrini (C1) için ziyaretçi stilleri. */
+/* Günlük hikmet ve ana sayfa vitrini (C1). Eski ana sayfanın kuralları site.css ve site-extra.css'tedir. */
+
+/* Günün âyetinin isteğe bağlı Arapça metni (.ar site.css'te: sağdan sola, Amiri). */
+.verse .ar {
+    margin: 6px 0 10px;
+    font-size: 1.35rem;
+}
+
+/*
+ * Günün Sözü kartındaki "Sesli Dinle" oynatıcısı (K-C0-02): kartın lacivert zemininde, kartın düğmeleriyle
+ * (.quote-big .btn) aynı yarı saydam görünüm; açık ve koyu temada zemin aynı olduğu için tek kural.
+ */
+.quote-big .sesli-dinle.gunun-sozu-dinle {
+    max-width: 520px;
+    margin: 22px auto 0;
+    border-color: rgb(212 175 106 / 35%);
+    background: rgb(255 255 255 / 6%);
+    box-shadow: none;
+    color: #f3e9d2;
+    text-align: left;
+}
+
+.quote-big .gunun-sozu-dinle .sesli-dinle-sure {
+    color: rgb(243 233 210 / 75%);
+}
+
+.quote-big .gunun-sozu-dinle .sesli-dinle-cubuk {
+    background: linear-gradient(
+        to right,
+        var(--gold) var(--sesli-dinle-ilerleme),
+        rgb(243 233 210 / 25%) var(--sesli-dinle-ilerleme)
+    );
+}

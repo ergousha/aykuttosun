@@ -235,5 +235,5 @@ test('veritabanına erişilemezse kabuk varsayılanlarla çizilir', function ():
 test('ana sayfa "Sohbetleri İzle" düğmesi eski sitedeki çerçevesiz oynat üçgenini kullanır', function (): void {
     $html = (string) $this->get('/')->assertOk()->getContent();
 
-    expect($html)->toMatch('#data-test="hero-talks">\s*<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16l13-8z"/></svg>\s*Sohbetleri İzle#');
+    expect($html)->toMatch('#data-test="vitrin-dugmesi">\s*<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16l13-8z"/></svg>\s*Sohbetleri İzle#');
 })->group('TG-TST-10');

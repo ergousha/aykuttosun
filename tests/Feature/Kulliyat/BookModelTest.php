@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Domain\Blocks\TocEntry;
 use App\Domain\Content\ContentType;
+use App\Domain\Kulliyat\LegacyRisaleler;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
 use App\Domain\Publishing\ContentStatus;
@@ -149,3 +151,41 @@ test('yayın kuralları seride de uygulanır', function (): void {
         ->and($later->sort_order)->toBe($series->sort_order + 1)
         ->and(BookSeries::query()->visible()->pluck('id')->all())->toBe([$later->id]);
 })->group('TG-APP-02');
+
+test('gövdeden türetilen önbellek gövde nasıl değişirse değişsin yenilenir: geri yükleme ve refresh eski arama metni yazmaz', function (): void {
+    $book = KulliyatFixtures::book(attributes: ['body' => [['type' => 'paragraph', 'data' => ['text' => 'Eski sabır cümlesi.']]]]);
+    $original = $book->latestRevision();
+    $book->update(['body' => [['type' => 'paragraph', 'data' => ['text' => 'Yeni tevekkül cümlesi.']]]]);
+
+    expect($book->plainBody())->toBe('Yeni tevekkül cümlesi.');
+
+    $book->restoreRevision($original);
+
+    expect($book->plainBody())->toBe('Eski sabır cümlesi.')
+        ->and((string) $book->fresh()?->search_text)->toContain('sabır')->not->toContain('tevekkül');
+
+    Book::query()->whereKey($book->id)->update(['body' => json_encode([['type' => 'heading', 'data' => ['level' => 2, 'text' => 'Doğrudan']]])]);
+    $book->refresh();
+
+    expect($book->plainBody())->toBe('Doğrudan')
+        ->and(array_map(static fn (TocEntry $entry): string => $entry->text, $book->tableOfContents()))->toBe(['Doğrudan'])
+        ->and($book->renderedBody())->toContain('Doğrudan');
+})->group('TG-TST-10', 'TG-DB-06');
+
+test('arama motoru açıklaması eski sitedeki gibi yalnızca ilk paragraftır', function (): void {
+    $root = dirname(__DIR__, 3).'/database/legacy/';
+    $risaleler = LegacyRisaleler::parse((string) file_get_contents($root.'data.js'), (string) file_get_contents($root.'risaleler.js'));
+    $descriptions = [];
+
+    foreach ($risaleler as $risale) {
+        $descriptions[$risale->slug] = new Book(['title' => $risale->title, 'body' => $risale->blocks])->metaDescription();
+    }
+
+    // origin/legacy:risale/<slug>/index.html <meta name="description">
+    expect($descriptions)->toBe([
+        'insan' => 'İnsan risalesi: İnsan, dünyaya gözlerini açtığı andan itibaren öğrenmeye başlar. Önce annesinin sesini tanır, sonra yüzleri ayırt eder, isimleri ezberler,…',
+        'hakiki-tevhid' => 'Hakiki Tevhid risalesi: İnsan, yaratıldığı günden beri bir arayış içindedir.',
+        'ihsan' => 'İhsan risalesi: İnsan, çoğu zaman yaptığı işlerin başkaları tarafından görülmesini önemser. Takdir edilmek ister, emeğinin fark edilmesini bekler, güzel…',
+        'tevekkul' => 'Tevekkül risalesi: İnsan, yaratılışı gereği yarını merak eder. Henüz gelmemiş günlerin hesabını yapar, gerçekleşmemiş ihtimaller üzerinde düşünür, bazen de…',
+    ]);
+})->group('TG-TST-10', 'TG-APP-07');

@@ -34,4 +34,19 @@ final class ExcerptGenerator
 
         return rtrim($trimmed === '' ? $cut : $trimmed, " \t,;:.-–—").'…';
     }
+
+    /**
+     * Eski sitenin excerpt()'i birebir: kesilen yerdeki noktalama korunur ("…ezberler,…"). Eski sayfalarla aynı
+     * çıkması gereken açıklamalarda kullanılır (şiir, risale; K-C3, K-CD-03).
+     */
+    public static function legacy(string $text, int $length): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', self::plainText($text)));
+
+        if (mb_strlen($text) <= $length) {
+            return $text;
+        }
+
+        return preg_replace('/\s\S*$/u', '', mb_substr($text, 0, $length)).'…';
+    }
 }

@@ -45,12 +45,6 @@ final class PoemExcerpt
      */
     public static function excerpt(string $text, int $length): string
     {
-        $text = trim((string) preg_replace('/\s+/u', ' ', ExcerptGenerator::plainText($text)));
-
-        if (mb_strlen($text) <= $length) {
-            return $text;
-        }
-
-        return preg_replace('/\s\S*$/u', '', mb_substr($text, 0, $length)).'…';
+        return ExcerptGenerator::legacy($text, $length);
     }
 }

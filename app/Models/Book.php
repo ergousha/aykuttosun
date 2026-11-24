@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Blocks\Block;
+use App\Domain\Blocks\BlockDocument;
 use App\Domain\Blocks\BlockRenderer;
 use App\Domain\Blocks\BlockText;
+use App\Domain\Blocks\BlockType;
+use App\Domain\Blocks\InlineMarkup;
 use App\Domain\Blocks\RenderOptions;
 use App\Domain\Blocks\TableOfContents;
 use App\Domain\Blocks\TocEntry;
@@ -81,12 +85,16 @@ class Book extends Model implements DraftableFromPdf, ShowcaseContent
         'sort_order' => 0,
     ];
 
-    private ?string $renderedBody = null;
+    /**
+     * Gövdeden türetilen değerlerin önbelleği (çizilmiş HTML, içindekiler, düz metin). Hangi ham gövdeden
+     * üretildiği saklanır; gövde nasıl değişirse değişsin (atama, refresh(), sürüm geri yükleme,
+     * setRawAttributes) eski değer kullanılmaz.
+     *
+     * @var array<string, mixed>
+     */
+    private array $bodyMemo = [];
 
-    /** @var list<TocEntry>|null */
-    private ?array $tableOfContents = null;
-
-    private ?string $plainBody = null;
+    private mixed $bodyMemoSource = null;
 
     protected static function booted(): void
     {
@@ -101,12 +109,6 @@ class Book extends Model implements DraftableFromPdf, ShowcaseContent
             if ($book->sort_order === 0) {
                 $book->sort_order = $book->series_number;
             }
-        });
-
-        static::saved(static function (self $book): void {
-            $book->renderedBody = null;
-            $book->tableOfContents = null;
-            $book->plainBody = null;
         });
     }
 
@@ -193,7 +195,7 @@ class Book extends Model implements DraftableFromPdf, ShowcaseContent
      */
     public function renderedBody(): string
     {
-        return $this->renderedBody ??= (new BlockRenderer)->render($this->body, RenderOptions::risale());
+        return $this->fromBody('rendered', fn (): string => (new BlockRenderer)->render($this->body, RenderOptions::risale()));
     }
 
     /**
@@ -203,12 +205,12 @@ class Book extends Model implements DraftableFromPdf, ShowcaseContent
      */
     public function tableOfContents(): array
     {
-        return $this->tableOfContents ??= TableOfContents::fromBlocks($this->body);
+        return $this->fromBody('toc', fn (): array => TableOfContents::fromBlocks($this->body));
     }
 
     public function plainBody(): string
     {
-        return $this->plainBody ??= BlockText::plain($this->body);
+        return $this->fromBody('plain', fn (): string => BlockText::plain($this->body));
     }
 
     public function readingMinutes(): int
@@ -223,10 +225,13 @@ class Book extends Model implements DraftableFromPdf, ShowcaseContent
 
     /**
      * Arama motoru açıklaması: eski build.js'teki gibi "<Başlık> risalesi: <ilk paragraf>" (158 karakter).
+     * Yalnızca ilk paragraf bloğu alınır; kısa bir ilk paragrafın arkasına ikincisi eklenmez.
      */
     public function metaDescription(): string
     {
-        return ExcerptGenerator::generate($this->title.' risalesi: '.BlockText::prose($this->body), 158);
+        $first = array_find(BlockDocument::parse($this->body), static fn (Block $block): bool => $block->type === BlockType::Paragraph && $block->text() !== '');
+
+        return ExcerptGenerator::legacy($this->title.' risalesi: '.($first instanceof Block ? InlineMarkup::plain($first->text()) : ''), 158);
     }
 
     public function searchableText(): string
@@ -282,6 +287,28 @@ class Book extends Model implements DraftableFromPdf, ShowcaseContent
             'series_number' => 'integer',
             'sort_order' => 'integer',
         ];
+    }
+
+    /**
+     * @template T
+     *
+     * @param  \Closure(): T  $compute
+     * @return T
+     */
+    private function fromBody(string $key, \Closure $compute): mixed
+    {
+        $source = $this->getAttributes()['body'] ?? null;
+
+        if ($source !== $this->bodyMemoSource) {
+            $this->bodyMemo = [];
+            $this->bodyMemoSource = $source;
+        }
+
+        if (! array_key_exists($key, $this->bodyMemo)) {
+            $this->bodyMemo[$key] = $compute();
+        }
+
+        return $this->bodyMemo[$key];
     }
 
     private static function draftSeries(mixed $seriesId): BookSeries

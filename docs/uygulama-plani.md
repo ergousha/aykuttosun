@@ -92,6 +92,7 @@ Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır. Ayrınt
 | Modül varlık yuvaları | `resources/css/moduller/<modül>.css`, `resources/js/moduller/<modül>.js` | her modül yalnızca kendi iki dosyasını düzenler (K-C0-05) |
 | Örnek medya (tohumlar) | `Database\Seeders\Support\FixtureMedia` | `audio()`, `pdf()`, `image()`; idempotent, üretimde ve gerçek diskli testte yüklemez (K-C0-06) |
 | PDF'ten taslak | `app/Domain/Pdf` (`PdfDrafter`, `PdfDraft`), `App\Jobs\CreateDraftFromPdf`, `App\Models\Contracts\DraftableFromPdf`, `App\Filament\Content\CreateDraftFromPdfAction` | PDF → bloklar; kuyrukta her zaman Taslak; panel bildirimi "Taslağı aç" (TG-APP-09, K-C0-08/09) |
+| Ana sayfa kartları ve günlük hikmet | `App\Models\Contracts\ShowcaseContent`, `App\Support\DailyWisdom\{ShowcaseItems,ShowcaseCard,DailyWisdom}` | başka modülün kaydını ana sayfada kart olarak gösterme (Okuma Köşesi, İrfan Meclisleri, İrfan Risaleleri: başlık, özet, adres); bugünün âyeti/hadisi/sözü (K-C1-02, K-C1-06) |
 
 İçerik tablolarının ortak kolonları (TG-DB-04): `id`, `slug` (unique), `status`, `published_at`, `sort_order`, `search_text` (+FULLTEXT), `created_by`, `updated_by`, zaman damgaları, `deleted_at`.
 

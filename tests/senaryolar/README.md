@@ -82,7 +82,8 @@ Cypress onları `cy.request` ile çağırır (karar: `docs/kararlar.md` K-B4-06)
 
 **Yeni senaryo tohumu:** `tests/Senaryo/Seeders/<Ad>Seeder.php`, `Tests\Senaryo\ScenarioSeeder`'dan türer,
 `run()` içinde veriyi kurar, Cypress'e dönecek değerleri `$this->remember('anahtar', $deger)` ile kaydeder.
-Mevcut tohumlar: `empty`, `panel-user`.
+Mevcut tohumlar: `empty`, `panel-user`, `gunluk-hikmet` (âyet/hadis/söz ve takvim atamaları + isteğe bağlı panel
+hesabı; C1/C4).
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
@@ -114,6 +115,29 @@ yazılır.
 | `surum-gecmisi` | Panel düzenleme sayfası: "Sürüm geçmişi" düğmesi (pencerede "Bu sürüme dön") | C0 |
 | `pdf-taslak` | Panel liste sayfası: "PDF'ten taslak oluştur" düğmesi | C0 |
 | `icerik-sil`, `icerik-geri-yukle`, `icerik-kalici-sil` | Panel düzenleme sayfası: çöp kutusuna at / geri yükle / kalıcı sil (yalnızca Admin) | C0 |
+| `vitrin-ozdeyis` | Ana sayfa karşılama özdeyişi (`<p class="lead">`) | C1 |
+| `vitrin-dugmesi` | Ana sayfa karşılama düğmeleri (birden çok) | C1 |
+| `kardes-site` | Ana sayfa kardeş site (Tefekkür Denizi) kutusu; gizlenince yok | C1 |
+| `gunun-ayeti`, `gunun-ayeti-kaynak` | Ana sayfa "Günün Âyeti" kartı ve kaynak satırı | C1 |
+| `gunun-hadisi`, `gunun-hadisi-kaynak` | Ana sayfa "Günün Hadîs-i Şerîfi" kartı ve kaynak satırı | C1 |
+| `gunun-sozu`, `gunun-sozu-metin`, `gunun-sozu-paylas` | Ana sayfa "Günün Sözü" kartı, söz metni (`<blockquote>`), imzalı paylaş düğmesi | C1 |
+| `okuma-kosesi`, `okuma-kosesi-karti` | Ana sayfa "Okuma Köşesi" bölümü ve kartları | C1 |
+| `sohbet-kartlari`, `risale-kartlari` | Ana sayfa "İrfan Meclisleri" ve "İrfan Risaleleri" bölümleri (modül yoksa yok) | C1 |
+| `vitrin-ozdeyis-alani`, `vitrin-kardes-baslik`, `vitrin-kaydet` | Panel › Ana Sayfa Vitrini: özdeyiş alanı, kardeş site başlığı, Kaydet | C1 |
+| `takvim-gunu`, `takvim-ayet`, `takvim-hadis`, `takvim-soz` | Panel takvim formu ve "… Olarak Ata" penceresi: gün ve seçimler | C1 |
+| `takvim-toplu-planla` | Panel › Günün Sözü takvimi: "Toplu planla" düğmesi | C1 |
+| `takvime-ata`, `takvim-ata-onay` | Âyet/hadis "… Olarak Ata" işlemi ve penceresinin "Ata" düğmesi | C1 |
+| `ayet-meal`, `ayet-sure`, `ayet-no`, `hadis-metin`, `hadis-kaynak` | Panel âyet/hadis formu alanları | C1 |
+| `soz-arama` | Sözler sayfası arama kutusu (`<input type="search">`) | C4 |
+| `rastgele-soz` | Sözler sayfası "Rastgele" düğmesi (seçilen kart `is-highlighted` alır) | C4 |
+| `soz-karti`, `soz-metni` | Sözler sayfası söz kartı (`<figure>`) ve metni | C4 |
+| `soz-kopyala`, `soz-paylas` | Söz kartı imzalı kopyala / paylaş düğmeleri | C4 |
+| `soz-sonuc-yok` | Sözler sayfası "Sonuç bulunamadı." | C4 |
+| `soz-metin` | Panel söz formu (ve "Hızlı ekle") metin alanı | C4 |
+| `mukerrer-uyari`, `mukerrer-onay` | Panel söz formu: benzer söz uyarısı ve "yine de kaydet" onayı | C4 |
+| `soz-hizli-ekle`, `soz-hizli-ekle-onay` | Panel › Sözler: "Hızlı ekle" düğmesi ve penceresinin "Ekle" düğmesi | C4 |
+| `gunun-sozu-ata` | Panel › Sözler: "Günün Sözü Olarak Ata" (satır ve düzenleme sayfası) | C4 |
+| `soz-toplu-aktar`, `toplu-sozler`, `toplu-aktar-ileri`, `toplu-onizleme`, `toplu-aktar-onay` | Panel › Sözler: "Toplu içe aktar", metin alanı, sihirbaz "İleri", önizleme listesi, "Seçilenleri ekle" | C4 |
 
 ## Başlangıç senaryoları
 
@@ -122,3 +146,7 @@ yazılır.
 | `guvenlik/gizli-yollar.feature` (`@duman`, TG-ENV-07) | Etkin, geçiyor |
 | `kimlik/giris.feature` (`@panel`) | Etkin, geçiyor |
 | `kabuk/ana-sayfa.feature` (`@ziyaretci`) | Etkin, iki görünümde geçiyor |
+| `gunluk-hikmet/ana-sayfa.feature` (`@ziyaretci`, TG-APP-06/11/24) | Etkin, iki görünümde geçiyor |
+| `gunluk-hikmet/vitrin.feature` (`@panel`, TG-APP-06/24) | Etkin, iki görünümde geçiyor |
+| `sozler/sozler.feature` (`@ziyaretci`, TG-APP-11/22) | Etkin, iki görünümde geçiyor |
+| `sozler/panel.feature` (`@panel`, TG-APP-06/11) | Etkin, iki görünümde geçiyor |

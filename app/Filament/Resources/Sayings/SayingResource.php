@@ -83,9 +83,9 @@ class SayingResource extends ContentResource
                 IconColumn::make('audio')
                     ->label('Ses')
                     ->state(static fn (Saying $record): bool => $record->getMedia(MediaRole::Audio)->isNotEmpty())
-                    ->boolean()
-                    ->trueIcon(Heroicon::OutlinedSpeakerWave)
-                    ->falseIcon(null)
+                    ->icon(static fn (bool $state): ?Heroicon => $state ? Heroicon::OutlinedSpeakerWave : null)
+                    ->color('primary')
+                    ->tooltip(static fn (bool $state): ?string => $state ? 'Ses kaydı var: sitede "Sesli Dinle" görünür' : null)
                     ->alignCenter(),
                 ContentTable::statusColumn(),
                 ContentTable::publishedAtColumn()->toggleable(isToggledHiddenByDefault: true),

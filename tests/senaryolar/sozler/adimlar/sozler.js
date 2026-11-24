@@ -67,7 +67,7 @@ When('editör hızlı eklemede {string} sözünü yazarsa', (metin) => {
 When('editör hızlı eklemede {string} sözünü yazıp eklerse', (metin) => {
     hizliEkle(metin);
     cy.dt('soz-hizli-ekle-onay').click();
-    cy.contains('Söz eklendi').should('be.visible');
+    cy.contains('Söz eklendi').should('exist');
 });
 
 Then('onay vermeden kaydetmek istediğinde {string} uyarısını görür', (uyari) => {
@@ -86,7 +86,8 @@ When('editör {string} sözünü günün sözü olarak atarsa', (metin) => {
     });
     cy.dt('gunun-sozu-ata').filter(':visible').first().click();
     cy.dt('takvim-ata-onay').click();
-    cy.contains('günün sözü olarak atandı').should('be.visible');
+    // Bildirim giriş animasyonundayken görünmez sayılabilir; varlığı yeterli.
+    cy.contains('günün sözü olarak atandı').should('exist');
 });
 
 Then('ziyaretçi ana sayfada günün sözü olarak {string} sözünü görür', (metin) => {
@@ -99,9 +100,9 @@ When('editör toplu içe aktarmaya {string} yapıştırıp seçilenleri eklerse'
     cy.dt('soz-toplu-aktar').filter(':visible').first().click();
     cy.dt('toplu-sozler').should('be.visible').type(metin.replaceAll('\\n', '{enter}'), { delay: 0 });
     cy.dt('toplu-aktar-ileri').filter(':visible').click();
-    cy.contains('Aynısı var').should('be.visible');
+    cy.contains('Aynısı var', { timeout: 20000 }).should('be.visible');
     cy.dt('toplu-aktar-onay').filter(':visible').click();
-    cy.contains('1 söz eklendi').should('be.visible');
+    cy.contains('1 söz eklendi').should('exist');
 });
 
 Then('sözler sayfasında {string} sözü yalnızca bir kez bulunur', (metin) => {

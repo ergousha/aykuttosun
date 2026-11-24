@@ -1,5 +1,14 @@
 /* Günlük hikmet ve ana sayfa vitrini (C1). Eski ana sayfanın kuralları site.css ve site-extra.css'tedir. */
 
+/*
+ * Âyet/hadis kartının başlığı ("Günün Âyeti"): site.css'in açık temadaki altını (--gold #b98d3e) kart zemininde
+ * 3:1 karşıtlık verir (WCAG AA küçük metin 4.5:1, axe "color-contrast"). Altın, metin rengiyle (%35) koyulaştırılır:
+ * açık temada ~5.1:1, koyu temada açılır (~9:1). docs/kararlar.md K-C1-10.
+ */
+.verse .eyebrow {
+    color: color-mix(in srgb, var(--gold) 65%, var(--ink));
+}
+
 /* Günün âyetinin isteğe bağlı Arapça metni (.ar site.css'te: sağdan sola, Amiri). */
 .verse .ar {
     margin: 6px 0 10px;

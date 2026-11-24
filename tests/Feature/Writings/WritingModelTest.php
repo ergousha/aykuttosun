@@ -164,7 +164,7 @@ test('yalnızca yayında ve vakti gelmiş yazılar görünür; taslak, zamanlanm
 })->group('TG-APP-02');
 
 test('geçmiş tarihe zamanlama reddedilir', function (): void {
-    expect(fn () => writingRecord(['status' => ContentStatus::Scheduled, 'published_at' => Carbon::now()->subHour()]))
+    expect(fn (): Writing => writingRecord(['status' => ContentStatus::Scheduled, 'published_at' => Carbon::now()->subHour()]))
         ->toThrow(ValidationException::class);
 })->group('TG-APP-02');
 
@@ -215,11 +215,11 @@ test('yayın, kaydetme, silme, geri yükleme ve medya bağlama tam sayfa önbell
     $article = writingRecord();
 
     $steps = [
-        'yayın' => fn () => $article->publish(),
+        'yayın' => fn (): Writing => $article->publish(),
         'kaydetme' => fn () => $article->update(['title' => 'Yeni başlık']),
         'medya' => fn () => $article->syncMedia(MediaRole::Audio, CreatesMedia::make(MediaType::Audio)),
-        'silme' => fn () => $article->delete(),
-        'geri yükleme' => fn () => $article->restore(),
+        'silme' => $article->delete(...),
+        'geri yükleme' => $article->restore(...),
     ];
 
     foreach ($steps as $step => $action) {

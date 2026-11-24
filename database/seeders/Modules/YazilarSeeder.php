@@ -54,7 +54,7 @@ class YazilarSeeder extends Seeder
                 'body' => LegacyTextConverter::fromBody($item['body']),
                 'signed_at' => $date,
                 'status' => ContentStatus::Published,
-                'published_at' => self::istanbul(($date ?? '2026-01-01').' 09:00:00'),
+                'published_at' => $this->istanbul(($date ?? '2026-01-01').' 09:00:00'),
                 'sort_order' => $index + 1,
             ]);
         }
@@ -65,12 +65,12 @@ class YazilarSeeder extends Seeder
                 'title' => $item['title'],
                 'body' => LegacyTextConverter::fromBody($item['body']),
                 'status' => ContentStatus::Published,
-                'published_at' => self::istanbul(self::ESSAY_PUBLISHED_AT),
+                'published_at' => $this->istanbul(self::ESSAY_PUBLISHED_AT),
                 'sort_order' => $index + 1,
             ]);
         }
 
-        $sample = $this->seed(Article::class, self::sampleArticle());
+        $sample = $this->seed(Article::class, $this->sampleArticle());
 
         if ($sample instanceof Article) {
             $sample->syncMedia(MediaRole::Audio, FixtureMedia::audio(title: 'Sabrın Kıymeti (seslendirme)'));
@@ -144,7 +144,7 @@ class YazilarSeeder extends Seeder
         return $class::query()->create($attributes);
     }
 
-    private static function istanbul(string $dateTime): CarbonImmutable
+    private function istanbul(string $dateTime): CarbonImmutable
     {
         return CarbonImmutable::parse($dateTime, 'Europe/Istanbul')->utc();
     }
@@ -152,7 +152,7 @@ class YazilarSeeder extends Seeder
     /**
      * @return array<string, mixed>
      */
-    private static function sampleArticle(): array
+    private function sampleArticle(): array
     {
         $blocks = [
             ['type' => 'paragraph', 'data' => ['text' => 'Sabır, başa gelene katlanmaktan ibaret değildir; **Allah’ın takdirine rıza** ile O’nun rızasına doğru yürümeye devam etmektir. Sabreden kul, sıkıntının içinde bile *ümidini* kaybetmez.']],
@@ -180,7 +180,7 @@ class YazilarSeeder extends Seeder
             'body' => $blocks,
             'signed_at' => '2026-11-20',
             'status' => ContentStatus::Published,
-            'published_at' => self::istanbul('2026-11-20 09:00:00'),
+            'published_at' => $this->istanbul('2026-11-20 09:00:00'),
             'sort_order' => 0,
         ];
     }

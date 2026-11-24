@@ -23,6 +23,7 @@ use App\Models\Concerns\TracksAuthors;
 use App\Models\Contracts\DraftableFromPdf;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -55,6 +56,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CarbonImmutable|null $updated_at
  * @property CarbonImmutable|null $deleted_at
  */
+#[Fillable(['title', 'slug', 'subtitle', 'excerpt', 'body', 'signed_at', 'status', 'published_at', 'sort_order'])]
 abstract class Writing extends Model implements DraftableFromPdf
 {
     use Auditable;
@@ -70,9 +72,6 @@ abstract class Writing extends Model implements DraftableFromPdf
 
     /** Listede gösterilen ve sıralamada kullanılan kolonlar (gövde ve arama metni yüklenmez). */
     public const array LIST_COLUMNS = ['id', 'title', 'slug', 'subtitle', 'excerpt', 'auto_excerpt', 'signed_at', 'reading_time', 'status', 'published_at', 'sort_order'];
-
-    #[\Override]
-    protected $fillable = ['title', 'slug', 'subtitle', 'excerpt', 'body', 'signed_at', 'status', 'published_at', 'sort_order'];
 
     #[\Override]
     protected $attributes = [

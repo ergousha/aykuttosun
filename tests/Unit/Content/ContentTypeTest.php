@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domain\Content\ContentType;
+use App\Models\Article;
+use App\Models\Essay;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -12,8 +14,8 @@ test('içerik türleri, takma adları ve model sınıfları sözleşmedeki gibid
         'ayet' => 'App\Models\Verse',
         'hadis' => 'App\Models\Hadith',
         'soz' => 'App\Models\Saying',
-        'makale' => 'App\Models\Article',
-        'deneme' => 'App\Models\Essay',
+        'makale' => Article::class,
+        'deneme' => Essay::class,
         'siir' => 'App\Models\Poem',
         'kulliyat-serisi' => 'App\Models\BookSeries',
         'eser' => 'App\Models\Book',
@@ -52,7 +54,7 @@ test('Sesli Dinle yalnızca metin içeriklerinde vardır', function (): void {
 test('model ve morph değerinden tür bulunur', function (): void {
     $other = new class extends Model {};
 
-    expect(ContentType::fromModelClass('\App\Models\Article'))->toBe(ContentType::Makale)
+    expect(ContentType::fromModelClass('\\'.Article::class))->toBe(ContentType::Makale)
         ->and(ContentType::fromModelClass(User::class))->toBeNull()
         ->and(ContentType::tryFromModel($other))->toBeNull()
         ->and(ContentType::tryFromMorph('kulliyat-serisi'))->toBe(ContentType::KulliyatSerisi)

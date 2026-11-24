@@ -1474,6 +1474,10 @@ class ListArticles extends ListRecords
 ### K-C2-10 · Ortak dosya değişiklikleri
 - `app/Filament/Content/CreateDraftFromPdfAction.php`: PDF seçim kutusuna `data-test="pdf-taslak-dosya"` (arama kutulu
   Filament seçiminde düğme JS ile kurulur; görünür metinle aranınca ekran okuyucu özeti bulunuyordu).
+- Rector (`StringClassNameToClassConstantRector`), sınıflar artık var olduğu için: `app/Domain/Content/ContentType.php`
+  (`Makale`/`Deneme` kolları `Article::class`/`Essay::class`), `tests/Unit/Content/ContentTypeTest.php` ve
+  `tests/Feature/Content/ContentMorphMapTest.php` beklentileri. **Entegrasyon:** diğer paketler aynı dosyalarda kendi
+  satırlarını değiştireceği için içe aktarma bloğunda ve eşleme kollarında basit çakışmalar beklenir.
 - `tests/TestCase.php` (K-C2-11), `tests/Feature/Publishing/PreviewTest.php`, `tests/Feature/Security/SecurityHeadersTest.php`,
   `tests/Feature/Site/PreviewFrameTest.php`, `tests/Feature/Content/ContentMorphMapTest.php` (K-C2-06),
   `tests/senaryolar/README.md` (data-test adları, `makale` tohumu, senaryo listesi). Modül varlık yuvaları

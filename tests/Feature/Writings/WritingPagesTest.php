@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Blocks\TableOfContents;
+use App\Domain\Blocks\TocEntry;
 use App\Domain\Content\ContentType;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
@@ -212,7 +213,7 @@ test('içindekiler en az iki bölüm başlığında sunucuda üretilir; çapalar
     $article = publishedWriting(['body' => $body]);
 
     $response = $this->get($article->path())->assertOk();
-    $ids = array_map(static fn ($entry): string => $entry->id, TableOfContents::fromBlocks($body));
+    $ids = array_map(static fn (TocEntry $entry): string => $entry->id, TableOfContents::fromBlocks($body));
 
     expect($ids)->toHaveCount(3)
         ->and($ids[1])->toBe('bolum-dipnot-1')

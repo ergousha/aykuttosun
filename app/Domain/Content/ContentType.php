@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Content;
 
+use App\Models\Article;
+use App\Models\Essay;
 use Filament\Support\Contracts\HasLabel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -75,8 +77,8 @@ enum ContentType: string implements HasLabel
             self::Ayet => 'App\Models\Verse',
             self::Hadis => 'App\Models\Hadith',
             self::Soz => 'App\Models\Saying',
-            self::Makale => 'App\Models\Article',
-            self::Deneme => 'App\Models\Essay',
+            self::Makale => Article::class,
+            self::Deneme => Essay::class,
             self::Siir => 'App\Models\Poem',
             self::KulliyatSerisi => 'App\Models\BookSeries',
             self::Eser => 'App\Models\Book',

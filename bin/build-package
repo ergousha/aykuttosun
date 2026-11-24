@@ -73,7 +73,12 @@ for path in tests docker .github .githooks node_modules bin coverage \
     rm -rf "${out:?}/$path"
 done
 # Üretimde önbellek dosyaları app-data/bootstrap-cache altına yazılır (K-A1-05); derleme artığı taşınmaz.
-find "$out/bootstrap/cache" -maxdepth 1 -name '*.php' -delete
+# İstisna packages.php: composer install --no-dev'in (package:discover) ürettiği taze paket listesi sürümle gider
+# ve üretimde bootstrap/cache'ten okunur (K-BD-10). Kalıcı app-data'daki eski liste kullanılmaz.
+clean_caches() {
+    find "$out/bootstrap/cache" -maxdepth 1 -name '*.php' ! -name 'packages.php' -delete
+}
+clean_caches
 
 printf '%s\n' "$sha" > "$out/RELEASE"
 
@@ -92,9 +97,15 @@ if grep -q "'Tests\\\\\\\\'" "$out/vendor/composer/autoload_psr4.php"; then
     fail "Tests\\ ad alanı üretim autoload'unda"
 fi
 [ "$(cat "$out/RELEASE")" = "$sha" ] || fail "RELEASE commit kimliğini içermiyor"
+[ -f "$out/bootstrap/cache/packages.php" ] || fail "bootstrap/cache/packages.php (paket listesi) yok"
+if grep -qE "pestphp|nunomaduro/collision|laravel/pail" "$out/bootstrap/cache/packages.php"; then
+    fail "paket listesinde geliştirme paketi var (bootstrap/cache/packages.php)"
+fi
 docker run --rm ${user_flags[@]+"${user_flags[@]}"} -v "$out:$out" -w "$out" \
     -v "$AT_TOP/docker/php/app.ini:/usr/local/etc/php/conf.d/zz-app.ini:ro" \
     -e APP_ENV=production -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
     "$AT_APP_IMAGE" php artisan --version >/dev/null || fail "php artisan açılmıyor"
+# Doğrulama açılışının yazdığı services.php vb. pakete girmez.
+clean_caches
 
 echo "Paket hazır: $out ($(du -sh "$out" | cut -f1), RELEASE $sha)" >&2

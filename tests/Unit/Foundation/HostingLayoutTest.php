@@ -58,7 +58,8 @@ test('app-data varsa storage ve önbellek dosyaları oraya yazılır', function 
         ->and($app->getCachedConfigPath())->toBe($cache.'/config.php')
         ->and($app->getCachedRoutesPath())->toBe($cache.'/routes-v7.php')
         ->and($app->getCachedServicesPath())->toBe($cache.'/services.php')
-        ->and($app->getCachedPackagesPath())->toBe($cache.'/packages.php')
+        // Paket listesi sürümle gelir; kalıcı app-data'daki eski bir kopya okunmaz (K-BD-10).
+        ->and($app->getCachedPackagesPath())->toBe($this->base.'/bootstrap/cache/packages.php')
         ->and($app->getCachedEventsPath())->toBe($cache.'/events.php');
 })->group('TG-CFG-04');
 

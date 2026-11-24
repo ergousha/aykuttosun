@@ -44,9 +44,29 @@ test('boş app-data ile konsol çekirdeği açılır ve deploy komutları önbel
         ->and($cache.'/config.php')->toBeFile()
         ->and($cache.'/routes-v7.php')->toBeFile()
         ->and($cache.'/events.php')->toBeFile()
-        ->and($cache.'/packages.php')->toBeFile()
+        ->and($cache.'/packages.php')->not->toBeFile()
         ->and($cache.'/services.php')->toBeFile()
         ->and($this->root.'/app-data/framework/views')->toBeDirectory()
         ->and($this->root.'/public/media/.htaccess')->toBeFile()
         ->and(base_path('bootstrap/cache/config.php'))->not->toBeFile();
 })->group('TG-CFG-04');
+
+test('kalıcı app-data\'daki eski paket listesi okunmaz: kaldırılmış paketin sağlayıcısı açılışı bozmaz', function (): void {
+    // Önceki bir sürümden kalan, artık kurulu olmayan bir paketin sağlayıcısını listeleyen manifest.
+    mkdir($this->root.'/app-data/bootstrap-cache', 0755, true);
+    file_put_contents(
+        $this->root.'/app-data/bootstrap-cache/packages.php',
+        "<?php return ['acme/kaldirildi' => ['providers' => ['Acme\\\\Removed\\\\RemovedServiceProvider']]];",
+    );
+
+    /** @var Application $app */
+    $app = require base_path('bootstrap/app.php');
+    $app->useAppDataPath($this->root.'/app-data');
+    $app->usePublicPath($this->root.'/public');
+
+    $kernel = $app->make(ConsoleKernel::class);
+
+    expect($app->getCachedPackagesPath())->toBe(base_path('bootstrap/cache/packages.php'))
+        ->and($kernel->call('list'))->toBe(0)
+        ->and(array_keys($app->getLoadedProviders()))->not->toContain('Acme\\Removed\\RemovedServiceProvider');
+})->group('TG-CFG-04', 'TG-TST-10');

@@ -10,8 +10,13 @@ use Illuminate\Foundation\Application as BaseApplication;
  * Hostinger dizin düzenini (TG §3.3) destekleyen uygulama sınıfı.
  *
  * Üretimde public_html'in bir üstündeki app-data/ dizini hem storage hem de
- * config/route/services/packages/events önbellek dosyalarının yeridir (TG-CFG-04).
+ * config/route/services/events önbellek dosyalarının yeridir (TG-CFG-04).
  * Önbellek dizini verilmemişse Laravel'in varsayılanı (bootstrap/cache) kullanılır.
+ *
+ * İstisna: paket listesi (packages.php) sürümle birlikte bootstrap/cache'te kalır (K-BD-10). Laravel bu dosyayı
+ * yalnızca yoksa yeniden üretir; deploy'lar arasında kalıcı app-data'da dursaydı kaldırılan bir paketin sağlayıcısı
+ * uygulamayı (ve deploy sonrası adımları çalıştıracak schedule:run'ı) açılmaz hale getirir, eklenen paketin
+ * sağlayıcısı ise hiç kaydedilmezdi. Paket, composer --no-dev'in ürettiği taze dosyayı taşır.
  */
 class Application extends BaseApplication
 {
@@ -78,8 +83,7 @@ class Application extends BaseApplication
     }
 
     /**
-     * Önbellek dosyalarının (config.php, routes-v7.php, services.php, packages.php, events.php)
-     * yazılacağı dizini belirler. Dizin yoksa oluşturulur.
+     * Önbellek dosyalarının (config.php, routes-v7.php, services.php, events.php) yazılacağı dizini belirler. Dizin yoksa oluşturulur.
      */
     public function useCachePath(string $path): static
     {
@@ -99,9 +103,13 @@ class Application extends BaseApplication
         return $this->cachePath;
     }
 
+    /** Sürümle birlikte gelen, app-data'ya taşınmayan önbellek dosyaları (bkz. sınıf açıklaması). */
+    public const array RELEASE_CACHE_FILES = ['cache/packages.php'];
+
     /**
      * Ortam değişkeniyle (APP_CONFIG_CACHE vb.) açıkça verilen yol her zaman önceliklidir;
-     * yoksa ve önbellek dizini tanımlıysa dosya o dizine yazılır.
+     * yoksa ve önbellek dizini tanımlıysa dosya o dizine yazılır. Sürüm dosyaları (packages.php) bootstrap/cache'te
+     * kalır.
      *
      * @param  string  $key
      * @param  string  $default
@@ -111,7 +119,7 @@ class Application extends BaseApplication
     {
         $path = parent::normalizeCachePath($key, $default);
 
-        if ($this->cachePath === null || $path !== $this->bootstrapPath($default)) {
+        if ($this->cachePath === null || $path !== $this->bootstrapPath($default) || in_array($default, self::RELEASE_CACHE_FILES, true)) {
             return $path;
         }
 

@@ -248,3 +248,12 @@ test('paket staging ve production dallarına force push olmadan, deploy anahtar�
         ->and($script)->not->toMatch('/push[^\n]*\s\+/')
         ->and($script)->toContain('StrictHostKeyChecking=yes');
 })->group('TG-GIT-08');
+
+test('paket taze paket listesini (packages.php) taşır; diğer önbellek dosyaları çıkarılır', function (): void {
+    $build = repoFile('bin/build-package');
+
+    // Üretimde packages.php sürümle birlikte bootstrap/cache'ten okunur (App\Foundation\Application, K-BD-10).
+    expect($build)->toContain("find \"\$out/bootstrap/cache\" -maxdepth 1 -name '*.php' ! -name 'packages.php' -delete")
+        ->toContain('bootstrap/cache/packages.php (paket listesi) yok')
+        ->toContain('paket listesinde geliştirme paketi var');
+})->group('TG-CFG-04', 'TG-TST-10');

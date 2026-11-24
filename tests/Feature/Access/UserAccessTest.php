@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DevelopmentUserSeeder;
+use Database\Seeders\Modules\SiteShellSeeder;
 use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentTimezone;
@@ -86,7 +87,7 @@ test('veritabanı tohumu rolleri, ayarları ve sahte yerel kullanıcıları kura
         ->and(Hash::check(DevelopmentUserSeeder::USERS['admin']['password'], $admin->password))->toBeTrue()
         ->and(User::query()->count())->toBe(2)
         ->and(settings('site.name'))->toBe('Aykut Tosun')
-        ->and(DatabaseSeeder::moduleSeeders())->toBe([]);
+        ->and(DatabaseSeeder::moduleSeeders())->toContain(SiteShellSeeder::class);
 });
 
 test('panel menü grupları sırasıyla kayıtlıdır ve tarih gösterimi İstanbul saatidir', function (): void {

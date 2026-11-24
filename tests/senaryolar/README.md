@@ -184,12 +184,12 @@ yazılır.
 | `sohbet-alan-baslik`, `sohbet-alan-adres`, `sohbet-alan-kisa-tanitim`, `sohbet-alan-aciklama`, `sohbet-alan-oynatma-listesi`, `sohbet-alan-youtube-kanali`, `sohbet-alan-spotify`, `sohbet-alan-apple-podcasts` | Panel seri formu alanları (`<input>`/`<textarea>`) | C6 |
 | `biyografi-portre`, `biyografi-giris`, `biyografi-etiketleri`, `biyografi-metni`, `biyografi-alinti` | Biyografi (/aykut-tosun): portre `<img>`, öne çıkan giriş paragrafı, etiketler, paragraflar, âyet kutusu | C7 |
 | `iletisim-okul`, `iletisim-aykut`, `iletisim-kanali` | İletişim (/iletisim): Tefekkür Denizi İrfan Okulu ve Aykut Tosun sütunları, kanal bağlantısı | C7 |
-| `uygulama-sekmesi`, `uygulama-adimlari-ios`, `uygulama-adimlari-android`, `uygulama-adimlari-desktop` | Uygulama rehberi (/uygulama): platform sekme düğmesi, platformun adım kartı | C7 |
+| `uygulama-sekmesi`, `uygulama-adimlari-ios`, `uygulama-adimlari-android`, `uygulama-adimlari-bilgisayar` | Uygulama rehberi (/uygulama): platform sekme düğmesi, platformun adım kartı | C7 |
 | `uygulama-yukle`, `uygulama-paylas` | Uygulama rehberi: "Uygulamayı Yükle" (yalnızca tarayıcı destekliyorsa görünür), "Bu bağlantıyı paylaş" | C7 |
 | `sayfa-metni` | Genel sayfa (/sayfa/{slug}): içerik bloklarının kapsayıcısı | C7 |
 | `sayfa-ekle`, `sayfa-olustur`, `sayfa-kaydet`, `sayfa-sitede-ac` | Panel Site › Sayfalar: "Yeni sayfa", oluşturma ve kaydetme düğmeleri, "Sitede aç" bağlantısı | C7 |
 | `sayfa-basligi`, `sayfa-alt-basligi`, `sayfa-govdesi` | Panel sayfa formu: başlık, alt başlık/giriş metni (`<input>`/`<textarea>`), içerik blokları | C7 |
-| `biyografi-giris-alani`, `uygulama-adim-ios`, `uygulama-adim-android`, `uygulama-adim-desktop` | Panel sayfa formu: biyografinin giriş paragrafı, rehberin platform adımları (`<input>`) | C7 |
+| `biyografi-giris-alani`, `uygulama-adim-ios`, `uygulama-adim-android`, `uygulama-adim-bilgisayar` | Panel sayfa formu: biyografinin giriş paragrafı, rehberin platform adımları (`<input>`) | C7 |
 | `arama-formu`, `arama-kutusu`, `arama-gonder` | /arama: arama formu, sorgu kutusu (`name="q"`), "Ara" düğmesi | C-E |
 | `arama-ozeti`, `arama-grubu` (`data-tur` = ContentType), `arama-sonucu` | /arama: "… için N sonuç", tür grubu, sonuç satırı (sayfası olan türde bağlantı) | C-E |
 

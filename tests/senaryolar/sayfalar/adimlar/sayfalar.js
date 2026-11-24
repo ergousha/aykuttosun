@@ -2,7 +2,7 @@
 // Veri: `sabit-sayfalar` tohumu (tests/Senaryo/Seeders/SabitSayfalarSeeder.php).
 import { Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
 
-const PLATFORMLAR = { iPhone: 'ios', Android: 'android', Bilgisayar: 'desktop' };
+const PLATFORMLAR = { iPhone: 'ios', Android: 'android', Bilgisayar: 'bilgisayar' };
 
 function tohumla(parametreler = {}) {
     return cy.tohumla('sabit-sayfalar', parametreler).then((veri) => {

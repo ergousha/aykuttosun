@@ -7,6 +7,7 @@ namespace App\Filament\Resources\SitePages\Schemas;
 use App\Domain\Blocks\ContentBlocks;
 use App\Domain\Media\MediaRole;
 use App\Domain\Pages\AppGuideFields;
+use App\Domain\Pages\AppGuidePlatform;
 use App\Domain\Pages\PageTemplate;
 use App\Filament\Content\PublicationFields;
 use App\Filament\Forms\Components\MediaPicker;
@@ -210,7 +211,7 @@ final class PageForm
                     Repeater::make('steps')
                         ->label('Adımlar')
                         ->helperText(self::STEP_HELP)
-                        ->simple(TextInput::make('text')->label('Adım')->required()->maxLength(500)->extraInputAttributes(['data-test' => 'uygulama-adim-'.$key]))
+                        ->simple(TextInput::make('text')->label('Adım')->required()->maxLength(500)->extraInputAttributes(['data-test' => 'uygulama-adim-'.AppGuidePlatform::testName($key)]))
                         ->reorderableWithDragAndDrop()
                         ->addActionLabel('Adım ekle')
                         ->defaultItems(0)

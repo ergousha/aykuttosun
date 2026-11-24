@@ -20,6 +20,23 @@ final readonly class AppGuidePlatform
     ) {}
 
     /**
+     * Senaryo testlerinin data-test adı eki (Türkçe, K-BE-02); anahtar ("desktop") eski betiğin data-os-pane
+     * değeri olduğu için değişmez.
+     */
+    public static function testName(string $key): string
+    {
+        return match ($key) {
+            'desktop' => 'bilgisayar',
+            default => $key,
+        };
+    }
+
+    public function testSuffix(): string
+    {
+        return self::testName($this->key);
+    }
+
+    /**
      * @param  array<mixed>  $values
      */
     public static function fromArray(string $key, array $values): self

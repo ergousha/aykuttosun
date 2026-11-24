@@ -41,7 +41,7 @@
                     </div>
                     @foreach ($guide->platforms as $platform)
                         <div class="card" role="tabpanel" data-os-pane="{{ $platform->key }}"
-                            data-test="uygulama-adimlari-{{ $platform->key }}">
+                            data-test="uygulama-adimlari-{{ $platform->testSuffix() }}">
                             <h3>{{ $platform->heading }}</h3>
                             <ol class="steps">
                                 @foreach ($platform->steps as $step)

@@ -206,6 +206,16 @@ test('uygulama rehberi adımları panelde tekrarlayıcıyla düzenlenir ve sitey
         ->assertDontSee('Samsung Internet');
 });
 
+test('uygulama rehberinin data-test adları Türkçedir (bilgisayar), platform anahtarı eski betik için "desktop" kalır', function (): void {
+    $page = Page::factory()->system(PageTemplate::AppGuide)->published()->create();
+
+    $panel = (string) $this->get(PageResource::getUrl('edit', ['record' => $page]))->assertOk()->getContent();
+    $site = (string) $this->get('/uygulama')->assertOk()->getContent();
+
+    expect($panel)->toContain('data-test="uygulama-adim-bilgisayar"')->not->toContain('uygulama-adim-desktop')
+        ->and($site)->toContain('data-test="uygulama-adimlari-bilgisayar"', 'data-os-pane="desktop"')->not->toContain('uygulama-adimlari-desktop');
+})->group('TG-TST-10', 'TG-TST-04');
+
 test('iletişim sayfasında yalnızca başlıklar düzenlenir; zorunlu alanlar boş bırakılamaz', function (): void {
     $page = Page::factory()->system(PageTemplate::Contact)->published()->create();
 

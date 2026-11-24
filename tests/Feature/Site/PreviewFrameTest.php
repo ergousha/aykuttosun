@@ -57,6 +57,22 @@ test('önizleme çerçevesi açık/koyu tema ve mobil/masaüstü genişlik seçi
     expect($empty)->toContain('data-test="preview-unavailable"');
 })->group('TG-APP-03');
 
+test('çapalı önizleme adresinde tema sorguya eklenir, çapa sonda kalır (çerçeve koyu temayla yeniden yüklenir)', function (): void {
+    $html = view('filament.actions.preview-frame', [
+        'url' => 'https://ornek.test/onizleme/eser/5?expires=1&signature=abc#1-imanin-ufku',
+        'viewports' => PreviewAction::VIEWPORTS,
+    ])->render();
+
+    expect($html)
+        ->toContain("base: 'https:\/\/ornek.test\/onizleme\/eser\/5?expires=1\u0026signature=abc'")
+        ->toContain("fragment: '#1-imanin-ufku'")
+        ->toContain("'tema=' + this.theme + this.fragment");
+
+    $plain = view('filament.actions.preview-frame', ['url' => 'https://ornek.test/onizleme/makale/5?expires=1', 'viewports' => PreviewAction::VIEWPORTS])->render();
+
+    expect($plain)->toContain("fragment: ''");
+})->group('TG-APP-03', 'TG-TST-10');
+
 test('önizleme sayfası site düzeniyle açılır; "tema" parametresi düzende uygulanır ve saklanmaz', function (): void {
     Route::middleware(['web', VerifyPreviewSignature::class])->get(PreviewUrl::PATH_PREFIX.'/{type}/{id}', fn (): string => Blade::render(
         "@extends('site.layouts.app', ['meta' => \$meta]) @section('main')<p>Önizleme gövdesi</p>@endsection",

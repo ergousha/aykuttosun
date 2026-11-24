@@ -1,16 +1,21 @@
 {{--
     Önizleme çerçevesi (App\Filament\Actions\PreviewAction). Tema ve genişlik seçimi Alpine ile; tema değişince
-    çerçeve "tema" parametresiyle yeniden yüklenir.
+    çerçeve "tema" parametresiyle yeniden yüklenir. Adresteki çapa (ör. eser bölümü "#giris") sorgudan ayrılır ve
+    sona eklenir: "tema" çapanın içine düşerse yalnızca çapa değişir, çerçeve yeniden yüklenmez (K-CD-06).
 --}}
 @if ($url === null)
     <p class="fi-section-header-description" data-test="preview-unavailable">Önizleme için önce kaydı kaydedin.</p>
 @else
+    @php
+        [$base, $fragment] = str_contains($url, '#') ? explode('#', $url, 2) : [$url, null];
+    @endphp
     <div x-data="{
         theme: 'light',
         device: 'desktop',
-        base: @js($url),
+        base: @js($base),
+        fragment: @js($fragment === null ? '' : '#' . $fragment),
         viewports: @js($viewports),
-        get src() { return this.base + (this.base.includes('?') ? '&' : '?') + 'tema=' + this.theme },
+        get src() { return this.base + (this.base.includes('?') ? '&' : '?') + 'tema=' + this.theme + this.fragment },
         get frameStyle() {
             const [w, h] = this.viewports[this.device];
             return this.device === 'mobile' ? { width: w + 'px', height: h + 'px', maxWidth: '100%' } : { width: '100%', maxWidth: w + 'px', height: 'min(' + h + 'px, 70vh)' };

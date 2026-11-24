@@ -4,27 +4,64 @@ declare(strict_types=1);
 
 namespace App\Support\Site;
 
+use App\Domain\Content\ContentType;
+use App\Domain\Pages\PageTemplate;
 use App\Domain\Site\MenuLinkType;
 use App\Domain\Site\MenuLocation;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Models\Page;
+use App\Support\PageCache\PageCache;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Collection;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Menüleri veritabanından okuyup şablon için NavItem ağacına çevirir. Tüm menüler tek seferde (iki sorgu)
  * yüklenir; "etkin" öğe verilen yola göre işaretlenir. Etkin olmayan, adresi güvensiz veya rotası olmayan
  * öğeler gösterilmez.
+ *
+ * İçeriğe giden öğeler (ör. /sohbet/mesnevi, /risale/insan, /aykut-tosun) içerik ziyaretçiye görünmüyorsa (taslak,
+ * zamanlanmış, arşiv, çöp kutusu) gösterilmez; bağlantı 404'e gitmez (K-CD-07). Adres site rotasıyla eşlenir;
+ * her içerik türü için iki sorgu (var olan ve görünen kısa adlar). Kaydı hiç olmayan adres olduğu gibi kalır
+ * (menü içerikten önce kurulabilir).
  */
 final class SiteNavigation
 {
+    /**
+     * Ayrıntı rotası → içerik türü ({slug} parametresiyle).
+     *
+     * @var array<string, ContentType>
+     */
+    private const array DETAIL_ROUTES = [
+        'site.sohbet' => ContentType::Sohbet,
+        'site.makale' => ContentType::Makale,
+        'site.deneme' => ContentType::Deneme,
+        'site.siir' => ContentType::Siir,
+        'site.risale' => ContentType::Eser,
+        'site.sayfa' => ContentType::Sayfa,
+    ];
+
     /** @var array<string, Collection<int, MenuItem>>|null konum → üst düzey öğeler (alt öğeleri yüklü) */
     private ?array $menus = null;
+
+    /** @var array<string, true> görünmeyen içeriğe giden iç yollar */
+    private array $hiddenPaths = [];
+
+    /** Gizlenecek yollar önbellekte bir gün durur; anahtar tam sayfa önbelleği sürümünü içerir. */
+    private const int HIDDEN_TTL = 86_400;
 
     public function __construct(
         private readonly Router $router,
         private readonly UrlGenerator $url,
+        private readonly PageCache $pageCache,
+        private readonly CacheRepository $cache,
     ) {}
 
     /**
@@ -84,7 +121,126 @@ final class SiteNavigation
             $result[$menu->location->value] = $roots;
         }
 
+        $this->hiddenPaths = $this->cachedHiddenPaths($items);
+
         return $this->menus = $result;
+    }
+
+    /**
+     * İçerik kaydedilince, silinince veya zamanlanmış yayının anı gelince PageCache sürümü artar; menü öğeleri
+     * değişirse yol listesi değişir. İkisi de anahtardadır, bu yüzden önbellekli sonuç bayatlamaz ve sayfa
+     * başına sorgu eklenmez.
+     *
+     * @param  Collection<int, MenuItem>  $items
+     * @return array<string, true>
+     */
+    private function cachedHiddenPaths(Collection $items): array
+    {
+        $paths = [];
+
+        foreach ($items as $item) {
+            $href = $item->link_type === MenuLinkType::Group ? null : $this->href($item);
+
+            if ($href !== null && LinkUrl::isInternal($href)) {
+                $paths[] = LinkUrl::normalizePath($href);
+            }
+        }
+
+        $paths = array_values(array_unique($paths));
+        $key = 'site-nav-hidden:'.$this->pageCache->version().':'.hash('xxh128', implode("\n", $paths));
+        $hidden = $this->cache->get($key);
+
+        if (! is_array($hidden)) {
+            $hidden = $this->hiddenContentPaths($paths);
+            $this->cache->put($key, $hidden, self::HIDDEN_TTL);
+        }
+
+        /** @var array<string, true> $hidden */
+        return $hidden;
+    }
+
+    /**
+     * @param  list<string>  $paths
+     * @return array<string, true>
+     */
+    private function hiddenContentPaths(array $paths): array
+    {
+        $slugs = [];
+        $templates = [];
+
+        foreach ($paths as $path) {
+            $route = $this->matchRoute($path);
+            $name = $route?->getName();
+
+            if (! $route instanceof Route || $name === null) {
+                continue;
+            }
+
+            if (isset(self::DETAIL_ROUTES[$name]) && is_string($slug = $route->parameter('slug'))) {
+                $slugs[self::DETAIL_ROUTES[$name]->value][$slug][] = $path;
+            } elseif (is_string($template = $route->defaults['template'] ?? null) && PageTemplate::tryFrom($template)?->routeName() === $name) {
+                $templates[$template][] = $path;
+            }
+        }
+
+        $hidden = [];
+
+        foreach ($slugs as $type => $pathsBySlug) {
+            $class = ContentType::from($type)->modelClass();
+            $existing = $this->slugsOf($class::query()->withoutGlobalScopes(), array_keys($pathsBySlug));
+            $visible = $this->slugsOf($class::query()->scopes(['visible']), array_keys($pathsBySlug));
+
+            foreach (array_diff($existing, $visible) as $slug) {
+                foreach ($pathsBySlug[$slug] ?? [] as $path) {
+                    $hidden[$path] = true;
+                }
+            }
+        }
+
+        if ($templates !== []) {
+            $existing = $this->templatesOf(Page::query()->withoutGlobalScopes(), array_keys($templates));
+            $visible = $this->templatesOf(Page::query()->visible(), array_keys($templates));
+
+            foreach (array_diff($existing, $visible) as $template) {
+                foreach ($templates[$template] ?? [] as $path) {
+                    $hidden[$path] = true;
+                }
+            }
+        }
+
+        return $hidden;
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     * @param  list<string>  $slugs
+     * @return list<string>
+     */
+    private function slugsOf(Builder $query, array $slugs): array
+    {
+        return array_values(array_map(strval(...), $query->whereIn('slug', $slugs)->pluck('slug')->all()));
+    }
+
+    /**
+     * @param  Builder<Page>  $query
+     * @param  list<string>  $templates
+     * @return list<string>
+     */
+    private function templatesOf(Builder $query, array $templates): array
+    {
+        return array_values(array_map(
+            static fn (mixed $template): string => $template instanceof PageTemplate ? $template->value : (string) $template,
+            $query->whereIn('template', $templates)->pluck('template')->all(),
+        ));
+    }
+
+    private function matchRoute(string $path): ?Route
+    {
+        try {
+            return $this->router->getRoutes()->match(Request::create($path));
+        } catch (HttpException) {
+            return null;
+        }
     }
 
     private function toNavItem(MenuItem $item, string $current, bool $withChildren): ?NavItem
@@ -121,6 +277,11 @@ final class SiteNavigation
         }
 
         $path = LinkUrl::isInternal($href) ? LinkUrl::normalizePath($href) : null;
+
+        if ($path !== null && isset($this->hiddenPaths[$path])) {
+            return null;
+        }
+
         $isCurrent = $path !== null && $path === $current;
 
         return new NavItem(

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domain\Pages\PageTemplate;
+use App\Domain\Publishing\ContentStatus;
 use App\Domain\Site\ContactChannelType;
 use App\Domain\Site\ContactGroup;
 use App\Domain\Site\MenuLinkType;
@@ -9,6 +11,8 @@ use App\Domain\Site\MenuLocation;
 use App\Models\ContactChannel;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Models\Page;
+use App\Models\TalkSeries;
 use App\Support\Site\SiteShell;
 use Database\Seeders\Modules\SiteShellSeeder;
 
@@ -237,3 +241,33 @@ test('ana sayfa "Sohbetleri İzle" düğmesi eski sitedeki çerçevesiz oynat ü
 
     expect($html)->toMatch('#data-test="vitrin-dugmesi">\s*<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16l13-8z"/></svg>\s*Sohbetleri İzle#');
 })->group('TG-TST-10');
+
+test('görünmeyen içeriğe giden menü öğesi gösterilmez: taslağa alınan sohbet serisi ve sistem sayfası', function (): void {
+    $series = TalkSeries::query()->create(['title' => 'Mesnevî-i Şerîf Sohbetleri', 'slug' => 'mesnevi', 'status' => ContentStatus::Published]);
+    $biography = Page::query()->where('template', PageTemplate::Biography->value)->first()
+        ?? Page::query()->create(['template' => PageTemplate::Biography->value, 'title' => 'Aykut Tosun', 'status' => ContentStatus::Published]);
+    $biography->update(['status' => ContentStatus::Published]);
+
+    expect(linkTexts(siteHtml(), 'drawer-link'))->toContain('Mesnevî-i Şerîf Sohbetleri', 'İrfan Sohbetleri', 'Aykut Tosun')
+        ->and(linkTexts(siteHtml(), 'nav-header-link'))->toContain('Aykut Tosun');
+
+    $series->update(['status' => ContentStatus::Draft]);
+    $biography->update(['status' => ContentStatus::Draft]);
+    $html = siteHtml();
+
+    expect($this->get('/sohbet/mesnevi')->status())->toBe(404)
+        ->and($html)->not->toContain('href="/sohbet/mesnevi"')
+        ->and(linkTexts($html, 'drawer-link'))->not->toContain('Mesnevî-i Şerîf Sohbetleri')->not->toContain('Aykut Tosun')
+        // Kaydı hiç olmayan seri adresi olduğu gibi kalır (menü içerikten önce kurulabilir).
+        ->toContain('İrfan Sohbetleri')
+        ->and(linkTexts($html, 'nav-header-link'))->not->toContain('Aykut Tosun');
+
+    $series->delete();
+
+    expect(siteHtml())->not->toContain('href="/sohbet/mesnevi"');
+
+    $series->restore();
+    $series->update(['status' => ContentStatus::Published]);
+
+    expect(linkTexts(siteHtml(), 'drawer-link'))->toContain('Mesnevî-i Şerîf Sohbetleri');
+})->group('TG-APP-02', 'TG-APP-20', 'TG-TST-10');

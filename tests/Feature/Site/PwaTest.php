@@ -153,3 +153,13 @@ test('panel dosyaları ve panel sayfalarının istekleri service worker önbelle
         ->and($script)->toContain('if (request.referrer) {')
         ->toContain('startsWithAny(referrer.pathname)');
 })->group('TG-APP-23', 'TG-TST-10');
+
+test('arama sonuçları no-store ile döner: service worker ve tarayıcı sorgulu sayfayı saklamaz', function (): void {
+    $script = (string) file_get_contents(resource_path(ServiceWorker::SOURCE));
+
+    expect((string) $this->get('/arama?q=irfan')->assertOk()->headers->get('Cache-Control'))->toContain('no-store')
+        ->and((string) $this->get('/arama?q=')->assertOk()->headers->get('Cache-Control'))->toContain('no-store')
+        ->and((string) $this->get('/arama')->assertOk()->headers->get('Cache-Control'))->not->toContain('no-store')
+        ->and($script)->toContain('return !/no-store/i.test(cacheControl);')
+        ->toContain('if (isStorable(response)) {');
+})->group('TG-APP-23', 'TG-TST-10');

@@ -2317,6 +2317,9 @@ Seriler, eserler/risaleler ve okuyucu (İG §4.5, §7). Migration bloğu `2026_1
   `sitemap:<PageCache sürümü>` anahtarıyla 1 gün durur. İçerik kaydedilince sürüm arttığı, zamanlanmış yayın anı gelince
   `bumpAt` sürümü artırdığı için harita hemen yenilenir (testli).
 - **robots.txt:** eskisi gibi her şeye izinli; `Sitemap:` satırı APP_URL'den.
+- **CSP:** XML yanıtı kendi politikasını taşır (`default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'`):
+  Chrome ham XML'i satır içi stille ve data: simgelerle çizen görüntüleyicisiyle gösterir ve sitenin nonce'lu politikası bunu engelleyip
+  konsola hata yazıyordu. Belgede betik ve HTML yoktur; `SecurityHeaders` var olan CSP başlığını korur.
 
 ### K-CE-09 · Eski adreslerin tamamı testli
 - `tests/Feature/Integration/LegacyUrlsTest`: `origin/legacy` dalındaki her `index.html`'in adresi (49 adres;

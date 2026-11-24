@@ -22,7 +22,9 @@ beforeEach(function (): void {
  */
 function sitemapLocations(): array
 {
-    $response = test()->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8');
+    $response = test()->get('/sitemap.xml')->assertOk()
+        ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
+        ->assertHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
     $xml = simplexml_load_string((string) $response->getContent());
 
     expect($xml)->not->toBeFalse();

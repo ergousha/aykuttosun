@@ -11,6 +11,11 @@
     flex: none;
 }
 
+/* Eski görselde width/height öznitelikleri yoktu; kapak 96 px genişlikte orantılı kalsın. */
+.r-intro img {
+    height: auto;
+}
+
 /* <x-site.pdf-indir> her zaman "btn sm" üretir; eski okuyucudaki iki PDF düğmesi normal boydaydı. */
 .r-intro .btn.sm.r-pdf,
 .r-end .btn.sm.r-pdf {
@@ -35,4 +40,9 @@
 
 .reader .sesli-dinle {
     margin: 0 0 14px;
+}
+
+/* Eski risalede madde satırları ayrı p.r-li idi: listeden sonraki paragrafla arada yalnızca maddenin .35em payı vardı. */
+.prose.risale ul.r-list {
+    margin-bottom: 0;
 }

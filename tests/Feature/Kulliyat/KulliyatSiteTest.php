@@ -32,7 +32,7 @@ function kulliyatPage(string $path): string
  */
 function kulliyatToc(string $html): array
 {
-    preg_match_all('/<button type="button" data-goto="([^"]+)" data-test="icindekiler-bolum">([^<]*)<\/button>/', $html, $matches, PREG_SET_ORDER);
+    preg_match_all('/<button type="button" data-goto="([^"]+)"\s+data-test="icindekiler-bolum">([^<]*)<\/button>/', $html, $matches, PREG_SET_ORDER);
 
     return array_map(static fn (array $match): string => $match[1].'|'.html_entity_decode($match[2], ENT_QUOTES), $matches);
 }
@@ -158,9 +158,10 @@ test('önceki/sonraki geçiş seri içindeki görünür eserler arasındadır', 
     KulliyatFixtures::book($series, ['title' => 'Tevekkül', 'slug' => 'tevekkul']);
     KulliyatFixtures::book($other, ['title' => 'Başka eser', 'slug' => 'baska-eser']);
 
-    $first = kulliyatPage('/risale/insan');
-    $middle = kulliyatPage('/risale/ihsan');
-    $last = kulliyatPage('/risale/tevekkul');
+    $squash = static fn (string $html): string => (string) preg_replace('/\s+/u', ' ', $html);
+    $first = $squash(kulliyatPage('/risale/insan'));
+    $middle = $squash(kulliyatPage('/risale/ihsan'));
+    $last = $squash(kulliyatPage('/risale/tevekkul'));
 
     expect($first)->not->toContain('data-test="onceki-risale"')
         ->toContain('<a class="next" href="/risale/ihsan" data-test="sonraki-risale"><small>Sonraki risale →</small><b>İhsan</b></a>')

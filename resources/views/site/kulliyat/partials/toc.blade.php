@@ -8,7 +8,8 @@
         <b>İçindekiler</b>
         <ol>
             @foreach ($entries as $entry)
-                <li><button type="button" data-goto="{{ $entry->id }}" data-test="icindekiler-bolum">{{ $entry->text }}</button></li>
+                <li><button type="button" data-goto="{{ $entry->id }}"
+                        data-test="icindekiler-bolum">{{ $entry->text }}</button></li>
             @endforeach
         </ol>
     </nav>

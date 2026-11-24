@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Books;
 
 use App\Domain\Blocks\ContentBlocks;
-use App\Domain\Blocks\TocEntry;
+use App\Domain\Kulliyat\BookSections;
 use App\Domain\Kulliyat\SeriesNumbering;
 use App\Domain\Media\MediaRole;
 use App\Filament\Content\ContentResource;
@@ -15,6 +15,7 @@ use App\Filament\Forms\Components\MediaPicker;
 use App\Filament\NavigationGroup;
 use App\Filament\Resources\Books\Pages\CreateBook;
 use App\Filament\Resources\Books\Pages\EditBook;
+use App\Filament\Resources\Books\Pages\EditBookSection;
 use App\Filament\Resources\Books\Pages\ListBooks;
 use App\Models\Book;
 use App\Models\BookSeries;
@@ -22,10 +23,10 @@ use BackedEnum;
 use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
@@ -131,24 +132,17 @@ class BookResource extends ContentResource
                 ])
                 ->columns(3),
             PublicationFields::section(),
-            Section::make('İçindekiler')
-                ->description('Kaydedilmiş metindeki bölüm başlıklarından (Başlık bloğu, "Bölüm başlığı" düzeyi) okuyucuda otomatik üretilir.')
+            Section::make('Bölümler')
+                ->description('Metin bölüm bölüm düzenlenir; bölüm başlıkları okuyucudaki içindekiler listesini oluşturur. Yeni bölüm için üstteki "Bölüm ekle".')
                 ->schema([
-                    TextEntry::make('table_of_contents')
-                        ->hiddenLabel()
-                        ->state(static fn (?Book $record): array => $record instanceof Book
-                            ? array_map(static fn (TocEntry $entry): string => $entry->text, $record->tableOfContents())
-                            : [])
-                        ->placeholder('Henüz bölüm başlığı yok.')
-                        ->listWithLineBreaks()
-                        ->bulleted()
-                        ->extraAttributes(['data-test' => 'eser-icindekiler']),
+                    View::make('filament.kulliyat.eser-bolumleri')
+                        ->viewData(static fn (?Book $record): array => self::sectionLinks($record)),
                 ])
-                ->collapsible()
-                ->visible(static fn (?Book $record): bool => $record instanceof Book),
+                ->visibleOn('edit'),
             ContentBlocks::make('body')
                 ->label('Metin')
-                ->helperText('Bölüm başlığı, paragraf, maddeli liste, kaynaklı alıntı (âyet, hadis, kelâm-ı kibâr), beyit ve kapanış imzası.'),
+                ->helperText('Bölüm başlığı, paragraf, maddeli liste, kaynaklı alıntı (âyet, hadis, kelâm-ı kibâr), beyit ve kapanış imzası. Kayıttan sonra metin bölüm bölüm düzenlenir.')
+                ->visibleOn('create'),
         ])->columns(1);
     }
 
@@ -187,6 +181,26 @@ class BookResource extends ContentResource
             'index' => ListBooks::route('/'),
             'create' => CreateBook::route('/create'),
             'edit' => EditBook::route('/{record}/edit'),
+            'section' => EditBookSection::route('/{record}/bolumler/{section}'),
+        ];
+    }
+
+    /**
+     * Bölüm listesi görünümünün verisi (resources/views/filament/kulliyat/eser-bolumleri.blade.php).
+     *
+     * @return array{sections: list<array{title: string|null, blocks: list<array<string, mixed>>}>, urls: list<string>}
+     */
+    public static function sectionLinks(?Book $record): array
+    {
+        if (! $record instanceof Book) {
+            return ['sections' => [], 'urls' => []];
+        }
+
+        $sections = BookSections::split($record->body);
+
+        return [
+            'sections' => $sections,
+            'urls' => array_map(static fn (int $index): string => self::getUrl('section', ['record' => $record, 'section' => $index]), array_keys($sections)),
         ];
     }
 

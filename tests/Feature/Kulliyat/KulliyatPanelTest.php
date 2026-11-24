@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Audit\AuditAction;
 use App\Domain\Content\ContentType;
+use App\Domain\Kulliyat\BookSections;
 use App\Domain\Kulliyat\KulliyatCatalog;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
@@ -14,6 +15,7 @@ use App\Filament\NavigationGroup;
 use App\Filament\Resources\Books\BookResource;
 use App\Filament\Resources\Books\Pages\CreateBook;
 use App\Filament\Resources\Books\Pages\EditBook;
+use App\Filament\Resources\Books\Pages\EditBookSection;
 use App\Filament\Resources\Books\Pages\ListBooks;
 use App\Filament\Resources\BookSeries\BookSeriesResource;
 use App\Filament\Resources\BookSeries\Pages\CreateBookSeries;
@@ -55,6 +57,7 @@ test('Külliyat menü grubunda Seriler ve Eserler ekranları Editör ve Admin i�
     $this->get(BookResource::getUrl('index'))->assertOk()->assertSee('İhsan')->assertSee('PDF\'ten bölümlü taslak');
     $this->get(BookResource::getUrl('create'))->assertOk()->assertSee('Seri sıra no');
     $this->get(BookResource::getUrl('edit', ['record' => $book]))->assertOk()->assertSee('Bölüm ekle')->assertSee('Giriş');
+    $this->get(BookResource::getUrl('section', ['record' => $book, 'section' => 0]))->assertOk()->assertSee('Bölüm metni');
 })->with([
     'editör' => fn (): User => User::factory()->editor()->create(),
     'yönetici' => fn (): User => User::factory()->admin()->create(),
@@ -138,7 +141,7 @@ test('kapak, PDF ve ses medya seçicilerle bağlanır; yayın kuralı ihlali ala
         ->assertHasFormErrors(['published_at']);
 })->group('TG-APP-02', 'TG-APP-21');
 
-test('"Bölüm ekle" metnin sonuna bölüm başlığı ve paragraf ekler, kaydeder; içindekiler güncellenir', function (): void {
+test('"Bölüm ekle" metnin sonuna bölüm başlığı ve paragraf ekler, kaydeder ve bölüm sayfasını açar', function (): void {
     $book = KulliyatFixtures::book();
     $version = app(PageCache::class)->version();
 
@@ -146,7 +149,8 @@ test('"Bölüm ekle" metnin sonuna bölüm başlığı ve paragraf ekler, kayded
         ->assertActionVisible('addSection')
         ->callAction('addSection', data: ['heading' => 'Kaynakça', 'text' => 'Kur\'ân-ı Kerîm'])
         ->assertHasNoActionErrors()
-        ->assertNotified();
+        ->assertNotified('Bölüm eklendi: Kaynakça')
+        ->assertRedirect(BookResource::getUrl('section', ['record' => $book, 'section' => 3]));
 
     $book->refresh();
 
@@ -162,6 +166,96 @@ test('"Bölüm ekle" metnin sonuna bölüm başlığı ve paragraf ekler, kayded
         ->callAction('addSection', data: ['heading' => ''])
         ->assertHasActionErrors(['heading' => 'required']);
 })->group('TG-APP-12');
+
+test('düzenleme sayfası bölümleri listeler; bölüm sayfası yalnızca o bölümü düzenler (TG-APP-07 blokları)', function (): void {
+    $book = KulliyatFixtures::book(attributes: ['body' => [
+        ['type' => 'paragraph', 'data' => ['text' => 'Takdim.']],
+        ...KulliyatFixtures::body(),
+    ]]);
+
+    $this->get(BookResource::getUrl('edit', ['record' => $book]))->assertOk()
+        ->assertSee('data-test="eser-icindekiler"', false)
+        ->assertSee('Giriş (başlıksız)')
+        ->assertSee(BookResource::getUrl('section', ['record' => $book, 'section' => 2]), false);
+    $this->get(BookResource::getUrl('section', ['record' => $book, 'section' => 2]))->assertOk()->assertSee('Bölüm: 1. İmanın Ufku: İhsan');
+    $this->get(BookResource::getUrl('section', ['record' => $book, 'section' => 9]))->assertNotFound();
+
+    Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => 2])
+        ->assertFormSet(['heading' => '1. İmanın Ufku: İhsan'])
+        ->fillForm([
+            'heading' => '1. İmanın Ufku',
+            'blocks' => [
+                ['type' => 'quote', 'data' => ['text' => 'Kulluk etmendir.', 'source' => 'Müslim, Îmân, 1']],
+                ['type' => 'couplet', 'data' => ['text' => "Birinci mısra\nİkinci mısra"]],
+                ['type' => 'heading', 'data' => ['level' => 2, 'text' => 'Yeni bölüm']],
+                ['type' => 'list', 'data' => ['style' => 'ordered', 'items' => [['text' => 'Bir'], ['text' => 'İki']]]],
+            ],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $book->refresh();
+
+    expect(array_column(BookSections::split($book->body), 'title'))->toBe([null, 'Giriş', '1. İmanın Ufku', 'Yeni bölüm', 'Son Söz'])
+        ->and(BookSections::split($book->body)[1]['blocks'])->toBe(array_slice(KulliyatFixtures::body(), 1, 2))
+        ->and($book->renderedBody())->toContain('<cite>Müslim, Îmân, 1</cite>')
+        ->and($book->renderedBody())->toContain('<ol class="r-list r-list-ol">');
+
+    Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => 0])
+        ->assertFormFieldHidden('heading')
+        ->fillForm(['blocks' => [['type' => 'paragraph', 'data' => ['text' => 'Yeni takdim.']]]])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($book->refresh()->body[0] ?? null)->toBe(['type' => 'paragraph', 'data' => ['text' => 'Yeni takdim.']]);
+
+    Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => 1])
+        ->fillForm(['heading' => ''])
+        ->call('save')
+        ->assertHasFormErrors(['heading' => 'required']);
+})->group('TG-APP-07', 'TG-APP-12');
+
+test('bölüm başka yerden değiştiyse kayıt yazılmaz; bölüm taşınır ve silinir', function (): void {
+    $book = KulliyatFixtures::book();
+    $page = Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => 1])
+        ->fillForm(['heading' => 'Benim değişikliğim']);
+
+    $book->update(['body' => BookSections::replace($book->body, 1, 'Başkasının değişikliği', [])]);
+
+    $page->call('save')->assertNotified('Bölüm bu arada değişti');
+    expect(array_column(BookSections::split($book->refresh()->body), 'title'))->toBe(['Giriş', 'Başkasının değişikliği', 'Son Söz']);
+
+    Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => 0])
+        ->assertActionHidden('moveUp')
+        ->callAction('moveDown')
+        ->assertRedirect(BookResource::getUrl('section', ['record' => $book, 'section' => 1]));
+
+    expect(array_column(BookSections::split($book->refresh()->body), 'title'))->toBe(['Başkasının değişikliği', 'Giriş', 'Son Söz']);
+
+    Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => 2])
+        ->assertActionHidden('moveDown')
+        ->callAction('moveUp')
+        ->assertRedirect(BookResource::getUrl('section', ['record' => $book, 'section' => 1]));
+
+    Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => 1])
+        ->assertActionVisible('preview')
+        ->callAction('deleteSection')
+        ->assertRedirect(BookResource::getUrl('edit', ['record' => $book]));
+
+    expect(array_column(BookSections::split($book->refresh()->body), 'title'))->toBe(['Başkasının değişikliği', 'Giriş'])
+        ->and($book->latestRevision()?->version)->toBeGreaterThan(3);
+})->group('TG-APP-12', 'TG-APP-04');
+
+test('bölüm sayfası önizlemesi bölüm çapasına gider; düzenleme yetkisi olmayan açamaz', function (): void {
+    $book = KulliyatFixtures::book();
+    $component = Livewire::test(EditBookSection::class, ['record' => $book->getRouteKey(), 'section' => 1]);
+    $url = $component->instance()->getAction('preview')?->getPreviewUrl($book);
+
+    expect($url)->toContain('/onizleme/eser/'.$book->id.'?')->toEndWith('#1-imanin-ufku-ihsan');
+
+    $this->actingAs(User::factory()->editor()->create(['is_active' => false]));
+    $this->get(BookResource::getUrl('section', ['record' => $book, 'section' => 1]))->assertForbidden();
+})->group('TG-APP-03');
 
 test('eser tablosu seriye göre süzülür; seri içinde sıralama denetim kaydı yazar ve önbelleği yeniler', function (): void {
     $series = KulliyatFixtures::series();

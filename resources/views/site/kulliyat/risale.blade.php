@@ -33,16 +33,22 @@
             <div class="prose risale" data-test="risale-metni">{!! $book->renderedBody() !!}</div>
             @if (RecordMedia::first($book, MediaRole::Pdf) !== null)
                 <div class="r-end">
-                    <x-site.pdf-indir :record="$book" :bare="true" class="btn-gold r-pdf" label="Bu risaleyi PDF olarak indir" />
+                    <x-site.pdf-indir :record="$book" :bare="true" class="btn-gold r-pdf"
+                        label="Bu risaleyi PDF olarak indir" />
                 </div>
             @endif
-            @if ($neighbours['previous'] !== null || $neighbours['next'] !== null)
+            @php
+                [$previous, $next] = [$neighbours['previous'], $neighbours['next']];
+            @endphp
+            @if ($previous !== null || $next !== null)
                 <div class="pager" data-test="risale-gecis">
-                    @if ($neighbours['previous'] !== null)
-                        <a href="{{ route('site.risale', ['slug' => $neighbours['previous']->slug], absolute: false) }}" data-test="onceki-risale"><small>← Önceki risale</small><b>{{ $neighbours['previous']->title }}</b></a>
+                    @if ($previous !== null)
+                        <a href="/risale/{{ $previous->slug }}" data-test="onceki-risale"><small>← Önceki
+                                risale</small><b>{{ $previous->title }}</b></a>
                     @endif
-                    @if ($neighbours['next'] !== null)
-                        <a class="next" href="{{ route('site.risale', ['slug' => $neighbours['next']->slug], absolute: false) }}" data-test="sonraki-risale"><small>Sonraki risale →</small><b>{{ $neighbours['next']->title }}</b></a>
+                    @if ($next !== null)
+                        <a class="next" href="/risale/{{ $next->slug }}" data-test="sonraki-risale"><small>Sonraki
+                                risale →</small><b>{{ $next->title }}</b></a>
                     @endif
                 </div>
             @endif

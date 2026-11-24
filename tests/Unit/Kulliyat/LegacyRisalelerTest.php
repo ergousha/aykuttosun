@@ -6,6 +6,8 @@ use App\Domain\Blocks\BlockRenderer;
 use App\Domain\Blocks\BlockText;
 use App\Domain\Blocks\RenderOptions;
 use App\Domain\Blocks\TableOfContents;
+use App\Domain\Blocks\TocEntry;
+use App\Domain\Kulliyat\LegacyRisale;
 use App\Domain\Kulliyat\LegacyRisaleler;
 
 function legacyRisaleFile(string $name): string
@@ -17,7 +19,7 @@ test('eski data.js ve risaleler.js dört risaleyi numara sırasıyla kayıpsız 
     $risaleler = LegacyRisaleler::parse(legacyRisaleFile('data.js'), legacyRisaleFile('risaleler.js'));
     $source = json_decode(rtrim(trim(substr(legacyRisaleFile('risaleler.js'), (int) strpos(legacyRisaleFile('risaleler.js'), '{'))), ';'), true);
 
-    expect(array_map(static fn ($risale): array => [$risale->number, $risale->slug, $risale->title], $risaleler))->toBe([
+    expect(array_map(static fn (LegacyRisale $risale): array => [$risale->number, $risale->slug, $risale->title], $risaleler))->toBe([
         [1, 'insan', 'İnsan'],
         [2, 'hakiki-tevhid', 'Hakiki Tevhid'],
         [3, 'ihsan', 'İhsan'],
@@ -38,7 +40,7 @@ test('eski data.js ve risaleler.js dört risaleyi numara sırasıyla kayıpsız 
             ->and($risale->legacyBlockCount)->toBe(count($legacy['blocks']))
             ->and($risale->coverUrl)->toStartWith('https://static.wixstatic.com/')
             ->and($risale->pdfUrl)->toEndWith('.pdf')
-            ->and(array_map(static fn ($entry): string => $entry->text, TableOfContents::fromBlocks($risale->blocks)))->toBe($legacyHeadings)
+            ->and(array_map(static fn (TocEntry $entry): string => $entry->text, TableOfContents::fromBlocks($risale->blocks)))->toBe($legacyHeadings)
             ->and(count($words($plain)))->toBe(count($words($legacyText)));
 
         foreach ($legacySources as $citation) {
@@ -73,6 +75,6 @@ test('geçersiz girdiler atlanır, başlık eksikse data.js başlığı kullanı
         'window.TD_RISALE = {"iki": {"no": 2, "blocks": [{"t": "h", "x": "Giriş"}, "x"]}, "bir": {"no": 1, "slug": "bir", "title": "Bir", "subtitle": "Alt"}, "bozuk": "x"};',
     );
 
-    expect(array_map(static fn ($risale): array => [$risale->number, $risale->slug, $risale->title, $risale->subtitle, count($risale->blocks)], $risaleler))
+    expect(array_map(static fn (LegacyRisale $risale): array => [$risale->number, $risale->slug, $risale->title, $risale->subtitle, count($risale->blocks)], $risaleler))
         ->toBe([[1, 'bir', 'Bir', 'Alt', 0], [2, 'iki', 'İkinci', '', 1]]);
 })->group('TG-DB-12');

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Blocks\TocEntry;
 use App\Domain\Content\ContentType;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
@@ -68,7 +69,7 @@ test('örnek PDF bölümlü taslak eser olur: bölüm başlıkları içindekiler
         ->and($book->published_at)->toBeNull()
         ->and($book->series_id)->toBe($series->id)
         ->and($book->series_number)->toBe(2)
-        ->and(array_map(static fn ($entry): string => $entry->text, $book->tableOfContents()))->toBe(['1. Giriş', 'Sabrın Mertebeleri', 'SONUÇ'])
+        ->and(array_map(static fn (TocEntry $entry): string => $entry->text, $book->tableOfContents()))->toBe(['1. Giriş', 'Sabrın Mertebeleri', 'SONUÇ'])
         ->and($book->firstMedia(MediaRole::Pdf)?->id)->toBe($pdf->id)
         ->and($book->created_by)->toBe($this->editor->id)
         ->and($notification['actions'][0]['url'])->toBe(BookResource::getUrl('edit', ['record' => $book]));

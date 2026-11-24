@@ -89,7 +89,7 @@ final class LegacyRisaleler
         try {
             $decoded = json_decode(rtrim(trim(substr($source, $start)), ';'), true, flags: JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
-            throw new InvalidArgumentException($name.' okunamadı: '.$exception->getMessage(), previous: $exception);
+            throw new InvalidArgumentException($name.' okunamadı: '.$exception->getMessage(), $exception->getCode(), previous: $exception);
         }
 
         return is_array($decoded) ? $decoded : [];

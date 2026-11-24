@@ -39,7 +39,7 @@ class AddSectionAction extends Action
             ->modalDescription('Bölüm metnin sonuna eklenir ve bölümün düzenleme sayfası açılır. Başlık okuyucudaki içindekiler listesinde görünür; sırası bölüm sayfasındaki “Yukarı taşı” ile değiştirilir.')
             ->modalSubmitActionLabel('Bölümü ekle')
             ->authorize('update')
-            ->visible(static fn (?Model $record): bool => $record instanceof Model && ! (method_exists($record, 'trashed') && $record->trashed()))
+            ->visible(static fn (?Model $record): bool => $record instanceof Model && (! method_exists($record, 'trashed') || ! $record->trashed()))
             ->schema([
                 TextInput::make('heading')
                     ->label('Bölüm başlığı')

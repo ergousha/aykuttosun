@@ -9,6 +9,7 @@ use App\Filament\Actions\PreviewAction;
 use App\Filament\Content\Pages\EditContentRecord;
 use App\Filament\Content\RevisionHistoryAction;
 use App\Filament\Resources\BookSeries\BookSeriesResource;
+use Filament\Actions\Action;
 
 class EditBookSeries extends EditContentRecord
 {
@@ -18,7 +19,7 @@ class EditBookSeries extends EditContentRecord
     protected function getHeaderActions(): array
     {
         $actions = array_map(
-            static fn ($action) => $action instanceof RevisionHistoryAction ? $action->fieldLabels(['title' => 'Seri adı', 'description' => 'Kısa açıklama']) : $action,
+            static fn (Action $action): Action => $action instanceof RevisionHistoryAction ? $action->fieldLabels(['title' => 'Seri adı', 'description' => 'Kısa açıklama']) : $action,
             parent::getHeaderActions(),
         );
 

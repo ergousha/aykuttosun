@@ -204,7 +204,7 @@ class EditBookSection extends EditRecord
     {
         $title = BookSections::split($this->record->body)[$this->section]['title'] ?? null;
 
-        return $title === null ? 'Giriş (başlıksız)' : $title;
+        return $title ?? 'Giriş (başlıksız)';
     }
 
     /**

@@ -156,7 +156,8 @@ class BookResource extends ContentResource
             ->columns([
                 ImageColumn::make('cover')
                     ->label('Kapak')
-                    ->state(static fn (Book $record): ?string => $record->firstMedia(MediaRole::Cover)?->thumbnailUrl())
+                    // ImageColumn göreli yolu disk yolu sanar; medya adresi mutlak verilir.
+                    ->state(static fn (Book $record): ?string => ($thumbnail = $record->firstMedia(MediaRole::Cover)?->thumbnailUrl()) === null ? null : url($thumbnail))
                     ->imageHeight(48),
                 TextColumn::make('series.title')->label('Seri'),
                 TextColumn::make('series_number')->label('No')->numeric(),

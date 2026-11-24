@@ -68,8 +68,12 @@ test('eser yalnızca kendisi ve serisi yayındayken görünür', function (): vo
     Carbon::setTestNow(Carbon::now()->addDays(2));
     expect(Book::query()->visible()->pluck('id')->all())->toEqualCanonicalizing([$book->id, $scheduled->id]);
 
+    expect(app(ContentModels::class)->find(ContentType::Eser, $book->id)?->getKey())->toBe($book->id);
+
     $series->unpublish();
     expect(Book::query()->visible()->count())->toBe(0)
+        ->and(Book::query()->scopes(['visible'])->count())->toBe(0)
+        ->and(app(ContentModels::class)->find(ContentType::Eser, $book->id))->toBeNull()
         ->and($book->refresh()->isVisible())->toBeFalse();
 })->group('TG-APP-02');
 
@@ -80,10 +84,10 @@ test('kaydetme, yayınlama, silme, geri yükleme ve medya bağlama tam sayfa ön
 
     $steps = [
         static fn () => $book->update(['subtitle' => 'Yeni alt başlık']),
-        static fn () => $book->unpublish(),
-        static fn () => $book->publish(),
-        static fn () => $book->delete(),
-        static fn () => $book->restore(),
+        $book->unpublish(...),
+        static fn (): Book => $book->publish(),
+        $book->delete(...),
+        $book->restore(...),
         static fn () => $book->syncMedia(MediaRole::Cover, CreatesMedia::make(MediaType::Image)),
         static fn () => $series?->update(['description' => 'Kısa açıklama']),
     ];

@@ -31,7 +31,7 @@ test('gövde H2 başlıklarından bölümlere ayrılır; başlıksız giriş ba�
     $sections = BookSections::split(bookSectionsBody());
 
     expect(array_column($sections, 'title'))->toBe([null, 'Giriş', 'Sonuç', 'Kaynakça'])
-        ->and(array_map('count', array_column($sections, 'blocks')))->toBe([1, 2, 1, 0])
+        ->and(array_map(count(...), array_column($sections, 'blocks')))->toBe([1, 2, 1, 0])
         ->and(BookSections::join($sections))->toBe(bookSectionsBody())
         ->and(BookSections::split(null))->toBe([])
         ->and(BookSections::split([bookSectionsH2('Tek')]))->toBe([['title' => 'Tek', 'blocks' => []]]);

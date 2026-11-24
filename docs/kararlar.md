@@ -1386,7 +1386,9 @@ Seriler, eserler/risaleler ve okuyucu (İG §4.5, §7). Migration bloğu `2026_1
   `title`, `subtitle`, `body` (JSON içerik blokları), ortak kolonlar; `unique(series_id, series_number)`,
   `index(series_id, sort_order)`. Kapak, tam metin PDF ve ses `mediables`'tadır (`MediaRole::Cover|Pdf|Audio`).
 - **Görünürlük:** `Book::visible()` eserin kendisinin ve serisinin görünür olmasını ister (`whereHas('series',
-  visible)`; çöp kutusundaki seri sayılmaz); `isVisible()` aynı kuralı uygular. Böylece taslak bir serinin eseri
+  visible)`; çöp kutusundaki seri sayılmaz); `isVisible()` aynı kuralı uygular. `Book`'taki `#[Scope] visible()`
+  `HasPublication::scopeVisible`'ın önüne geçer (Laravel öznitelikli scope'u önce çağırır; trait'inki
+  `scopeOwnVisible` adıyla kullanılır). Böylece taslak bir serinin eseri
   `/risale/{slug}` adresinde, `/kitaplar`'da, dinleme sayacında (`ContentModels::find`) ve aramada görünmez.
   Panelde eser formu "Seri yayında değilse eser sitede görünmez." uyarısını verir.
 - **Seri silme:** Çöp kutusunda olmayan eseri olan seri çöp kutusuna atılamaz; çöp kutusundakiler dahil eseri olan
@@ -1507,7 +1509,12 @@ Seriler, eserler/risaleler ve okuyucu (İG §4.5, §7). Migration bloğu `2026_1
 
 ### K-C5-10 · Ortak dosya değişiklikleri
 - `tests/senaryolar/README.md` (C5 data-test adları), `database/seeders/Support/fixtures/risale-kapak.jpg` (yeni dosya,
-  mevcut dosyalara dokunulmadı), bu bölüm. Modül dosyaları: `resources/css/moduller/kulliyat.css` (`kulliyat.js`
+  mevcut dosyalara dokunulmadı), bu bölüm.
+- `app/Domain/Content/ContentType.php`, `tests/Unit/Content/ContentTypeTest.php`,
+  `tests/Feature/Content/ContentMorphMapTest.php`: yalnızca `kulliyat-serisi` ve `eser` satırları. `BookSeries` ve `Book`
+  sınıfları var olunca Rector'un `StringClassNameToClassConstantRector` kuralı bu dizgileri `::class`'a çeviriyor
+  (`make lint` aksi hâlde kırmızı). Diğer modüller de kendi satırlarında aynısını yapacağından entegrasyonda bu üç
+  dosyada bitişik satır çakışması beklenir; çözüm hepsini `::class` (ve `use`) olarak birleştirmektir. Modül dosyaları: `resources/css/moduller/kulliyat.css` (`kulliyat.js`
   boş kaldı: içindekiler kaydırması, ilerleme çubuğu, yazı boyutu ve paylaşım kabuktadır, K-B3-01).
 
 ### K-C5-11 · Entegrasyon notları

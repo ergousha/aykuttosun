@@ -60,13 +60,7 @@ final class PdfSections
 
     private static function hasSections(PdfDraft $draft): bool
     {
-        foreach ($draft->blocksOfType(BlockType::Heading) as $heading) {
-            if (($heading['data']['level'] ?? 2) === 2) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($draft->blocksOfType(BlockType::Heading), fn (array $heading): bool => ($heading['data']['level'] ?? 2) === 2);
     }
 
     private static function promoteSubheadings(PdfDraft $draft): PdfDraft

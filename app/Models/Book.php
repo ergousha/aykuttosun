@@ -122,7 +122,8 @@ class Book extends Model implements DraftableFromPdf
      *
      * @param  Builder<static>  $query
      */
-    public function scopeVisible(Builder $query): void
+    #[Scope]
+    protected function visible(Builder $query): void
     {
         $this->scopeOwnVisible($query);
         $query->whereHas('series', static function (Builder $series): void {

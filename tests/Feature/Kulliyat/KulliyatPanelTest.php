@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Audit\AuditAction;
+use App\Domain\Blocks\TocEntry;
 use App\Domain\Content\ContentType;
 use App\Domain\Kulliyat\BookSections;
 use App\Domain\Kulliyat\KulliyatCatalog;
@@ -154,7 +155,7 @@ test('"Bölüm ekle" metnin sonuna bölüm başlığı ve paragraf ekler, kayded
 
     $book->refresh();
 
-    expect(array_map(static fn ($entry): string => $entry->text, $book->tableOfContents()))->toBe(['Giriş', '1. İmanın Ufku: İhsan', 'Son Söz', 'Kaynakça'])
+    expect(array_map(static fn (TocEntry $entry): string => $entry->text, $book->tableOfContents()))->toBe(['Giriş', '1. İmanın Ufku: İhsan', 'Son Söz', 'Kaynakça'])
         ->and(array_slice($book->body ?? [], -2))->toBe([
             ['type' => 'heading', 'data' => ['level' => 2, 'text' => 'Kaynakça']],
             ['type' => 'paragraph', 'data' => ['text' => 'Kur\'ân-ı Kerîm']],

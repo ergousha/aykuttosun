@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Content;
 
+use App\Models\Book;
+use App\Models\BookSeries;
 use Filament\Support\Contracts\HasLabel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -78,8 +80,8 @@ enum ContentType: string implements HasLabel
             self::Makale => 'App\Models\Article',
             self::Deneme => 'App\Models\Essay',
             self::Siir => 'App\Models\Poem',
-            self::KulliyatSerisi => 'App\Models\BookSeries',
-            self::Eser => 'App\Models\Book',
+            self::KulliyatSerisi => BookSeries::class,
+            self::Eser => Book::class,
             self::Sohbet => 'App\Models\TalkSeries',
             self::Sayfa => 'App\Models\Page',
         };

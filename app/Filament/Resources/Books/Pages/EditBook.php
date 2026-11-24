@@ -10,6 +10,7 @@ use App\Filament\Content\Pages\EditContentRecord;
 use App\Filament\Content\RevisionHistoryAction;
 use App\Filament\Resources\Books\Actions\AddSectionAction;
 use App\Filament\Resources\Books\BookResource;
+use Filament\Actions\Action;
 
 class EditBook extends EditContentRecord
 {
@@ -19,7 +20,7 @@ class EditBook extends EditContentRecord
     protected function getHeaderActions(): array
     {
         $actions = array_map(
-            static fn ($action) => $action instanceof RevisionHistoryAction ? $action->fieldLabels(BookResource::FIELD_LABELS) : $action,
+            static fn (Action $action): Action => $action instanceof RevisionHistoryAction ? $action->fieldLabels(BookResource::FIELD_LABELS) : $action,
             parent::getHeaderActions(),
         );
 

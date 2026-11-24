@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Domain\Content\ContentType;
+use App\Models\Book;
+use App\Models\BookSeries;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -15,8 +17,8 @@ test('içerik türleri, takma adları ve model sınıfları sözleşmedeki gibid
         'makale' => 'App\Models\Article',
         'deneme' => 'App\Models\Essay',
         'siir' => 'App\Models\Poem',
-        'kulliyat-serisi' => 'App\Models\BookSeries',
-        'eser' => 'App\Models\Book',
+        'kulliyat-serisi' => BookSeries::class,
+        'eser' => Book::class,
         'sohbet' => 'App\Models\TalkSeries',
         'sayfa' => 'App\Models\Page',
     ]);

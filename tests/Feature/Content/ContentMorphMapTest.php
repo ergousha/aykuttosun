@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Content\ContentType;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
+use App\Models\BookSeries;
 use App\Models\Media;
 use App\Models\Revision;
 use App\Models\User;
@@ -15,7 +16,7 @@ use Tests\Support\Models\TestArticle;
 
 test('içerik modelleri çok biçimli ilişkilerde ContentType takma adıyla eşlenir; diğerleri sınıf adıyla kalır', function (): void {
     expect(Relation::getMorphedModel('makale'))->toBe('App\Models\Article')
-        ->and(Relation::getMorphedModel('kulliyat-serisi'))->toBe('App\Models\BookSeries')
+        ->and(Relation::getMorphedModel('kulliyat-serisi'))->toBe(BookSeries::class)
         ->and((new User)->getMorphClass())->toBe(User::class)
         ->and((new Media)->getMorphClass())->toBe(Media::class)
         ->and(Relation::requiresMorphMap())->toBeFalse();

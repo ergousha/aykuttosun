@@ -321,7 +321,7 @@ test('vitrin sayfası öne çıkarılacak içeriği türüne göre arar ve adın
     $article = TestArticle::query()->create(['title' => 'Sabır ve Şükür']);
     $items = app(ShowcaseItems::class);
 
-    expect($items->availableTypes())->toBe(['makale' => 'Makale'])
+    expect($items->availableTypes())->toMatchArray(['makale' => 'Makale', 'deneme' => 'Deneme'])
         ->and($items->searchOptions(ContentType::Makale, ''))->toBe(['makale:'.$article->id => 'Sabır ve Şükür'])
         ->and($items->searchOptions(ContentType::Siir, 'x'))->toBe([])
         ->and($items->label(new ShowcaseReference(ContentType::Makale, $article->id)))->toBe('Makale: Sabır ve Şükür')

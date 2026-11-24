@@ -84,7 +84,8 @@ Cypress onları `cy.request` ile çağırır (karar: `docs/kararlar.md` K-B4-06)
 `run()` içinde veriyi kurar, Cypress'e dönecek değerleri `$this->remember('anahtar', $deger)` ile kaydeder.
 Mevcut tohumlar: `empty`, `panel-user`, `gunluk-hikmet` (âyet/hadis/söz ve takvim atamaları + isteğe bağlı panel
 hesabı; C1/C4), `makale` (C2: makale/deneme, isteğe bağlı panel hesabı ve kütüphanede PDF), `siir` (bir şiir;
-`status`, `audio`, `title`, `body`, `other` parametreleriyle).
+`status`, `audio`, `title`, `body`, `other` parametreleriyle), `kulliyat` (C5; seri, eserler, isteğe bağlı panel
+kullanıcısı).
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
@@ -157,6 +158,21 @@ yazılır.
 | `siir-ekle` | Panel şiir listesi: "Yeni şiir" düğmesi | C3 |
 | `siir-basligi`, `siir-metni-alani`, `siir-imzasi` | Panel şiir formu: başlık, şiir metni (düz metin alanı), yazar imzası | C3 |
 | `siir-kaydet` | Panel şiir formu: oluştur / kaydet düğmesi | C3 |
+| `kulliyat-seri` | /kitaplar: bir serinin kapsayıcısı (eserli seri bölümü veya "Yakında" kartı) | C5 |
+| `kulliyat-yakinda` | /kitaplar: görünür eseri olmayan serinin "Yakında…" etiketi | C5 |
+| `kulliyat-bos` | /kitaplar: hiç seri yokken gösterilen kart | C5 |
+| `eser-karti`, `eser-kapak`, `eser-basligi`, `eser-oku` | /kitaplar: eser kartı, kapak bağlantısı, ad bağlantısı, "Oku" düğmesi (kartta PDF varsa `pdf-indir`) | C5 |
+| `risale-okuyucu` | Risale okuyucusunun kapsayıcısı (`<article class="reader">`) | C5 |
+| `okuma-suresi` | Okuyucu: "Aykut Tosun · N dk okuma" | C5 |
+| `icindekiler`, `icindekiler-bolum` | Okuyucu: içindekiler listesi ve bölüm düğmeleri (`data-goto`; bölüm yoksa liste yok) | C5 |
+| `risale-metni` | Okuyucu: risale gövdesi (`<div class="prose risale">`) | C5 |
+| `risale-gecis`, `onceki-risale`, `sonraki-risale` | Okuyucu: seri içinde önceki/sonraki geçişi | C5 |
+| `eser-serisi`, `eser-sira-no`, `eser-adi` | Panel eser formu: seri seçimi, seri sıra numarası, eser adı | C5 |
+| `seri-adi` | Panel seri formu: seri adı | C5 |
+| `eser-icindekiler`, `eser-bolum-duzenle` | Panel eser düzenleme: bölüm listesi ve bölüm düzenleme bağlantıları | C5 |
+| `bolum-ekle`, `bolum-basligi`, `bolum-metni` | Panel eser düzenleme: "Bölüm ekle" düğmesi ve penceredeki başlık / ilk paragraf alanları | C5 |
+| `bolum-basligi-duzenle`, `bolum-sil`, `esere-don` | Panel bölüm sayfası: bölüm başlığı alanı, "Bölümü sil", "Esere dön" | C5 |
+| `pdf-taslak-seri` | Panel "PDF'ten bölümlü taslak" penceresi: seri seçimi | C5 |
 
 ## Başlangıç senaryoları
 

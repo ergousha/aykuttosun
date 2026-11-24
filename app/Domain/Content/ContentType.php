@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Content;
 
 use App\Models\Article;
+use App\Models\Book;
+use App\Models\BookSeries;
 use App\Models\Essay;
 use App\Models\Hadith;
 use App\Models\Poem;
@@ -84,8 +86,8 @@ enum ContentType: string implements HasLabel
             self::Makale => Article::class,
             self::Deneme => Essay::class,
             self::Siir => Poem::class,
-            self::KulliyatSerisi => 'App\Models\BookSeries',
-            self::Eser => 'App\Models\Book',
+            self::KulliyatSerisi => BookSeries::class,
+            self::Eser => Book::class,
             self::Sohbet => 'App\Models\TalkSeries',
             self::Sayfa => 'App\Models\Page',
         };

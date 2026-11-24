@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Domain\Content\ContentType;
 use App\Models\Article;
+use App\Models\Book;
+use App\Models\BookSeries;
 use App\Models\Essay;
 use App\Models\Hadith;
 use App\Models\Poem;
@@ -21,8 +23,8 @@ test('içerik türleri, takma adları ve model sınıfları sözleşmedeki gibid
         'makale' => Article::class,
         'deneme' => Essay::class,
         'siir' => Poem::class,
-        'kulliyat-serisi' => 'App\Models\BookSeries',
-        'eser' => 'App\Models\Book',
+        'kulliyat-serisi' => BookSeries::class,
+        'eser' => Book::class,
         'sohbet' => 'App\Models\TalkSeries',
         'sayfa' => 'App\Models\Page',
     ]);

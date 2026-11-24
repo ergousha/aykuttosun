@@ -1,1 +1,71 @@
 /* Külliyat: seriler, eserler, risaleler (C5) için ziyaretçi stilleri. */
+
+/* <x-media.picture> görseli <picture> içine sarar; eski .book .cover img ve .r-intro img kuralları aynen işlesin. */
+.r-intro picture {
+    display: block;
+    flex: none;
+}
+
+.book .cover picture {
+    display: block;
+    height: 100%;
+}
+
+/* Eski görselde width/height öznitelikleri yoktu; kapak 96 px genişlikte orantılı kalsın. */
+.r-intro img {
+    height: auto;
+}
+
+/* <x-site.pdf-indir> her zaman "btn sm" üretir; eski okuyucudaki iki PDF düğmesi normal boydaydı. */
+.r-intro .btn.sm.r-pdf,
+.r-end .btn.sm.r-pdf {
+    min-height: 44px;
+    padding: 11px 18px;
+    font-size: 0.95rem;
+}
+
+/* Birden çok eserli seri alt alta. */
+.kulliyat-seri + .kulliyat-seri {
+    margin-top: 40px;
+}
+
+.kulliyat-seri-aciklama {
+    margin: -8px 0 18px;
+    color: var(--muted);
+}
+
+.card .kulliyat-seri-aciklama {
+    margin: 0 0 0.4em;
+}
+
+.reader .sesli-dinle {
+    margin: 0 0 14px;
+}
+
+/* Eski risalede madde satırları ayrı p.r-li idi: listeden sonraki paragrafla arada yalnızca maddenin .35em payı vardı. */
+.prose.risale ul.r-list {
+    margin-bottom: 0;
+}
+
+/*
+ * Açık temada site.css'in altın rengi (#b98d3e) krem zeminde küçük yazı için yeterli karşıtlıkta değil (2,7:1); okuyucu
+ * üst etiketi ve imza satırı biraz koyu altınla AA'yı (4,7:1) sağlar. Koyu tema eski renkte kalır.
+ */
+.reader {
+    --kulliyat-altin-yazi: #87672a;
+}
+
+[data-theme='dark'] .reader {
+    --kulliyat-altin-yazi: var(--gold);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .reader {
+        --kulliyat-altin-yazi: var(--gold);
+    }
+}
+
+.reader .r-intro .eyebrow,
+.prose.risale .r-sign {
+    color: var(--kulliyat-altin-yazi);
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Audit\AuditLogger;
+use App\Domain\Content\ContentType;
 use App\Domain\Publishing\PreviewUrl;
 use App\Domain\Publishing\PublicationStateMachine;
 use App\Domain\Security\HtmlSanitizer;
@@ -14,6 +15,8 @@ use App\Support\PageCache\PageCache;
 use DateTimeInterface;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\ServiceProvider;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
@@ -49,6 +52,12 @@ class AppServiceProvider extends ServiceProvider
         // Panelde tarih seçicileri, tablo kolonları ve infolist alanları İstanbul saatiyle gösterilir;
         // veritabanı ve uygulama UTC'dir (docs/uygulama-plani.md §4.1).
         FilamentTimezone::set(fn (): string => $this->displayTimezone());
+
+        // İçerik modelleri çok biçimli ilişkilerde ContentType takma adıyla yazılır (K-C0-01). enforceMorphMap
+        // kullanılmaz: User, Media, Menu … satırları tam sınıf adıyla kalır.
+        /** @var array<string, class-string<Model>> $morphMap sınıflar modüllerde yazılır (Dalga C) */
+        $morphMap = ContentType::morphMap();
+        Relation::morphMap($morphMap);
     }
 
     /**

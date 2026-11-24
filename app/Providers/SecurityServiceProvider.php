@@ -43,6 +43,8 @@ class SecurityServiceProvider extends ServiceProvider
         'password-reset' => 5,
         'katilim' => 5,
         'arama' => 30,
+        // Sesli dinleme sayacı (GET /i/dinle/{tür}/{id}, K-C0-03).
+        'dinle' => 60,
     ];
 
     /** Parola sızıntı servisi (api.pwnedpasswords.com) için en uzun bekleme, saniye. */

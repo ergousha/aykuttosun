@@ -85,6 +85,13 @@ Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır. Ayrınt
 | Test uç noktaları | `routes/site/_testing.php`; denetleyiciler ve tohumlar `tests/Senaryo/` (autoload-dev), saat `App\Http\Middleware\ApplyTestingState` | yalnızca `APP_ENV=testing`: `POST /_test/seed/{senaryo}` (`Tests\Senaryo\Seeders\<Ad>Seeder`), `POST /_test/saat` (TG-TST-05, K-B4-06) |
 | Senaryo `data-test` adları | `tests/senaryolar/README.md` "Anlaşılan data-test adları" | Cypress yalnızca `data-test` ile seçer (TG-TST-04); yeni adlar tabloya yazılır (K-BE-02) |
 | Sürüm (`RELEASE`) ve deploy sonrası adımlar | `App\Support\Deployment\ReleaseState`, `PostDeploy`, `routes/console.php` `post-deploy` | deploy kökteki `RELEASE`'e commit SHA yazar; `/health` ve deploy sonrası adımlar aynı okuyucuyu kullanır; bakım sayfası `errors::503` (TG-ENV-06, TG-ENV-10, K-B4-03, K-B4-04) |
+| `ContentType` enum + `ContentModels` | `app/Domain/Content`, `app/Support/Content` | içerik türü = morph takma adı (`Relation::morphMap`) = önizleme türü = dinleme sayacı türü; tür → model sınıfı (K-C0-01) |
+| "Sesli Dinle", kart göstergesi, "PDF olarak indir" | `<x-site.sesli-dinle>`, `<x-site.sesli-dinle-simge>`, `<x-site.pdf-indir>` (`App\View\Components\Site`), `resources/js/moduller/sesli-dinle.js` | ses/PDF yoksa işaretleme yok; oynatıcı ilk oynatmada `GET /i/dinle/{tür}/{id}` (TG-APP-21, K-C0-02) |
+| Dinleme sayacı | `listen_counts`, `App\Support\Content\ListenCounter`, `routes/site/dinle.php` | gün (İstanbul) toplamı, atomik artırma, 204 + no-store, `throttle:dinle` (TG-APP-25, K-C0-03) |
+| Panel içerik kiti | `app/Filament/Content` | `PublicationFields`, `Pages\CreateContentRecord`/`EditContentRecord` (yayın hatası alanın altında), `ContentResource`, `ContentTable`, `RevisionHistoryAction` (TG-APP-01..04, K-C0-04) |
+| Modül varlık yuvaları | `resources/css/moduller/<modül>.css`, `resources/js/moduller/<modül>.js` | her modül yalnızca kendi iki dosyasını düzenler (K-C0-05) |
+| Örnek medya (tohumlar) | `Database\Seeders\Support\FixtureMedia` | `audio()`, `pdf()`, `image()`; idempotent, üretimde ve gerçek diskli testte yüklemez (K-C0-06) |
+| PDF'ten taslak | `app/Domain/Pdf` (`PdfDrafter`, `PdfDraft`), `App\Jobs\CreateDraftFromPdf`, `App\Models\Contracts\DraftableFromPdf`, `App\Filament\Content\CreateDraftFromPdfAction` | PDF → bloklar; kuyrukta her zaman Taslak; panel bildirimi "Taslağı aç" (TG-APP-09, K-C0-08/09) |
 
 İçerik tablolarının ortak kolonları (TG-DB-04): `id`, `slug` (unique), `status`, `published_at`, `sort_order`, `search_text` (+FULLTEXT), `created_by`, `updated_by`, zaman damgaları, `deleted_at`.
 

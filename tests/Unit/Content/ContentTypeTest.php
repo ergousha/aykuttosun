@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Content\ContentType;
+use App\Models\TalkSeries;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -17,7 +18,7 @@ test('içerik türleri, takma adları ve model sınıfları sözleşmedeki gibid
         'siir' => 'App\Models\Poem',
         'kulliyat-serisi' => 'App\Models\BookSeries',
         'eser' => 'App\Models\Book',
-        'sohbet' => 'App\Models\TalkSeries',
+        'sohbet' => TalkSeries::class,
         'sayfa' => 'App\Models\Page',
     ]);
 })->group('TG-APP-02', 'TG-APP-03');

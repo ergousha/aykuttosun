@@ -82,7 +82,7 @@ Cypress onları `cy.request` ile çağırır (karar: `docs/kararlar.md` K-B4-06)
 
 **Yeni senaryo tohumu:** `tests/Senaryo/Seeders/<Ad>Seeder.php`, `Tests\Senaryo\ScenarioSeeder`'dan türer,
 `run()` içinde veriyi kurar, Cypress'e dönecek değerleri `$this->remember('anahtar', $deger)` ile kaydeder.
-Mevcut tohumlar: `empty`, `panel-user`.
+Mevcut tohumlar: `empty`, `panel-user`, `sohbet-serileri`.
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
@@ -114,6 +114,14 @@ yazılır.
 | `surum-gecmisi` | Panel düzenleme sayfası: "Sürüm geçmişi" düğmesi (pencerede "Bu sürüme dön") | C0 |
 | `pdf-taslak` | Panel liste sayfası: "PDF'ten taslak oluştur" düğmesi | C0 |
 | `icerik-sil`, `icerik-geri-yukle`, `icerik-kalici-sil` | Panel düzenleme sayfası: çöp kutusuna at / geri yükle / kalıcı sil (yalnızca Admin) | C0 |
+| `sohbet-listesi`, `sohbet-karti`, `sohbet-yok` | /sohbetler: kart ızgarası, seri kartı (bağlantı), seri yokken bilgilendirme | C6 |
+| `podcast-olarak-dinle` | /sohbetler: "Podcast olarak dinle" bağlantısı | C6 |
+| `sohbet-oynatici`, `sohbet-oynatici-baslat` | Seri sayfası: YouTube oynatma listesi kutusu (`data-pl` = liste kimliği; dokununca içine youtube-nocookie çerçevesi gelir) ve yer tutucu düğmesi | C6 |
+| `sohbet-bilgi-karti` | Seri sayfası: oynatma listesi yokken YouTube kanalına yönlendiren bilgi kartı | C6 |
+| `sohbet-dinle`, `sohbet-youtube`, `sohbet-youtube-kanali`, `sohbet-spotify`, `sohbet-apple-podcasts` | Seri sayfası: dinleme bağlantıları satırı ve bağlantıları | C6 |
+| `podcast-listesi`, `podcast-karti`, `podcast-spotify`, `podcast-apple-podcasts`, `podcast-yok` | /podcastler: ızgara, seri kartı, platform bağlantıları, seri yokken bilgilendirme | C6 |
+| `sohbet-yeni`, `sohbet-kaydet` | Panel › Sohbetler › Seriler: "Yeni" ve düzenleme sayfasının "Kaydet" düğmesi | C6 |
+| `sohbet-alan-baslik`, `sohbet-alan-adres`, `sohbet-alan-kisa-tanitim`, `sohbet-alan-aciklama`, `sohbet-alan-oynatma-listesi`, `sohbet-alan-youtube-kanali`, `sohbet-alan-spotify`, `sohbet-alan-apple-podcasts` | Panel seri formu alanları (`<input>`/`<textarea>`) | C6 |
 
 ## Başlangıç senaryoları
 
@@ -122,3 +130,4 @@ yazılır.
 | `guvenlik/gizli-yollar.feature` (`@duman`, TG-ENV-07) | Etkin, geçiyor |
 | `kimlik/giris.feature` (`@panel`) | Etkin, geçiyor |
 | `kabuk/ana-sayfa.feature` (`@ziyaretci`) | Etkin, iki görünümde geçiyor |
+| `sohbet/sohbet-sayfasi.feature`, `sohbet/podcastler.feature` (`@sohbet`) | Etkin, iki görünümde geçiyor; YouTube istekleri sahte yanıtla karşılanır |

@@ -274,3 +274,38 @@ test('panel listesi sitedeki sırayla açılır', function (): void {
 
     Livewire::test(ListArticles::class)->assertCanSeeTableRecords([$old, $older, $new], inOrder: true);
 });
+
+test('arşivdeki yazı "Yayında" + ileri tarihle zamanlanmaz; hata tarih alanının altında görünür', function (): void {
+    $archived = panelWriting(Article::class, ['status' => ContentStatus::Archived, 'published_at' => Carbon::now()->subMonth()]);
+
+    Livewire::test(EditArticle::class, ['record' => $archived->getRouteKey()])
+        ->fillForm(['status' => 'published', 'published_at' => Carbon::now()->addDays(3)])
+        ->call('save')
+        ->assertHasFormErrors(['published_at']);
+
+    // Zamanlanmışken arşive alınmış (tarihi hâlâ ileride) kayıt yalnızca durumu "Yayında" yapılarak da zamanlanmaz.
+    $future = panelWriting(Article::class, ['title' => 'Arşivde bekleyen', 'status' => ContentStatus::Archived, 'published_at' => Carbon::now()->addWeek()]);
+
+    Livewire::test(EditArticle::class, ['record' => $future->getRouteKey()])
+        ->fillForm(['status' => 'published'])
+        ->call('save')
+        ->assertHasFormErrors(['published_at'])
+        ->fillForm(['status' => 'draft'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($archived->refresh()->status)->toBe(ContentStatus::Archived)
+        ->and($future->refresh()->status)->toBe(ContentStatus::Draft);
+})->group('TG-APP-02', 'TG-TST-10');
+
+test('kaydedince kısa adres alanı normalleştirilmiş adresi gösterir', function (): void {
+    $article = panelWriting(Article::class);
+
+    Livewire::test(EditArticle::class, ['record' => $article->getRouteKey()])
+        ->fillForm(['slug' => '  Özel ADRES İçin Şu Çağrı!! '])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertFormSet(['slug' => 'ozel-adres-icin-su-cagri']);
+
+    expect($article->refresh()->slug)->toBe('ozel-adres-icin-su-cagri');
+})->group('TG-APP-08', 'TG-TST-10');

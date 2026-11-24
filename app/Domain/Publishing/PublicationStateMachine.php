@@ -19,7 +19,7 @@ use DateTimeInterface;
  *
  * published_at kuralları:
  *   - Yayında: tarih boşsa şimdi atanır; geçmiş tarih korunur (geriye tarihli yayın, ör. veri aktarımı);
- *     ileri tarih verilirse içerik Zamanlanmış olur.
+ *     ileri tarih verilirse içerik Zamanlanmış olur (bu yüzden Arşiv'den ileri tarihle Yayında'ya geçilemez).
  *   - Zamanlanmış: tarih zorunludur ve geçiş anında ileri bir tarih olmalıdır. Tarihi geldiğinde içerik
  *     ayrı bir işleme gerek kalmadan görünür (visibility, TG-DB-04); bu yüzden kayıtlı bir Zamanlanmış
  *     içeriğin tarihi sonradan geçmiş olabilir ve bu geçerli bir durumdur.
@@ -71,7 +71,7 @@ final class PublicationStateMachine
 
         return match ($to) {
             ContentStatus::Published => $date instanceof DateTimeImmutable && $date > $current
-                ? new PublicationState(ContentStatus::Scheduled, $date)
+                ? $this->publishLater($from, $date)
                 : new PublicationState(ContentStatus::Published, $date ?? $current),
             ContentStatus::Scheduled => $this->schedule($from, $date, $current, $dateChanged),
             ContentStatus::Draft, ContentStatus::Archived => new PublicationState($to, $date),
@@ -98,6 +98,19 @@ final class PublicationStateMachine
         }
 
         return $status;
+    }
+
+    /**
+     * Yayında + ileri tarih = Zamanlanmış. Hedef fiilen Zamanlanmış olduğundan o geçişin kuralı uygulanır: arşivden
+     * doğrudan zamanlamaya izin yoktur (K-A2-02, K-CD-05).
+     */
+    private function publishLater(ContentStatus $from, DateTimeImmutable $date): PublicationState
+    {
+        if (! $this->canTransition($from, ContentStatus::Scheduled)) {
+            throw InvalidPublicationException::cannotScheduleFrom($from);
+        }
+
+        return new PublicationState(ContentStatus::Scheduled, $date);
     }
 
     private function schedule(ContentStatus $from, ?DateTimeImmutable $date, DateTimeImmutable $now, bool $dateChanged): PublicationState

@@ -26,4 +26,15 @@ class EditBook extends EditContentRecord
 
         return [PreviewAction::make()->previewType(ContentType::Eser), AddSectionAction::make(), ...$actions];
     }
+
+    /**
+     * Gövde bu sayfada değil bölüm sayfalarında düzenlenir; yüzlerce KB'lık gövde Livewire anlık görüntüsüne
+     * konmaz (K-CD-11).
+     *
+     * @return list<string>
+     */
+    protected function attributesNotInForm(): array
+    {
+        return [...parent::attributesNotInForm(), 'body'];
+    }
 }

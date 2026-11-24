@@ -47,4 +47,40 @@ abstract class EditContentRecord extends EditRecord
     {
         return $this->mapPublicationErrors(fn (): Model => parent::handleRecordUpdate($record, $data));
     }
+
+    /**
+     * Formda alanı olmayan büyük kolonlar Livewire durumuna (tarayıcıya giden anlık görüntüye) konmaz: arama metni
+     * hiçbir formda yoktur; formda düzenlenmeyen gövde (ör. bölüm bölüm düzenlenen eser) alt sınıfta eklenir
+     * (K-CD-11). Kaydetme yalnızca form alanlarını yazdığı için atılan kolonlar değişmez.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        foreach ($this->attributesNotInForm() as $attribute) {
+            unset($data[$attribute]);
+        }
+
+        return $data;
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function attributesNotInForm(): array
+    {
+        return ['search_text'];
+    }
+
+    /**
+     * Kısa adres kayıtta HasTurkishSlug ile normalleştirilir; alan yenilenir ki editör gerçek adresi hemen görsün
+     * (K-CD-10).
+     */
+    protected function afterSave(): void
+    {
+        if (array_key_exists('slug', $this->getRecord()->getAttributes())) {
+            $this->refreshFormData(['slug']);
+        }
+    }
 }

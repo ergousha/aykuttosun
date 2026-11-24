@@ -117,3 +117,18 @@ test('tarihi gelmiş zamanlanmış içerik panelde yayında görünür', functio
         ->and($this->machine->effectiveStatus(ContentStatus::Scheduled, $this->now->modify('+1 second'), $this->now))->toBe(ContentStatus::Scheduled)
         ->and($this->machine->effectiveStatus(ContentStatus::Draft, null, $this->now))->toBe(ContentStatus::Draft);
 })->group('TG-APP-02');
+
+test('arşivdeki içerik Yayında + ileri tarihle de zamanlanamaz; geçmiş tarihle veya tarihsiz yayına girer', function (): void {
+    expect(fn () => $this->machine->transition(ContentStatus::Archived, ContentStatus::Published, $this->now->modify('+3 days'), $this->now))
+        ->toThrow(InvalidPublicationException::class, '"Arşiv" durumundaki içerik ileri bir tarihe zamanlanamaz; önce Taslak\'a alın ya da yayın tarihini bugün veya geçmiş bir tarih yapın.');
+
+    try {
+        $this->machine->transition(ContentStatus::Archived, ContentStatus::Published, $this->now->modify('+3 days'), $this->now);
+    } catch (InvalidPublicationException $exception) {
+        expect($exception->field())->toBe('published_at');
+    }
+
+    expect($this->machine->transition(ContentStatus::Archived, ContentStatus::Published, $this->now->modify('-3 days'), $this->now)->status)->toBe(ContentStatus::Published)
+        ->and($this->machine->transition(ContentStatus::Archived, ContentStatus::Published, null, $this->now)->status)->toBe(ContentStatus::Published)
+        ->and($this->machine->transition(ContentStatus::Published, ContentStatus::Published, $this->now->modify('+3 days'), $this->now)->status)->toBe(ContentStatus::Scheduled);
+})->group('TG-APP-02', 'TG-TST-10');

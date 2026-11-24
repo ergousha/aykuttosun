@@ -25,6 +25,14 @@ final class InvalidPublicationException extends DomainException
         );
     }
 
+    public static function cannotScheduleFrom(ContentStatus $from): self
+    {
+        return new self(
+            sprintf('"%s" durumundaki içerik ileri bir tarihe zamanlanamaz; önce Taslak\'a alın ya da yayın tarihini bugün veya geçmiş bir tarih yapın.', $from->getLabel()),
+            'published_at',
+        );
+    }
+
     public static function scheduleDateMissing(): self
     {
         return new self('Zamanlanmış yayın için yayın tarihi girilmelidir.', 'published_at');

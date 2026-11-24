@@ -15,11 +15,14 @@ use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Support\Site\SiteShell;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Route;
 
 /**
  * Site kabuğu (Dalga B3): eski sitenin menüleri (tools/template.html), iletişim kanalları (data.js "iletisim") ve
  * kabuk ayarlarının varsayılanları. Tekrar çalıştırılabilir: var olan menüye, dolu kanal tablosuna ve kayıtlı
- * ayarlara dokunmaz. Menüler ve kanallar gerçek (yayındaki) site verisidir, sahte veri değildir; yine de testlerde
+ * ayarlara dokunmaz. Tek istisna (Dalga C entegrasyonu, docs/kararlar.md K-CE-04): adresi tam olarak bir modül
+ * sayfasının eski adresi olan `url` öğeleri aynı sayfanın adlandırılmış rotasına (`route`) çevrilir; bağlantı
+ * aynı kalır, öğe eklenmez, başka alanı değişmez. Menüler ve kanallar gerçek (yayındaki) site verisidir, sahte veri değildir; yine de testlerde
  * gerçek telefon numarası bulunmasın diye (TG-TST-06) kanallar test ortamında eklenmez.
  */
 class SiteShellSeeder extends Seeder
@@ -33,6 +36,24 @@ class SiteShellSeeder extends Seeder
         SiteShell::APP_DESCRIPTION,
     ];
 
+    /**
+     * Eski adres → modülün rota adı. Rota yoksa (modül kaldırıldıysa) öğe `url` olarak kalır. Seri adresleri
+     * (/sohbet/mesnevi …) parametreli rota olduğundan menüde `url` kalır (K-C6-06, K-CE-04).
+     */
+    public const array ROUTE_ITEMS = [
+        '/aykut-tosun' => 'site.biyografi',
+        '/sohbetler' => 'site.sohbetler',
+        '/podcastler' => 'site.podcastler',
+        '/kitaplar' => 'site.kitaplar',
+        '/yazilar' => 'site.yazilar',
+        '/makaleler' => 'site.makaleler',
+        '/denemeler' => 'site.denemeler',
+        '/siirler' => 'site.siirler',
+        '/sozler' => 'site.sozler',
+        '/iletisim' => 'site.iletisim',
+        '/uygulama' => 'site.uygulama',
+    ];
+
     public function run(Settings $settings): void
     {
         foreach (self::SHELL_SETTINGS as $key) {
@@ -42,6 +63,8 @@ class SiteShellSeeder extends Seeder
         foreach (self::menus() as $location => [$name, $items]) {
             $this->seedMenu(MenuLocation::from($location), $name, $items);
         }
+
+        self::convertModuleUrls();
 
         if (! app()->environment('testing') && ! ContactChannel::query()->exists()) {
             $this->seedContactChannels();
@@ -97,6 +120,32 @@ class SiteShellSeeder extends Seeder
                 ['label' => 'Mobil Uygulama', 'url' => '/uygulama'],
             ]],
         ];
+    }
+
+    /**
+     * Var olan veritabanlarında B3'ün `url` olarak kurduğu modül öğelerini rotaya çevirir. Yalnızca adresi
+     * ROUTE_ITEMS'taki bir yolla birebir aynı (sondaki eğik çizgi hariç) olan `url` öğelerine dokunur; etiket,
+     * sıra, etkinlik, simge ve match_paths korunur. İkinci çalıştırmada çevrilecek öğe kalmaz.
+     *
+     * @return int çevrilen öğe sayısı
+     */
+    public static function convertModuleUrls(): int
+    {
+        $converted = 0;
+
+        foreach (MenuItem::query()->where('link_type', MenuLinkType::Url->value)->whereNotNull('url')->get() as $item) {
+            $path = rtrim(trim((string) $item->url), '/');
+            $route = self::ROUTE_ITEMS[$path] ?? null;
+
+            if ($route === null || ! Route::has($route)) {
+                continue;
+            }
+
+            $item->forceFill(['link_type' => MenuLinkType::Route, 'route_name' => $route, 'url' => null])->save();
+            $converted++;
+        }
+
+        return $converted;
     }
 
     /**

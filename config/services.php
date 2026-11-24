@@ -37,4 +37,16 @@ return [
         ],
     ],
 
+    /*
+    | Giden HTTP istekleri yalnızca bu adreslere yapılabilir (TG-SEC-16, docs/uygulama-plani.md §4.10).
+    | App\Support\Http\OutboundAllowlist uygular; biçimler o sınıfın açıklamasındadır. Yeni bir dış servis
+    | ekleyen modül adresini buraya gerekçesiyle ekler. OUTBOUND_ALLOWLIST_EXTRA (virgülle ayrılmış) yalnızca
+    | ortama özel adresler içindir (ör. yerel taklit sunucular).
+    */
+    'outbound_allowlist' => array_values(array_filter([
+        // Parola sızıntı denetimi (TG-SEC-01): Password::uncompromised(), k-anonimlik aralık sorgusu.
+        'api.pwnedpasswords.com',
+        ...explode(',', (string) env('OUTBOUND_ALLOWLIST_EXTRA', '')),
+    ])),
+
 ];

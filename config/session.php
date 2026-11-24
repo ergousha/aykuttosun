@@ -171,7 +171,9 @@ return [
     |
     */
 
-    'secure' => (bool) env('SESSION_SECURE_COOKIE', true),
+    // TG-SEC-04: Secure. Varsayılan yalnızca APP_ENV=local iken kapalıdır: yerel geliştirme düz HTTP'dir
+    // (http://localhost:8080) ve Safari, http://localhost'ta Secure çerezi kabul etmez (docs/kararlar.md K-B1-05).
+    'secure' => (bool) env('SESSION_SECURE_COOKIE', env('APP_ENV', 'production') !== 'local'),
 
     /*
     |--------------------------------------------------------------------------

@@ -8,6 +8,10 @@ use App\Domain\Access\RoleName;
 use App\Domain\Audit\AuditAction;
 use App\Models\Concerns\Auditable;
 use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -16,26 +20,33 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 
 /**
  * Panel kullanıcısı. Panele yalnızca etkin (is_active) ve rolü olan kullanıcılar girer.
+ * İki adımlı doğrulama (TG-SEC-05): Filament uygulama doğrulaması (TOTP) ve kurtarma kodları; gizli anahtar
+ * ve kodlar şifreli saklanır.
  *
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property string $password
  * @property int|null $role_id
  * @property bool $is_active
+ * @property Carbon|null $last_login_at
  * @property-read Role|null $role
  */
 #[Fillable(['name', 'email', 'password', 'role_id', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
     use Auditable;
 
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
+    use InteractsWithAppAuthentication;
+    use InteractsWithAppAuthenticationRecovery;
     use Notifiable;
 
     /**
@@ -79,6 +90,19 @@ class User extends Authenticatable implements FilamentUser
         return $this->is_active && $this->roleName() instanceof RoleName;
     }
 
+    /**
+     * Etkin Yönetici mi? Kullanıcı ve denetim ekranları bunu kullanır (App\Policies\UserPolicy).
+     */
+    public function isActiveAdmin(): bool
+    {
+        return $this->is_active && $this->isAdmin();
+    }
+
+    public function hasAppAuthentication(): bool
+    {
+        return filled($this->getAppAuthenticationSecret());
+    }
+
     protected function auditUpdateAction(): AuditAction
     {
         return $this->wasChanged('role_id') ? AuditAction::UserRoleChange : AuditAction::Update;
@@ -107,7 +131,7 @@ class User extends Authenticatable implements FilamentUser
      */
     protected function auditExcluded(): array
     {
-        return ['updated_at', 'created_at', 'remember_token'];
+        return ['updated_at', 'created_at', 'remember_token', 'last_login_at'];
     }
 
     /**
@@ -119,6 +143,7 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'last_login_at' => 'datetime',
         ];
     }
 

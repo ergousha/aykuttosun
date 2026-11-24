@@ -70,6 +70,9 @@ Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır. Ayrınt
 | `Settings` | `app/Domain/Settings` + `settings` tablosu | anahtar-değer, önbellekli, hassas değerler şifreli; `settings('site.motto')` |
 | `PageCache` + `CachePublicPage` | `app/Support/PageCache`, `app/Http/Middleware` | tam sayfa önbelleği ve `site` ara katman grubu (§4); `PageCache::bump()`, `PageCache::bumpAt()` |
 | `CspNonce` | `app/Support/Csp` | istek başına nonce, `csp_nonce()`; önbellekte yer tutucu (§4.4, §4.6) |
+| Güvenlik başlıkları ve CSP | `app/Http/Middleware/SecurityHeaders` (global), `config/security.php` `csp` | site ve panel politikaları; yeni kaynak (ör. bot doğrulama) yalnızca bu yapılandırmaya gerekçesiyle eklenir (K-B1-08/09) |
+| Hız sınırları | `SecurityServiceProvider::RATE_LIMITS`, `App\Support\Http\NamedRateLimit` | `login`, `password-reset`, `katilim`, `arama` (IP/dk); rotada `throttle:katilim` (TG-SEC-10, K-B1-10) |
+| Dış HTTP izin listesi | `App\Support\Http\OutboundAllowlist`, `config/services.php` `outbound_allowlist` | `Http` facade'ının tüm istekleri (§4.10, K-B1-03) |
 | Medya | `app/Models/Media`, `HasMedia` trait, `MediaPicker` Filament alanı | `mediables` çok biçimli ilişki, rol: `cover`, `audio`, `pdf`, `portrait`, `image` |
 | `PreviewUrl` + `VerifyPreviewSignature` | `app/Domain/Publishing`, `app/Http/Middleware` | imzalı, süreli önizleme adresi (TG-APP-03) |
 | `NavigationGroup` enum | `app/Filament` | panel menü grupları (§6) |

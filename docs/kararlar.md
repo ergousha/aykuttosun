@@ -349,3 +349,146 @@ Bağımsız doğrulamada bulunan açıklar ve kararlar. Her düzeltmenin onu yen
 ### K-AD-05 · İçindekiler çapaları ve dipnotlar
 - **Karar:** "dipnot" ile başlayan başlık slug'larının önüne `bolum-` eklenir (`Dipnot 1` → `bolum-dipnot-1`);
   dipnot (`dipnot-N`) ve gönderme (`dipnot-ref-N`) kimlikleriyle çakışma olmaz.
+
+## B2 – Medya kütüphanesi (24-11-2026)
+
+### K-B2-01 · Tablolar, durum ve silme
+- **Tablolar:** `media` (tür, durum, disk, `path`, `mime_type`, `original_name`, `size`, `checksum` (SHA-256), `width`,
+  `height`, `duration` (sn), `page_count`, `title`, `alt`, `credit`, `processing_error`, `processed_at`, created_by/
+  updated_by, soft delete), `media_variants` (genişlik başına WebP) ve `mediables` (çok biçimli bağ: `role`,
+  `sort_order`). Migration bloğu `2026_11_23_002000`, `…002010`, `…002020`.
+- **Durum:** `pending` → `ready` | `failed` (`App\Domain\Media\MediaStatus`). Dosya yalnızca `ready` iken public/media
+  altındadır; `Media::url()` aksi hâlde `null` döner. `checksum`, veri aktarımında (D4) aynı dosyanın ikinci kez
+  yüklenmemesi için kullanılabilir.
+- **Silme:** Soft delete (TG-DB-10); dosyalar yalnızca kalıcı silmede (varyantlarla birlikte) diskten kaldırılır.
+  **Kullanımdaki medya silinemez** (model `deleting` olayında `MediaInUse` fırlatır; panelde silme düğmesi kapalı,
+  toplu silmede atlanır ve bildirilir). Çöp kutusundaki içeriğin bağı da kullanım sayılır (içerik geri yüklenebilir);
+  sahibi artık olmayan bağ sayılmaz. `HasMedia` kullanan içerik çöp kutusuna atılınca bağlar korunur, kalıcı
+  silinince silinir. D3'ün çöp kutusu temizliği bu yüzden model üzerinden `forceDelete()` çağırmalıdır (toplu
+  sorguyla silmek bağları ve dosyaları bırakır).
+
+### K-B2-02 · Dosya türü denetimi (TG-SEC-11)
+- `App\Domain\Media\FileInspector`: boyut > 0 → **fileinfo** MIME → izinli biçim (`MediaFormat`) → tür başına boyut
+  sınırı → gömülü kod taraması → biçime özgü yapı denetimi. Dosya adı, uzantı ve tarayıcının bildirdiği tür hiç
+  kullanılmaz; saklanan dosyanın uzantısı bulunan biçimden gelir.
+- **Yapı denetimi:** görselde `getimagesize` türü fileinfo ile aynı olmalı, ölçü > 0; MP3'te ardışık iki geçerli
+  MPEG çerçevesi (veya Xing/VBRI başlığı); M4A'da ilk kutu `ftyp` ve `moov` bulunmalı. fileinfo'nun `video/mp4`
+  dediği MP4 kapsayıcısı yalnızca ses izi olup görüntü izi yoksa M4A kabul edilir. PDF'te ilk 1024 baytta `%PDF-`.
+- **Gömülü kod (polyglot):** `PolyglotScanner` dosyanın tamamında `<?php`, `<script`, `<html`, `<iframe`, `<body`,
+  `<object`, `<embed`, `<!doctype html` (sonrasında boşluk veya `>`), ilk 4 KB'de ayrıca `<svg`, `<!doctype`, `<head`,
+  `<a href` arar. İşaretlerin bir ayraçla bitmesi, sıkıştırılmış ikili veride rastlantısal eşleşmeyi ihmal edilebilir
+  kılar; kısa `<?=` ve XMP üst verisinde meşru olan `<?xml` bu yüzden aranmaz (medya dizininde PHP zaten çalışmaz).
+  Test edilen örnekler: sonuna PHP eklenmiş JPEG, `.jpg` adlı PHP, `.pdf` adlı HTML, içinde HTML olan PDF, SVG ve
+  `.jpg` adlı SVG.
+- **Sınırlar:** TG-SEC-11/12 boyut belirtmez; tek sayısal değer TG §11'deki "en büyük dosya 50 MB"tır. Karar:
+  görsel 20 MB (işleme belleği 256M), PDF ve ses 50 MB; görselde en çok 50 megapiksel ve kenar başına 12.000 piksel
+  (başlıktan okunur, kod çözmeden önce). Değerler `config/media.php`'dedir.
+
+### K-B2-03 · Saklama ve görsel işleme (TG-SEC-12, TG-APP-19)
+- **Ad:** `ab/cd/<32 onaltılık>.uzantı` (128 bit rastgele, iki düzeyli dizin); varyantlar yanında `…-640.webp`.
+  Özgün ad yalnızca `original_name`'dedir (dizin kısmı ve denetim karakterleri atılır); başlık boşsa dosya adından
+  üretilir.
+- **Bekleme alanı:** Yüklenen dosya işlenene kadar özel diskte (`storage/app/private/media-incoming`) bekler; EXIF'li
+  özgün dosya hiçbir an herkese açık dizine konmaz.
+- **İşleme:** Yön etiketi uygulanır, görsel 2560 × 2560 kutusuna küçültülür, **tüm üst veriler silinir** (EXIF/GPS,
+  kamera, ICC profili), ana dosya JPEG/PNG/WebP olarak aynı biçimde (JPEG kalite 85, aşamalı), AVIF ise WebP olarak
+  yayımlanır (Imagick sunucuda AVIF kodlayamayabilir; WebP her tarayıcıda vardır). WebP varyantları
+  `media.image.widths` (320, 640, 960, 1280, 1920) içinden ana genişlikten küçük olanlar + ana genişlik; büyükten
+  küçüğe zincirleme küçültülür. Ölçüler ana dosyanınkidir.
+- **Sürücü:** Imagick'e **biçim önekiyle** okutulur (`JPEG:/yol`); ImageMagick içerikten SVG/MVG/PDF gibi başka bir
+  kodlayıcı seçemez. Imagick bellek/eşleme sınırı 192/384 MB. Imagick yoksa, biçimi okuyamıyorsa veya
+  `IMAGE_DRIVER=gd` ise GD kullanılır (ikisi de testte koşar). Harici komut yoktur (TG-ARC-01).
+- **Bilinen sınır:** ICC profili silindiği için geniş renk uzaylı (Display P3) fotoğraflarda renkler hafifçe solabilir.
+
+### K-B2-04 · Kuyruk ve eşzamanlı işleme
+- Ses dosyaları (yalnızca başlık okunur ve kopyalanır) ve `media.sync_max_bytes` (4 MB) boyutuna kadar olan dosyalar
+  yükleme isteğinde işlenir; işlenemezse kayıt geri alınır ve kullanıcı Türkçe gerekçeyle reddedilir. Daha büyükleri
+  `App\Jobs\ProcessMedia` (database kuyruğu, `afterCommit`, 2 deneme, 50 sn) ile işlenir; zamanlayıcı kuyruğu her
+  dakika boşaltır (K-AD-01). İşlenemeyen veya zaman aşımına uğrayan dosya `failed` olur, hata panelde görünür.
+- Ölçüm (yerel Docker, `disable_functions` ve 256M ile): 3000 × 3000 piksel, 12 MB JPEG → ana dosya + 6 varyant ≈ 3 sn.
+- Testte `queue:work`'e `--memory=2048` verilir: tüm takım tek süreçte koştuğu için bellek varsayılan 128 MB işçi
+  sınırını aşıyor ve işçi iş almadan duruyordu. Üretimde `schedule:run` süreci bu sınırın çok altındadır.
+
+### K-B2-05 · Ses süresi ve PDF sayfa sayısı (yeni bağımlılık yok)
+- **Ses:** ffmpeg yok; istemciden gelen süreye de güvenilmez. `Mp3Reader` (ID3v2 atlanır; Xing/Info/VBRI çerçeve
+  sayısı, yoksa sabit bit hızı) ve `Mp4AudioReader` (`moov/mvhd` süresi, `hdlr` iz türleri; 64 bit kutu boyutu ve
+  mvhd sürüm 1 desteklenir) saf PHP'dir, dosyayı belleğe almaz. `james-heinrich/getid3` gibi bir paket yalnızca
+  süre için gereksiz büyük bulundu. Değişken bit hızlı ve Xing başlığı olmayan MP3'te süre yaklaşıktır.
+- **PDF:** `smalot/pdfparser` (zaten bağımlılık) yalnızca `media.pdf_parse_max_bytes` (20 MB) boyutuna kadar
+  kullanılır (bütün dosyayı belleğe alır); daha büyük veya ayrıştırılamayan dosyada sayfa ağacı kökündeki
+  `/Type /Pages … /Count N` parça parça taranır; bulunamazsa boş kalır.
+
+### K-B2-06 · public/media ve Apache (TG-ENV-08, TG-APP-21)
+- `resources/stubs/media.htaccess` (K-A1-06) sıkılaştırıldı: önce **her dosya reddedilir**, yalnızca tek uzantılı
+  medya adlarına (`^[^.]+\.(jpe?g|png|webp|avif|pdf|mp3|m4a)$`) izin verilir; `x.php.jpg` gibi çift uzantı da
+  reddedilir. `Options -ExecCGI`, `php_flag engine off`, `RemoveHandler`, uzantıdan doğru `Content-Type`
+  (`AddType`), `X-Content-Type-Options: nosniff`, `Cache-Control: public, max-age=31536000, immutable` (adlar
+  rastgele, içerik değişmez), sıkıştırma kapalı (`no-gzip`; Range bayt aralığıyla çalışır).
+- **Gerçek Apache ile doğrulandı** (worktree web konteyneri, `php:8.5-apache`): `/media/…/a.php`, `a.php5`,
+  `kabuk.php.jpg`, `.htaccess` → 403, PHP çalışmadı; içinde PHP bulunan `.jpg` ham metin olarak `image/jpeg` +
+  `nosniff` ile döndü (çalışmadı); dizin listesi 403; mp3'te `Range: bytes=0-99` → `206`, `Content-Range: bytes
+  0-99/5000`, `Content-Length: 100`; tam istekte `Accept-Ranges: bytes`. Range desteği Apache'nin statik dosya
+  sunumundandır; Laravel'de medya için rota yoktur (testle denetlenir).
+- **Tekrarlanabilir test:** `tests/Feature/Media/MediaDirectoryTest.php` "gerçek Apache" grubu `SMOKE_BASE_URL`
+  verildiğinde (ör. `.env`'e `SMOKE_BASE_URL=http://aykuttosun-b2-web`, test konteyneri aynı ağda ve aynı çalışma
+  dizininde) public/media altına geçici dosyalar koyup istek atar; verilmezse atlanır. CI'da (B4) uygulama konteyneri
+  ayaktayken bu değişkenle koşulmalıdır. Hostinger LiteSpeed kullanıyorsa aynı denetim deploy sonrası duman testinde
+  tekrarlanmalıdır.
+
+### K-B2-07 · Modüllerin kullanacağı sözleşmeler
+- **İçerik modeli:** `use App\Models\Concerns\HasMedia;` → `syncMedia(MediaRole, id|Media|liste|null)` (sıra = liste
+  sırası; tek dosyalık rollerde ilk öğe; tür uyuşmazsa `RejectedUpload`), `attachMedia`, `detachMedia`,
+  `mediaIdsFor`, `getMedia(rol, readyOnly)`, `firstMedia(rol)` (yalnızca yayımlanmış), `hasMediaFor(rol)` ("Sesli
+  Dinle" gösterilsin mi, TG-APP-21), `mediaOwnerLabel()` (kullanım listesindeki ad; varsayılan title/name/label).
+  Listelerde `->with('media.variants')` ile N+1 önlenir; `getMedia` yüklü ilişkiyi kullanır.
+- **Roller:** `MediaRole::Cover|Portrait|Image` (görsel; yalnızca `Image` çoklu ve sıralı), `Audio`, `Pdf`.
+- **Panel alanı:** `App\Filament\Forms\Components\MediaPicker::make('cover')->role(MediaRole::Cover)`. Kolona değil
+  `mediables`'a yazar (`dehydrated(false)`, ilişki yükleme/kaydetme kancaları); rolün türüne göre süzülmüş,
+  küçük resimli, aranabilir seçim ve "+" ile yeni dosya yükleme (aynı denetimler, `MediaPolicy::create`). Formun
+  kayıtla doldurulması gerekir (`EditRecord` bunu yapar); oluşturma sayfasında bağlar kayıttan sonra yazılır.
+- **Ziyaretçi görseli:** `<x-media.picture :media="$m" sizes="(min-width: 768px) 720px, 100vw" class="…" />` →
+  `<picture>` + WebP `srcset`/`sizes`, `<img>` ana dosya, `width`/`height`, `loading="lazy"`, `decoding="async"`;
+  `:priority="true"` LCP görseli için `loading="eager"` + `fetchpriority="high"`; `alt` verilmezse medyanın
+  alternatif metni; ek öznitelikler `<img>`'ye geçer. Medya yoksa, görsel değilse veya işlenmediyse hiçbir şey
+  üretmez. Ses/PDF için `$media->url()`, `humanDuration()`, `page_count`, `humanSize()` kullanılır.
+- **Programla yükleme (D4 veri aktarımı):** `app(MediaUploader::class)->upload($yol, $özgünAd, ['title'=>…,
+  'alt'=>…, 'credit'=>…], MediaType::Image)` veya `uploadFile(UploadedFile)`. Reddedilen dosya `RejectedUpload`
+  (Türkçe mesaj) fırlatır, iz bırakmaz.
+- **Çok biçimli tür:** `mediables.mediable_type` model sınıf adıdır (morph map yok); içerik modeli sınıfı yeniden
+  adlandırılırsa veri migration'ı gerekir.
+
+### K-B2-08 · Panel ekranı ve ortak dosyalar
+- "Medya" grubunda **Medya Kütüphanesi** (`/panel/medya`): ızgara (varsayılan) / liste görünümü (`?gorunum=list`),
+  tür, durum, kullanım ve çöp kutusu süzgeçleri, başlık/dosya adı/alternatif metin araması. Ayrı oluşturma sayfası
+  yoktur; "Dosya yükle" penceresinde sürükle-bırak çoklu yükleme (en çok 20 dosya) yapılır: geçerli dosyalar kaydedilir,
+  reddedilenler dosya başına Türkçe gerekçeyle bildirilir. Düzenleme: önizleme (görsel/ses oynatıcı/PDF bağlantısı),
+  dosya bilgileri, başlık, alternatif metin (yalnızca görsel), kaynak/telif ve "Bu dosya nerede kullanılıyor" listesi
+  (içeriğin Filament kaynağı varsa düzenleme bağlantısıyla). Dosyanın kendisi değiştirilemez (adres sabittir).
+- `App\Filament\Forms\Components\MediaFileUpload`: kabul edilen türler yalnızca tarayıcıdaki seçimi süzer;
+  Filament'in `mimetypes` kuralı eklenmez, asıl denetim FileInspector'dadır (bir dosya yüzünden bütün yükleme düşmez).
+- **Yetki:** `MediaPolicy extends ContentPolicy` (etkin Editör ve Admin; kalıcı silme yalnızca Admin). Logolar ve
+  site görselleri bu ekranın değil site ayarlarının (B3) işidir.
+- **Filament varsayılan diski değiştirilmedi** (K-A1-08'in önerisinin yerine): `FileUpload` ile doğrudan
+  `media` diskine yazmak denetimi atlar. Modüller herkese açık dosya için `MediaPicker`/`MediaUploader` kullanır.
+- **`config/livewire.php` (yeni, yalnızca `temporary_file_upload`):** geçici yüklemeler `local` (özel) diskte, dosya
+  başına 50 MB (Livewire varsayılanı 12 MB idi), önizleme türleri yalnızca izinli görsel/ses uzantıları.
+- **`bootstrap/providers.php`:** `MediaServiceProvider` (FileInspector ve ImageProcessor yapılandırması).
+- **Panel CSS'i:** Özel Filament teması olmadığından Filament CSS'inde bulunmayan ölçüler panel görünümlerinde satır
+  içi `style` ile verilir; panel CSP'si (B1) `style-src 'unsafe-inline'` gerektirir (Filament'in kendisi de kullanır).
+
+### K-B2-09 · Önbellek ve denetim kaydı
+- `Media` kaydedilince, silinince veya geri yüklenince, ziyaretçiye görünen bir içerikte kullanılıyorsa
+  `PageCache::bump()` çağrılır (yayın durumu olmayan sahipler görünür sayılır; çöp kutusundakiler sayılmaz). İşleme
+  bitip `ready` olunca da aynı kural çalışır. `HasMedia::syncMedia` bağ değiştiyse sürümü artırır.
+- `Media` `Auditable`'dır (ekleme, başlık/alt metin/kaynak düzenleme, silme); işleme alanları (`status`, ölçüler,
+  `path`, `checksum` …) tek başına kayıt oluşturmaz.
+
+### K-B2-10 · Açık kalanlar
+- **Türkçe doğrulama mesajları:** `lang/tr/validation.php` yok; Filament'in yerleşik kuralları (ör. zorunlu alan)
+  panelde `validation.required` gibi anahtar olarak görünür. Dil dosyaları B1/B3'e aittir; medya ekranının kendi
+  mesajları Türkçedir.
+- **Tohum:** Modül tohumu eklenmedi (`DatabaseSeeder::moduleSeeders()` boş liste bekleyen çekirdek test de var);
+  yerelde dosyalar panelden yüklenir.
+- **PDF içeriği:** PDF'ler içindeki JavaScript/form taranmaz; dosyalar `nosniff` ve doğru türle sunulur, tarayıcı
+  PDF görüntüleyicileri yalıtılmış çalışır.
+- `tests/Support/Models/TestArticle` artık `HasMedia` kullanır (trait'in PHPStan ile analizi ve ilişki testleri için).

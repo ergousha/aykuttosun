@@ -170,7 +170,7 @@ When("editör makaleler ekranında bu PDF'ten taslak oluşturursa", () => {
     panelGirisi();
     cy.visit('/panel/makaleler');
     cy.dt('pdf-taslak').filter(':visible').first().click();
-    cy.contains('Kütüphaneden seçin veya yeni dosya yükleyin').click();
+    cy.dt('pdf-taslak-dosya').filter(':visible').first().click();
     cy.get('@veri').then((veri) => {
         cy.contains(veri.pdf_basligi).click();
     });

@@ -1472,6 +1472,8 @@ class ListArticles extends ListRecords
   kendisi Pest'te (`reorderTable`) denetlenir.
 
 ### K-C2-10 · Ortak dosya değişiklikleri
+- `app/Filament/Content/CreateDraftFromPdfAction.php`: PDF seçim kutusuna `data-test="pdf-taslak-dosya"` (arama kutulu
+  Filament seçiminde düğme JS ile kurulur; görünür metinle aranınca ekran okuyucu özeti bulunuyordu).
 - `tests/TestCase.php` (K-C2-11), `tests/Feature/Publishing/PreviewTest.php`, `tests/Feature/Security/SecurityHeadersTest.php`,
   `tests/Feature/Site/PreviewFrameTest.php`, `tests/Feature/Content/ContentMorphMapTest.php` (K-C2-06),
   `tests/senaryolar/README.md` (data-test adları, `makale` tohumu, senaryo listesi). Modül varlık yuvaları

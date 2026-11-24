@@ -56,7 +56,9 @@ class CreateDraftFromPdfAction extends Action
                     ->label('PDF dosyası')
                     ->required()
                     // Kayıt yok: seçim forma değer olarak döner (MediaPicker varsayılanı ilişkiye yazmaktır).
-                    ->dehydrated(),
+                    ->dehydrated()
+                    // Senaryolar seçim kutusunu açabilsin (arama kutulu seçimde düğme JS ile kurulur).
+                    ->extraAlpineAttributes(['data-test' => 'pdf-taslak-dosya']),
             ])
             ->action(function (array $data): void {
                 $media = is_numeric($data['pdf'] ?? null) ? Media::query()->find((int) $data['pdf']) : null;

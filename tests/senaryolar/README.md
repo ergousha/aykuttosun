@@ -113,6 +113,7 @@ yazılır.
 | `yayin-tarihi` | Panel içerik formu: yayın tarihi alanı | C0 |
 | `surum-gecmisi` | Panel düzenleme sayfası: "Sürüm geçmişi" düğmesi (pencerede "Bu sürüme dön") | C0 |
 | `pdf-taslak` | Panel liste sayfası: "PDF'ten taslak oluştur" düğmesi | C0 |
+| `pdf-taslak-dosya` | "PDF'ten taslak oluştur" penceresindeki PDF seçim kutusu (tıklayınca kütüphane listesi açılır) | C2 |
 | `icerik-sil`, `icerik-geri-yukle`, `icerik-kalici-sil` | Panel düzenleme sayfası: çöp kutusuna at / geri yükle / kalıcı sil (yalnızca Admin) | C0 |
 | `yazilar-kartlari`, `yazilar-makaleler`, `yazilar-denemeler`, `yazilar-siirler` | /yazilar: kart ızgarası ve makale/deneme/şiir kartları (şiir kartı yalnızca şiir modülü varsa) | C2 |
 | `yazi-listesi`, `yazi-listesi-bos` | /makaleler, /denemeler: liste kapsayıcısı; liste boşken bilgi metni | C2 |

@@ -1,0 +1,5 @@
+{
+    "stepDefinitions": ["tests/senaryolar/adimlar/**/*.js", "tests/senaryolar/*/adimlar/**/*.js"],
+    "filterSpecs": true,
+    "omitFiltered": true
+}

@@ -17,7 +17,7 @@ final class SearchController extends Controller
 {
     public function __invoke(Request $request, SiteSearch $search): View
     {
-        $raw = $request->query('q');
+        $raw = $request->input('q');
         $query = SiteSearch::clip(is_string($raw) ? $raw : '');
 
         return view('site.arama.index', [

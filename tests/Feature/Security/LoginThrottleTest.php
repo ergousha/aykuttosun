@@ -137,6 +137,8 @@ test('başarısız giriş ve bekleme sırasındaki deneme denetim kaydına yazı
 })->group('TG-SEC-02', 'TG-SEC-06');
 
 test('hesap sayacı çözümlenen kullanıcıya bağlıdır: aksanlı adres varyantı beklemeyi aşamaz', function (): void {
+    // Kalan süre saniye olarak karşılaştırılır; yük altında araya saniye sınırı girmesin (TG-TST-09).
+    $this->freezeTime();
     $throttle = app(LoginThrottle::class);
     User::factory()->editor()->create(['email' => 'editor@ornek.test', 'password' => 'dogru-parola-12345']);
 
@@ -161,6 +163,7 @@ test('hesap sayacı çözümlenen kullanıcıya bağlıdır: aksanlı adres vary
 })->group('TG-SEC-02', 'TG-TST-10');
 
 test('deneme parola denetiminden önce sayılır: yanıtı beklenen eşzamanlı denemeler beklemeyi aşamaz', function (): void {
+    $this->freezeTime();
     $throttle = app(LoginThrottle::class);
 
     // Beş istek aynı anda geldi; hiçbiri henüz parola denetimini bitirmedi.

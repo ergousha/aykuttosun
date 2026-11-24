@@ -102,6 +102,18 @@ yazılır.
 | `site-menu` | Ziyaretçi sitesinin ana menüsü | B3 |
 | `tema-dugmesi` | Tema değiştirme düğmesi (`<html data-theme="light|dark">`, `localStorage["td-theme"]`) | B3 |
 | `site-alt-bilgi` | Ziyaretçi sitesinin alt bilgisi | B3 |
+| `sesli-dinle` | "Sesli Dinle" oynatıcısının kapsayıcısı (`<x-site.sesli-dinle>`; ses yoksa yok) | C0 |
+| `sesli-dinle-oynat` | Oynatıcının oynat/duraklat düğmesi | C0 |
+| `sesli-dinle-geri` | 15 saniye geri düğmesi | C0 |
+| `sesli-dinle-ileri` | 15 saniye ileri düğmesi | C0 |
+| `sesli-dinle-cubuk` | Konum çubuğu (`<input type="range">`) | C0 |
+| `sesli-dinle-simge` | Liste kartındaki "Sesli Dinle" göstergesi | C0 |
+| `pdf-indir` | "PDF olarak indir" bağlantısı (`<x-site.pdf-indir>`; PDF yoksa yok) | C0 |
+| `yayin-durumu` | Panel içerik formu: yayın durumu seçimi | C0 |
+| `yayin-tarihi` | Panel içerik formu: yayın tarihi alanı | C0 |
+| `surum-gecmisi` | Panel düzenleme sayfası: "Sürüm geçmişi" düğmesi (pencerede "Bu sürüme dön") | C0 |
+| `pdf-taslak` | Panel liste sayfası: "PDF'ten taslak oluştur" düğmesi | C0 |
+| `icerik-sil`, `icerik-geri-yukle`, `icerik-kalici-sil` | Panel düzenleme sayfası: çöp kutusuna at / geri yükle / kalıcı sil (yalnızca Admin) | C0 |
 
 ## Başlangıç senaryoları
 

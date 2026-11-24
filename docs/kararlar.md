@@ -1160,3 +1160,217 @@ Bağımsız doğrulayıcıların bulguları. Her düzeltmenin gerileme testi `TG
   `bin/build-package`, `app/Foundation/Application.php`, `.gitleaks.toml`, yeni `lang/tr.json`, yeni
   `tests/Canli/`.
 
+
+## C0 – Ortak içerik parçaları (24-11-2026)
+
+Dalga C'nin altı içerik paketinin (C1–C7) her birinin ayrı ayrı yazıp çakışacağı küçük ortak parçalar. Modüller
+bunları **kullanır, yeniden yazmaz**; kendi modeli, migration'ı, rotası ve görünümü modülündedir.
+
+### K-C0-01 · `ContentType`: tür = morph takma adı = önizleme türü = dinleme sayacı türü
+- **Karar:** `App\Domain\Content\ContentType` (string enum): `ayet`→`App\Models\Verse` (C1), `hadis`→`Hadith` (C1),
+  `soz`→`Saying` (C4), `makale`→`Article` (C2), `deneme`→`Essay` (C2), `siir`→`Poem` (C3),
+  `kulliyat-serisi`→`BookSeries` (C5), `eser`→`Book` (C5), `sohbet`→`TalkSeries` (C6), `sayfa`→`Page` (C7).
+  `label()`/`pluralLabel()` Türkçe, `modelClass()` (dizgi; sınıflar modüllerde yazılır), `listenable()` (`makale`,
+  `deneme`, `siir`, `soz`, `eser`, `sayfa`), `morphMap()`, `tryFromModel($model)`, `tryFromMorph($değer)`.
+- **Morph map:** `AppServiceProvider::boot()` → `Relation::morphMap(ContentType::morphMap())`. `enforceMorphMap`
+  **kullanılmaz**: `User`, `Media`, `Menu` … satırları (revisions, audit_logs, mediables) tam sınıf adıyla kalır.
+  İçerik modellerinin `revisionable_type`, `auditable_type`, `mediable_type` değeri takma addır (`makale`); K-B2-07'deki
+  "morph map yok" notu içerik modelleri için böyle değişti. `Mediable::owner()` takma adı
+  `Relation::getMorphedModel()` ile çözer (düzeltildi).
+- **Çözümleyici:** `App\Support\Content\ContentModels` (tekil): `classFor(tür)` (sınıf yoksa null), `typeFor($model)`,
+  `find(tür, id)` (yalnızca `visible()`). Testler gerçek model olmadan bir türü test modeline bağlar:
+  `app(ContentModels::class)->use(ContentType::Makale, TestArticle::class)`.
+
+### K-C0-02 · "Sesli Dinle", kart göstergesi ve "PDF olarak indir" (TG-APP-21, İG §4.2/§7)
+- **Bağlam:** Eski sitede ses oynatıcı yoktu. Oynatıcı eski görsel dille tasarlandı: `.card` kutusu, altın degrade
+  yuvarlak oynat düğmesi (`.video-ph .play` gibi), `.eyebrow` "Sesli Dinle" başlığı + kulaklık simgesi
+  (`SiteIcon::Headphones`, yeni), konum çubuğu (altın dolgu), `.btn.sm` "15 sn" geri/ileri düğmeleri, geçen/toplam süre.
+  Renkler site.css belirteçlerinden (`--gold`, `--card`, `--line`, `--muted`) geldiği için açık/koyu temada aynı
+  kurallar çalışır; 420 px altında daha sıkı.
+- **Kullanım:** `<x-site.sesli-dinle :record="$article" />` (isteğe bağlı `baslik="…"`, ek `class`),
+  `<x-site.sesli-dinle-simge :record="$article" />` (liste kartı), `<x-site.pdf-indir :record="$article" />`
+  (`<p class="download-row"><a class="btn sm" … download>`; risale için
+  `:bare="true" class="btn-gold" label="Bu risaleyi PDF olarak indir"`). Kaydın yayımlanmış (`ready`) sesi/PDF'i
+  (`HasMedia::firstMedia`) yoksa bileşen **hiçbir işaretleme üretmez**. Listelerde `->with('media.variants')`.
+- **İşaretleme:** yerel `<audio preload="none" src="/media/…">` (Apache sunar, Range yerleşik), `<input type="range">`
+  konum çubuğu (klavyeyle ok tuşları), `aria-label`'lar Türkçe ("Oynat: <başlık>", "15 saniye geri", "Dinleme konumu",
+  `aria-valuetext="0:12 / 12:34"`); süre medya kaydındaki `duration`'dan, yoksa yüklenince. JS'siz ziyaretçiye
+  `<noscript>` içinde yerel denetimli `<audio>`. `style` özniteliği ve satır içi işleyici yoktur.
+- **Davranış:** `resources/js/moduller/sesli-dinle.js` (olay delegasyonu; medya olayları yakalama evresinde): oynat/
+  duraklat, ±15 sn, sürükleme, süre; bir oynatıcı başlayınca sayfadaki diğerleri durur; ilerleme
+  `--sesli-dinle-ilerleme` özelliğiyle (CSSOM). Bir kaydın **ilk** oynatmasında, sayfa yüklemesi başına bir kez,
+  `fetch(data-dinle-url, {credentials: 'omit', keepalive: true, cache: 'no-store'})`. Sayaç adresi yalnızca
+  dinlenebilir türde (K-C0-01) yazılır.
+
+### K-C0-03 · Dinleme sayacı (TG-APP-25, plan §4.7)
+- **Tablo:** `listen_counts` (`2026_11_23_000140`, çekirdek blok): `content_type` (ContentType değeri), `content_id`,
+  `day` (date, **İstanbul günü**: istatistik ekranındaki "bugün" ile aynı), `count`; `unique(content_type,
+  content_id, day)`. IP, çerez, kullanıcı aracısı saklanmaz. Okuma modeli `App\Models\ListenCount` (D3 istatistik).
+- **Yazma:** `App\Support\Content\ListenCounter::record(tür, id)` kaydı `ContentModels::find()` ile bulur (görünür
+  olmalı, `HasMedia` kullanıyorsa yayımlanmış sesi olmalı) ve `increment()` tek bir
+  `INSERT … ON DUPLICATE KEY UPDATE count = count + 1` (`upsert`) çalıştırır (eşzamanlı isteklerde kayıp yok).
+- **Rota:** `routes/site/dinle.php`: `GET /i/dinle/{tur}/{id}` (`site.dinle`), `site` grubu + `throttle:dinle`
+  (`SecurityServiceProvider::RATE_LIMITS['dinle'] = 60`/dk/IP), `tur` yalnızca dinlenebilir türler, `id` sayı. Yanıt
+  gövdesiz **204**, `Cache-Control: no-store, private`, `X-Robots-Tag: noindex`; bilinmeyen tür, olmayan, görünmeyen,
+  çöp kutusundaki veya sesi olmayan kayıt **404**. 204 + no-store olduğu için tam sayfa önbelleğine hiç girmez; bu
+  yüzden `throttle` burada etkilidir (K-B1-10). Service worker `/i/` önekini önbelleğe almaz (K-B3-10). GET olduğu ve
+  yalnızca sayaç artırdığı için CSRF istisnası değildir (plan §4.7).
+
+### K-C0-04 · Panel içerik kiti (TG-APP-01/02/03/04)
+- **Yayın alanları** (`App\Filament\Content\PublicationFields::section()` veya `::components()`): `status` seçimi
+  yalnızca `PublicationStateMachine::allowedTargets(mevcut)` (yeni kayıtta Taslak'tan), `published_at`
+  (İstanbul gösterimi, UTC yazımı — K-A2-13; Zamanlanmış'ta zorunlu), Türkçe yardım metinleri.
+- **Sayfalar:** `Pages\CreateContentRecord` / `Pages\EditContentRecord` tabanları `Concerns\MapsPublicationErrors`
+  kullanır: `HasPublication`'ın `ValidationException`'ı (`status`/`published_at`) `data.status`/`data.published_at`'e
+  taşınır, Türkçe ileti alanın altında görünür (önceden Livewire hata çantasında kayboluyordu). Düzenleme sayfasının
+  üst işlemleri: Sürüm geçmişi, çöp kutusuna at, geri yükle, kalıcı sil (policy: yalnızca Admin). Modül önizlemeyi
+  başa ekler.
+- **Kaynak tabanı:** `App\Filament\Content\ContentResource`: çöp kutusundaki kayıt da düzenleme sayfasında açılır.
+- **Tablo:** `ContentTable::configure($table, reorderModel: X::class)` → süzgeçler (durum: fiilî duruma göre — tarihi
+  gelmiş Zamanlanmış "Yayında"dadır; çöp kutusu), kayıt işlemleri (düzenle, sil, geri yükle, kalıcı sil) ve toplu
+  karşılıkları; hepsi policy'den geçer (TG-APP-01). Kolonlar: `ContentTable::statusColumn()` (`effectiveStatus()`
+  rozeti), `publishedAtColumn()`. `reorderModel` verilirse `sort_order` ile sıralanabilir ve `AuditedReordering`
+  bağlanır (K-BD-04). Ek süzgeç: `->filters([...ContentTable::filters(), $özel])`.
+- **Sürüm geçmişi** (`RevisionHistoryAction`, TG-APP-04): en yeni 50 sürüm; her satırda sürüm no, İstanbul saatiyle
+  tarih, kullanıcı (yoksa "Sistem"), olay (Oluşturuldu / Düzenlendi / Geri yüklendi (sürüm N)) ve "Şu anki hâlinden
+  farklı: Başlık, Metin" (`HasRevisions::revisionChanges()`, yeni; geri yüklemede korunan durum/tarih/slug/sıra/yazar
+  alanları sayılmaz, JSON biçim ve null/boş farkı yok sayılır). Şu anki hâliyle aynı sürüm seçilemez. "Bu sürüme dön"
+  → `restoreRevision()` (yeni `restored` sürümü), form yenilenir, başarı bildirimi; denetim kaydı ve tam sayfa önbelleği
+  modelin trait'lerinden. Yetki: kaydın policy'sinde `update`; çöp kutusundaki kayıtta gizli. Alan adları:
+  `->fieldLabels(['subtitle' => 'Alt başlık'])` (varsayılanlar `DEFAULT_FIELD_LABELS`).
+- **Önizleme:** `PreviewAction::make()->previewType(ContentType::Makale)` (dizgi de kabul edilir). Önizleme rotası
+  modüle aittir: kendi rota dosyasında literal önekli `GET /onizleme/<tür>/{id}` (ör. `/onizleme/makale/{id}`),
+  `web` grubu + `VerifyPreviewSignature`, görünüm site düzeniyle `PageMeta(noindex: true)`; taslak/zamanlanmış da
+  önizlenir (K-A2-03, K-B3-13).
+- **Kanıt:** `tests/Support/Filament/TestArticles/*` (yalnızca test; `TestArticlePanel::register()` paneli ve
+  rotaları test sırasında genişletir, `app/` altında test kaynağı yoktur) + `tests/Feature/Content/PanelKitTest.php`.
+- **Tam kaynak örneği** (C2 makaleleri için kısaltılmış):
+
+```php
+class ArticleResource extends ContentResource
+{
+    protected static ?string $model = Article::class;
+    protected static string|UnitEnum|null $navigationGroup = NavigationGroup::Writings;
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            TextInput::make('title')->label('Başlık')->required(),
+            PublicationFields::section(),
+            MediaPicker::make('audio')->role(MediaRole::Audio),
+            MediaPicker::make('pdf')->role(MediaRole::Pdf),
+            ContentBlocks::make('body'),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return ContentTable::configure($table)->columns([
+            TextColumn::make('title')->label('Başlık')->searchable(),
+            ContentTable::statusColumn(),
+            ContentTable::publishedAtColumn(),
+        ])->defaultSort('published_at', 'desc');
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => ListArticles::route('/'), 'create' => CreateArticle::route('/create'),
+            'edit' => EditArticle::route('/{record}/edit')];
+    }
+}
+
+class CreateArticle extends CreateContentRecord { protected static string $resource = ArticleResource::class; }
+
+class EditArticle extends EditContentRecord
+{
+    protected static string $resource = ArticleResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [PreviewAction::make()->previewType(ContentType::Makale), ...parent::getHeaderActions()];
+    }
+}
+
+class ListArticles extends ListRecords
+{
+    protected static string $resource = ArticleResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [CreateAction::make(), CreateDraftFromPdfAction::make()->contentType(ContentType::Makale)->attachPdf()];
+    }
+}
+```
+
+### K-C0-05 · Modül varlık yuvaları (CSS/JS)
+- **Karar:** `resources/css/moduller/{sesli-dinle,gunluk-hikmet,yazilar,siir,sozler,kulliyat,sohbet,sayfalar}.css`
+  `resources/css/site-extra.css` başındaki `@import` listesiyle aynı derlemeye girer (yeni Vite girdisi, `<head>`
+  veya service worker değişikliği yok). `resources/js/moduller/<aynı adlar>.js` birer `init…()` dışa aktarır;
+  `resources/js/site.js` hepsini içe aktarıp bir kez çağırır. Her modül yalnızca kendi iki dosyasını düzenler
+  (C1 `gunluk-hikmet`, C2 `yazilar`, C3 `siir`, C4 `sozler`, C5 `kulliyat`, C6 `sohbet`, C7 `sayfalar`). Boş dosyalar
+  Stylelint/ESLint/Prettier'den geçer. Kurallar: site.css belirteçleri, `style` özniteliği yok, stil yalnızca CSSOM ile,
+  olay delegasyonu (K-B3-07).
+
+### K-C0-06 · Tohumlar için örnek medya
+- **Karar:** `Database\Seeders\Support\FixtureMedia::audio()` (1,5 sn sessiz MP3: MPEG-1 Layer III 32 kbps mono, 6 KB),
+  `::pdf()` (A5, 2 sayfa, gerçek ve seçilebilir Türkçe metin: başlık, numaralı/büyük harfli ara başlıklar, liste,
+  dipnot, sayfa üst bilgisi ve numarası; Chrome ile Source Sans 3 — SIL OFL — gömülerek üretildi, 132 KB),
+  `::image()` (640×400 JPEG, 8 KB). Dosyalar `database/seeders/Support/fixtures/`; ilk çağrıda `MediaUploader`
+  ile yüklenir (aynı denetim/işleme), sonraki çağrılarda aynı SHA-256'lı kayıt döner (kopya yok). İsteğe bağlı
+  `title:`/`alt:`; `FixtureMedia::path('ornek-makale.pdf')` testlerde dosya yolunu verir.
+- **Güvenlik payı:** Üretimde hiç yüklemez; test ortamında medya diski sahte değilse (gerçek `public/media`) yazmaz ve
+  `null` döner. `syncMedia(rol, null)` bağı temizlediğinden tohum `null`'u ayrıca denetlemeden kullanabilir:
+  `$article->syncMedia(MediaRole::Audio, FixtureMedia::audio());`.
+
+### K-C0-07 · Panel bildirimleri
+- **Karar:** `notifications` tablosu (`2026_11_23_000150`, Laravel standardı) ve panelde `->databaseNotifications()`
+  (zil simgesi). **Yoklama kapalı** (`databaseNotificationsPolling(null)`): açık sekme oturumu canlı tutmasın
+  (K-B1-05); bildirimler sayfa açılışında ve gezinmede görünür. Filament'in `DatabaseNotification`'ı kuyrukla
+  gönderilir; zamanlayıcının kuyruk işi bunu da boşaltır (K-AD-01).
+
+### K-C0-08 · PDF'ten taslak çekirdeği (`App\Domain\Pdf`)
+- **Akış:** `PdfDrafter::fromFile($yol, $yedekAd)` → `PdfTextExtractor` (smalot/pdfparser, zaten bağımlılık; saf PHP)
+  → `PdfDraftBuilder` (saf sezgiler) → `PdfDraft` (`title`, `blocks` — `App\Domain\Blocks` biçimi, `body`'ye doğrudan
+  yazılır —, `pageCount`, `warnings`, `sections()` (H2'ye göre bölümler, C5), `plainText()`, `blocksOfType()`).
+- **Satırlar:** metin `Page::getText()`'ten (kelime aralıkları doğru); konum ve punto `getDataTm()` (yazı tipi bilgisiyle)
+  aynı akış sırasında eşlenir; satır sayıları uyuşmazsa yalnızca metin kuralları kullanılır.
+- **Sezgiler:** sayfaların en az yarısında tekrarlanan kısa satırlar (rakamlar yok sayılarak) ve yalnızca sayfa
+  numarası olan satırlar atılır; aynı görsel satırdaki parçalar ve küçük puntolu üst simge rakam (`[n]`) birleşir;
+  başlık = ilk sayfanın başındaki iri punto (yoksa ilk kısa satır, belge bilgisi — "Microsoft Word - …docx" temizlenir
+  —, dosya adı, "Adsız taslak"); ara başlık = gövdeden ≥ %12 iri punto (iki boy varsa küçüğü H3), "1." / "IV." /
+  "1.2" (H3) numaralı, TAMAMI BÜYÜK HARF, "Giriş/Sonuç/Önsöz/… /Bölüm" ya da (konumsuz) cümle sonundan sonra gelen kısa,
+  noktalamasız, büyük harfle devam eden satır; son satır başlık sayılmaz. Paragraf: sert satır sonları birleşir,
+  "gön-"+"derildi" (ve yumuşak kısa çizgi) birleşir, büyük harfle devam eden kısa çizgi korunur; sınır = boş satır,
+  1,35× satır aralığı, ilk satır girintisi, punto değişimi, sayfa sonunda biten cümle veya noktalamayla biten kısa satır.
+  Liste: "• - – *" ile, "1)" ile veya paragraf sınırında "1." ile; konumlu metinde madde işareti kaybolmuş girintili
+  kısa satırlar. Dipnot: "[n] metin" veya küçük puntoda "n metin". Arap harfli paragraf `arabic`.
+- **Sınırlar (paylaşımlı barındırma 256 MB / 60 sn):** en çok 20 MB (`PdfTextExtractor::DEFAULT_MAX_BYTES`, B2'nin
+  `media.pdf_parse_max_bytes` değeriyle aynı; smalot dosyanın tamamını belleğe alır), en çok 300 sayfa ve 35 sn
+  ayrıştırma; aşılırsa kalan sayfalar atlanır ve taslakta "yalnızca ilk N sayfa aktarıldı" uyarısı olur. Görsel
+  içerik bellekte tutulmaz (`setRetainImageContent(false)`).
+- **Hatalar:** `PdfDraftFailed` (Türkçe ileti + `reason`): `encrypted` (şifreli/korumalı), `no-text` (20 harften az —
+  taranmış görüntü — veya hiç blok çıkmadı), `too-large`, `unreadable` (bozuk, PDF değil).
+- **Testler:** `tests/Unit/Pdf/PdfDrafterTest.php` (örnek PDF'in beklenen blokları birebir; konumlu/konumsuz kurallar,
+  sınırlar, hata türleri; `tests/Support/Pdf/TextPdf` küçük metinli/şifreli PDF üretir).
+
+### K-C0-09 · PDF'ten taslak işi ve panel işlemi (TG-APP-09)
+- **Sözleşme:** hedef model `App\Models\Contracts\DraftableFromPdf::createDraftFromPdf(PdfDraft, Media $pdf, User,
+  array $options): Model` uygular (ana kaydı ve gerekirse alt kayıtları oluşturur; örnek `TestArticle`).
+- **İş:** `App\Jobs\CreateDraftFromPdf(ContentType, mediaId, userId, options)` (database kuyruğu, 55 sn, 5 deneme):
+  medya işleniyorsa 30 sn sonra yeniden dener; kayıt tek veritabanı işleminde ve isteyen kullanıcı adına
+  (created_by, sürüm, denetim) oluşturulur; **durum her zaman Taslak'a zorlanır ve `published_at` boşaltılır**
+  (modül yayında döndürse bile); `options['attach_pdf'] === true` ise PDF kayda `pdf` rolüyle bağlanır. Sonuç
+  kullanıcıya panel bildirimi: "Taslak hazır: <başlık>" + "Taslağı aç" (kaynağın düzenleme adresi, Filament'ten
+  çözülür) ya da "PDF'ten taslak oluşturulamadı" + Türkçe neden; beklenmeyen hata günlüğe yazılır ve bildirilir.
+- **İşlem:** `App\Filament\Content\CreateDraftFromPdfAction::make()->contentType(ContentType::Makale)->attachPdf()`
+  (liste sayfası üst işlemi; ek seçenek `->draftOptions([...])`): kütüphaneden PDF seçimi veya "+" ile yükleme
+  (`MediaPicker`, aynı dosya denetimleri), işi kuyruğa alır ve "Taslak hazırlanıyor" bildirimi gösterir. Yetki:
+  policy `create`.
+
+### K-C0-10 · Ortak dosya değişiklikleri
+- `app/Providers/AppServiceProvider.php` (morph map), `app/Providers/SecurityServiceProvider.php` (`dinle` sınırı),
+  `app/Providers/Filament/AdminPanelProvider.php` (veritabanı bildirimleri), `app/Models/Mediable.php` (takma ad
+  çözümü), `app/Models/Concerns/HasRevisions.php` (`revisionChanges()`), `app/Filament/Actions/PreviewAction.php`
+  (`ContentType`), `app/Domain/Site/SiteIcon.php` (`Headphones`), `resources/css/site-extra.css` (`@import`
+  listesi), `resources/js/site.js` (modül içe aktarmaları), `tests/Support/Models/TestArticle.php`
+  (`DraftableFromPdf`), `docs/uygulama-plani.md` §3, `tests/senaryolar/README.md`.

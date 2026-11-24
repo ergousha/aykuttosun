@@ -20,8 +20,10 @@ on:
 permissions:
   contents: read
 
+# PR'da aynı PR'ın eski çalıştırması iptal edilir. main'e push'ta grup commit'e özgüdür: art arda merge'lerde
+# önceki commit'in çalıştırması iptal edilmez; deploy.yml her commit için bu çalıştırmanın sonucunu bekler (K-BD-09).
 concurrency:
-  group: security-${{ github.event.pull_request.number || github.ref }}
+  group: security-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:

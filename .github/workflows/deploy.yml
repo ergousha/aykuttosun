@@ -23,7 +23,10 @@ on:
 permissions:
   contents: read
 
-# TG-CI-04: aynı anda tek deploy; sıradaki iptal edilmez, bekler.
+# TG-CI-04: aynı anda tek deploy; çalışan deploy iptal edilmez, sıradaki bekler. GitHub bir grupta en çok BİR
+# bekleyen çalıştırma tutar: bekleme sırasında (ör. üretim onayı) iki merge daha gelirse araya giren bekleyen
+# çalıştırma iptal olur ve yerini en yenisi alır. En yeni çalıştırma main'in ucunu yayımladığı için önceki
+# commit'leri de içerir; hiçbir değişiklik kaybolmaz (docs/kararlar.md K-BD-09).
 concurrency:
   group: deploy
   cancel-in-progress: false

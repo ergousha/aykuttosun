@@ -104,9 +104,26 @@ test('deploy iki GitHub ortamı kullanır; gizli anahtar yalnızca ortam işleri
         ->and(substr_count($deploy, 'secrets.DEPLOY_KEY'))->toBe(2);
 })->group('TG-CI-03', 'TG-GIT-08');
 
-test('aynı anda tek deploy koşar; sıradaki iptal edilmez', function (): void {
-    expect(repoFile('.github/workflows/deploy.yml'))->toMatch('/^concurrency:\n  group: deploy\n  cancel-in-progress: false$/m');
-})->group('TG-CI-04');
+test('aynı anda tek deploy koşar; çalışan deploy iptal edilmez', function (): void {
+    $deploy = repoFile('.github/workflows/deploy.yml');
+
+    expect($deploy)->toMatch('/^concurrency:\n  group: deploy\n  cancel-in-progress: false$/m')
+        // GitHub sınırı (tek bekleyen çalıştırma) yorumda ve kararda belgelidir (K-BD-09).
+        ->toContain('en çok BİR')
+        ->toContain('K-BD-09');
+})->group('TG-CI-04', 'TG-TST-10');
+
+test('main push\'unda ci ve security çalıştırmaları birbirini iptal etmez (deploy her commit\'in sonucunu bekler)', function (): void {
+    foreach (['ci' => 'ci.yml', 'security' => 'security.yml'] as $name => $file) {
+        $workflow = repoFile('.github/workflows/'.$file);
+
+        // github.ref ile gruplanırsa ardışık merge'de önceki commit'in bekleyen çalıştırması iptal olur ve
+        // is-akislarini-bekle.sh "cancelled" görüp deploy'u kırmızıya düşürür.
+        expect($workflow)->toContain("group: {$name}-\${{ github.event.pull_request.number || github.sha }}")
+            ->toContain("cancel-in-progress: \${{ github.event_name == 'pull_request' }}")
+            ->not->toContain("group: {$name}-\${{ github.event.pull_request.number || github.ref }}");
+    }
+})->group('TG-CI-04', 'TG-TST-10');
 
 test('pull_request_target kullanılmaz; fork PR\'ları gizli bilgiye erişemez', function (): void {
     foreach (workflowFiles() as $file => $contents) {

@@ -137,7 +137,7 @@ test('toplu içe aktarma: önizlemede tekrarlar işaretli ve seçilmemiş gelir;
     $existing = WisdomFactory::saying('Niyet kalbin kıblesidir.');
     $lines = "Niyet kalbin kıblesidir.\n- Özlem vuslatın anahtarıdır.\nÖZLEM VUSLATIN ANAHTARIDIR\n“Dün ihmal ettiğin şey, bugün sınavın olur.”";
 
-    expect(array_map(fn (ImportLine $line): string => $line->line.'. satır — '.($line->warning() ?? 'yeni'), SayingImportAction::preview($lines, null)))->toBe([
+    expect(array_map(fn (ImportLine $line): string => $line->label().' — '.($line->warning() ?? 'yeni'), SayingImportAction::preview($lines, null)))->toBe([
         '1. satır — Aynısı var: #'.$existing->id,
         '2. satır — yeni',
         '3. satır — 2. satırın tekrarı',
@@ -176,6 +176,21 @@ test('toplu içe aktarma CSV dosyasından okur; taslak olarak eklenebilir', func
     expect(Saying::query()->pluck('text')->all())->toBe(['Zaman zât’ın zuhûrata teşrifidir.', 'Aşk evvela yıkar; sonra imar eder.'])
         ->and(Saying::query()->where('status', ContentStatus::Draft)->count())->toBe(2);
 })->group('TG-APP-11');
+
+test('toplu içe aktarma: yapıştırılan metinle CSV birlikteyken CSV\'deki tekrar seçilmez ve kaynağıyla anılır', function (): void {
+    $csv = UploadedFile::fake()->createWithContent('sozler.csv', "söz\nÜçüncü bambaşka bir cümle geliyor\nİkinci yepyeni söz burada duruyor\n");
+
+    Livewire::test(ListSayings::class)
+        ->mountAction('import')
+        ->fillForm(['lines' => "Birinci yepyeni söz burada\nİkinci yepyeni söz burada duruyor", 'csv' => $csv])
+        ->goToNextWizardStep()
+        ->assertSet('mountedActions.0.data.selected', ['0', '1', '2'])
+        ->callMountedAction()
+        ->assertNotified('3 söz eklendi');
+
+    expect(Saying::query()->where('text', 'İkinci yepyeni söz burada duruyor')->count())->toBe(1)
+        ->and(SayingImportAction::preview("Birinci yepyeni söz burada\nİkinci yepyeni söz burada duruyor", null)[1]->label())->toBe('2. satır');
+})->group('TG-APP-11', 'TG-TST-10');
 
 test('toplu içe aktarma boş girdide ilerlemez', function (): void {
     Livewire::test(ListSayings::class)

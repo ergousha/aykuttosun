@@ -75,7 +75,7 @@ final class SayingImportAction
                             ->label('Eklenecek sözler')
                             ->options(static fn (Get $get): array => array_map(static fn (ImportLine $line): string => $line->text, self::preview($get('lines'), $get('csv'))))
                             ->descriptions(static fn (Get $get): array => array_map(
-                                static fn (ImportLine $line): string => $line->line.'. satır — '.($line->warning() ?? 'yeni'),
+                                static fn (ImportLine $line): string => $line->label().' — '.($line->warning() ?? 'yeni'),
                                 self::preview($get('lines'), $get('csv')),
                             ))
                             ->bulkToggleable()
@@ -117,7 +117,7 @@ final class SayingImportAction
     public static function preview(mixed $lines, mixed $csvState): array
     {
         $csv = self::csvContent($csvState);
-        $parsed = [...SayingImport::fromText(is_string($lines) ? $lines : ''), ...($csv === '' ? [] : SayingImport::fromCsv($csv))];
+        $parsed = [...SayingImport::fromText(is_string($lines) ? $lines : ''), ...($csv === '' ? [] : SayingImport::fromSource(SayingImport::fromCsv($csv), 'CSV'))];
 
         return app(SayingDuplicates::class)->preview(array_slice($parsed, 0, SayingImport::MAX_LINES));
     }

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Sayings\DuplicateDetector;
+use App\Domain\Sayings\ImportLine;
 use App\Domain\Sayings\SayingImport;
 
 test('yapıştırılan metinde her satır bir sözdür; boş satır, madde işareti ve saran tırnaklar atılır', function (): void {
@@ -49,7 +50,27 @@ test('önizleme havuzdaki ve aynı aktarımdaki tekrarları işaretler', functio
         ->and($preview[0]->warning())->toBe('Aynısı var: #5')
         ->and($preview[1]->isDuplicate())->toBeFalse()
         ->and($preview[1]->warning())->toBeNull()
-        ->and($preview[2]->duplicateOfLine)->toBe(2)
+        ->and($preview[2]->duplicateOf)->toBe('2. satır')
         ->and($preview[2]->warning())->toBe('2. satırın tekrarı')
         ->and($preview[3]->warning())->toStartWith('%9')->toEndWith('benzer: #6');
 })->group('TG-APP-11');
+
+test('yapıştırılan metin ve CSV birlikte: tekrarlar kaynağıyla ve sırasıyla bulunur, CSV satırı "CSV n. satır" adını taşır', function (): void {
+    $lines = [
+        ...SayingImport::fromText("Birinci yepyeni söz burada\nİkinci yepyeni söz burada duruyor"),
+        ...SayingImport::fromSource(SayingImport::fromCsv("söz\nÜçüncü bambaşka bir cümle geliyor\nİkinci yepyeni söz burada duruyor"), 'CSV'),
+    ];
+    $preview = SayingImport::preview($lines, [], new DuplicateDetector(0.9));
+
+    expect(array_map(static fn (ImportLine $line): string => $line->label().' — '.($line->warning() ?? 'yeni'), $preview))->toBe([
+        '1. satır — yeni',
+        '2. satır — yeni',
+        'CSV 2. satır — yeni',
+        'CSV 3. satır — 2. satırın tekrarı',
+    ])
+        ->and($preview[3]->isDuplicate())->toBeTrue();
+
+    $csvOnly = SayingImport::preview(SayingImport::fromSource(SayingImport::fromCsv("Aynı söz burada yazıyor\nAynı söz burada yazıyor"), 'CSV'), [], new DuplicateDetector(0.9));
+
+    expect($csvOnly[1]->warning())->toBe('CSV 1. satırın tekrarı');
+})->group('TG-APP-11', 'TG-TST-10');

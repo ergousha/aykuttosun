@@ -77,7 +77,10 @@ final class SayingImport
     }
 
     /**
-     * @param  list<array{line: int, text: string}>  $lines
+     * Satırlar birden çok kaynaktan gelebilir (yapıştırılan metin + CSV; ikisi de 1'den numaralanır): kaynak adı
+     * 'source' anahtarındadır ("CSV") ve önceki satırlar önizleme sırasıyla tutulur, numarayla değil (K-CD-09).
+     *
+     * @param  list<array{line: int, text: string, source?: string}>  $lines
      * @param  iterable<int, string>  $existing  havuzdaki sözler: kimlik → metin
      * @return list<ImportLine>
      */
@@ -89,18 +92,31 @@ final class SayingImport
             $pool[$id] = $text;
         }
 
+        /** @var list<array{normalized: string, label: string}> $seen */
         $seen = [];
         $preview = [];
 
-        foreach ($lines as ['line' => $line, 'text' => $text]) {
-            $normalized = SayingText::normalize($text);
-            $earlier = array_find_key($seen, fn ($seenText): bool => $seenText === $normalized || SimilarityMeter::isSimilar($normalized, $seenText, $detector->threshold()));
+        foreach ($lines as $row) {
+            $normalized = SayingText::normalize($row['text']);
+            $earlier = array_find($seen, fn (array $seenLine): bool => $seenLine['normalized'] === $normalized || SimilarityMeter::isSimilar($normalized, $seenLine['normalized'], $detector->threshold()));
+            $line = new ImportLine($row['line'], $row['text'], $detector->find($row['text'], $pool), $earlier['label'] ?? null, $row['source'] ?? null);
 
-            $preview[] = new ImportLine($line, $text, $detector->find($text, $pool), $earlier);
-            $seen[$line] = $normalized;
+            $preview[] = $line;
+            $seen[] = ['normalized' => $normalized, 'label' => $line->label()];
         }
 
         return $preview;
+    }
+
+    /**
+     * CSV satırları önizlemede "CSV 3. satır" olarak anılır.
+     *
+     * @param  list<array{line: int, text: string}>  $lines
+     * @return list<array{line: int, text: string, source: string}>
+     */
+    public static function fromSource(array $lines, string $source): array
+    {
+        return array_map(static fn (array $line): array => [...$line, 'source' => $source], $lines);
     }
 
     private static function cleanLine(string $line): ?string

@@ -53,7 +53,7 @@ final class SayingDuplicates
     /**
      * Toplu içe aktarma önizlemesi (SayingImport): satırlar havuza ve birbirine karşı işaretlenir.
      *
-     * @param  list<array{line: int, text: string}>  $lines
+     * @param  list<array{line: int, text: string, source?: string}>  $lines
      * @return list<ImportLine>
      */
     public function preview(array $lines): array

@@ -43,7 +43,7 @@ return [
 
         // Yüklenen medya: Apache tarafından doğrudan statik sunulur (HTTP Range yerleşik, TG-APP-21).
         // storage:link kullanılmaz (TG-ARC-01). public/media Git'te izlenmez (TG-CI-09); dizin ve
-        // PHP'yi kapatan .htaccess (TG-ENV-08) `php artisan media:prepare` ile oluşturulur.
+        // PHP'yi kapatan .htaccess (TG-ENV-08) `php artisan app:prepare-directories` ile oluşturulur.
         'media' => [
             'driver' => 'local',
             'root' => public_path('media'),

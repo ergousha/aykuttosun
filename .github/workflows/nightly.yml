@@ -1,0 +1,110 @@
+# Gecelik derin kontroller (TG §10.4): tüm senaryolar mobil ve masaüstünde (@wip hariç), Lighthouse CI
+# (performans, erişilebilirlik, PWA bütçeleri), kırık bağlantı denetimi ve canlı sitede güvenlik başlıkları.
+# Canlı siteye bakan işler PRODUCTION_URL depo değişkeni tanımlı değilse atlanır (geçişten önce).
+name: Gecelik
+
+on:
+  schedule:
+    - cron: '23 1 * * *' # 04:23 TSİ
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  senaryo:
+    name: senaryo (${{ matrix.gorunum }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        gorunum: [masaustu, mobil]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+        with:
+          node: 'true'
+      # Mobil görünümde gece TÜM senaryolar koşar (PR'da yalnızca @ziyaretci).
+      - name: Senaryolar (${{ matrix.gorunum }})
+        env:
+          GORUNUM: ${{ matrix.gorunum }}
+        run: |
+          if [ "$GORUNUM" = "mobil" ]; then
+            bin/senaryo --gorunum mobil --mobilde-hepsi
+          else
+            bin/senaryo --gorunum masaustu
+          fi
+      - name: Hata görüntüleri ve videolar
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gecelik-senaryo-${{ matrix.gorunum }}
+          path: tests/senaryolar/sonuclar/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  lighthouse:
+    name: lighthouse
+    if: vars.PRODUCTION_URL != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Denetlenecek adresler
+        id: adresler
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          {
+            echo 'urls<<EOF'
+            for path in / /makaleler /sozler /kitaplar /etkinlikler; do echo "${PRODUCTION_URL%/}$path"; done
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
+        with:
+          urls: ${{ steps.adresler.outputs.urls }}
+          configPath: ./.lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: false
+
+  baglantilar:
+    name: kırık bağlantılar
+    if: vars.PRODUCTION_URL != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --no-progress --max-concurrency 4 --accept 200..=299,403,429
+            ${{ vars.PRODUCTION_URL }} ${{ vars.PRODUCTION_URL }}/makaleler ${{ vars.PRODUCTION_URL }}/sozler
+            ${{ vars.PRODUCTION_URL }}/kitaplar ${{ vars.PRODUCTION_URL }}/aykut-tosun
+          fail: true
+          jobSummary: true
+
+  guvenlik-basliklari:
+    name: güvenlik başlıkları
+    if: vars.PRODUCTION_URL != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Canlı sitede güvenlik başlıkları (TG-SEC-09)
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: .github/scripts/guvenlik-basliklari.sh "$PRODUCTION_URL"

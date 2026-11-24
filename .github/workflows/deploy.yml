@@ -1,0 +1,192 @@
+# Teslim (TG §10.3): main'e her merge → hazırlık (staging) → onayla üretim (production).
+#   1. dogrula     ci.yml ve security.yml bu commit için yeşil mi
+#   2. paket       composer --no-dev, npm ci + vite build, tests/docker/.github/node_modules çıkarılır, RELEASE
+#   3. staging     paket staging dalına tek commit (deploy anahtarı); Hostinger çeker, dakikalık cron deploy
+#                  sonrası adımları uygular; /health yeni commit'i gösterene kadar beklenir; @duman senaryoları
+#   4. production  production ortamı onayı → AYNI paket (yeniden derlenmeden) production dalına; main etiketlenir
+#                  (vYYYY.AA.GG-N, otomatik sürüm notu); /health ve @duman senaryoları canlı siteye karşı
+# Herhangi bir adım kırmızıysa terfi durur; GitHub başarısız çalıştırmayı tetikleyene e-postayla bildirir.
+# Geri alma: main'de revert PR'ı; acil durumda bu iş akışı "Run workflow" ile önceki bir etiketle çalıştırılır.
+# Kurulum (ortamlar, deploy anahtarı, değişkenler): docs/github-kurulum.md.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: Yeniden yayımlanacak etiket veya commit (ör. v2026.11.24-1). Boşsa main'in son commit'i.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# TG-CI-04: aynı anda tek deploy; sıradaki iptal edilmez, bekler.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  REPO: ${{ github.repository }}
+
+jobs:
+  dogrula:
+    name: ci ve güvenlik yeşil
+    runs-on: ubuntu-26.04
+    timeout-minutes: 70
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Yayımlanacak commit
+        id: sha
+        env:
+          SURUM: ${{ inputs.surum }}
+        run: |
+          ref="${SURUM:-$GITHUB_SHA}"
+          sha="$(git rev-parse --verify "$ref^{commit}")"
+          # Yalnızca main geçmişindeki bir commit yayımlanabilir.
+          git merge-base --is-ancestor "$sha" origin/main
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Yayımlanacak commit: $sha" >> "$GITHUB_STEP_SUMMARY"
+      - name: ci.yml ve security.yml sonuçları
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: .github/scripts/is-akislarini-bekle.sh "$SHA"
+
+  paket:
+    name: paket
+    needs: dogrula
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.dogrula.outputs.sha }}
+      # Yayın iş akışında Composer/npm önbelleği kullanılmaz (önbellek zehirlenmesi); imaj katmanları
+      # yalnızca okunur.
+      - uses: ./.github/actions/hazirlik
+        with:
+          composer-install: 'false'
+          cache-write: 'false'
+      - name: Paket (kaynak + vendor + public/build + RELEASE)
+        env:
+          SHA: ${{ needs.dogrula.outputs.sha }}
+        run: |
+          bin/build-package "$RUNNER_TEMP/paket" "$SHA"
+          tar -C "$RUNNER_TEMP/paket" -cf "$RUNNER_TEMP/paket.tar" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paket-${{ needs.dogrula.outputs.sha }}
+          path: ${{ runner.temp }}/paket.tar
+          retention-days: 30
+          if-no-files-found: error
+
+  staging:
+    name: staging
+    needs: [dogrula, paket]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    environment:
+      name: staging
+      url: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.dogrula.outputs.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paket-${{ needs.dogrula.outputs.sha }}
+          path: ${{ runner.temp }}
+      - name: Paketi aç
+        run: mkdir "$RUNNER_TEMP/paket" && tar -C "$RUNNER_TEMP/paket" -xf "$RUNNER_TEMP/paket.tar"
+      - name: staging dalına yaz
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          SHA: ${{ needs.dogrula.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/paketi-yayimla.sh "$RUNNER_TEMP/paket" staging "$SHA"
+      - name: /health yeni sürümü gösteriyor (en çok 5 dk)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          SHA: ${{ needs.dogrula.outputs.sha }}
+          TEMEL_KIMLIK: ${{ secrets.TEMEL_KIMLIK }}
+        run: .github/scripts/saglik-bekle.sh "$SITE_URL" "$SHA" 300
+      - uses: ./.github/actions/hazirlik
+        with:
+          php: 'false'
+          node: 'true'
+          cache-write: 'false'
+      - name: Duman senaryoları (@duman)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          SENARYO_TEMEL_KIMLIK: ${{ secrets.TEMEL_KIMLIK }}
+        run: bin/senaryo --hedef "$SITE_URL"
+
+  production:
+    name: production
+    needs: [dogrula, staging]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      # Yalnızca main'i etiketlemek ve sürüm notunu yayımlamak için (TG-CI-02, TG-GIT-09).
+      contents: write
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.dogrula.outputs.sha }}
+      # Hazırlıkta denenen paketin AYNISI: aynı artefakt, yeniden derleme yok.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paket-${{ needs.dogrula.outputs.sha }}
+          path: ${{ runner.temp }}
+      - name: Paketi aç
+        run: mkdir "$RUNNER_TEMP/paket" && tar -C "$RUNNER_TEMP/paket" -xf "$RUNNER_TEMP/paket.tar"
+      - name: production dalına yaz
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          SHA: ${{ needs.dogrula.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/paketi-yayimla.sh "$RUNNER_TEMP/paket" production "$SHA"
+      - name: main'i etiketle ve sürüm notu üret
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.dogrula.outputs.sha }}
+        run: .github/scripts/etiketle.sh "$SHA"
+      - name: /health yeni sürümü gösteriyor (en çok 5 dk)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          SHA: ${{ needs.dogrula.outputs.sha }}
+        run: .github/scripts/saglik-bekle.sh "$SITE_URL" "$SHA" 300
+      - uses: ./.github/actions/hazirlik
+        with:
+          php: 'false'
+          node: 'true'
+          cache-write: 'false'
+      - name: Duman senaryoları (@duman, yalnızca okuma)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: bin/senaryo --hedef "$SITE_URL"

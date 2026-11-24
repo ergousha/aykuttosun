@@ -1,0 +1,5 @@
+# actionlint ayarı (bin/workflow-lint). actionlint 1.7.12 GitHub'ın barındırdığı ubuntu-26.04 etiketini henüz
+# tanımıyor; etiket gerçek ve kullanımda olduğu için burada bildirilir.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

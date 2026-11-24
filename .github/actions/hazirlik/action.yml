@@ -1,0 +1,66 @@
+# CI hazırlığı: yerelle AYNI araçlar (TG-CI-08). PHP ve MariaDB doğrudan runner'a kurulmaz; bin/* betikleri
+# yereldeki gibi aykuttosun-app:dev imajını ve docker-compose.yml'deki mariadb:11.8 servisini kullanır.
+# İmaj katmanları GitHub Actions önbelleğinden, Composer ve npm indirmeleri actions/cache'ten gelir (TG-CI-07);
+# bin/_lib.sh Actions'ta önbellek dizinlerini $RUNNER_TEMP/{composer,npm}-cache olarak kullanır.
+name: Hazırlık
+description: Uygulama imajı, .env, Composer ve npm bağımlılıkları
+inputs:
+  php:
+    description: Uygulama imajını derle ve composer install çalıştır
+    default: 'true'
+  node:
+    description: npm ci çalıştır
+    default: 'false'
+  composer-install:
+    description: composer install çalıştır (php true iken)
+    default: 'true'
+  cache-write:
+    description: İmaj katmanlarını önbelleğe yaz (deploy gibi yayın iş akışlarında false)
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Buildx
+      if: inputs.php == 'true'
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+    - name: Uygulama imajı (aykuttosun-app:dev)
+      if: inputs.php == 'true'
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: .
+        file: docker/Dockerfile
+        tags: aykuttosun-app:dev
+        load: true
+        cache-from: type=gha,scope=app-image
+        cache-to: ${{ inputs.cache-write == 'true' && 'type=gha,scope=app-image,mode=max' || '' }}
+
+    - name: Composer önbelleği
+      if: inputs.php == 'true' && inputs.cache-write == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/composer-cache
+        key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+        restore-keys: composer-${{ runner.os }}-
+
+    - name: npm önbelleği
+      if: inputs.node == 'true' && inputs.cache-write == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/npm-cache
+        key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+        restore-keys: npm-${{ runner.os }}-
+
+    - name: .env (her koşuda yeni APP_KEY)
+      shell: bash
+      run: make env
+
+    - name: composer install
+      if: inputs.php == 'true' && inputs.composer-install == 'true'
+      shell: bash
+      run: bin/composer install --no-interaction --no-progress
+
+    - name: npm ci
+      if: inputs.node == 'true'
+      shell: bash
+      run: bin/npm ci --no-audit --no-fund

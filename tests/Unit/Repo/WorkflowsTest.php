@@ -1,0 +1,233 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+| GitHub Actions iş akışlarının kuralları (TG §10.5). Ek olarak make lint-meta, actionlint ve zizmor ile
+| iş akışlarını denetler (bin/workflow-lint); bu testler gereksinimlerin kendisini sabitler.
+*/
+
+function repoPath(string $path = ''): string
+{
+    return dirname(__DIR__, 3).($path === '' ? '' : '/'.$path);
+}
+
+function repoFile(string $path): string
+{
+    $contents = file_get_contents(repoPath($path));
+
+    expect($contents)->toBeString();
+
+    return (string) $contents;
+}
+
+/**
+ * @return array<string, string> dosya adı => içerik
+ */
+function workflowFiles(): array
+{
+    $files = [];
+
+    foreach ([...glob(repoPath('.github/workflows/*.yml')) ?: [], ...glob(repoPath('.github/actions/*/action.yml')) ?: []] as $file) {
+        $files[substr($file, strlen(repoPath()) + 1)] = (string) file_get_contents($file);
+    }
+
+    return $files;
+}
+
+/**
+ * Bir işin (jobs.<ad>) gövdesi: sonraki iş tanımına kadar.
+ */
+function workflowJob(string $workflow, string $job): string
+{
+    $contents = repoFile('.github/workflows/'.$workflow);
+    $matched = preg_match('/^  '.preg_quote($job, '/').':\n(.*?)(?=^  [a-z][\w-]*:\n|\z)/ms', $contents, $match);
+
+    expect($matched)->toBe(1, "$workflow içinde $job işi yok");
+
+    return $match[1];
+}
+
+test('dört iş akışı vardır: ci, security, deploy, nightly', function (): void {
+    foreach (['ci.yml', 'security.yml', 'deploy.yml', 'nightly.yml'] as $workflow) {
+        expect(is_file(repoPath('.github/workflows/'.$workflow)))->toBeTrue($workflow);
+    }
+})->group('TG-CI-08');
+
+test('üçüncü taraf Action\'lar tam commit SHA\'sına ve sürüm yorumuyla sabitlenir', function (): void {
+    foreach (workflowFiles() as $file => $contents) {
+        preg_match_all('/^\s*-?\s*uses:\s*(\S+)(.*)$/m', $contents, $matches, PREG_SET_ORDER);
+
+        foreach ($matches as [$line, $action, $comment]) {
+            if (str_starts_with($action, './')) {
+                continue; // depodaki yerel eylem
+            }
+
+            expect($action)->toMatch('/^[\w.-]+\/[\w.\/-]+@[0-9a-f]{40}$/', "$file: $line")
+                ->and($comment)->toMatch('/#\s*v?\d+\.\d+/', "$file: sürüm yorumu yok: $line");
+        }
+    }
+})->group('TG-CI-01');
+
+test('her iş akışı salt okunur varsayılan yetkiyle başlar; yazma yalnızca gereken işte verilir', function (): void {
+    foreach (workflowFiles() as $file => $contents) {
+        if (str_contains($file, '/actions/')) {
+            continue;
+        }
+
+        expect($contents)->toMatch('/^permissions:\n  contents: read\n/m', "$file: üst düzey permissions contents: read değil");
+        expect($contents)->not->toMatch('/write-all|^permissions:\s*write/m', $file);
+
+        preg_match_all('/^\s+contents: write$/m', $contents, $writes);
+        $expected = match (basename($file)) {
+            'deploy.yml' => 1,                 // yalnızca production işi: etiket ve sürüm notu
+            'sync-tefekkurdenizi.yml' => 1,    // legacy dalını eşitleyen geçici iş (plan §2)
+            default => 0,
+        };
+
+        expect(count($writes[0]))->toBe($expected, "$file: contents: write sayısı");
+    }
+
+    expect(workflowJob('deploy.yml', 'production'))->toContain('contents: write')
+        ->and(workflowJob('deploy.yml', 'staging'))->not->toContain('contents: write')
+        ->and(workflowJob('deploy.yml', 'paket'))->not->toContain('contents: write');
+})->group('TG-CI-02');
+
+test('deploy iki GitHub ortamı kullanır; gizli anahtar yalnızca ortam işlerinde okunur', function (): void {
+    $deploy = repoFile('.github/workflows/deploy.yml');
+
+    expect(workflowJob('deploy.yml', 'staging'))->toMatch('/environment:\n\s+name: staging/')
+        ->and(workflowJob('deploy.yml', 'production'))->toMatch('/environment:\n\s+name: production/')
+        ->and(workflowJob('deploy.yml', 'production'))->toMatch('/needs: \[dogrula, staging\]/')
+        ->and(workflowJob('deploy.yml', 'paket'))->not->toContain('secrets.')
+        ->and(workflowJob('deploy.yml', 'dogrula'))->not->toContain('secrets.')
+        ->and(substr_count($deploy, 'secrets.DEPLOY_KEY'))->toBe(2);
+})->group('TG-CI-03', 'TG-GIT-08');
+
+test('aynı anda tek deploy koşar; sıradaki iptal edilmez', function (): void {
+    expect(repoFile('.github/workflows/deploy.yml'))->toMatch('/^concurrency:\n  group: deploy\n  cancel-in-progress: false$/m');
+})->group('TG-CI-04');
+
+test('pull_request_target kullanılmaz; fork PR\'ları gizli bilgiye erişemez', function (): void {
+    foreach (workflowFiles() as $file => $contents) {
+        expect($contents)->not->toContain('pull_request_target', $file)
+            ->and($contents)->not->toContain('workflow_run', $file);
+    }
+
+    // Gizli bilgi yalnızca main'den tetiklenen deploy.yml'de okunur.
+    foreach (['ci.yml', 'security.yml', 'nightly.yml'] as $workflow) {
+        expect(repoFile('.github/workflows/'.$workflow))->not->toContain('secrets.', $workflow);
+    }
+})->group('TG-CI-05');
+
+test('Dependabot haftalık olarak Composer, npm, GitHub Actions ve Docker için PR açar', function (): void {
+    $dependabot = repoFile('.github/dependabot.yml');
+
+    foreach (['composer', 'npm', 'github-actions', 'docker', 'docker-compose'] as $ecosystem) {
+        expect($dependabot)->toContain('package-ecosystem: '.$ecosystem);
+    }
+
+    expect(substr_count($dependabot, 'interval: weekly'))->toBe(substr_count($dependabot, 'package-ecosystem:'))
+        ->and($dependabot)->toContain('/docker/araclar');
+})->group('TG-CI-06');
+
+test('CI Composer, npm ve Cypress önbelleklerini kullanır ve işler paralel koşar', function (): void {
+    $action = repoFile('.github/actions/hazirlik/action.yml');
+    $ci = repoFile('.github/workflows/ci.yml');
+
+    expect($action)->toContain('composer-${{ runner.os }}-${{ hashFiles(\'composer.lock\') }}')
+        ->and($action)->toContain('npm-${{ runner.os }}-${{ hashFiles(\'package-lock.json\') }}')
+        ->and($action)->toContain('cache-from: type=gha')
+        ->and($ci)->toContain('cypress-image-${{ hashFiles(\'docker/araclar/Dockerfile\') }}')
+        // Yalnızca kapsam işi diğerlerini bekler.
+        ->and(substr_count($ci, 'needs:'))->toBe(1)
+        ->and(repoFile('bin/_lib.sh'))->toContain('$RUNNER_TEMP/composer-cache');
+})->group('TG-CI-07');
+
+test('CI yereldeki make komutlarını çalıştırır', function (): void {
+    $ci = repoFile('.github/workflows/ci.yml');
+    $makefile = repoFile('Makefile');
+
+    foreach (['make lint-php', 'make lint-ui', 'make lint-meta', 'make test-unit', 'make test-component', 'make kapsam', 'make senaryo', 'make package'] as $command) {
+        expect($ci)->toContain($command);
+    }
+
+    foreach (['lint:', 'test:', 'senaryo:'] as $target) {
+        expect($makefile)->toMatch('/^'.preg_quote($target, '/').'/m');
+    }
+
+    expect(repoFile('.github/workflows/security.yml'))->toContain('make secrets')
+        ->and(repoFile('.github/workflows/security.yml'))->toContain('make audit');
+})->group('TG-CI-08');
+
+test('lint-meta, public/media altında izlenen dosya varsa başarısız olur', function (): void {
+    expect(repoFile('Makefile'))->toMatch('/^lint-meta:.*\n(?:\t.*\n)*\t@if \[ -n "\$\$\(git ls-files public\/media\)" \]; then/m')
+        ->and(workflowJob('ci.yml', 'lint-meta'))->toContain('make lint-meta')
+        ->and(repoFile('bin/build-package'))->toContain('public/media pakette');
+})->group('TG-CI-09');
+
+test('PR başlığı Conventional Commits denetimi şablon enjeksiyonu olmadan yapılır', function (): void {
+    $job = workflowJob('ci.yml', 'lint-meta');
+
+    expect($job)->toContain('PR_TITLE: ${{ github.event.pull_request.title }}')
+        ->and($job)->toContain('[[ ! "$PR_TITLE" =~ $pattern ]]')
+        ->and($job)->not->toMatch('/run: .*\$\{\{ github\.event\.pull_request\.title/');
+
+    $pattern = '/^(feat|fix|chore|docs|test|refactor|perf|ci|build|style|revert)(\([a-z0-9._\/-]+\))?!?: [^ ].{0,98}$/';
+
+    expect('feat(etkinlik): başvuru formu')->toMatch($pattern)
+        ->and('fix: giriş hatası')->toMatch($pattern)
+        ->and('Başvuru formu eklendi')->not->toMatch($pattern)
+        ->and('feat:eksik boşluk')->not->toMatch($pattern);
+})->group('TG-GIT-05');
+
+test('security.yml gizli bilgi, bağımlılık, SAST, CodeQL, yapılandırma ve haftalık DAST işlerini içerir', function (): void {
+    $security = repoFile('.github/workflows/security.yml');
+
+    foreach (['secrets', 'deps', 'sast', 'codeql', 'config', 'dast'] as $job) {
+        expect($security)->toMatch('/^  '.$job.':\n    name: '.$job.'$/m');
+    }
+
+    expect($security)->toMatch('/schedule:\n\s+- cron:/')
+        ->and(workflowJob('security.yml', 'secrets'))->toContain('fetch-depth: 0')
+        ->and(workflowJob('security.yml', 'deps'))->toContain('fail-on-severity: high');
+})->group('TG-SEC-17', 'TG-CFG-06');
+
+test('bağımlılık denetimi yalnızca yüksek ve kritik açıkta başarısız olur', function (): void {
+    expect(repoFile('Makefile'))
+        ->toContain('composer audit --locked --abandoned=report --ignore-severity=low --ignore-severity=medium')
+        ->toContain('npm audit --audit-level=high');
+})->group('TG-SEC-17');
+
+test('deploy sırası: doğrula → paket → staging → onaylı production; etiket ve sağlık denetimi', function (): void {
+    $deploy = repoFile('.github/workflows/deploy.yml');
+
+    expect($deploy)->toMatch('/on:\n  push:\n    branches: \[main\]/')
+        ->and(workflowJob('deploy.yml', 'dogrula'))->toContain('is-akislarini-bekle.sh')
+        ->and(workflowJob('deploy.yml', 'paket'))->toContain('bin/build-package')
+        ->and(workflowJob('deploy.yml', 'staging'))->toContain('paketi-yayimla.sh "$RUNNER_TEMP/paket" staging')
+        ->and(workflowJob('deploy.yml', 'staging'))->toContain('saglik-bekle.sh "$SITE_URL" "$SHA" 300')
+        ->and(workflowJob('deploy.yml', 'staging'))->toContain('bin/senaryo --hedef')
+        ->and(workflowJob('deploy.yml', 'production'))->toContain('paketi-yayimla.sh "$RUNNER_TEMP/paket" production')
+        ->and(workflowJob('deploy.yml', 'production'))->toContain('etiketle.sh')
+        ->and(workflowJob('deploy.yml', 'production'))->not->toContain('build-package')
+        ->and(repoFile('.github/scripts/is-akislarini-bekle.sh'))->toContain('for workflow in ci.yml security.yml');
+})->group('TG-ARC-03', 'TG-GIT-09');
+
+test('sürüm etiketi vYYYY.AA.GG-N biçimindedir ve otomatik sürüm notu üretilir', function (): void {
+    $script = repoFile('.github/scripts/etiketle.sh');
+
+    expect($script)->toContain('TZ=Europe/Istanbul date +%Y.%m.%d')
+        ->and($script)->toContain('tag="v$day-$((last + 1))"')
+        ->and($script)->toContain('--generate-notes');
+})->group('TG-GIT-09');
+
+test('paket staging ve production dallarına force push olmadan, deploy anahtarıyla yazılır', function (): void {
+    $script = repoFile('.github/scripts/paketi-yayimla.sh');
+
+    expect($script)->toContain('staging | production) ;;')
+        ->and($script)->toContain('commit-tree "$tree" ${parent:+-p "$parent"}')
+        ->and($script)->not->toContain('--force')
+        ->and($script)->not->toMatch('/push[^\n]*\s\+/')
+        ->and($script)->toContain('StrictHostKeyChecking=yes');
+})->group('TG-GIT-08');

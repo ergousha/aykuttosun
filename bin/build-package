@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Deploy paketini derler (TG §10.3 adım 2–3, TG-ARC-03). CI'daki build işi ve deploy.yml bu betiği kullanır.
+#
+#   bin/build-package <çıktı-dizini> [ref]     (ref varsayılan HEAD)
+#
+#   1. ref'in izlenen dosyaları `git archive` ile çıktı dizinine çıkarılır (izlenmeyen yerel dosyalar girmez).
+#   2. composer install --no-dev --optimize-autoloader (Filament varlıkları post-autoload-dump ile yayımlanır).
+#   3. npm ci && npm run build → public/build.
+#   4. tests/, docker/, .github/, node_modules/ ve yalnızca geliştirmede kullanılan dosyalar çıkarılır.
+#   5. RELEASE dosyasına commit kimliği (40 karakter) yazılır; sunucudaki deploy sonrası adımlar ve /health
+#      bu dosyayı okur.
+#   6. Paket doğrulanır (vendor, public/build/manifest.json, dev paketi ve test sınıfı yok, artisan açılıyor).
+source "$(dirname "$0")/_lib.sh"
+
+out="${1:-}"
+ref="${2:-HEAD}"
+
+if [ -z "$out" ]; then
+    echo "Kullanım: bin/build-package <çıktı-dizini> [ref]" >&2
+    exit 64
+fi
+
+case "$out" in
+    /*) ;;
+    *) out="$PWD/$out" ;;
+esac
+
+if [ "$out" = "/" ] || [ "$out" = "$AT_TOP" ]; then
+    echo "Hata: çıktı dizini depo kökü veya / olamaz." >&2
+    exit 64
+fi
+
+sha="$(git -C "$AT_TOP" rev-parse --verify "$ref^{commit}")"
+
+at_ensure_network
+at_ensure_app_image
+
+user_flags=()
+if [ "$(uname -s)" = "Linux" ]; then
+    user_flags=(--user "$(id -u):$(id -g)" -e HOME=/tmp)
+fi
+
+if [ -e "$out" ] && [ -n "$(ls -A "$out" 2>/dev/null)" ]; then
+    echo "Hata: $out boş değil; boş veya olmayan bir dizin verin." >&2
+    exit 1
+fi
+mkdir -p "$out"
+
+echo "› Kaynak: $sha" >&2
+git -C "$AT_TOP" archive --format=tar "$sha" | tar -x -C "$out"
+
+echo "› composer install --no-dev" >&2
+docker run --rm ${user_flags[@]+"${user_flags[@]}"} \
+    -v "$out:$out" -w "$out" \
+    -v "${AT_COMPOSER_CACHE:-aykuttosun-composer-cache}:/composer/cache" \
+    -e PHP_INI_SCAN_DIR=/usr/local/etc/php/conf.d-tools \
+    "$AT_APP_IMAGE" \
+    composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+echo "› npm ci && npm run build" >&2
+docker run --rm ${user_flags[@]+"${user_flags[@]}"} \
+    -v "$out:$out" -w "$out" \
+    -v "${AT_NPM_CACHE:-aykuttosun-npm-cache}:/npm-cache" \
+    -e npm_config_cache=/npm-cache -e npm_config_update_notifier=false \
+    "$AT_NODE_IMAGE" \
+    sh -c 'npm ci --no-audit --no-fund && npm run build'
+
+echo "› Geliştirme dosyaları çıkarılıyor" >&2
+for path in tests docker .github .githooks node_modules bin coverage \
+    cypress.config.js .cypress-cucumber-preprocessorrc.json .gitleaks.toml \
+    phpunit.xml phpstan.neon rector.php pint.json eslint.config.js vite.config.js \
+    .prettierrc.json .prettierignore .stylelintrc.json .editorconfig .npmrc docker-compose.yml Makefile; do
+    rm -rf "${out:?}/$path"
+done
+# Üretimde önbellek dosyaları app-data/bootstrap-cache altına yazılır (K-A1-05); derleme artığı taşınmaz.
+find "$out/bootstrap/cache" -maxdepth 1 -name '*.php' -delete
+
+printf '%s\n' "$sha" > "$out/RELEASE"
+
+echo "› Doğrulama" >&2
+fail() {
+    echo "Paket doğrulaması başarısız: $1" >&2
+    exit 1
+}
+[ -f "$out/vendor/autoload.php" ] || fail "vendor/autoload.php yok"
+[ -f "$out/public/build/manifest.json" ] || fail "public/build/manifest.json yok"
+[ -d "$out/public/js/filament" ] || fail "Filament varlıkları (public/js/filament) yok"
+[ ! -d "$out/vendor/pestphp" ] || fail "geliştirme bağımlılığı (pestphp) pakette"
+[ ! -d "$out/tests" ] || fail "tests/ pakette"
+[ ! -d "$out/public/media" ] || fail "public/media pakette (TG-CI-09)"
+if grep -q "'Tests\\\\\\\\'" "$out/vendor/composer/autoload_psr4.php"; then
+    fail "Tests\\ ad alanı üretim autoload'unda"
+fi
+[ "$(cat "$out/RELEASE")" = "$sha" ] || fail "RELEASE commit kimliğini içermiyor"
+docker run --rm ${user_flags[@]+"${user_flags[@]}"} -v "$out:$out" -w "$out" \
+    -v "$AT_TOP/docker/php/app.ini:/usr/local/etc/php/conf.d/zz-app.ini:ro" \
+    -e APP_ENV=production -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+    "$AT_APP_IMAGE" php artisan --version >/dev/null || fail "php artisan açılmıyor"
+
+echo "Paket hazır: $out ($(du -sh "$out" | cut -f1), RELEASE $sha)" >&2

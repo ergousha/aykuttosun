@@ -1,0 +1,156 @@
+# Güvenlik kapıları (TG §10.2): her PR'da, main'e her push'ta ve haftalık (yeni açıklanan zafiyetler için).
+# secrets, deps, sast, codeql ve config zorunlu durum denetimidir; dast haftalık koşar, PR'da "dast" etiketiyle
+# veya elle istenir. SARIF yükleyen işler yalnızca kendi işlerinde security-events: write alır.
+name: Güvenlik
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * 1' # Pazartesi 06:17 TSİ
+  workflow_dispatch:
+    inputs:
+      dast:
+        description: OWASP ZAP temel taramasını da çalıştır
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  secrets:
+    name: secrets
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: gitleaks (tüm geçmiş, PR commit'leri dahil)
+        run: make secrets
+
+  deps:
+    name: deps
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+        with:
+          composer-install: 'false'
+      - name: composer audit ve npm audit (yüksek/kritik açıkta başarısız, TG-SEC-17)
+        run: make audit
+      - name: Bağımlılık incelemesi (PR'ın getirdiği yeni bağımlılıklar)
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never
+
+  sast:
+    name: sast
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+      - name: Semgrep (PHP ve JavaScript kuralları)
+        run: bin/sast semgrep
+      - name: Psalm taint analizi
+        run: bin/sast psalm
+      - name: SARIF yükle (Semgrep)
+        if: ${{ !cancelled() && hashFiles('sast/semgrep.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          sarif_file: sast/semgrep.sarif
+          category: semgrep
+      - name: SARIF yükle (Psalm)
+        if: ${{ !cancelled() && hashFiles('sast/psalm.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          sarif_file: sast/psalm.sarif
+          category: psalm-taint
+
+  codeql:
+    name: codeql
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # CodeQL PHP'yi kapsamaz; PHP tarafını sast işi karşılar.
+      - uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          languages: javascript-typescript, actions
+          build-mode: none
+      - uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+
+  config:
+    name: config
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Trivy yapılandırma taraması (Dockerfile, Compose)
+        run: bin/sast trivy
+      - name: SARIF yükle (Trivy)
+        if: ${{ !cancelled() && hashFiles('sast/trivy.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          sarif_file: sast/trivy.sarif
+          category: trivy-config
+
+  dast:
+    name: dast
+    if: >-
+      github.event_name == 'schedule'
+      || (github.event_name == 'workflow_dispatch' && inputs.dast)
+      || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'dast'))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+        with:
+          node: 'true'
+      - name: OWASP ZAP temel taraması (CI'da ayağa kaldırılan uygulamaya karşı)
+        run: bin/sast zap
+      - name: ZAP raporu
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-raporu
+          path: sast/zap/
+          retention-days: 30
+          if-no-files-found: ignore

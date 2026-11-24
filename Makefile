@@ -2,7 +2,7 @@
 # Her komut Docker'da çalışır; yerelde PHP veya Node gerekmez (bkz. bin/).
 
 .DEFAULT_GOAL := help
-.PHONY: help up down env install lint lint-php lint-ui lint-meta test test-unit test-component senaryo fresh build
+.PHONY: help up down env install hooks lint lint-php lint-ui lint-meta test test-unit test-component kapsam migrate-roundtrip senaryo audit secrets package fresh build
 
 help: ## Komutları listeler
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
@@ -35,25 +35,48 @@ lint-php: ## Pint, PHPStan (Larastan seviye 8), Rector kuru koşum
 lint-ui: ## ESLint, Prettier (Blade dahil), Stylelint
 	bin/npm run --silent lint
 
-lint-meta: ## composer validate ve public/media altında izlenen dosya denetimi (TG-CI-09)
+lint-meta: ## composer validate, public/media denetimi (TG-CI-09), actionlint, zizmor, Gherkin denetimi
 	bin/composer validate --strict --no-check-publish
 	@if [ -n "$$(git ls-files public/media)" ]; then \
 		echo "Hata: public/media altında Git'te izlenen dosya var (TG-CI-09):"; \
 		git ls-files public/media; \
 		exit 1; \
 	fi
+	bin/workflow-lint
+	bin/npm run --silent lint:gherkin
 
-test: ## Tüm Pest testleri (worktree'ye özel test veritabanında)
-	bin/test
+test: test-unit test-component kapsam ## CI ile aynı: unit + komponent testleri, migration gidiş-dönüşü, kapsam eşiği
 
-test-unit: ## Unit ve mimari testler
-	bin/test --testsuite=Unit,Arch
+test-unit: ## Unit ve mimari testler (kapsam: coverage/unit.xml)
+	bin/test --testsuite=Unit,Arch --coverage-clover=coverage/unit.xml
 
-test-component: ## Komponent (feature) testleri, gerçek MariaDB ile
-	bin/test --testsuite=Feature
+test-component: ## Komponent (feature) testleri, gerçek MariaDB ile (kapsam: coverage/feature.xml) + migration gidiş-dönüşü
+	bin/test --testsuite=Feature --coverage-clover=coverage/feature.xml
+	bin/migrate-roundtrip
 
-senaryo: ## Cypress + Türkçe Cucumber senaryoları (Dalga B4'te eklenecek)
-	@echo "TODO: Cypress senaryo altyapısı Dalga B4'te kurulacak (tests/senaryolar/)."
+kapsam: ## Satır kapsamı eşiği: genel %80, app/Domain %90 (TG-TST-02)
+	bin/php tests/kapsam.php coverage/unit.xml coverage/feature.xml
+
+migrate-roundtrip: ## migrate:fresh --seed, migrate:rollback, migrate (TG-DB-03)
+	bin/migrate-roundtrip
+
+GORUNUM ?= hepsi
+senaryo: ## Cypress + Türkçe Cucumber senaryoları, mobil ve masaüstü (GORUNUM=masaustu|mobil|hepsi)
+	bin/senaryo --gorunum $(GORUNUM)
+
+audit: ## Bağımlılık açıkları: yüksek veya kritik açıkta başarısız (TG-SEC-17)
+	bin/composer audit --locked --abandoned=report --ignore-severity=low --ignore-severity=medium
+	bin/npm audit --audit-level=high
+
+secrets: ## Tüm Git geçmişinde gizli bilgi taraması (gitleaks, TG-CFG-06)
+	bin/gitleaks git --redact --no-banner
+
+package: ## Deploy paketini derler ve doğrular: kaynak + vendor (dev yok) + public/build + RELEASE
+	bin/build-package "$$(mktemp -d)/paket"
+
+hooks: ## Git pre-commit kancalarını kurar: Pint, ESLint, gitleaks (TG-GIT-12)
+	git config core.hooksPath .githooks
+	@echo "Kancalar etkin (.githooks). Kaldırmak için: git config --unset core.hooksPath"
 
 fresh: ## Yerel veritabanını sıfırlar ve tohumlar
 	bin/artisan migrate:fresh --seed

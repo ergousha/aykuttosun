@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# gitleaks'i (docker/araclar/Dockerfile'da sabitli imaj) depo kökünde, .gitleaks.toml ayarlarıyla çalıştırır.
+# Örnekler:
+#   bin/gitleaks git --redact               tüm Git geçmişi (make secrets, security.yml)
+#   bin/gitleaks git --staged --redact      yalnızca commit'e eklenenler (pre-commit kancası)
+source "$(dirname "$0")/_lib.sh"
+
+image="$(at_tool_image gitleaks)"
+at_mount_flags
+
+exec docker run --rm -i \
+    "${AT_MOUNTS[@]}" \
+    -w "$AT_TOP" \
+    -e "GIT_CONFIG_COUNT=1" -e "GIT_CONFIG_KEY_0=safe.directory" -e "GIT_CONFIG_VALUE_0=*" \
+    "$image" "$@" --config "$AT_TOP/.gitleaks.toml" "$AT_TOP"

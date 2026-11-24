@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# pre-commit kancası (TG-GIT-12): commit'e eklenen dosyalarda Pint, ESLint ve gitleaks.
+# Kurulum: make hooks   (git config core.hooksPath .githooks). Kancalar CI'ın yerine geçmez; yalnızca geri
+# bildirimi hızlandırır. Araçlar yerel makinede değil, bin/* ile Docker'da çalışır.
+# Acil durumda atlamak: git commit --no-verify (CI yine aynı denetimleri yapar).
+set -euo pipefail
+
+top="$(git rev-parse --show-toplevel)"
+cd "$top"
+
+staged=()
+while IFS= read -r -d '' file; do
+    staged+=("$file")
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+if [ ${#staged[@]} -eq 0 ]; then
+    exit 0
+fi
+
+php_files=()
+js_files=()
+for file in "${staged[@]}"; do
+    case "$file" in
+        *.blade.php) ;;
+        *.php) php_files+=("$file") ;;
+        *.js | *.mjs) js_files+=("$file") ;;
+    esac
+done
+
+if [ ${#php_files[@]} -gt 0 ]; then
+    echo "pre-commit: Pint (${#php_files[@]} dosya)" >&2
+    bin/tool pint --test "${php_files[@]}" || {
+        echo "Biçim hatası. Düzeltmek için: bin/tool pint ${php_files[*]}" >&2
+        exit 1
+    }
+fi
+
+if [ ${#js_files[@]} -gt 0 ]; then
+    echo "pre-commit: ESLint (${#js_files[@]} dosya)" >&2
+    bin/npm exec --silent -- eslint --no-warn-ignored "${js_files[@]}"
+fi
+
+echo "pre-commit: gitleaks" >&2
+bin/gitleaks git --staged --redact --no-banner --log-level=warn

@@ -1,0 +1,98 @@
+# Dependabot (TG-CI-06): haftalık olarak Composer, npm, GitHub Actions ve Docker bağımlılıkları için PR açar.
+# Bu PR'lar da tüm kapılardan (ci.yml, security.yml) geçer. Güvenlik güncellemeleri (Dependabot security
+# updates) ayrıca ve beklemeden açılır; TG-SEC-17 gereği 7 gün içinde birleştirilir.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Istanbul
+    # Yeni sürüm yayımlandıktan sonra 7 gün beklenir (ele geçirilmiş paket riskine karşı). Güvenlik
+    # güncellemeleri bu beklemeye tabi değildir.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      composer-kucuk:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Istanbul
+    # Yeni sürüm yayımlandıktan sonra 7 gün beklenir (ele geçirilmiş paket riskine karşı). Güvenlik
+    # güncellemeleri bu beklemeye tabi değildir.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      npm-kucuk:
+        update-types: [minor, patch]
+    ignore:
+      # cypress sürümü docker/araclar/Dockerfile'daki cypress/included imajıyla birlikte güncellenir.
+      - dependency-name: cypress
+
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/*]
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Istanbul
+    # Yeni sürüm yayımlandıktan sonra 7 gün beklenir (ele geçirilmiş paket riskine karşı). Güvenlik
+    # güncellemeleri bu beklemeye tabi değildir.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']
+
+  # Uygulama imajı (php:8.5-apache) ve araç imajları (docker/araclar/Dockerfile: cypress, gitleaks, actionlint,
+  # zizmor, semgrep, trivy, zap).
+  - package-ecosystem: docker
+    directories: [/docker, /docker/araclar]
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Istanbul
+    # Yeni sürüm yayımlandıktan sonra 7 gün beklenir (ele geçirilmiş paket riskine karşı). Güvenlik
+    # güncellemeleri bu beklemeye tabi değildir.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+
+  # docker-compose.yml: mariadb:11.8 (TG-ENV-02: yalnızca 11.8 yama sürümleri), mailpit, node.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Istanbul
+    # Yeni sürüm yayımlandıktan sonra 7 gün beklenir (ele geçirilmiş paket riskine karşı). Güvenlik
+    # güncellemeleri bu beklemeye tabi değildir.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      - dependency-name: mariadb
+        update-types: [version-update:semver-major, version-update:semver-minor]

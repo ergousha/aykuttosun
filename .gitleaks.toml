@@ -1,0 +1,17 @@
+# gitleaks ayarı (TG-CFG-06): pre-commit kancası (bin/gitleaks git --staged), `make secrets` ve security.yml.
+# Varsayılan kurallar kullanılır; yalnızca açıkça SAHTE olan test/yerel değerleri izin listesindedir.
+# Bir bulgu gerçek bir gizli bilgiyse izin listesine EKLENMEZ: docs/github-kurulum.md "Sızıntı prosedürü"
+# (TG-CFG-08) uygulanır.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Testlerde ve yerel ortamda kullanılan sahte değerler"
+regexTarget = "secret"
+regexes = [
+    '''^gizli-anahtar-\d+$''',
+    '''^sahte-[a-z0-9-]+$''',
+    '''^yerel-(admin|editor)-parola$''',
+    '''^Senaryo-Parola-\d{4}!$''',
+]

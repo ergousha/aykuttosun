@@ -1,0 +1,7 @@
+# Kod sahipleri. Şu an depoda tek geliştirici olduğu için inceleme zorunlu DEĞİLDİR (TG-GIT-03); ikinci
+# geliştirici katıldığında main ruleset'inde 1 onay ve "require_code_owner_review" açılır
+# (docs/github-kurulum.md). Kullanıcı adı .github/CODEOWNERS'ta tutulur.
+*                       @ergousha
+/.github/               @ergousha
+/docker/                @ergousha
+/database/migrations/   @ergousha

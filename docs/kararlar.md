@@ -1374,3 +1374,146 @@ class ListArticles extends ListRecords
   (`ContentType`), `app/Domain/Site/SiteIcon.php` (`Headphones`), `resources/css/site-extra.css` (`@import`
   listesi), `resources/js/site.js` (modül içe aktarmaları), `tests/Support/Models/TestArticle.php`
   (`DraftableFromPdf`), `docs/uygulama-plani.md` §3, `tests/senaryolar/README.md`.
+
+## C5 – Külliyat (24-11-2026)
+
+Seriler, eserler/risaleler ve okuyucu (İG §4.5, §7). Migration bloğu `2026_11_24_050000` (`book_series`) ve
+`…050010` (`books`). Modeller `App\Models\BookSeries` (`kulliyat-serisi`) ve `App\Models\Book` (`eser`).
+
+### K-C5-01 · Tablolar, görünürlük ve silme
+- **Karar:** `book_series`: `title`, `description` (kısa açıklama), ortak içerik kolonları (`ContentColumns`).
+  `books`: `series_id` (yabancı anahtar, `restrictOnDelete`), `series_number` (unsigned smallint),
+  `title`, `subtitle`, `body` (JSON içerik blokları), ortak kolonlar; `unique(series_id, series_number)`,
+  `index(series_id, sort_order)`. Kapak, tam metin PDF ve ses `mediables`'tadır (`MediaRole::Cover|Pdf|Audio`).
+- **Görünürlük:** `Book::visible()` eserin kendisinin ve serisinin görünür olmasını ister (`whereHas('series',
+  visible)`; çöp kutusundaki seri sayılmaz); `isVisible()` aynı kuralı uygular. Böylece taslak bir serinin eseri
+  `/risale/{slug}` adresinde, `/kitaplar`'da, dinleme sayacında (`ContentModels::find`) ve aramada görünmez.
+  Panelde eser formu "Seri yayında değilse eser sitede görünmez." uyarısını verir.
+- **Seri silme:** Çöp kutusunda olmayan eseri olan seri çöp kutusuna atılamaz; çöp kutusundakiler dahil eseri olan
+  seri kalıcı silinemez. Kural hem `BookSeriesPolicy`'de (düğmeler gizli) hem modelin `deleting` olayındadır
+  (Filament toplu silmede kayıt atlanır ve "işlenemedi" bildirilir; yabancı anahtar hatası 500'e dönmez).
+
+### K-C5-02 · Seri sıra numarası ve sıralama
+- **Kural (`App\Domain\Kulliyat\SeriesNumbering`, unit testli):** numara 1–65535, seri içinde benzersizdir; çöp
+  kutusundaki eserin numarası da dolu sayılır (geri yüklenince çakışmasın). Önerilen numara serideki en büyük
+  numaranın bir fazlasıdır; aradaki boşluk doldurulmaz (silinen "3. risale"nin numarası başka esere geçmez).
+  Etiketler: `label()` "İrfan Risaleleri – 1" (yol, kart alt yazısı), `shortLabel()` "İrfan Risaleleri 1" (üst etiket,
+  kapak metni, sayfa başlığı) — eski sitedeki iki biçim.
+- **Uygulama:** Panel formu ilk seriyi ve sıradaki numarayı önerir, seri değişince numarayı yeniden önerir; dolu
+  numara Türkçe iletiyle reddedilir ("… Sıradaki boş numara: N."). Numara boş gelirse (PDF'ten taslak, aktarım)
+  model `saving` olayında sıradakini verir; veritabanında da benzersiz indeks vardır.
+- **Gösterim sırası:** `sort_order` seri içindeki sıradır (kart dizisi, önceki/sonraki); yeni eserde numaraya eşitlenir.
+  Eserler tablosu önce serinin sırasına göre sıralanır, böylece sürükle-bırak seri içinde kalır (`ContentTable` +
+  `AuditedReordering`, K-BD-04). Seriler tablosu da sıralanabilir (/kitaplar'daki seri sırası).
+- **Sürüm geçmişi:** Eski sürüme dönmek eseri başka seriye taşımaz ve numarasını değiştirmez
+  (`revisionRestoreExcluded` + `series_id`, `series_number`; numara çakışması olmaz).
+
+### K-C5-03 · Okuyucu (`/risale/{slug}`) ve içindekiler (TG-APP-12)
+- **İşaretleme:** eski `P.risale()` ile aynı: `page-head` (yol "Kitaplar / İrfan Risaleleri – 3"), `article.reader >
+  .wrap.narrow`, `.r-intro` (kapak `<x-media.picture>`, `.eyebrow` "Tefekkür Denizi İrfan Külliyatı · İrfan
+  Risaleleri 3", "Aykut Tosun · N dk okuma", PDF), `nav.r-toc` (`<button data-goto>`), `.reader-tools`,
+  `div.prose.risale` (`BlockRenderer` + `RenderOptions::risale()`), `.r-end` ("Bu risaleyi PDF olarak indir"),
+  `.pager` ("← Önceki risale" / "Sonraki risale →", seri içindeki görünür eserler). Okuma süresi `ReadingTime`
+  (tüm blok metni; İhsan'da eskisi gibi 22 dk). Külliyat adı `BookSeries::COLLECTION_NAME` sabitidir (eski sitede de
+  sabitti).
+- **İçindekiler:** `TableOfContents::fromBlocks()`, sunucuda; çapalar `BlockRenderer`'ın h2 kimlikleriyle aynıdır
+  (Türkçe slug, K-A2-08: eski sitedeki `bolum-1` yerine `giris`). Bölüm başlığı yoksa liste hiç çizilmez. Gövde
+  ve içindekiler model üzerinde istek içinde bir kez hesaplanır.
+- **Sesli Dinle / PDF:** `<x-site.sesli-dinle>` kapak bloğunun hemen altında (yalnızca ses varsa); PDF düğmeleri
+  `<x-site.pdf-indir :bare="true">` (yalnızca PDF varsa; `.r-end` sarmalayıcısı da PDF yoksa çizilmez).
+- **Eski görünümle farklar ve düzeltmeler (`resources/css/moduller/kulliyat.css`):** `<picture>` sarmalayıcısı için
+  `.book .cover picture`/`.r-intro picture` kuralları; kapak `width/height` öznitelikleri olduğu için `.r-intro img
+  {height:auto}`; bileşenin zorunlu `btn sm` sınıfı okuyucudaki iki PDF düğmesinde eski normal boya döndürülür;
+  `ul.r-list` risalede alt boşluksuz (eski `p.r-li` aralığı birebir). **Erişilebilirlik:** açık temada `.eyebrow` ve
+  `.r-sign`'in altın rengi (#b98d3e) krem zeminde 2,7:1'di (axe "serious"); okuyucuda bu ikisi #87672a (4,7:1) olur,
+  koyu tema değişmez. Kapaksız eser kartında bağlantı adı boş kalmasın diye kapak bağlantısında `aria-label`.
+- **Adresler:** `/kitaplar`, `/risale/{slug}` (`[a-z0-9-]`); sondaki eğik çizgi 301 (`RedirectTrailingSlash`).
+  Görünmeyen (taslak, zamanlanmış, arşiv, çöp kutusu, serisi gizli) eser 404.
+- **Baş etiketleri ve JSON-LD (eski `tools/build.js`):** başlık "İhsan: Allah'ı Görüyormuşçasına Yaşamak – İrfan
+  Risaleleri 3", açıklama "<Ad> risalesi: <ilk paragraflar>" (158 karakter), `og:type=book`, paylaşım görseli kapak;
+  `Book` düğümü (`alternativeHeadline`, `bookFormat`, `image`, `wordCount`, `isPartOf` BookSeries, `position`,
+  `publisher` Tefekkür Denizi İrfan Okulu, PDF varsa `workExample`) + BreadcrumbList.
+
+### K-C5-04 · `/kitaplar`
+- **Karar:** Görünür seriler sırasıyla; görünür eseri olan seri `.sec-head h2` + `.grid.books` kartları (eski
+  `books()`: kapak, ad, alt başlık yoksa "İrfan Risaleleri – N", "Oku", yalnızca PDF varsa "PDF"); eseri olmayan seri
+  `.card.mt` + "Yakında…" (eski "İlmî ve Tasavvufî Eserler" kartı). Kısa açıklama doluysa başlığın altında
+  (`.kulliyat-seri-aciklama`); tohumdaki seriler açıklamasızdır, sayfa eskisiyle birebir aynıdır. Hiç seri yoksa
+  "Eserler hazırlanıyor" kartı.
+- **Başlık/açıklama:** "Kitaplar: <eserli seriler>"; "Tefekkür Denizi İrfan Külliyatı – İrfan Risaleleri: İnsan,
+  Hakiki Tevhid, İhsan, Tevekkül. Sitede okuyun veya PDF olarak indirin." (eski metin, veriden üretilir). Eserli her
+  seri bir `BookSeries` düğümü (`hasPart` eserler).
+- **Yeniden kullanım:** kart ızgarası `site.kulliyat.partials.books` (ana sayfa vitrini C1 de kullanabilir);
+  sorgular `App\Domain\Kulliyat\KulliyatCatalog` (`shelves()`, `visibleBook()`, `neighbours()`), `media.variants` ve
+  seri ilişkisi önceden yüklü.
+
+### K-C5-05 · Uzun risaleler bölüm bölüm düzenlenir (panel başarımı)
+- **Bağlam:** Eski İhsan risalesi ≈ 600 içerik bloğudur. Tüm gövdeyi tek Filament Builder'da açan düzenleme sayfası
+  gerçek Chrome'da **21 MB HTML** üretti ve 10–19 sn'de açıldı (her blok ≈ 18 KB denetim işaretlemesi + araya ekleme
+  seçicisi); Livewire her canlı alan güncellemesinde formu yeniden çizdiği için kullanılamazdı.
+- **Karar:** Eser **oluşturma** sayfasında gövde Builder'ı vardır (yeni metin kısadır). **Düzenleme** sayfasında gövde
+  yerine "Bölümler" listesi (`resources/views/filament/kulliyat/eser-bolumleri.blade.php`) ve "Bölüm ekle" işlemi
+  vardır; her bölüm `EditBookSection` sayfasında (`/panel/eserler/{id}/bolumler/{n}`) aynı `ContentBlocks` ile
+  düzenlenir: başlık (giriş bölümü başlıksız olabilir) + bloklar. Kayıt gövdenin yalnızca o bölümünü değiştirir
+  (`App\Domain\Kulliyat\BookSections::replace`, unit testli); araya "Bölüm başlığı" düzeyinde bir başlık eklenirse
+  bölüm ikiye ayrılır. Bölüm sayfasında "Yukarı/Aşağı taşı" (başlıksız giriş yerinden oynamaz), "Bölümü sil"
+  (onaylı), bölüm çapasıyla "Önizle", "Esere dön". Bölüm sayfa açıldıktan sonra başka yerden değiştiyse (parmak izi,
+  SHA-256) kayıt yazılmaz ve uyarı verilir. Sürüm geçmişi, denetim kaydı ve önbellek yenilemesi modelin `save()`'inden.
+- **Ölçüm (yerel Docker, İhsan):** düzenleme sayfası 395 KB / ≈ 1,3 sn; en büyük bölüm sayfası 2,2 MB / ≈ 1,3–2 sn.
+
+### K-C5-06 · PDF'ten bölümlü taslak (TG-APP-09, İG §4.5)
+- **Karar:** Eserler listesinde `CreateBookDraftFromPdfAction` (C0'ın `CreateDraftFromPdfAction`'ı + **seri seçimi**,
+  varsayılan sıradaki ilk seri; kaynak PDF esere "PDF olarak indir" dosyası olarak bağlanır). `Book::
+  createDraftFromPdf()` gövdeyi `PdfDraft::sections()`'tan kurar (`App\Domain\Kulliyat\PdfSections`): her bölüm bir
+  H2 ile açılır (içindekiler hemen oluşur), başlıksız giriş başta kalır; PDF'te hiç H2 yoksa H3'ler bölüm başlığına
+  yükseltilir. Numara serideki sıradaki boş numaradır, durum her zaman Taslak'tır (iş de zorlar). Seçilen seri
+  silinmişse ilk seri; hiç seri yoksa taslak bir "Adsız seri" açılır (taslak yine oluşur).
+
+### K-C5-07 · Arama (TG-DB-06) ve başarım
+- **Arama:** `Book::searchableText()` = ad + alt başlık + `BlockText::plain(body)` (başlıklar, alıntı ve kaynağı,
+  beyit, liste, imza dahil); `BookSeries` = ad + açıklama. Risale gövdeleri onlarca KB'tır (`search_text`
+  MEDIUMTEXT, 16 MB); olağan dışı gövdeye karşı metin 1.000.000 karakterde kesilir (`Book::SEARCH_TEXT_MAX_LENGTH`).
+  FULLTEXT testleri `Tests\Support\CommitsForFullText` ile (book_series yabancı anahtar nedeniyle ayrıca boşaltılır).
+- **Başarım:** `/kitaplar` ve okuyucu sabit sayıda sorguyla çizilir (test: ≤ 8, kabuk dahil; N+1 yok). İhsan okuyucusu
+  önbelleksiz ≈ 65 ms (yerel Docker), tam sayfa önbelleğinden ≈ 50 ms; 64 KB HTML.
+
+### K-C5-08 · Eski veri eşlemesi ve tohum
+| Eski alan | Yeni karşılık |
+|---|---|
+| (sabit) "İrfan Risaleleri" | `book_series.title` (slug `irfan-risaleleri`) |
+| (sabit) "Tefekkür Denizi İrfan Külliyatı" | `BookSeries::COLLECTION_NAME` |
+| data.js `risaleler[].no` / risaleler.js `no` | `books.series_number` (+ `sort_order`) |
+| risaleler.js anahtar / `slug` | `books.slug` (`/risale/{slug}`) |
+| `title` | `books.title` |
+| risaleler.js `subtitle` | `books.subtitle` |
+| risaleler.js `blocks[]` `{t: h\|p\|q\|v, x, s}` | `books.body` (`LegacyTextConverter::fromRisaleBlocks`: h→H2, q→kaynaklı alıntı (`s`→kaynak), v→beyit, "• "→liste, kısa son satır→imza) |
+| data.js `img` | kapak medyası (`MediaRole::Cover`) |
+| data.js `pdf` | tam metin PDF medyası (`MediaRole::Pdf`) |
+| "İlmî ve Tasavvufî Eserler — Yakında…" kartı | eseri olmayan yayında seri |
+- **Okuyucu (D4 için):** `App\Domain\Kulliyat\LegacyRisaleler::parse($dataJs, $risalelerJs)` → `LegacyRisale`
+  (numara, slug, ad, alt başlık, çevrilmiş bloklar, kapak ve PDF adresleri, eski blok sayısı); gerçek dosyalarla test
+  edilir (kelime sayısı, kaynaklar ve bölüm başlıkları birebir). D4 kapak/PDF'yi indirip `MediaUploader` ile yükler.
+- **Tohum (`Database\Seeders\Modules\KulliyatSeeder`):** "İrfan Risaleleri" + dört risale (yayında, eski metin) ve
+  eseri olmayan "İlmî ve Tasavvufî Eserler"; slug ile aranır (çöp kutusu dahil), var olan kayda ve medyasına
+  dokunmaz; ikinci çalıştırmada kopya yok. Kapak yeni örnek `database/seeders/Support/fixtures/risale-kapak.jpg`
+  (466×660, bu iş için üretildi; eski kapaklar dikeydir), PDF `FixtureMedia::pdf()`. **Üretimde çalışmaz** (gerçek
+  veri ve dosyalar D4 aktarımıyla gelir; aksi hâlde aktarım kopya üretirdi).
+
+### K-C5-09 · Önizleme rotaları (TG-APP-03)
+- `GET /onizleme/eser/{id}` ve `/onizleme/kulliyat-serisi/{id}` (`web` + `VerifyPreviewSignature`). Literal önekli
+  rotada `{type}` parametresi olmadığından tür rota varsayılanıyla verilir (`->defaults('type', 'eser')`); ara katman
+  `route('type')`'ı oradan okur. Önizleme taslak/zamanlanmış/arşivdeki kaydı gösterir (çöp kutusundakini değil); seri
+  önizlemesi /kitaplar'ın yalnızca o seriyi gösteren hâlidir. Bölüm sayfasındaki "Önizle" bölüm çapasına gider.
+
+### K-C5-10 · Ortak dosya değişiklikleri
+- `tests/senaryolar/README.md` (C5 data-test adları), `database/seeders/Support/fixtures/risale-kapak.jpg` (yeni dosya,
+  mevcut dosyalara dokunulmadı), bu bölüm. Modül dosyaları: `resources/css/moduller/kulliyat.css` (`kulliyat.js`
+  boş kaldı: içindekiler kaydırması, ilerleme çubuğu, yazı boyutu ve paylaşım kabuktadır, K-B3-01).
+
+### K-C5-11 · Entegrasyon notları
+- **C1 (ana sayfa):** "İrfan Risaleleri" vitrini için `app(KulliyatCatalog::class)->shelves()` + `@include(
+  'site.kulliyat.partials.books', ['books' => $series->visibleBooks])`.
+- **D3 (arama, istatistik):** `Book::query()->visible()->search($q)`, `BookSeries::query()->visible()->search($q)`;
+  dinleme sayacı türü `eser`.
+- **D4 (aktarım):** K-C5-08 tablosu ve `LegacyRisaleler`; tohum üretimde çalışmadığı için çakışma yok.
+- **Menü:** `SiteShellSeeder` "Kitaplar" öğesi `/kitaplar` ve `match_paths: ['/risale']` ile zaten doğru.

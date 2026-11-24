@@ -93,9 +93,9 @@ When('editör {string} risalesine {string} adlı yeni bir bölüm eklerse', (bas
 When("editör bu PDF'ten {string} serisi için bölümlü taslak oluşturursa", (seri) => {
     cy.visit('/panel/eserler');
     cy.dt('pdf-taslak').filter(':visible').first().click();
-    cy.contains('Kütüphaneden seçin veya yeni dosya yükleyin').click();
+    cy.dt('pdf-taslak-dosya').filter(':visible').click();
     cy.contains('Örnek risale PDF').click();
-    cy.contains(seri).should('exist');
+    cy.dt('pdf-taslak-seri').filter(':visible').find(':selected').should('contain.text', seri);
     cy.contains('Taslak oluştur').click();
     cy.contains('Taslak hazırlanıyor').should('be.visible');
 });

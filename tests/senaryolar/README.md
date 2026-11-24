@@ -114,6 +114,21 @@ yazılır.
 | `surum-gecmisi` | Panel düzenleme sayfası: "Sürüm geçmişi" düğmesi (pencerede "Bu sürüme dön") | C0 |
 | `pdf-taslak` | Panel liste sayfası: "PDF'ten taslak oluştur" düğmesi | C0 |
 | `icerik-sil`, `icerik-geri-yukle`, `icerik-kalici-sil` | Panel düzenleme sayfası: çöp kutusuna at / geri yükle / kalıcı sil (yalnızca Admin) | C0 |
+| `kulliyat-seri` | /kitaplar: bir serinin kapsayıcısı (eserli seri bölümü veya "Yakında" kartı) | C5 |
+| `kulliyat-yakinda` | /kitaplar: görünür eseri olmayan serinin "Yakında…" etiketi | C5 |
+| `kulliyat-bos` | /kitaplar: hiç seri yokken gösterilen kart | C5 |
+| `eser-karti`, `eser-kapak`, `eser-basligi`, `eser-oku` | /kitaplar: eser kartı, kapak bağlantısı, ad bağlantısı, "Oku" düğmesi (kartta PDF varsa `pdf-indir`) | C5 |
+| `risale-okuyucu` | Risale okuyucusunun kapsayıcısı (`<article class="reader">`) | C5 |
+| `okuma-suresi` | Okuyucu: "Aykut Tosun · N dk okuma" | C5 |
+| `icindekiler`, `icindekiler-bolum` | Okuyucu: içindekiler listesi ve bölüm düğmeleri (`data-goto`; bölüm yoksa liste yok) | C5 |
+| `risale-metni` | Okuyucu: risale gövdesi (`<div class="prose risale">`) | C5 |
+| `risale-gecis`, `onceki-risale`, `sonraki-risale` | Okuyucu: seri içinde önceki/sonraki geçişi | C5 |
+| `eser-serisi`, `eser-sira-no`, `eser-adi` | Panel eser formu: seri seçimi, seri sıra numarası, eser adı | C5 |
+| `seri-adi` | Panel seri formu: seri adı | C5 |
+| `eser-icindekiler`, `eser-bolum-duzenle` | Panel eser düzenleme: bölüm listesi ve bölüm düzenleme bağlantıları | C5 |
+| `bolum-ekle`, `bolum-basligi`, `bolum-metni` | Panel eser düzenleme: "Bölüm ekle" düğmesi ve penceredeki başlık / ilk paragraf alanları | C5 |
+| `bolum-basligi-duzenle`, `bolum-sil`, `esere-don` | Panel bölüm sayfası: bölüm başlığı alanı, "Bölümü sil", "Esere dön" | C5 |
+| `pdf-taslak-seri` | Panel "PDF'ten bölümlü taslak" penceresi: seri seçimi | C5 |
 
 ## Başlangıç senaryoları
 

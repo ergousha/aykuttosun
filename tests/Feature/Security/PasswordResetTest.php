@@ -10,11 +10,15 @@ use App\Models\User;
 use Filament\Auth\Notifications\ResetPassword as ResetPasswordNotification;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification as FilamentNotification;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Http\Middleware\TrustHosts;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\URL;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
@@ -99,3 +103,60 @@ test('yeni parola da parola kurallarına uyar', function (): void {
 
     resetPasswordWith($user, $token, 'kisa')->assertHasFormErrors(['password']);
 })->group('TG-SEC-01', 'TG-SEC-03');
+
+/** Sıfırlama isteği sahte bir Host başlığıyla geldi; e-postaya giden bağlantı döner. */
+function resetUrlRequestedVia(string $host): string
+{
+    Notification::fake();
+    $user = User::factory()->editor()->create();
+
+    $request = Request::create("http://{$host}/panel/password-reset/request");
+    app()->instance('request', $request);
+    URL::setRequest($request);
+
+    Livewire::test(RequestPasswordReset::class)->fillForm(['email' => $user->email])->call('request');
+
+    $url = null;
+    Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $notification) use (&$url): bool {
+        $url = $notification->url;
+
+        return true;
+    });
+
+    return (string) $url;
+}
+
+test('sıfırlama bağlantısı sahte Host başlığından değil APP_URL\'den üretilir', function (): void {
+    config(['app.url' => 'https://aykuttosun.test']);
+
+    $url = resetUrlRequestedVia('evil.example');
+
+    expect($url)->toStartWith('https://aykuttosun.test/panel/password-reset/reset?')
+        ->not->toContain('evil.example')
+        // Kök yalnızca e-posta için zorlanır; sayfanın kendi bağlantıları isteğin adresinde kalır.
+        ->and(url('/panel'))->toBe('http://evil.example/panel');
+
+    // Bağlantı APP_URL üzerinde geçerlidir (imza o adrese göre üretildi).
+    $this->get($url)->assertOk();
+
+    // Üretimde bilinmeyen Host başlığı ayrıca 400 ile reddedilir (Laravel TrustHosts: APP_URL ve alt alan adları).
+    expect(app(HttpKernel::class)->hasMiddleware(TrustHosts::class))->toBeTrue();
+})->group('TG-SEC-03', 'TG-TST-10');
+
+test('sıfırlama e-postası Türkçedir', function (): void {
+    $user = User::factory()->editor()->create();
+    $notification = new ResetPasswordNotification('belirtec');
+    $notification->url = 'https://aykuttosun.test/panel/password-reset/reset?token=belirtec';
+
+    $mail = $notification->toMail($user);
+    $html = (string) $mail->render();
+
+    expect($mail->subject)->toBe('Parolanızı sıfırlayın')
+        ->and($html)->toContain('Merhaba,')
+        ->toContain('Parolayı sıfırla')
+        ->toContain('60 dakika sonra geçersiz olur')
+        ->toContain('Saygılarımızla,')
+        ->not->toContain('Reset Password')
+        ->not->toContain('Regards')
+        ->not->toContain('Hello!');
+})->group('TG-SEC-03', 'TG-TST-10');

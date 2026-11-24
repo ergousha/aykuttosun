@@ -29,6 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // ortamlarda etkisizdir.
         $middleware->prepend([ForceHttps::class, SecurityHeaders::class, ApplyTestingState::class]);
 
+        // Host başlığı yalnızca APP_URL'nin alan adı ve alt alan adları olabilir; diğerleri 400 (TG-SEC-03, K-BD-03).
+        // Laravel bu denetimi local ve testing ortamlarında atlar.
+        $middleware->trustHosts();
+
         // CSRF (TG-SEC-07): "web" grubu ve panel PreventRequestForgery kullanır; istisna listesi BOŞTUR ve
         // preventRequestForgery(except: …) kullanılmaz. Tek izinli istisna, imzası doğrulanan WhatsApp
         // webhook'udur (Dalga D2): o rota "web" grubuna değil, oturumsuz "site" grubuna X-Hub-Signature-256

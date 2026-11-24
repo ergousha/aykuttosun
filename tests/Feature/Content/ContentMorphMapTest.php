@@ -43,6 +43,8 @@ test('takma adla yazılan medya bağı, sürüm ve tür çözümlemesi sahibini 
 
 test('çözümleyici: sınıfı henüz olmayan tür null döner', function (): void {
     $models = new ContentModels;
+    // Makale modeli (C2) artık var; sınıfı olmayan bir modülü taklit etmek için tür yok bir sınıfa bağlanır.
+    $models->use(ContentType::Makale, 'App\\Models\\HenuzYazilmamisModel');
 
     expect($models->classFor(ContentType::Makale))->toBeNull()
         ->and($models->find(ContentType::Makale, 1))->toBeNull()

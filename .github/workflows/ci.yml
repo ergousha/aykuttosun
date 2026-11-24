@@ -1,0 +1,191 @@
+# Kalite kapıları (TG §10.1): her PR'da ve main'e her push'ta. Tüm işler zorunlu durum denetimidir
+# (.github/rulesets/main.json). İşler yereldeki komutların aynısını çalıştırır (TG-CI-08):
+# make lint-php | lint-ui | lint-meta, make test-unit | test-component | kapsam, make senaryo, make package.
+# PHP ve MariaDB runner'a kurulmaz; yereldeki gibi aykuttosun-app:dev imajı ve docker-compose.yml'deki
+# mariadb:11.8 servis konteyneri kullanılır (bin/*, docs/kararlar.md K-B4-02).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint-php:
+    name: lint-php
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+      - name: Pint, PHPStan (seviye 8), Rector
+        run: make lint-php
+
+  lint-ui:
+    name: lint-ui
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+        with:
+          php: 'false'
+          node: 'true'
+      - name: ESLint (data-test kuralı dahil), Prettier (Blade dahil), Stylelint
+        run: make lint-ui
+
+  lint-meta:
+    name: lint-meta
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+        with:
+          node: 'true'
+      - name: composer validate, public/media (TG-CI-09), actionlint, zizmor, Gherkin
+        run: make lint-meta
+      - name: PR başlığı Conventional Commits biçiminde (TG-GIT-05)
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|chore|docs|test|refactor|perf|ci|build|style|revert)(\([a-z0-9._/-]+\))?!?: [^ ].{0,98}$'
+          if [[ ! "$PR_TITLE" =~ $pattern ]]; then
+            echo "::error::PR başlığı Conventional Commits biçiminde olmalı (ör. 'feat(etkinlik): başvuru formu'): $PR_TITLE"
+            exit 1
+          fi
+
+  test-unit:
+    name: test-unit
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+      - name: Pest unit ve mimari testler (kapsamlı)
+        run: make test-unit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kapsam-unit
+          path: coverage/unit.xml
+          retention-days: 7
+          if-no-files-found: error
+
+  test-component:
+    name: test-component
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+      - name: Pest feature testleri (MariaDB 11.8) ve migration gidiş-dönüşü (TG-DB-03)
+        run: make test-component
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kapsam-feature
+          path: coverage/feature.xml
+          retention-days: 7
+          if-no-files-found: error
+
+  # TG-TST-02: test-unit ve test-component kapsam çıktıları satır bazında birleştirilir; genel %80,
+  # app/Domain %90 eşiğinin altında PR merge edilemez.
+  kapsam:
+    name: kapsam
+    needs: [test-unit, test-component]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: kapsam-*
+          path: coverage
+          merge-multiple: true
+      - name: Kapsam eşiği
+        run: make kapsam
+
+  test-senaryo:
+    name: test-senaryo (${{ matrix.gorunum }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        gorunum: [masaustu, mobil]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+        with:
+          node: 'true'
+      - name: Cypress imajı önbelleği anahtarı
+        id: cypress
+        run: echo "image=$(source bin/_lib.sh && at_tool_image cypress)" >> "$GITHUB_OUTPUT"
+      - name: Cypress önbelleği
+        id: cypress-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/cypress-image.tar.zst
+          key: cypress-image-${{ hashFiles('docker/araclar/Dockerfile') }}
+      - name: Cypress imajını yükle veya indir
+        env:
+          IMAGE: ${{ steps.cypress.outputs.image }}
+          CACHE_HIT: ${{ steps.cypress-cache.outputs.cache-hit }}
+          ARCHIVE: ${{ runner.temp }}/cypress-image.tar.zst
+        run: |
+          if [ "$CACHE_HIT" = "true" ]; then
+            zstd -dc "$ARCHIVE" | docker load
+          else
+            docker pull "$IMAGE"
+            docker save "$IMAGE" | zstd -T0 -3 -q -o "$ARCHIVE"
+          fi
+      - name: Senaryolar (${{ matrix.gorunum }})
+        run: make senaryo GORUNUM=${{ matrix.gorunum }}
+      - name: Hata görüntüleri, videolar ve uygulama günlüğü
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: senaryo-sonuclari-${{ matrix.gorunum }}
+          path: tests/senaryolar/sonuclar/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  build:
+    name: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+        with:
+          node: 'true'
+      - name: Üretim paketi (composer --no-dev, npm ci, vite build) ve doğrulaması
+        run: make package

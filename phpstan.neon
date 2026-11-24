@@ -11,6 +11,8 @@ parameters:
         # Çekirdek trait'leri (App\Models\Concerns) bir model içinde analiz edilsin diye test modeli de taranır.
         - tests/Support/Models/
         - tests/Support/Policies/
+        # Senaryo test uç noktaları ve tohumları (routes/site/_testing.php, yalnızca APP_ENV=testing).
+        - tests/Senaryo/
     excludePaths:
         - database/legacy/
     tmpDir: .phpstan-cache

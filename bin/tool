@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # vendor/bin altındaki bir geliştirme aracını araç ayarlarıyla (disable_functions YOK) çalıştırır.
-# Yalnızca statik analiz ve biçimlendirme araçları içindir: phpstan, pint, rector.
+# Yalnızca statik analiz ve biçimlendirme araçları içindir: phpstan, pint, rector, psalm.
 # Örnek: bin/tool phpstan analyse
 source "$(dirname "$0")/_lib.sh"
 if [ $# -lt 1 ]; then
-    echo "Kullanım: bin/tool <phpstan|pint|rector> [argümanlar]" >&2
+    echo "Kullanım: bin/tool <phpstan|pint|rector|psalm> [argümanlar]" >&2
     exit 64
 fi
 name="$1"
 shift
 case "$name" in
-    phpstan | pint | rector) ;;
+    phpstan | pint | rector | psalm) ;;
     *)
-        echo "bin/tool yalnızca phpstan, pint ve rector içindir (istenen: $name)." >&2
+        echo "bin/tool yalnızca phpstan, pint, rector ve psalm içindir (istenen: $name)." >&2
         echo "Uygulama kodu ve testler disable_functions etkin çalışmalıdır: bin/php, bin/artisan, bin/pest, bin/test." >&2
         exit 64
         ;;

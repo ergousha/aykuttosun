@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\Deployment\PostDeploy;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -11,6 +12,13 @@ use Illuminate\Support\Facades\Schedule;
 | Schedule::command/exec kullanılmaz (TG-ARC-01, TG-ARC-02). Mimari test bunu zorlar
 | (tests/Arch/ArchTest.php, tests/Feature/Altyapi/ScheduleTest.php).
 */
+
+// Deploy sonrası adımlar (TG §10.3 adım 5): RELEASE değiştiyse bakım modu, migrate, önbellekler, tam sayfa
+// önbelleği. Kuyruktan ÖNCE tanımlıdır (aynı schedule:run içinde önce o çalışır) ve bakım modunda da çalışır
+// ki yarıda kalan bir deneme bir sonraki dakikada tamamlanabilsin. Ayrıntı: App\Support\Deployment\PostDeploy.
+Schedule::call(static function (PostDeploy $postDeploy): void {
+    $postDeploy->run();
+})->name('post-deploy')->everyMinute()->withoutOverlapping(PostDeploy::LOCK_SECONDS / 60)->evenInMaintenanceMode();
 
 // Kuyruk (TG-ARC-02): sürekli çalışan işçi yoktur. Her dakika aynı süreç içinde kuyruk boşalana kadar
 // (en çok 50 saniye) işlenir. Artisan::call yeni süreç başlatmaz; Schedule::command başlatırdı.

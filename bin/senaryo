@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+# Senaryo testleri (Cypress + Türkçe Cucumber, TG §9). Ana makinede port açmadan, herhangi bir worktree'den:
+#   1. Bu worktree'ye özel senaryo_<dizin> veritabanını sıfırdan oluşturur.
+#   2. Uygulamayı geçici bir konteynerde (aykuttosun-app:dev, APP_ENV=testing) aykuttosun ağında başlatır.
+#      storage/, bootstrap/cache/ ve public/media/ konteynerde tmpfs'tir: geliştirme ortamına dokunulmaz.
+#   3. docker/araclar/Dockerfile'da sabitlenen cypress/included imajını uygulamaya konteyner adıyla bağlar.
+#   4. Önce masaüstü (1280×800) tüm senaryoları, sonra mobil (390×844) @ziyaretci senaryolarını koşar (TG-TST-07).
+#   5. Konteyneri ve veritabanını siler. Hata görüntüleri, videolar ve uygulama günlüğü
+#      tests/senaryolar/sonuclar/ altında kalır (Git'te izlenmez).
+#
+# Kullanım:
+#   bin/senaryo                              # tüm senaryolar, iki görünüm (@wip hariç)
+#   bin/senaryo --gorunum mobil              # yalnızca mobil (@ziyaretci)
+#   bin/senaryo --etiket "@kimlik"           # etiket ifadesi (Cucumber tag expression)
+#   bin/senaryo --wip                        # @wip ve @karantina senaryolarını da koş
+#   bin/senaryo --mobilde-hepsi              # mobilde yalnızca @ziyaretci değil, tüm senaryolar (nightly.yml)
+#   bin/senaryo -- --spec tests/senaryolar/kimlik/giris.feature   # "--" sonrası Cypress'e geçer
+#   bin/senaryo --hedef https://staging.aykuttosun.org   # yalnızca @duman senaryoları, çalışan bir siteye karşı
+#                                                        # (konteyner/veritabanı yok, tohumlama yok; deploy.yml)
+# Ortam: SENARYO_DERLEME=0 ön yüz derlemesini (npm run build) atlar.
+#        SENARYO_TEMEL_KIMLIK="kullanıcı:parola" --hedef ile parola korumalı siteye (hazırlık) erişim.
+source "$(dirname "$0")/_lib.sh"
+
+gorunum="hepsi"
+etiket=""
+wip=0
+mobil_hepsi=0
+hedef=""
+cypress_args=()
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --gorunum) gorunum="${2:-}"; shift 2 ;;
+        --gorunum=*) gorunum="${1#*=}"; shift ;;
+        --etiket) etiket="${2:-}"; shift 2 ;;
+        --etiket=*) etiket="${1#*=}"; shift ;;
+        --wip) wip=1; shift ;;
+        --mobilde-hepsi) mobil_hepsi=1; shift ;;
+        --hedef) hedef="${2:-}"; shift 2 ;;
+        --hedef=*) hedef="${1#*=}"; shift ;;
+        --) shift; cypress_args=("$@"); break ;;
+        -h | --help) sed -n '2,24p' "$0"; exit 0 ;;
+        *) echo "Bilinmeyen argüman: $1 (bin/senaryo --help)" >&2; exit 64 ;;
+    esac
+done
+
+case "$gorunum" in
+    hepsi | masaustu | mobil) ;;
+    *) echo "--gorunum hepsi, masaustu veya mobil olmalı." >&2; exit 64 ;;
+esac
+
+slug="$(basename "$AT_TOP" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n' '-')"
+slug="${slug%$'\n'}"
+container="aykuttosun-senaryo-${slug}"
+db_name="$(at_scoped_db_name senaryo)"
+cypress_image="$(at_tool_image cypress)"
+results="$AT_TOP/tests/senaryolar/sonuclar"
+
+# Duman testi (TG §10.3 adım 6 ve 8): çalışan siteye karşı, yalnızca okuma yapan @duman senaryoları.
+if [ -n "$hedef" ]; then
+    if [ ! -d "$AT_TOP/node_modules/@badeball/cypress-cucumber-preprocessor" ]; then
+        "$AT_TOP/bin/npm" ci --no-audit --no-fund
+    fi
+    tags="@duman and not @wip and not @karantina"
+    if [ -n "$etiket" ]; then
+        tags="$tags and ($etiket)"
+    fi
+    echo "[duman] $hedef: $tags" >&2
+    at_ensure_network
+    exec docker run --rm --network "$AT_NETWORK" \
+        -v "$AT_TOP:$AT_TOP" -w "$AT_TOP" \
+        -e "CYPRESS_BASE_URL=$hedef" \
+        -e "CYPRESS_TEMEL_KIMLIK=${SENARYO_TEMEL_KIMLIK:-}" \
+        -e GORUNUM=masaustu \
+        "$cypress_image" --browser electron --expose "tags=$tags,DUMAN=1" ${cypress_args[@]+"${cypress_args[@]}"}
+fi
+
+cleanup() {
+    docker rm -f "$container" >/dev/null 2>&1 || true
+    at_drop_database "$db_name" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+at_ensure_network
+at_ensure_db
+at_ensure_app_image
+
+if [ ! -f "$AT_TOP/vendor/autoload.php" ]; then
+    echo "Hata: vendor/ yok. Önce: bin/composer install (worktree'de: bin/worktree-setup)." >&2
+    exit 1
+fi
+
+if [ ! -d "$AT_TOP/node_modules/@badeball/cypress-cucumber-preprocessor" ]; then
+    echo "Senaryo bağımlılıkları eksik; npm ci çalıştırılıyor..." >&2
+    "$AT_TOP/bin/npm" ci --no-audit --no-fund
+fi
+
+if [ "${SENARYO_DERLEME:-1}" != "0" ]; then
+    echo "Ön yüz derleniyor (public/build)..." >&2
+    "$AT_TOP/bin/npm" run --silent build >/dev/null
+fi
+
+# Önceki koşumun sonuçları (Linux'ta root sahipli olabilir; bu yüzden konteynerde silinir).
+docker run --rm -v "$AT_TOP/tests/senaryolar:/senaryolar" "$AT_NODE_IMAGE" rm -rf /senaryolar/sonuclar
+mkdir -p "$results"
+
+echo "Senaryo veritabanı: $db_name, uygulama: http://$container" >&2
+at_create_database "$db_name" fresh
+docker rm -f "$container" >/dev/null 2>&1 || true
+
+docker run -d --name "$container" --network "$AT_NETWORK" \
+    -v "$AT_TOP:/var/www/html" \
+    -v "$AT_TOP/docker/php/app.ini:/usr/local/etc/php/conf.d/zz-app.ini:ro" \
+    --tmpfs /var/www/html/storage:rw,mode=1777 \
+    --tmpfs /var/www/html/bootstrap/cache:rw,mode=1777 \
+    --tmpfs /var/www/html/public/media:rw,mode=1777 \
+    -e APP_ENV=testing \
+    -e APP_DEBUG=false \
+    -e "APP_URL=http://$container" \
+    -e LOG_CHANNEL=stderr \
+    -e LOG_LEVEL=warning \
+    -e DB_HOST=db \
+    -e "DB_DATABASE=$db_name" \
+    -e CACHE_STORE=database \
+    -e PAGE_CACHE_STORE=database \
+    -e SESSION_DRIVER=database \
+    -e SESSION_SECURE_COOKIE=false \
+    -e QUEUE_CONNECTION=sync \
+    -e MAIL_MAILER=array \
+    -e APP_MAINTENANCE_DRIVER=file \
+    -e ARGON_MEMORY=1024 \
+    -e ARGON_TIME=1 \
+    "$AT_APP_IMAGE" \
+    sh -c 'mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions storage/framework/testing storage/framework/views storage/logs \
+        && chown -R www-data:www-data storage bootstrap/cache public/media \
+        && exec apache2-foreground' >/dev/null
+
+as_app() { docker exec -u www-data -w /var/www/html "$container" "$@"; }
+
+# Apache hazır olana kadar bekle (en çok 30 sn).
+for _ in $(seq 1 60); do
+    if docker exec "$container" bash -c 'exec 3<>/dev/tcp/127.0.0.1/80' 2>/dev/null; then
+        break
+    fi
+    sleep 0.5
+done
+
+as_app php artisan app:prepare-directories --no-interaction >/dev/null
+as_app php artisan migrate --force --no-interaction >/dev/null
+
+# Etiket ifadeleri: masaüstünde her şey, mobilde yalnızca ziyaretçi senaryoları (TG-TST-07).
+tag_expression() {
+    local terms=("$@")
+    if [ -n "$etiket" ]; then
+        terms+=("($etiket)")
+    fi
+    if [ "$wip" != "1" ]; then
+        terms+=("not @wip" "not @karantina")
+    fi
+    local joined="" term
+    for term in ${terms[@]+"${terms[@]}"}; do
+        joined="${joined:+$joined and }$term"
+    done
+    printf '%s' "$joined"
+}
+
+run_view() {
+    local view="$1" tags="$2" count
+    count="$("$AT_TOP/bin/npm" exec --silent -- node tests/senaryolar/araclar/senaryo-say.mjs "$tags" | tr -dc '0-9')"
+    if [ "${count:-0}" = "0" ]; then
+        echo "[$view] \"$tags\" ifadesine uyan senaryo yok; atlandı." >&2
+        return 0
+    fi
+    echo "[$view] $count senaryo: $tags" >&2
+    docker run --rm --network "$AT_NETWORK" \
+        -v "$AT_TOP:$AT_TOP" -w "$AT_TOP" \
+        -e "CYPRESS_BASE_URL=http://$container" \
+        -e "GORUNUM=$view" \
+        -e "NO_COLOR=${NO_COLOR:-}" \
+        "$cypress_image" --browser electron --expose "tags=$tags" ${cypress_args[@]+"${cypress_args[@]}"}
+}
+
+status=0
+if [ "$gorunum" = "hepsi" ] || [ "$gorunum" = "masaustu" ]; then
+    run_view masaustu "$(tag_expression)" || status=1
+fi
+if [ "$gorunum" = "hepsi" ] || [ "$gorunum" = "mobil" ]; then
+    if [ "$mobil_hepsi" = "1" ]; then
+        run_view mobil "$(tag_expression)" || status=1
+    else
+        run_view mobil "$(tag_expression @ziyaretci)" || status=1
+    fi
+fi
+
+if [ "$status" != "0" ]; then
+    docker logs "$container" >"$results/uygulama.log" 2>&1 || true
+    echo "Senaryolar başarısız. Görüntüler, videolar ve uygulama günlüğü: tests/senaryolar/sonuclar/" >&2
+fi
+exit "$status"

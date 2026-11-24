@@ -37,6 +37,12 @@
 .stylelintcache
 /coverage
 
+# RELEASE yalnızca deploy paketinde bulunur (bin/build-package); CI araç çıktıları ve senaryo sonuçları
+/RELEASE
+/sast
+/.lighthouseci
+/tests/senaryolar/sonuclar
+
 # Editör / işletim sistemi
 .DS_Store
 Thumbs.db

@@ -7,6 +7,9 @@
 #   Böylece betikler bu deponun herhangi bir worktree'sinden çalışır ve hata mesajlarındaki yollar
 #   ana makinedekiyle aynıdır.
 # - Konteynerler `aykuttosun` ağına katılır; veritabanına `db`, e-postaya `mailpit` adıyla ulaşılır.
+# - Composer ve npm önbellekleri adlandırılmış Docker birimlerindedir. GitHub Actions'ta (RUNNER_TEMP tanımlı)
+#   actions/cache ile saklanabilsinler diye $RUNNER_TEMP altındaki dizinlere bağlanır; AT_COMPOSER_CACHE ve
+#   AT_NPM_CACHE ile değiştirilebilir.
 
 set -euo pipefail
 
@@ -15,6 +18,12 @@ AT_NETWORK="aykuttosun"
 AT_APP_IMAGE="${AT_APP_IMAGE:-aykuttosun-app:dev}"
 AT_NODE_IMAGE="${AT_NODE_IMAGE:-node:24-alpine}"
 AT_DB_CONTAINER="${AT_DB_CONTAINER:-aykuttosun-db-1}"
+
+if [ -n "${RUNNER_TEMP:-}" ] && [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+    AT_COMPOSER_CACHE="${AT_COMPOSER_CACHE:-$RUNNER_TEMP/composer-cache}"
+    AT_NPM_CACHE="${AT_NPM_CACHE:-$RUNNER_TEMP/npm-cache}"
+    mkdir -p "$AT_COMPOSER_CACHE" "$AT_NPM_CACHE"
+fi
 
 AT_TOP="$(git rev-parse --show-toplevel 2>/dev/null)" || {
     echo "Hata: bir git deposu (veya worktree) içinde çalıştırın." >&2
@@ -90,7 +99,7 @@ at_php_run() {
         "${AT_MOUNTS[@]}"
         -v "$AT_TOP/docker/php/app.ini:/usr/local/etc/php/conf.d/zz-app.ini:ro"
         -v "$AT_TOP/docker/php/tools.ini:/usr/local/etc/php/conf.d-tools/zz-tools.ini:ro"
-        -v "aykuttosun-composer-cache:/composer/cache"
+        -v "${AT_COMPOSER_CACHE:-aykuttosun-composer-cache}:/composer/cache"
         -e "GIT_CONFIG_COUNT=1" -e "GIT_CONFIG_KEY_0=safe.directory" -e "GIT_CONFIG_VALUE_0=*"
     )
     if [ "$mode" = "tools" ]; then
@@ -108,7 +117,8 @@ at_node_run() {
     exec docker run --rm "$(at_tty_flags)" \
         --network "$AT_NETWORK" \
         "${AT_MOUNTS[@]}" \
-        -v "aykuttosun-npm-cache:/root/.npm" \
+        -v "${AT_NPM_CACHE:-aykuttosun-npm-cache}:/npm-cache" \
+        -e "npm_config_cache=/npm-cache" \
         -e "npm_config_update_notifier=false" \
         "$AT_NODE_IMAGE" "$@"
 }
@@ -119,4 +129,44 @@ at_test_db_name() {
     base="$(basename "$AT_TOP" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9_\n' '_')"
     base="${base%$'\n'}"
     printf 'test_%s' "$base" | cut -c1-64
+}
+
+# <önek>_<git kökünün adı>: bin/test'teki adlandırmanın genel hâli (senaryo_, migrate_ …).
+at_scoped_db_name() {
+    local base
+    base="$(basename "$AT_TOP" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9_\n' '_')"
+    base="${base%$'\n'}"
+    printf '%s_%s' "$1" "$base" | cut -c1-64
+}
+
+# Paylaşılan db konteynerinde veritabanını root ile (yeniden) oluşturur ve uygulama kullanıcısına yetki verir.
+# $2 = "fresh" ise önce siler.
+at_create_database() {
+    local name="$1" mode="${2:-}"
+    local drop=""
+    if [ "$mode" = "fresh" ]; then
+        drop="DROP DATABASE IF EXISTS \`$name\`;"
+    fi
+    docker exec -i "$AT_DB_CONTAINER" sh -c '
+        mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "
+            $2
+            CREATE DATABASE IF NOT EXISTS \`$1\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+            GRANT ALL PRIVILEGES ON \`$1\`.* TO \`$MARIADB_USER\`@\`%\`;
+        "' sh "$name" "$drop"
+}
+
+at_drop_database() {
+    docker exec -i "$AT_DB_CONTAINER" sh -c '
+        mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "DROP DATABASE IF EXISTS \`$1\`;"' sh "$1"
+}
+
+# docker/araclar/Dockerfile'daki `FROM <imaj> AS <ad>` satırından imaj adını verir (Dependabot günceller).
+at_tool_image() {
+    local image
+    image="$(awk -v name="$1" 'toupper($1) == "FROM" && tolower($3) == "as" && $4 == name { print $2 }' "$AT_TOP/docker/araclar/Dockerfile")"
+    if [ -z "$image" ]; then
+        echo "Hata: docker/araclar/Dockerfile içinde '$1' imajı yok." >&2
+        return 1
+    fi
+    printf '%s' "$image"
 }

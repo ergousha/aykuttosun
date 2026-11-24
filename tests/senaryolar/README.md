@@ -1,0 +1,112 @@
+# Senaryo testleri (Cypress + Türkçe Cucumber)
+
+İş davranışı, teknik olmayan bir okuyucunun da anlayacağı Türkçe Gherkin senaryolarıyla yazılır ve gerçek
+tarayıcıda koşulur (TG §9, TG-TST-03..07).
+
+```sh
+make senaryo                         # masaüstü (tümü) + mobil (@ziyaretci), @wip ve @karantina hariç
+make senaryo GORUNUM=mobil           # yalnızca bir görünüm
+bin/senaryo --etiket "@kimlik"       # etiket ifadesi (Cucumber tag expression)
+bin/senaryo --wip                    # @wip/@karantina dahil
+bin/senaryo -- --spec tests/senaryolar/kimlik/giris.feature
+bin/senaryo --hedef https://staging.aykuttosun.org   # yalnızca @duman, çalışan siteye karşı (deploy.yml)
+```
+
+`bin/senaryo` her worktree'den, ana makinede port açmadan çalışır:
+
+1. `senaryo_<worktree>` veritabanını sıfırdan oluşturur (paylaşılan `db` konteyneri).
+2. Uygulamayı geçici bir `aykuttosun-app:dev` konteynerinde `APP_ENV=testing` ile `aykuttosun` ağında kaldırır.
+   `storage/`, `bootstrap/cache/` ve `public/media/` konteynerde tmpfs'tir: geliştirme ortamının önbelleği,
+   oturumları ve medyası etkilenmez. Önbellek, oturum ve tam sayfa önbelleği senaryo veritabanındadır; e-posta
+   `array` sürücüsündedir (gerçek SMTP yok), kuyruk `sync`'tir.
+3. Ön yüzü derler (`npm run build`; `SENARYO_DERLEME=0` ile atlanır). Vite geliştirme sunucusunun `public/hot`
+   dosyası test ortamında yok sayılır.
+4. `docker/araclar/Dockerfile`'da sabitlenen `cypress/included` imajını uygulamaya konteyner adıyla bağlar.
+5. Bitince konteyneri ve veritabanını siler. Başarısız senaryoların ekran görüntüleri, videoları ve uygulama
+   günlüğü `tests/senaryolar/sonuclar/` altında kalır (Git'te izlenmez; CI'da artefakt olarak yüklenir).
+
+## Dizinler
+
+| Yol | İçerik |
+|---|---|
+| `tests/senaryolar/<modül>/*.feature` | Senaryolar. İlk satır `# language: tr` |
+| `tests/senaryolar/adimlar/*.js` | Ortak adım tanımları (`ortak.js`, `kimlik.js`, `kabuk.js`, `guvenlik.js`) |
+| `tests/senaryolar/<modül>/adimlar/*.js` | Modüle özel adım tanımları (isteğe bağlı) |
+| `tests/senaryolar/destek/` | Cypress komutları: `cy.dt`, `cy.tohumla`, `cy.saat`, `cy.erisilebilirlikDenetle` |
+| `tests/senaryolar/araclar/` | Gherkin denetimi, senaryo sayacı, ESLint data-test kuralı |
+| `tests/Senaryo/` (PHP) | Test uç noktaları ve senaryo tohumları (autoload-dev; üretim paketine girmez) |
+| `cypress.config.js`, `.cypress-cucumber-preprocessorrc.json` | Cypress ve Cucumber ön işlemcisi ayarı |
+
+## Yazım kuralları
+
+- **Dil:** `Özellik`, `Geçmiş`, `Senaryo`, `Senaryo taslağı` + `Örnekler`, adımlar `Diyelim ki` / `Eğer ki` /
+  `O zaman` / `Ve` / `Fakat`. Her senaryoda en az bir `O zaman` adımı vardır.
+- **Bir senaryo tek davranış anlatır**; adımlar arayüz ayrıntısı (buton kimliği, CSS sınıfı, `data-test`,
+  seçici) içermez (TG-TST-03). `make lint-meta` (`npm run lint:gherkin`) bunu ve dosya yolunu denetler.
+- **Seçiciler yalnızca `data-test`** (TG-TST-04): adım tanımlarında `cy.dt('giris-eposta')` veya
+  `cy.get('[data-test="giris-eposta"]')`. Sınıf, kimlik, etiket adı, XPath kullanılmaz; ESLint kuralı
+  `senaryo/data-test-secici` reddeder. Görünür metin aramak serbesttir: `cy.contains('Kaydedildi')`.
+- **Etiketler:** gereksinim kimliği `@TG-APP-14` (TG-TST-01), modül/rol etiketleri küçük harf:
+  - `@ziyaretci` ziyaretçi senaryosu: mobil (390×844) **ve** masaüstünde (1280×800) koşar (TG-TST-07).
+    Diğer senaryolar PR'da yalnızca masaüstünde, gece (nightly.yml) iki görünümde koşar.
+  - `@duman` yalnızca okuma yapan, canlıda koşabilen senaryo (deploy sonrası, `bin/senaryo --hedef`).
+    Tohumlama yapmaz; veriye bağlı olmamalıdır.
+  - `@wip` henüz karşılığı olmayan arayüz; varsayılan koşumda atlanır.
+  - `@karantina` kararsız test (TG-TST-09, [CONTRIBUTING.md](../../CONTRIBUTING.md)); varsayılan koşumda atlanır.
+- **Tema senaryoları** açık ve koyu temada tekrarlanır (`Senaryo taslağı` + iki satırlı `Örnekler`, TG-TST-07).
+
+## Veri ve saat (TG-TST-05)
+
+Her senaryo temiz bir veritabanıyla başlar: ortak `Before` kancası `POST /_test/seed/empty` çağırır. Senaryo
+verisini kendi `Diyelim ki` adımlarında kurar:
+
+```js
+cy.tohumla('panel-user', { email: 'editor@ornek.test', role: 'editor' }).then((hesap) => {
+    // hesap.email, hesap.password, hesap.role
+});
+cy.saat({ an: '2026-11-25T09:00:00+03:00' }); // saati dondurur
+cy.saat({ ileri: 60 });                        // 60 sn ileri alır
+cy.saat({ sifirla: true });                    // gerçek saate döner
+```
+
+Uç noktalar (`routes/site/_testing.php`) **yalnızca `APP_ENV=testing`** iken kayıtlıdır; diğer ortamlarda 404
+döner (`tests/Feature/Senaryo/TestingEndpointsTest.php`). Oturum ve CSRF içermeyen `site` grubundadırlar;
+Cypress onları `cy.request` ile çağırır (karar: `docs/kararlar.md` K-B4-06).
+
+- `POST /_test/seed/{senaryo}` — tüm tabloları (migrations hariç) boşaltır, önbelleği temizler, rolleri ve
+  ayarları kurar, sonra `Tests\Senaryo\Seeders\<Senaryo>Seeder`'ı istek gövdesindeki JSON parametrelerle
+  çalıştırır. `{senaryo}` kebab-case'dir: `panel-user` → `PanelUserSeeder`. Yanıt: `{ senaryo, veri }`.
+  Yalnızca adı `senaryo_` veya `test_` ile başlayan veritabanı sıfırlanır.
+- `POST /_test/saat` — `{an}`, `{ileri}` veya `{sifirla}`. Saat önbellekte durur ve sonraki her istekte
+  `App\Http\Middleware\ApplyTestingState` tarafından uygulanır (oturum süresi, yayın zamanı, giriş beklemesi).
+
+**Yeni senaryo tohumu:** `tests/Senaryo/Seeders/<Ad>Seeder.php`, `Tests\Senaryo\ScenarioSeeder`'dan türer,
+`run()` içinde veriyi kurar, Cypress'e dönecek değerleri `$this->remember('anahtar', $deger)` ile kaydeder.
+Mevcut tohumlar: `empty`, `panel-user`.
+
+**Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
+doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
+
+## Anlaşılan `data-test` adları
+
+Arayüzü yazan modüller bu adları kullanır; senaryolar yalnızca bunlara güvenir. Yeni ad eklendikçe tabloya
+yazılır.
+
+| Ad | Öğe | Sahibi |
+|---|---|---|
+| `giris-eposta` | Panel giriş formu: e-posta alanı (`<input>`) | B1 |
+| `giris-parola` | Panel giriş formu: parola alanı (`<input>`) | B1 |
+| `giris-gonder` | Panel giriş formu: gönder düğmesi | B1 |
+| `panel-ozet` | Panel özet (dashboard) sayfasının ana kapsayıcısı | B1 |
+| `site-baslik` | Ziyaretçi sitesinin üst başlığı (logo/ad) | B3 |
+| `site-menu` | Ziyaretçi sitesinin ana menüsü | B3 |
+| `tema-dugmesi` | Tema değiştirme düğmesi (`<html data-theme="light|dark">`, `localStorage["td-theme"]`) | B3 |
+| `site-alt-bilgi` | Ziyaretçi sitesinin alt bilgisi | B3 |
+
+## Başlangıç senaryoları
+
+| Dosya | Durum |
+|---|---|
+| `guvenlik/gizli-yollar.feature` (`@duman`, TG-ENV-07) | Etkin, geçiyor |
+| `kimlik/giris.feature` | `@wip`: B1'in giriş sayfası `giris-*` ve `panel-ozet` adlarını taşıyınca `@wip` kaldırılır |
+| `kabuk/ana-sayfa.feature` (`@ziyaretci`) | `@wip`: B3'ün site kabuğu `site-*` ve `tema-dugmesi` adlarını taşıyınca `@wip` kaldırılır |

@@ -81,14 +81,23 @@ Giriş hakkında (ayrıntılar `docs/kararlar.md` K-B1 kayıtlarında):
 
 ```sh
 make help            # tüm hedefler
-make lint            # composer validate, Pint, PHPStan (seviye 8), Rector, ESLint, Prettier, Stylelint
-make test            # tüm Pest testleri
+make lint            # Pint, PHPStan (seviye 8), Rector, ESLint, Prettier, Stylelint, actionlint, zizmor, Gherkin
+make test            # CI ile aynı: unit + komponent testleri, migration gidiş-dönüşü, kapsam eşiği (%80 / Domain %90)
 make test-unit       # unit + mimari testler
-make test-component  # feature (komponent) testleri, gerçek MariaDB ile
+make test-component  # feature (komponent) testleri, gerçek MariaDB ile + migration gidiş-dönüşü
+make senaryo         # Cypress + Türkçe Cucumber senaryoları, masaüstü ve mobil (tests/senaryolar/README.md)
+make audit           # composer/npm bağımlılık açıkları (yüksek/kritik)
+make secrets         # gitleaks ile tüm Git geçmişi
+make package         # deploy paketini derle ve doğrula
+make hooks           # pre-commit kancaları (Pint, ESLint, gitleaks)
 make fresh           # yerel veritabanını sıfırla ve tohumla
 make build           # ön yüz varlıklarını derle (public/build)
 make down            # servisleri durdur
 ```
+
+Hızlı test koşumu için doğrudan `bin/test` (kapsamsız) kullanılabilir. CI/CD, dal kuralları ve deploy:
+[CONTRIBUTING.md](CONTRIBUTING.md), [docs/github-kurulum.md](docs/github-kurulum.md),
+[docs/gecis.md](docs/gecis.md).
 
 ### `bin/` yardımcıları
 
@@ -97,11 +106,19 @@ make down            # servisleri durdur
 | `bin/php` | PHP 8.5, **üretimdeki kısıtlarla** (`disable_functions`) |
 | `bin/artisan` | Artisan, üretimdeki kısıtlarla (sunucudaki cron da aynı kısıtla çalışır) |
 | `bin/composer` | Composer (araç ayarlarıyla; `proc_open` gerektirir) |
-| `bin/tool <phpstan\|pint\|rector>` | Statik analiz ve biçim araçları (araç ayarlarıyla) |
+| `bin/tool <phpstan\|pint\|rector\|psalm>` | Statik analiz ve biçim araçları (araç ayarlarıyla) |
 | `bin/test [pest argümanları]` | Testleri bu dizine özel `test_<dizin>` veritabanında koşar |
 | `bin/pest` | `vendor/bin/pest`'i olduğu gibi çalıştırır (veritabanı hazırlamaz) |
 | `bin/npm`, `bin/npx` | Node 24 |
 | `bin/worktree-setup` | Yeni bir git worktree'yi çalışır hale getirir (aşağıya bakın) |
+| `bin/senaryo` | Senaryo testleri: geçici uygulama konteyneri + Cypress, ana makinede port açmadan |
+| `bin/migrate-roundtrip` | `migrate:fresh --seed` → `migrate:rollback` → `migrate` (TG-DB-03), `migrate_<dizin>` veritabanında |
+| `bin/build-package <dizin> [ref]` | Deploy paketi: kaynak + vendor (dev yok) + `public/build` + `RELEASE` |
+| `bin/workflow-lint` | actionlint ve zizmor ile iş akışı denetimi |
+| `bin/gitleaks`, `bin/sast <semgrep\|psalm\|trivy\|zap>` | Gizli bilgi ve güvenlik taramaları (security.yml ile aynı) |
+
+Araç imajları (Cypress, gitleaks, actionlint, zizmor, Semgrep, Trivy, ZAP) `docker/araclar/Dockerfile`'da sürüm ve
+sha256 özetiyle sabitlenmiştir; Dependabot günceller.
 
 **İki PHP ayar kümesi vardır** (`docker/php/`):
 

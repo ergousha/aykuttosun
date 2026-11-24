@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Migration gidiş-dönüşü (TG-DB-03): migrate:fresh --seed → migrate:rollback → migrate.
+# Bu worktree'ye özel, her seferinde sıfırdan oluşturulan migrate_<dizin> veritabanında, üretimdeki
+# kısıtlarla (disable_functions) çalışır. CI'daki test-component işi aynı komutu çalıştırır (TG-CI-08).
+source "$(dirname "$0")/_lib.sh"
+
+db_name="$(at_scoped_db_name migrate)"
+
+at_ensure_network
+at_ensure_db
+at_create_database "$db_name" fresh
+
+echo "Migration gidiş-dönüşü: $db_name" >&2
+AT_EXTRA_ENV=(-e "APP_ENV=testing" -e "DB_DATABASE=$db_name" -e "CACHE_STORE=array" -e "SESSION_DRIVER=array")
+status=0
+(
+    for step in "migrate:fresh --seed --force" "migrate:rollback --force" "migrate --force" "migrate:status"; do
+        echo "› php artisan $step" >&2
+        # shellcheck disable=SC2086
+        (at_php_run runtime php artisan $step --no-interaction) || exit $?
+    done
+) || status=$?
+at_drop_database "$db_name"
+exit "$status"

@@ -1,0 +1,12 @@
+# Trivy yapılandırma taraması istisnaları (bin/sast trivy). Her istisna gerekçesiyle yazılır.
+misconfigurations:
+  - id: DS-0002
+    paths:
+      - docker/Dockerfile
+    statement: >-
+      Yerel geliştirme ve CI imajı; üretime gitmez (Hostinger paylaşımlı barındırma). Apache ana süreci root,
+      istek işleyen süreçler www-data olarak çalışır; bin/* betikleri Linux'ta --user ile çalıştırır.
+  - id: DS-0002
+    paths:
+      - docker/araclar/Dockerfile
+    statement: Derlenmeyen dosya; yalnızca araç imajlarının sürüm listesidir (Dependabot).

@@ -1,6 +1,7 @@
 <?php
 
 use App\Foundation\Application;
+use App\Http\Middleware\ApplyTestingState;
 use App\Http\Middleware\CachePublicPage;
 use App\Http\Middleware\ForceHttps;
 use App\Http\Middleware\RedirectTrailingSlash;
@@ -24,7 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Her yanıt (site, web, panel, hata sayfaları): HTTPS yönlendirmesi ve güvenlik başlıkları (TG-SEC-09).
         // Global ve en dışta oldukları için "site" grubundaki CachePublicPage'in önünde çalışırlar; önbellekten
         // sunulan (HIT) yanıtlar da başlıkları alır (docs/kararlar.md K-B1-08).
-        $middleware->prepend([ForceHttps::class, SecurityHeaders::class]);
+        // ApplyTestingState yalnızca APP_ENV=testing'de senaryo testlerinin saatini uygular (TG-TST-05); diğer
+        // ortamlarda etkisizdir.
+        $middleware->prepend([ForceHttps::class, SecurityHeaders::class, ApplyTestingState::class]);
 
         // CSRF (TG-SEC-07): "web" grubu ve panel PreventRequestForgery kullanır; istisna listesi BOŞTUR ve
         // preventRequestForgery(except: …) kullanılmaz. Tek izinli istisna, imzası doğrulanan WhatsApp

@@ -1,0 +1,167 @@
+# Geçiş kontrol listesi (Hostinger)
+
+Hostinger tarafında **elle** yapılan adımlar (TG-MIG-02, [uygulama planı §9](uygulama-plani.md)). Bu dosya bir
+iskelettir: her dalga kendi adımlarını ekler, prova sırasında güncellenir. Kutular işaretlenerek ilerlenir.
+GitHub tarafı (dal kuralları, ortamlar, deploy anahtarı) [github-kurulum.md](github-kurulum.md)'dedir.
+
+Kısaltmalar: `<kullanıcı>` Hostinger hesap kullanıcısı, `<alan>` `aykuttosun.org` veya
+`staging.aykuttosun.org`.
+
+## 0. Ön koşullar
+
+- [ ] [github-kurulum.md](github-kurulum.md) bölüm 1–5 uygulandı (ruleset'ler, `staging`/`production`
+      ortamları, deploy anahtarı, `SITE_URL` değişkenleri).
+- [ ] `main`'de ci.yml ve security.yml yeşil; deploy.yml en az bir kez `paket` işine kadar çalıştı.
+- [ ] Hostinger `phpinfo()` çıktısındaki `disable_functions` listesi alındı ve `docker/php/app.ini`'deki asgari
+      liste onunla değiştirildi (K-A1-01).
+
+## 1. Dizin düzeni (her iki ortam, TG §3.3, TG-ENV-09)
+
+Uygulama kodu `public_html`'dedir; gizli bilgiler ve kalıcı veriler onun **dışında**, bir üst dizindedir:
+
+```
+/home/<kullanıcı>/domains/<alan>/
+├── .env          chmod 600; Git dışında (TG-CFG-02)
+├── app-data/     storage + config/route önbelleği + günlükler + yedekler (TG-CFG-04)
+└── public_html/  Hostinger'ın staging veya production dalını çektiği dizin
+```
+
+- [ ] `app-data/` dizini oluşturuldu (boş olması yeterli; uygulama açılışta iskeleti kurar, K-AD-03).
+- [ ] `.env` dosyası oluşturuldu, izinleri `600` (bölüm 4).
+- [ ] `public_html/public/media/` sunucuda kalıcıdır; Git'te izlenmez (TG-CI-09). Dal değiştirmeden önce ve
+      sonra dosya sayısı karşılaştırılır (TG-MIG-01):
+      `find public_html/public/media -type f | wc -l`
+
+## 2. Hazırlık ortamı: staging.aykuttosun.org (TG §11 adım 3)
+
+- [ ] hPanel → Alan Adları → Alt alan adı: `staging.aykuttosun.org` (kendi dizini).
+- [ ] SSL sertifikası etkin; HTTP → HTTPS yönlendirmesi açık.
+- [ ] Parola koruması (hPanel → Gelişmiş → Parola Korumalı Dizinler); kullanıcı adı ve parola GitHub'da
+      `staging` ortamının `TEMEL_KIMLIK` gizli bilgisi olarak saklanır (`kullanıcı:parola`).
+- [ ] Arama motorlarına kapalı: `.env`'de `APP_ENV=staging`; uygulama `X-Robots-Tag: noindex` gönderir
+      (Dalga B1/B3).
+- [ ] Gerçek katılımcı verisi yok; WhatsApp yalnızca mock (TG-CFG-10).
+
+## 3. Veritabanları (TG-CFG-07)
+
+Her ortam için ayrı veritabanı ve ayrı kullanıcı (hPanel → Veritabanları → MySQL):
+
+- [ ] Üretim: veritabanı + kullanıcı; yetkiler yalnızca SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX,
+      DROP, REFERENCES.
+- [ ] Hazırlık: ayrı veritabanı + ayrı kullanıcı, aynı yetkiler; üretim parolası kullanılmaz.
+- [ ] Remote MySQL kapalı.
+- [ ] Karakter kümesi `utf8mb4`, karşılaştırma `utf8mb4_unicode_ci` (TG-DB-01).
+
+## 4. `.env` (her ortamın kendi dosyası, TG-CFG-01/02/05/10)
+
+`.env.example`'daki anahtarlar doldurulur. Zorunlu farklar:
+
+```dotenv
+APP_ENV=production            # hazırlıkta: staging
+APP_DEBUG=false               # true ise /health 500 döner ve deploy başarısız sayılır (TG-CFG-05)
+APP_KEY=                      # her ortamda AYRI: php artisan key:generate --show çıktısı
+APP_URL=https://aykuttosun.org
+LOG_CHANNEL=daily
+DB_HOST=localhost
+DB_DATABASE=...
+DB_USERNAME=...
+DB_PASSWORD=...
+SESSION_DRIVER=database
+CACHE_STORE=file
+QUEUE_CONNECTION=database
+MAIL_MAILER=smtp
+# WhatsApp, Turnstile, SMTP anahtarları ilgili dalgaların notlarına göre (Dalga D).
+```
+
+- [ ] `chmod 600 /home/<kullanıcı>/domains/<alan>/.env`
+- [ ] `public_html` içinde `.env` **yok** (uygulama üst dizindekini okur, K-A1-05).
+
+## 5. hPanel PHP ayarları (TG §3.2)
+
+hPanel → Gelişmiş → PHP Yapılandırması (`.user.ini` sunucuda kapalıdır). Her iki ortamda:
+
+| Direktif | Hedef |
+|---|---|
+| PHP sürümü | 8.5 (8.5.13) |
+| display_errors | Off |
+| log_errors | On |
+| expose_php | Off (değiştirilemezse `.htaccess` X-Powered-By'ı kaldırır) |
+| memory_limit | 256M |
+| max_execution_time | 60 |
+| max_input_time | 120 |
+| upload_max_filesize | 64M |
+| post_max_size | 72M |
+| allow_url_fopen | Off |
+| date.timezone | UTC |
+| session.cookie_secure | On |
+| session.cookie_httponly | On |
+| session.cookie_samesite | Lax |
+| session.use_strict_mode | On |
+| opcache.validate_timestamps | On |
+| opcache.max_accelerated_files | 20000 (değiştirilebiliyorsa) |
+
+- [ ] Eklentiler yüklü: pdo_mysql, mbstring, intl, openssl, curl, fileinfo, imagick, gd, exif, zip, dom, xml,
+      bcmath (TG-ENV-05).
+
+## 6. Git bağlantısı
+
+- [ ] hPanel → Gelişmiş → Git: depo `git@github.com:ergousha/aykuttosun.git`; hPanel'in verdiği **salt okunur**
+      SSH anahtarı GitHub'a deploy anahtarı olarak eklenir (yazma izni verilmez).
+- [ ] Hazırlık: dal `staging`, dizin `domains/staging.aykuttosun.org/public_html`.
+- [ ] Üretim (geçiş günü, bölüm 9): dal `production`, dizin `domains/aykuttosun.org/public_html`. Geçişe kadar
+      üretim `legacy` dalındadır.
+- [ ] Otomatik deploy (webhook) açık: GitHub'da dal güncellenince Hostinger çeker.
+
+## 7. Tek cron işi (TG-ENV-10)
+
+Her iki ortamda, hPanel → Gelişmiş → Cron İşleri → "Özel", aralık "Her dakika (*)":
+
+```
+/usr/bin/php /home/<kullanıcı>/domains/<alan>/public_html/artisan schedule:run
+```
+
+Başka cron işi eklenmez. Zamanlayıcı her dakika:
+
+1. **Deploy sonrası adımlar** (`post-deploy`, `App\Support\Deployment\PostDeploy`): `public_html/RELEASE`
+   içeriği son uygulanan sürümden farklıysa bakım modu (503 sayfası) → `app:prepare-directories` → `migrate
+   --force` → config/route/view önbelleği → tam sayfa önbelleği geçersiz → bakım modu kapalı. Hepsi aynı PHP
+   sürecinde; `exec` gerekmez. Uygulanan sürüm `app-data/app/private/deploy/release-state.json`'dadır.
+2. **Kuyruk** (`queue-work`): en çok 50 sn, kuyruk boşalana kadar.
+3. Diğer modüllerin işleri (yedek, çöp kutusu, anonimleştirme, zamanlanmış WhatsApp; Dalga D).
+
+Elle tetikleme veya hata sonrası (SSH): `php public_html/artisan app:post-deploy` (zorlamak için `--force`).
+Günlük: `app-data/logs/`. Hata olursa site bakım modunda bırakılmaz; ayrıntı için
+[kararlar.md K-B4-04](kararlar.md).
+
+## 8. İlk deploy (hazırlık)
+
+- [ ] `main`'e bir merge (veya deploy.yml → "Run workflow"). `staging` dalı iş akışı tarafından oluşturulur.
+- [ ] Hostinger `staging` dalını çekti (`public_html/RELEASE` = commit kimliği).
+- [ ] Bir dakika içinde cron deploy sonrası adımları uyguladı: `app-data/app/private/deploy/release-state.json`
+      içinde `applied` = commit kimliği.
+- [ ] `https://staging.aykuttosun.org/health` commit kimliğini, veritabanı bağlantısını ve "bekleyen migration
+      yok" bilgisini gösteriyor (TG-ENV-06).
+- [ ] Gizli yollar 403/404 (TG-ENV-07): deploy.yml'deki `@duman` senaryoları geçti
+      (`tests/senaryolar/guvenlik/gizli-yollar.feature`).
+- [ ] İlk yönetici hesabı oluşturuldu (Dalga B1'in komutu/notu).
+
+## 9. Geçiş günü (TG §11 adım 7–9)
+
+Ayrıntılar veri aktarımı (Dalga D4) ve prova sırasında doldurulur.
+
+- [ ] 24 saat önce `legacy` dalında içerik dondurma.
+- [ ] `public_html` ve dosyaların tam yedeği indirildi; `public/media` dosya sayısı not edildi (TG-MIG-01).
+- [ ] Üretim veritabanı ve `.env` hazır (bölüm 3–4), `app-data/` oluşturuldu.
+- [ ] `public_html` boşaltıldı; hPanel Git ayarı `production` dalına çevrildi.
+- [ ] Cron eklendi (bölüm 7).
+- [ ] deploy.yml üretim onayı verildi; `production` dalı yazıldı, `main` etiketlendi (vYYYY.AA.GG-N).
+- [ ] Veri aktarımı üretimde çalıştırıldı (TG-DB-12) — Dalga D4 adımları.
+- [ ] `/health` ve `@duman` senaryoları canlı sitede geçti.
+- [ ] `PRODUCTION_URL` depo değişkeni tanımlandı (nightly.yml canlı site denetimleri).
+
+## 10. Geri dönüş (TG §11 adım 9)
+
+- [ ] Duman testi geçmezse hPanel Git ayarı tekrar `legacy` dalına çevrilir; yeni veritabanı silinmez, sorun
+      hazırlıkta giderilir.
+- [ ] Kod geri alma: `main`'de revert PR'ı veya deploy.yml'i önceki etiketle elle çalıştırma
+      (`surum: v2026.11.24-1`). Migration'lar geri alınmaz (TG-DB-02).

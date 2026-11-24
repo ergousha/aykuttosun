@@ -810,3 +810,158 @@ Bağımsız doğrulamada bulunan açıklar ve kararlar. Her düzeltmenin onu yen
   `package.json/lock` (`alpinejs` → `@alpinejs/csp`), `vite.config.js` (`site-extra.css` girdisi), `eslint.config.js`
   (service worker globalleri), `routes/site/home.php` (yer tutucu yerine kabuk ana sayfası; C1 dolduracak),
   `tests/Feature/Access/UserAccessTest.php` (modül tohumu artık boş değil), `docs/uygulama-plani.md` §3 (üç satır).
+
+## B4 – CI/CD, depo yönetişimi ve senaryo test altyapısı (24-11-2026)
+
+### K-B4-01 · CI'da PHP ve MariaDB: yereldeki Docker kurgusunun aynısı (TG-CI-08)
+- **Karar:** Runner'a PHP/MariaDB kurulmaz. `.github/actions/hazirlik` `aykuttosun-app:dev` imajını
+  `docker/Dockerfile`'dan derler (katmanlar GitHub Actions önbelleğinde, `type=gha`), `make env` ile her koşuda
+  yeni `APP_KEY` üretir ve `bin/composer install` / `bin/npm ci` çalıştırır. İşler `make lint-php`, `make
+  test-unit`, `make senaryo` … çağırır; `bin/*` veritabanını yereldeki gibi `docker-compose.yml`'deki
+  `mariadb:11.8` servis konteyneriyle kaldırır. Böylece yerel ve CI komutları birebir aynıdır.
+- **Önbellek:** `bin/_lib.sh`, GitHub Actions'ta (`GITHUB_ACTIONS=true`) Composer ve npm önbelleklerini
+  `$RUNNER_TEMP/{composer,npm}-cache` dizinlerine bağlar (actions/cache saklar); yerelde adlandırılmış Docker
+  birimleri kullanılır. npm önbelleği artık `/npm-cache`'e bağlanır (`npm_config_cache`): Linux'ta `--user` ile
+  çalışan konteyner `/root/.npm`'e erişemiyordu. Cypress imajı zstd arşiviyle önbelleklenir (TG-CI-07).
+- **Runner:** `ubuntu-26.04` (sync iş akışı zaten kullanıyor). actionlint 1.7.12 bu etiketi tanımadığı için
+  `.github/actionlint.yaml`'da bildirildi.
+
+### K-B4-02 · Kapsam eşiği ayrı bir işte, iki işin çıktısı birleştirilerek (TG-TST-02)
+- **Bağlam:** `app/Domain` kapsamı yalnızca unit testlerle %70'tir (Settings, AuditLogger, ContentBlocks
+  veritabanı ister); tüm takımla %99,6. Genel kapsam tüm takımla %97,9.
+- **Karar:** `test-unit` ve `test-component` Clover çıktısı üretir (`coverage/unit.xml`, `coverage/feature.xml`);
+  zorunlu `kapsam` işi ikisini satır bazında birleştirir (`tests/kapsam.php`, `Tests\Support\CoverageGate`) ve
+  genel %80, `app/Domain` %90 eşiğini uygular. Yerelde `make test` = `test-unit` + `test-component` (migration
+  gidiş-dönüşü dahil) + `kapsam`. Hızlı koşum için `bin/test` değişmedi.
+
+### K-B4-03 · RELEASE sözleşmesi (B1 /health ile ortak)
+- **Karar:** Deploy paketinin kökünde (`public_html/RELEASE`) tek satır: 40 karakterlik commit kimliği + satır
+  sonu (`bin/build-package`). Depoda RELEASE yoktur (`.gitignore`); yerelde/CI'da dosya yoksa deploy sonrası
+  adımlar hiçbir şey yapmaz. `/health` (B1) aynı dosyayı okur; deploy.yml `/health` yanıtında bu kimliği arar
+  (`.github/scripts/saglik-bekle.sh`, yanıt biçiminden bağımsız: gövdede SHA geçmeli, HTTP 200).
+- `App\Support\Deployment\ReleaseState::currentRelease()` B1'in de kullanabileceği okuyucudur (kırpılmış içerik;
+  boş, 200 karakterden uzun veya boşluk içeren içerik geçersiz).
+
+### K-B4-04 · Deploy sonrası adımlar ve hata davranışı (TG §10.3 adım 5, TG-ENV-10)
+- **Karar:** `routes/console.php`'de `post-deploy` olayı (`Schedule::call`, her dakika, kuyruktan önce,
+  `withoutOverlapping(15)`, `evenInMaintenanceMode`) `App\Support\Deployment\PostDeploy::run()`'ı çağırır.
+  RELEASE, `storage/app/private/deploy/release-state.json`'daki (üretimde app-data altında) son uygulanan
+  sürümden farklıysa: `down --render=errors::503 --retry=60` → `app:prepare-directories` → `migrate --force` →
+  `config:cache` → `route:cache` → `view:cache` → `PageCache` sürümü artırılır → `up`. Hepsi
+  `Illuminate\Contracts\Console\Kernel::call` ile aynı süreçte (TG-ARC-01). Ayrıca önbellek kilidi
+  (`deploy:post-deploy`, 15 dk) aynı anda iki çalışmayı engeller. Elle: `php artisan app:post-deploy [--force]`.
+- **config:cache tuzağı:** komut yapılandırmayı okumak için `bootstrap/app.php`'yi aynı süreçte yeniden açar ve
+  yeni uygulama örneği `Container::getInstance()`/facade kökü olur; Laravel bunu geri almaz. `KernelArtisanRunner`
+  her komuttan sonra asıl uygulamayı geri yükler (tests/Feature/Deploy/PostDeployIntegrationTest.php).
+- **Hata:** Site bakım modunda **bırakılmaz** (`up` her durumda çağrılır). Gerekçe: TG-DB-02 gereği yeni kod eski
+  şemayla çalışabilir; tüm siteyi 503'te tutmak yerine hata görünür kılınır: günlüğe `error` (adım adı ve istisna),
+  durum dosyasına `last_error`; `/health` bekleyen migration'ı raporladığı için deploy.yml kırmızı olur ve terfi
+  durur. Önbellek adımında hata olursa `config:clear` + `route:clear` (önbelleksiz çalışmak güvenli). Tam sayfa
+  önbelleği hata durumunda da geçersiz kılınır. Aynı sürüm 5 dakika arayla en çok 3 kez denenir; sonra yeni bir
+  RELEASE veya `--force` gerekir. Deploy'dan önce bakım modu elle açılmışsa açık bırakılır; yarıda kalan bir
+  denemenin (durum dosyasında `running`) açtığı bakım modu bir sonraki dakikada kapatılır.
+- **Not:** `public/index.php`'nin bakım ön denetimi `../storage/framework/maintenance.php`'ye bakar; üretimde
+  storage app-data'da olduğu için bu ön denetim devreye girmez, bakım sayfasını Laravel'in
+  `PreventRequestsDuringMaintenance` ara katmanı sunar (davranış aynı, yalnızca açılış maliyeti var).
+
+### K-B4-05 · deploy.yml tasarımı (TG §10.3, TG-CI-03/04, TG-GIT-08/09)
+- **Yeşil denetimi:** `workflow_run` yerine `push` + yoklama: `dogrula` işi bu commit'in `ci.yml` ve
+  `security.yml` push çalıştırmalarını (`actions: read`) bitene kadar bekler (en çok 60 dk) ve ikisinin de
+  `success` olmasını ister. İki iş akışına bağlı `workflow_run` her biri için ayrı tetiklenip yarışırdı.
+- **Paket:** `bin/build-package` (CI'daki `build` işi de aynı betiği çalıştırır): `git archive` + `composer
+  install --no-dev --optimize-autoloader` + `npm ci && npm run build`; TG'deki `tests/ docker/ .github/
+  node_modules/` yanında `bin/`, `.githooks/`, geliştirme ayar dosyaları ve `bootstrap/cache/*.php` de çıkarılır
+  (üretimde önbellek app-data'dadır). Doğrulama: vendor, `public/build/manifest.json`, Filament varlıkları,
+  dev paketi/`Tests\` autoload'u yok, `public/media` yok, `php artisan` açılıyor.
+- **Dallara yazma:** paket, dalın mevcut ucunu ata alan **tek commit** olarak (`git commit-tree`, force push yok)
+  deploy anahtarıyla SSH üzerinden yazılır (`.github/scripts/paketi-yayimla.sh`); ağaç aynıysa yazılmaz
+  (yeniden çalıştırma idempotent). Üretime **aynı artefakt** yazılır, yeniden derlenmez. GitHub ana makine
+  anahtarları `api.github.com/meta`'dan alınır (`StrictHostKeyChecking=yes`).
+- **Etiket:** `vYYYY.AA.GG-N` (İstanbul tarihi, günün sıra numarası) `gh release create --generate-notes` ile;
+  yalnızca `production` işinde `contents: write`. Elle yeniden yayım (`surum` girdisi) main geçmişindeki bir
+  commit/etiket ister ve yeni bir etiket alır.
+- **Bildirim:** TG §10.3 adım 9'daki e-posta, GitHub'ın başarısız iş akışı bildirimidir (tetikleyen kullanıcıya
+  varsayılan olarak gider); ek servis yok.
+
+### K-B4-06 · Senaryo test uç noktaları (TG-TST-05)
+- **Konum:** Denetleyiciler, tohumlar ve sıfırlayıcı `tests/Senaryo/` altındadır (`Tests\` autoload-dev):
+  üretim paketine girmezler (`composer install --no-dev`, `tests/` çıkarılır). `routes/site/_testing.php`
+  yalnızca `APP_ENV=testing` iken rotaları kaydeder; diğer ortamlarda dosya erken döner, sınıflar yüklenmez.
+- **CSRF:** Rotalar `site` grubundadır (oturum, çerez ve CSRF yok); Cypress `cy.request` ile çağırır. Üretimde
+  var olmadıkları için TG-SEC-07 istisnası sayılmaz. 404 davranışı production/local/staging için test edilir.
+- **Güvenlik payı:** Sıfırlama yalnızca adı `senaryo_` veya `test_` ile başlayan veritabanında çalışır (yanlışlıkla
+  `APP_ENV=testing` verilmiş bir ortamda veri kaybını önler).
+- **Sıfırlama:** TRUNCATE değil DELETE (MariaDB'de TRUNCATE örtük commit yapar, Pest'teki RefreshDatabase
+  işlemini bozar); ardından önbellek ve tam sayfa önbelleği temizlenir, `RoleSeeder` + `SettingsSeeder` çalışır.
+- **Saat:** `POST /_test/saat` durumu varsayılan önbellek deposuna yazar; global ara katman
+  `App\Http\Middleware\ApplyTestingState` (yalnızca testing ortamında etkin, `bootstrap/app.php`'de en başta)
+  her istekte `Carbon::setTestNow` uygular. Aynı ara katman testing ortamında Vite `public/hot` dosyasını yok
+  sayar (senaryo konteyneri ana makinedeki Vite sunucusuna erişemez).
+
+### K-B4-07 · Cypress kurulumu (TG-TST-03..07)
+- **Sürüm:** `cypress` 15.21.2 (npm) ve aynı sürümün `cypress/included` imajı (sha256 ile sabit). 16.x seçilmedi:
+  TG'nin istediği `cypress-axe` henüz 15'e kadar destekliyor. `.npmrc` `ignore-scripts=true` olduğundan npm
+  Cypress ikilisini indirmez; ikili imajdadır.
+- **Çalıştırma:** `bin/senaryo` (K-B4-01'deki ilkeyle): `senaryo_<worktree>` veritabanı, `storage`/
+  `bootstrap/cache`/`public/media` tmpfs olan geçici uygulama konteyneri (`SESSION_SECURE_COOKIE=false`, K-A1-12;
+  önbellek/oturum/tam sayfa önbelleği veritabanında; `MAIL_MAILER=array`), Cypress konteyneri uygulamaya ağ
+  içinden `http://aykuttosun-senaryo-<worktree>` ile bağlanır. Ana makinede port açılmaz.
+- **Etiket süzme:** Cypress 15 "expose" dönemine geçtiği için Cucumber ön işlemcisi etiketleri `config.expose`'tan
+  okur; `--env tags=…` etkisizdir, `--expose tags=…` kullanılır. Uyan senaryo yoksa görünüm atlanır
+  (`tests/senaryolar/araclar/senaryo-say.mjs`).
+- **Görünümler:** masaüstü 1280×800 tüm senaryolar; mobil 390×844 yalnızca `@ziyaretci` (PR'da); gece ikisi de
+  tümü. Video yalnızca başarısız spec'lerde saklanır; `retries: 0` (TG-TST-09).
+
+### K-B4-08 · gherkin-lint yerine kendi Gherkin denetimimiz; yeni bağımlılıklar
+- **Bağlam:** `gherkin-lint` (4.2.4, son sürüm 2023) `lodash` ve `protobufjs`'in yüksek seviyeli açıklı
+  sürümlerini getiriyor; TG-SEC-17 kapısı (`npm audit --audit-level=high`) kırmızı olurdu.
+- **Karar:** `tests/senaryolar/araclar/gherkin-denetimi.mjs` (`npm run lint:gherkin`, lint-meta) resmî
+  `@cucumber/gherkin` ayrıştırıcısıyla: yol, `# language: tr`, ayrıştırma, benzersiz senaryo adı, "O zaman"
+  adımı, arayüz ayrıntısı yasağı, etiket biçimi. data-test kuralı ESLint eklentisi olarak
+  (`tests/senaryolar/araclar/eslint-data-test.js`).
+- **Yeni npm geliştirme bağımlılıkları:** `cypress`, `@badeball/cypress-cucumber-preprocessor`,
+  `@bahmutov/cypress-esbuild-preprocessor`, `esbuild` (TG §9'un Cypress + Cucumber + esbuild kurgusu),
+  `cypress-axe` + `axe-core` (TG §10.1 test-senaryo), `@cucumber/gherkin`, `@cucumber/messages`,
+  `@cucumber/tag-expressions` (ön işlemcinin zaten getirdiği paketler; denetim ve sayaç betikleri doğrudan
+  kullandığı için açıkça yazıldı).
+- **Yeni Composer geliştirme bağımlılıkları:** `vimeo/psalm` + `psalm/plugin-laravel` (TG §10.2 sast: "Psalm
+  taint analizi"). Psalm yalnızca taint için kullanılır; tür denetimi PHPStan'dadır. Psalm tüm bulgularını
+  SARIF'e yazar, `tests/psalm-taint.php` yalnızca `Tainted*` bulgularını bırakır ve onlarda başarısız olur.
+  `bin/tool` artık `psalm`'ı da kabul eder (proc_open gerektirir).
+
+### K-B4-09 · Araç imajları tek dosyada; iş akışı denetimi
+- **Karar:** Cypress, gitleaks, actionlint, zizmor, Semgrep, Trivy ve ZAP imajları `docker/araclar/Dockerfile`
+  içinde `FROM <imaj>:<sürüm>@sha256:… AS <ad>` satırlarıdır; dosya derlenmez, `bin/_lib.sh at_tool_image <ad>`
+  okur. Böylece Dependabot (docker ekosistemi) sürüm ve özetleri günceller (TG-CI-06). Lychee'nin sürüm etiketli
+  imajı olmadığı için kırık bağlantı denetimi `lycheeverse/lychee-action` (SHA sabit) ile yapılır.
+- `make lint-meta` = composer validate + public/media denetimi + `bin/workflow-lint` (actionlint, zizmor
+  çevrimdışı) + Gherkin denetimi. zizmor istisnaları `.github/zizmor.yml`'de gerekçeli: sync iş akışının
+  kimlik bilgisi saklaması (push için gerekli) ve `$/` öz-depo sözdizimi (actionlint henüz tanımıyor).
+- Dependabot'ta 7 günlük bekleme (`cooldown`) vardır; güvenlik güncellemeleri bundan etkilenmez.
+
+### K-B4-10 · Yetkiler ve güvenlik taramalarının kapsamı
+- **Yetki:** Tüm iş akışları `permissions: contents: read` ile başlar. İstisnalar iş düzeyindedir:
+  deploy.yml `production` (`contents: write`, etiket/sürüm notu), `dogrula` (`actions: read`); security.yml
+  SARIF yükleyen işler (`security-events: write`, TG §10.2 SARIF yüklemeyi istediği için); geçici
+  `sync-tefekkurdenizi.yml` (`contents`/`pull-requests: write`, plan §2'deki legacy eşitlemesi). Bu dosyadaki
+  Action'lar da SHA'ya sabitlendi; davranışı değişmedi.
+- **Trivy:** Docker Compose ve `.htaccess` Trivy'nin yapılandırma tarayıcılarında yok; yalnızca Dockerfile
+  taranır. `.htaccess` kuralları Pest testleri ve her deploy'daki `@duman` senaryosuyla
+  (`guvenlik/gizli-yollar.feature`, TG-ENV-07) doğrulanır. DS-0002 (USER yok) iki Dockerfile için gerekçeyle
+  `.trivyignore.yaml`'da.
+- **DAST:** ZAP temel taraması `docker compose up app` ile kalkan uygulamaya karşı; uyarılar raporda, yalnızca
+  FAIL düzeyi başarısız sayılır (`-I`). PR'da `dast` etiketiyle açılır.
+
+### K-B4-11 · Gecelik denetimler
+- Lighthouse 12'de PWA kategorisi ve `service-worker`/`installable-manifest` denetimleri kaldırıldı; gece
+  performans (≥0,90), erişilebilirlik (≥0,90) ve LCP (<2,5 sn) bütçeleri zorlanır, sunucu yanıtı (<300 ms)
+  uyarıdır. PWA davranışı (manifest, service worker, çevrimdışı okuma) site kabuğunun (B3) senaryolarıyla
+  sınanmalıdır.
+- Canlı siteye bakan işler (Lighthouse, kırık bağlantı, güvenlik başlıkları) `PRODUCTION_URL` depo değişkeni
+  tanımlanana (geçiş) kadar atlanır.
+
+### K-B4-12 · pre-commit kancaları
+- `.githooks/pre-commit`: commit'e eklenen PHP dosyalarında `pint --test`, JS'de ESLint, ardından
+  `gitleaks git --staged`. `make hooks` `core.hooksPath`'i ayarlar; bu ayar ortak Git yapılandırmasındadır ve
+  tüm worktree'leri etkiler, bu yüzden otomatik kurulmaz. `.gitleaks.toml` varsayılan kuralları genişletir;
+  yalnızca açıkça sahte test/yerel değerler izin listesindedir.

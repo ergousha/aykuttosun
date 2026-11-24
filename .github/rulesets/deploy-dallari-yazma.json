@@ -1,0 +1,13 @@
+{
+    "name": "staging ve production: yalnızca deploy anahtarı yazar",
+    "target": "branch",
+    "enforcement": "active",
+    "conditions": {
+        "ref_name": {
+            "include": ["refs/heads/staging", "refs/heads/production"],
+            "exclude": []
+        }
+    },
+    "bypass_actors": [{ "actor_id": null, "actor_type": "DeployKey", "bypass_mode": "always" }],
+    "rules": [{ "type": "creation" }, { "type": "update", "parameters": { "update_allows_fetch_and_merge": false } }]
+}

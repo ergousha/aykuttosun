@@ -6,6 +6,7 @@ namespace Tests\Support\Models;
 
 use App\Domain\Blocks\BlockText;
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\HasMedia;
 use App\Models\Concerns\HasPublication;
 use App\Models\Concerns\HasRevisions;
 use App\Models\Concerns\HasSearchText;
@@ -34,6 +35,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class TestArticle extends Model
 {
     use Auditable;
+    use HasMedia;
     use HasPublication;
     use HasRevisions;
     use HasSearchText;

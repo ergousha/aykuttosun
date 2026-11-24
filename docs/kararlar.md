@@ -1499,6 +1499,8 @@ class ListArticles extends ListRecords
 ### K-C7-10 · Ortak dosyalar ve entegrasyon notları
 - **Dokunulan ortak dosyalar:** `tests/senaryolar/README.md` (data-test tablosu, tohumlar, başlangıç senaryoları),
   `tests/Browser/csp-probe.mjs` (sayfa ekranları ve ziyaretçi sayfaları), `tests/TestCase.php` (aşağıda),
+  `app/Domain/Content/ContentType.php` ve `tests/Unit/Content/ContentTypeTest.php` (`Page` sınıfı artık var olduğu için
+  Rector `'App\Models\Page'` dizgisini `Page::class`'a çevirir; diğer modüller kendi satırlarında aynısını yapacaktır),
   `docs/kararlar.md` (bu bölüm).
 - **Test belleği (`tests/TestCase.php`):** `bin/test` tüm takımı tek PHP sürecinde, üretimdeki `memory_limit = 256M`
   ile koşar (DisabledFunctionsTest bunu denetler). Bu paketin testleri eklenince takım C0'ın `PdfDraftTest`'inde

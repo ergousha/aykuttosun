@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Media\MediaRole;
 use App\Domain\Pages\PageTemplate;
 use App\Domain\Pages\SystemPageProtected;
 use App\Domain\Publishing\ContentStatus;
@@ -144,6 +145,6 @@ test('tohum: üç sistem sayfası yayında kurulur; ikinci çalıştırma kopya 
         ->and(Page::query()->visible()->count())->toBe(3)
         ->and($biography->refresh()->subtitle)->toBe('Editörün unvan satırı')
         ->and($biography->biography()->paragraphs)->toHaveCount(8)
-        ->and($biography->getMedia(\App\Domain\Media\MediaRole::Portrait))->toBeEmpty()
+        ->and($biography->getMedia(MediaRole::Portrait))->toBeEmpty()
         ->and(Page::query()->bySlug(PageSeeder::SAMPLE_SLUG)->exists())->toBeFalse();
 });

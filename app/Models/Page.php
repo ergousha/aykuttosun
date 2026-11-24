@@ -65,6 +65,7 @@ class Page extends Model
 
     /** @use HasFactory<PageFactory> */
     use HasFactory;
+
     use HasMedia;
     use HasPublication;
     use HasRevisions;

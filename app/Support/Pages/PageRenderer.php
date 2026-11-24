@@ -95,7 +95,7 @@ final readonly class PageRenderer
             'affiliation' => ['@type' => 'EducationalOrganization', 'name' => ContactGroup::School->getLabel(), 'url' => self::SCHOOL_URL],
         ];
 
-        return array_filter($node, static fn (mixed $value): bool => $value !== null && $value !== '' && $value !== []);
+        return array_filter($node, static fn (mixed $value): bool => ! in_array($value, [null, '', []], true));
     }
 
     /**

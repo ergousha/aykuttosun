@@ -18,16 +18,16 @@ final class PagePolicy extends ContentPolicy
     #[\Override]
     public function delete(User $user, Model $model): bool
     {
-        return parent::delete($user, $model) && ! self::isSystemPage($model);
+        return parent::delete($user, $model) && ! $this->isSystemPage($model);
     }
 
     #[\Override]
     public function forceDelete(User $user, Model $model): bool
     {
-        return parent::forceDelete($user, $model) && ! self::isSystemPage($model);
+        return parent::forceDelete($user, $model) && ! $this->isSystemPage($model);
     }
 
-    private static function isSystemPage(Model $model): bool
+    private function isSystemPage(Model $model): bool
     {
         return $model instanceof Page && $model->isSystem();
     }

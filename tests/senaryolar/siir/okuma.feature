@@ -1,0 +1,43 @@
+# language: tr
+@ziyaretci @siir
+Özellik: Şiirleri okuma
+  Ziyaretçi şiirleri listeden açar. Mısralar ve kıtalar şairin yazdığı gibi, ortalı şiir düzeninde görünür;
+  seslendirmesi olan şiir sayfadan ayrılmadan dinlenebilir. Taslak şiir ziyaretçiye görünmez.
+
+  @TG-APP-10
+  Senaryo: Şiir mısra ve kıta düzeniyle okunur
+    Diyelim ki üç kıtalık yayında bir şiir var
+    Eğer ki ziyaretçi şiirler listesinden bu şiiri açarsa
+    O zaman şiirin her kıtasını ve mısrasını yazıldığı gibi görür
+    Ve şiirin altında yazar imzasını görür
+
+  @TG-APP-21
+  Senaryo: Ses kaydı yüklenmiş şiirde Sesli Dinle oynatıcısı görünür
+    Diyelim ki ses kaydı yüklenmiş yayında bir şiir var
+    Eğer ki ziyaretçi bu şiirin sayfasını açarsa
+    O zaman şiir sayfasında Sesli Dinle oynatıcısını görür
+    Ve şiirler listesinde bu şiirin satırında Sesli Dinle simgesi görünür
+
+  @TG-APP-21
+  Senaryo: Ses kaydı olmayan şiirde Sesli Dinle yoktur
+    Diyelim ki ses kaydı olmayan yayında bir şiir var
+    Eğer ki ziyaretçi bu şiirin sayfasını açarsa
+    O zaman şiir sayfasında Sesli Dinle oynatıcısı görünmez
+    Ve şiirler listesinde hiçbir satırda Sesli Dinle simgesi görünmez
+
+  @TG-APP-02
+  Senaryo: Taslak şiir ziyaretçiye görünmez
+    Diyelim ki taslak olarak kaydedilmiş bir şiir var
+    Eğer ki ziyaretçi şiirler listesini açarsa
+    O zaman taslak şiiri listede görmez
+    Ve taslak şiirin adresi "Sayfa bulunamadı" sayfasını gösterir
+
+  Senaryo: Şiirler listesinde ciddi erişilebilirlik sorunu yoktur
+    Diyelim ki ses kaydı yüklenmiş yayında bir şiir var
+    Eğer ki ziyaretçi şiirler listesini açarsa
+    O zaman sayfada ciddi bir erişilebilirlik sorunu bulunmaz
+
+  Senaryo: Şiir sayfasında ciddi erişilebilirlik sorunu yoktur
+    Diyelim ki ses kaydı olmayan yayında bir şiir var
+    Eğer ki ziyaretçi bu şiirin sayfasını açarsa
+    O zaman sayfada ciddi bir erişilebilirlik sorunu bulunmaz

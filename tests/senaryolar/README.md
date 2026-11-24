@@ -83,7 +83,8 @@ Cypress onları `cy.request` ile çağırır (karar: `docs/kararlar.md` K-B4-06)
 **Yeni senaryo tohumu:** `tests/Senaryo/Seeders/<Ad>Seeder.php`, `Tests\Senaryo\ScenarioSeeder`'dan türer,
 `run()` içinde veriyi kurar, Cypress'e dönecek değerleri `$this->remember('anahtar', $deger)` ile kaydeder.
 Mevcut tohumlar: `empty`, `panel-user`, `gunluk-hikmet` (âyet/hadis/söz ve takvim atamaları + isteğe bağlı panel
-hesabı; C1/C4), `makale` (C2: makale/deneme, isteğe bağlı panel hesabı ve kütüphanede PDF).
+hesabı; C1/C4), `makale` (C2: makale/deneme, isteğe bağlı panel hesabı ve kütüphanede PDF), `siir` (bir şiir;
+`status`, `audio`, `title`, `body`, `other` parametreleriyle).
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
@@ -148,6 +149,14 @@ yazılır.
 | `yazi-baslik`, `yazi-kisa-adres`, `yazi-imza-tarihi`, `yazi-govde` | Panel makale/deneme formu: başlık, kısa adres, yayın/imza tarihi alanları ve blok editörü | C2 |
 | `yazi-yeni`, `yazi-kaydet` | Panel: "Yeni makale/deneme" düğmesi; oluşturma ve düzenleme formunun kaydet düğmesi | C2 |
 | `yazi-siralama`, `yazi-siralama-kaydet` | Panel liste sayfası: "Sitede sıralama" düğmesi ve penceresindeki Kaydet | C2 |
+| `siir-listesi` | Şiirler listesi (`/siirler`, `.list`); şiir yoksa yerine `siir-listesi-bos` | C3 |
+| `siir-satiri` | Listede bir şiirin satırı (bağlantı) | C3 |
+| `siir-okuma` | Şiir okuma sayfasının gövdesi (`article.reader`) | C3 |
+| `siir-metni` | Şiir metni kapsayıcısı (`.prose.poem`); her alt öğe bir kıta, mısralar satır sonuyla, son kıta imza | C3 |
+| `siir-onceki`, `siir-sonraki` | Okuma sayfasında önceki / sonraki şiir bağlantısı | C3 |
+| `siir-ekle` | Panel şiir listesi: "Yeni şiir" düğmesi | C3 |
+| `siir-basligi`, `siir-metni-alani`, `siir-imzasi` | Panel şiir formu: başlık, şiir metni (düz metin alanı), yazar imzası | C3 |
+| `siir-kaydet` | Panel şiir formu: oluştur / kaydet düğmesi | C3 |
 
 ## Başlangıç senaryoları
 
@@ -161,3 +170,5 @@ yazılır.
 | `sozler/sozler.feature` (`@ziyaretci`, TG-APP-11/22) | Etkin, iki görünümde geçiyor |
 | `sozler/panel.feature` (`@panel`, TG-APP-06/11) | Etkin, iki görünümde geçiyor |
 | `icerik/makale.feature` (`@makale`; ziyaretçi ve panel) | Etkin, iki görünümde geçiyor (C2) |
+| `siir/okuma.feature` (`@ziyaretci @siir`, TG-APP-10/21/02) | Etkin, iki görünümde geçiyor |
+| `siir/panel.feature` (`@panel @siir`, TG-APP-10) | Etkin, iki görünümde geçiyor |

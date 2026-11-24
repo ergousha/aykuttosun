@@ -2,6 +2,7 @@
 
 use App\Foundation\Application;
 use App\Http\Middleware\CachePublicPage;
+use App\Http\Middleware\RedirectTrailingSlash;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
@@ -21,6 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Ziyaretçi sayfaları: oturum, çerez ve CSRF yok; tam sayfa önbelleği (TG-APP-24).
         // Güvenlik başlıkları (Dalga B1) bu grubun BAŞINA eklenir ki önbellekten sunulan yanıtlara da uygulansın.
         $middleware->group('site', [
+            // Eski adresler sonda eğik çizgiliydi: /makaleler/ → 301 /makaleler (plan §4.12).
+            RedirectTrailingSlash::class,
             CachePublicPage::class,
             SubstituteBindings::class,
         ]);

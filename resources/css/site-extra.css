@@ -1,0 +1,248 @@
+/*
+ * Site kabuğu ek kuralları (Dalga B3). resources/css/site.css eski siteyle birebir aynıdır ve değiştirilmez;
+ * yeni sınıflar burada tanımlanır:
+ *   1. Kendi sunucumuzdan yazı tipleri (Google Fonts yerine).
+ *   2. BlockRenderer'ın yeni işaretlemesi (liste, dipnot, imza tarihi).
+ *   3. Eski sitedeki satır içi stillerin sınıf karşılıkları (katı CSP: style özniteliği kullanılmaz).
+ *   4. Kabuğa eklenen küçük parçalar (hata kodu, QR, yeni iletişim kanalı renkleri).
+ */
+@import url('./fonts.css');
+
+/* 2. İçerik blokları (App\Domain\Blocks\BlockRenderer) */
+.footnotes {
+    margin-top: 2.4em;
+    padding-top: 1em;
+    border-top: 1px solid var(--line);
+    font-size: 0.9em;
+    color: var(--muted);
+}
+
+.footnotes ol {
+    margin: 0;
+    padding-left: 1.6em;
+}
+
+.footnotes li {
+    margin: 0 0 0.6em;
+    scroll-margin-top: 130px;
+}
+
+.footnotes li::marker {
+    color: var(--gold);
+}
+
+.prose ul.r-list {
+    list-style: none;
+    padding-left: 0;
+    margin: 0 0 1.15em;
+}
+
+.prose ol.r-list-ol {
+    list-style: decimal;
+    padding-left: 1.6em;
+    margin: 0 0 1.15em;
+}
+
+.prose ol.r-list-ol > li {
+    margin: 0 0 0.35em;
+    padding-left: 0.2em;
+}
+
+.prose ol.r-list-ol > li::marker {
+    color: var(--gold);
+    font-weight: 600;
+}
+
+.fn-ref {
+    font-size: 0.7em;
+    line-height: 0;
+    margin-left: 1px;
+}
+
+.fn-ref a {
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 700;
+    padding: 0 2px;
+    scroll-margin-top: 130px;
+}
+
+.fn-ref a:hover,
+.fn-ref a:focus-visible {
+    text-decoration: underline;
+}
+
+.fn-back {
+    color: var(--accent);
+    text-decoration: none;
+    margin-left: 4px;
+}
+
+.fn-back:hover {
+    text-decoration: underline;
+}
+
+.r-sign-date {
+    display: block;
+    margin-top: 0.2em;
+    font-size: 0.75em;
+    font-style: normal;
+    color: var(--muted);
+}
+
+.prose h2[id],
+.prose h3[id] {
+    scroll-margin-top: 130px;
+}
+
+/* 3. Eski satır içi stillerin sınıf karşılıkları */
+
+/* Ana sayfa karşılama: "— Aykut Tosun" */
+.hero .lead-sign {
+    font-style: normal;
+    font-size: 0.75em;
+    color: #d4af6a;
+}
+
+/* "Aykut Tosun cebinizde" kartı */
+.app-card {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.app-card > img {
+    border-radius: 18px;
+}
+
+.app-card-text {
+    flex: 1;
+    min-width: 220px;
+}
+
+.app-card-text h3 {
+    margin: 0;
+}
+
+/* Günün hadisi metni */
+.verse blockquote.pre-line {
+    font-size: 1.15rem;
+    white-space: pre-line;
+}
+
+/* Günün sözü başlığı (koyu zemin) */
+.quote-big .eyebrow {
+    color: #d4af6a;
+}
+
+/* Biyografi giriş paragrafı */
+.prose.bio-lead {
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    line-height: 1.5;
+}
+
+/* Ortalanmış kart simgesi ve buton satırı */
+.card-ico.centered {
+    margin: 0 auto 12px;
+}
+
+.listen.listen-center {
+    justify-content: center;
+}
+
+/* Sözler: arama satırı ve "Rastgele" ile vurgulanan söz */
+.search-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: start;
+}
+
+.search-row .search {
+    flex: 1;
+    min-width: 220px;
+}
+
+.soz.is-highlighted {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgb(212 175 106 / 35%);
+}
+
+/* Etkinlik satırı (tarih kutusu + başlık) */
+a.card.event-row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.event-row .event-date {
+    text-align: center;
+    min-width: 56px;
+}
+
+.event-row .event-date b {
+    font-size: 1.6em;
+    display: block;
+}
+
+.event-row h3 {
+    margin: 0;
+}
+
+.card.mt-sm {
+    margin-top: 16px;
+}
+
+/* İndirme bağlantısı paragrafı (PDF olarak indir) */
+.download-row {
+    margin-top: 24px;
+}
+
+/* Uygulama sayfası: yükleme kartı ve QR */
+.card.install-native {
+    margin-bottom: 16px;
+}
+
+.qr svg {
+    width: 100%;
+    height: 100%;
+}
+
+.qr svg path {
+    fill: #0b2338;
+}
+
+.qr-caption {
+    font-size: 0.85rem;
+    word-break: break-all;
+    margin-top: 8px;
+}
+
+/* 4. Kabuk parçaları */
+.f-note {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.error-code {
+    font-family: var(--serif);
+    font-size: clamp(3rem, 12vw, 5rem);
+    line-height: 1;
+    color: var(--gold);
+    margin: 0 0 18px;
+}
+
+.ci.tg {
+    background: #229ed9;
+}
+
+.ci.x {
+    background: #111;
+}
+
+.ci.web {
+    background: var(--navy2);
+}

@@ -1,0 +1,35 @@
+@php
+    use App\Domain\Site\MenuLocation;
+    use App\Domain\Site\SiteIcon;
+    $logoSize = $shell->logoSize();
+@endphp
+<header class="topbar" id="topbar">
+    <div class="topbar-in">
+        <a class="brand" href="/" aria-label="Ana sayfa" data-test="brand-link">
+            <img class="brand-logo" src="{{ $shell->logoUrl() }}" alt="{{ $shell->siteName() }}"
+                @if ($logoSize) width="{{ $logoSize[0] }}" height="{{ $logoSize[1] }}" @endif>
+        </a>
+        <nav class="desk-nav" aria-label="Ana menü" data-test="nav-header">
+            @foreach ($shell->menu(MenuLocation::Header) as $item)
+                @continue($item->isGroup())
+                <a href="{{ $item->href }}" @class(['on' => $item->active])
+                    @if ($item->current) aria-current="page" @endif
+                    @if ($item->newTab) target="_blank" rel="noopener" @endif
+                    data-test="nav-header-link">{{ $item->label }}</a>
+            @endforeach
+        </nav>
+        <div class="top-actions">
+            <button class="icon-btn" id="themeBtn" type="button" aria-label="Koyu / açık tema" data-theme-toggle
+                data-test="theme-toggle">
+                @include('site.partials.icon', ['icon' => SiteIcon::Moon])
+            </button>
+            <a class="btn btn-gold install-top" href="/uygulama" data-test="install-top-link">
+                @include('site.partials.icon', ['icon' => SiteIcon::Download])Uygulama
+            </a>
+            <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menüyü aç" aria-expanded="false"
+                aria-controls="drawer" data-menu-open data-test="menu-open">
+                @include('site.partials.icon', ['icon' => SiteIcon::Menu])
+            </button>
+        </div>
+    </div>
+</header>

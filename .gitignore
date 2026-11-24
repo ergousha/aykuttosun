@@ -8,6 +8,8 @@
 /node_modules
 /public/build
 /public/hot
+# Deploy paketinde commit kimliği (Dalga B4 yazar; /health okur, TG-ENV-06)
+/RELEASE
 
 # Filament'in `filament:upgrade` ile yayımladığı varlıklar (composer install sırasında üretilir)
 /public/css/filament

@@ -1,0 +1,127 @@
+// Gerçek Chrome'da CSP ihlali ve konsol hatası denetimi (TG-SEC-09, docs/kararlar.md K-B1-09).
+//
+// Panelde giriş yapar, sayfaları açar, birkaç modal pencereyi açıp kapatır ve şunları toplar:
+// securitypolicyviolation olayları, console.error/warn iletileri, yakalanmamış JS hataları, 4xx/5xx yanıtlar.
+// Bir sorun bulunursa çıkış kodu 1'dir. CI'daki statik karşılığı: tests/Feature/Security/SecurityHeadersTest.php.
+//
+// puppeteer-core proje bağımlılığı değildir (Cypress altyapısı Dalga B4'te). Depo DIŞINDA bir dizine kurun:
+//   npm i --prefix /tmp/csp-probe puppeteer-core@23.11.1
+//   PUPPETEER_DIR=/tmp/csp-probe BASE_URL=http://localhost:8080 node tests/Browser/csp-probe.mjs
+//
+// Ortam: BASE_URL, CHROME_PATH (varsayılan macOS Google Chrome), ADMIN_EMAIL/ADMIN_PASSWORD,
+// EDITOR_EMAIL/EDITOR_PASSWORD (varsayılan: README'deki sahte yerel kullanıcılar).
+import { createRequire } from 'node:module';
+
+const require = createRequire(process.env.PUPPETEER_DIR ? `${process.env.PUPPETEER_DIR}/` : import.meta.url);
+const puppeteer = require('puppeteer-core');
+
+const base = process.env.BASE_URL ?? 'http://localhost:8080';
+const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+const accounts = [
+    {
+        email: process.env.ADMIN_EMAIL ?? 'admin@aykuttosun.test',
+        password: process.env.ADMIN_PASSWORD ?? 'yerel-admin-parola',
+        pages: ['/panel', '/panel/users', '/panel/users/create', '/panel/audit-logs', '/panel/profile'],
+        modals: [
+            ['/panel/users', 'Devre dışı bırak'],
+            ['/panel/audit-logs', 'Görüntüle'],
+            ['/panel/profile', 'Kur'],
+        ],
+    },
+    {
+        email: process.env.EDITOR_EMAIL ?? 'editor@aykuttosun.test',
+        password: process.env.EDITOR_PASSWORD ?? 'yerel-editor-parola',
+        pages: ['/panel', '/panel/profile'],
+        modals: [],
+    },
+];
+
+const publicPages = ['/', '/health', '/panel/login', '/panel/password-reset/request'];
+const problems = [];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-first-run'] });
+
+async function newPage(label) {
+    const context = await browser.createBrowserContext();
+    const page = await context.newPage();
+    await page.setViewport({ width: 1280, height: 800 });
+    await page.evaluateOnNewDocument(() => {
+        document.addEventListener('securitypolicyviolation', (event) => {
+            console.error(
+                `CSP ihlali: ${event.violatedDirective} ${event.blockedURI} (${event.sourceFile}:${event.lineNumber})`,
+            );
+        });
+    });
+    page.on('console', (message) => {
+        if (['error', 'warn', 'warning'].includes(message.type())) {
+            problems.push(`[${label}] ${page.url()} console.${message.type()}: ${message.text()}`);
+        }
+    });
+    page.on('pageerror', (error) => problems.push(`[${label}] ${page.url()} JS hatası: ${error.message}`));
+    page.on('response', (response) => {
+        if (response.status() >= 400) {
+            problems.push(`[${label}] HTTP ${response.status()} ${response.url()}`);
+        }
+    });
+
+    return page;
+}
+
+async function clickButton(page, text) {
+    for (const handle of await page.$$('button, a')) {
+        const match = await page.evaluate(
+            (element, wanted) => element.offsetWidth > 0 && element.innerText.trim().includes(wanted),
+            handle,
+            text,
+        );
+
+        if (match) {
+            await handle.click();
+            return true;
+        }
+    }
+
+    return false;
+}
+
+const guest = await newPage('ziyaretçi');
+for (const path of publicPages) {
+    await guest.goto(base + path, { waitUntil: 'networkidle0' });
+}
+
+for (const account of accounts) {
+    const page = await newPage(account.email);
+    await page.goto(`${base}/panel/login`, { waitUntil: 'networkidle0' });
+    await page.type('input[type=email]', account.email);
+    await page.type('input[type=password]', account.password);
+    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle0' }), page.click('button[type=submit]')]);
+
+    for (const path of account.pages) {
+        await page.goto(base + path, { waitUntil: 'networkidle0' });
+        await sleep(300);
+    }
+
+    for (const [path, button] of account.modals) {
+        await page.goto(base + path, { waitUntil: 'networkidle0' });
+
+        if (!(await clickButton(page, button))) {
+            problems.push(`[${account.email}] ${path}: "${button}" düğmesi bulunamadı`);
+            continue;
+        }
+
+        await sleep(800);
+        await page.keyboard.press('Escape');
+        await sleep(300);
+    }
+}
+
+await browser.close();
+
+if (problems.length > 0) {
+    console.error(problems.join('\n'));
+    process.exit(1);
+}
+
+console.log(`CSP denetimi temiz: ${publicPages.length} herkese açık sayfa, ${accounts.length} hesap.`);

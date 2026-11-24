@@ -2,6 +2,8 @@
 
 use App\Foundation\Application;
 use App\Http\Middleware\CachePublicPage;
+use App\Http\Middleware\ForceHttps;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
@@ -18,8 +20,17 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Her yanıt (site, web, panel, hata sayfaları): HTTPS yönlendirmesi ve güvenlik başlıkları (TG-SEC-09).
+        // Global ve en dışta oldukları için "site" grubundaki CachePublicPage'in önünde çalışırlar; önbellekten
+        // sunulan (HIT) yanıtlar da başlıkları alır (docs/kararlar.md K-B1-08).
+        $middleware->prepend([ForceHttps::class, SecurityHeaders::class]);
+
+        // CSRF (TG-SEC-07): "web" grubu ve panel PreventRequestForgery kullanır; istisna listesi BOŞTUR ve
+        // preventRequestForgery(except: …) kullanılmaz. Tek izinli istisna, imzası doğrulanan WhatsApp
+        // webhook'udur (Dalga D2): o rota "web" grubuna değil, oturumsuz "site" grubuna X-Hub-Signature-256
+        // doğrulayan ara katmanla konur (tests/Feature/Security/CsrfTest.php).
+
         // Ziyaretçi sayfaları: oturum, çerez ve CSRF yok; tam sayfa önbelleği (TG-APP-24).
-        // Güvenlik başlıkları (Dalga B1) bu grubun BAŞINA eklenir ki önbellekten sunulan yanıtlara da uygulansın.
         $middleware->group('site', [
             CachePublicPage::class,
             SubstituteBindings::class,

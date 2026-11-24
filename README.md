@@ -43,6 +43,7 @@ make install   # .env oluşturur, composer/npm bağımlılıklarını kurar, diz
 | Yönetim paneli | http://localhost:8080/panel |
 | Vite geliştirme sunucusu | http://localhost:5173 |
 | Mailpit (yakalanan e-postalar) | http://localhost:8025 |
+| Sağlık denetimi (sürüm, veritabanı, migration) | http://localhost:8080/health |
 | WhatsApp taklidi | http://localhost:8090 |
 | MariaDB 11.8 | `localhost:33060` (kullanıcı/parola `.env.example`'daki sahte değerler) |
 
@@ -59,6 +60,22 @@ kullanıcısı oluşturur (`database/seeders/DevelopmentUserSeeder.php`). Bu bil
 |---|---|---|
 | Yönetici (admin) | `admin@aykuttosun.test` | `yerel-admin-parola` |
 | Editör (editor) | `editor@aykuttosun.test` | `yerel-editor-parola` |
+
+Giriş hakkında (ayrıntılar `docs/kararlar.md` K-B1 kayıtlarında):
+
+- **Hatalı giriş koruması:** aynı hesaba veya aynı IP'den 5 hatalı denemede 1 dk, sonra 5, 15 ve 60 dk beklenir;
+  bekleme süresince doğru parola da reddedilir. Yerelde beklemek istemezseniz `make fresh` veritabanını sıfırlar.
+- **Oturum** 30 dk hareketsizlikte kapanır; "Beni hatırla" seçeneği yoktur.
+- **Oturum çerezi** yerelde (`APP_ENV=local`) Secure değildir; böylece Safari dahil her tarayıcıda
+  http://localhost:8080 üzerinden giriş yapılır. Diğer ortamlarda Secure'dur (`SESSION_SECURE_COOKIE`).
+- **Parola sıfırlama:** giriş sayfasındaki "Şifrenizi mi unuttunuz?" bağlantısı; e-posta Mailpit'e düşer
+  (http://localhost:8025), bağlantı 60 dk geçerli ve tek kullanımlıktır.
+- **İki adımlı doğrulama (TOTP)** isteğe bağlıdır: sağ üstteki kullanıcı menüsü → Profil → "Doğrulama uygulaması" →
+  Kur. Açtıysanız girişte uygulamadaki 6 haneli kod (veya bir kurtarma kodu) istenir. Sahte yerel hesaplarda açık
+  bırakmayın; `make fresh` kapatır.
+- **Yeni parolalar** en az 12 karakter olmalı ve bilinen sızıntılarda yer almamalıdır (Have I Been Pwned aralık
+  sorgusu; servise ulaşılamazsa parola kabul edilir).
+- Panelde Yönetici "Yönetim" grubunda **Kullanıcılar** ve **Denetim Kaydı** ekranlarını görür; Editör görmez.
 
 ### Sık kullanılan komutlar
 

@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Login;
+use App\Filament\Auth\RequestPasswordReset;
+use App\Filament\Auth\ResetPassword;
 use App\Filament\NavigationGroup;
+use App\Filament\Support\InitialsAvatarProvider;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -32,7 +37,18 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('panel')
             ->path('panel')
-            ->login()
+            // Kimlik (Dalga B1, docs/kararlar.md K-B1-…): kademeli giriş koruması, parola sıfırlama, profil
+            // (ad, parola, iki adımlı doğrulama) ve TOTP + kurtarma kodları (TG-SEC-02/03/05).
+            ->login(Login::class)
+            ->passwordReset(RequestPasswordReset::class, ResetPassword::class)
+            ->profile(isSimple: false)
+            ->multiFactorAuthentication([
+                AppAuthentication::make()->recoverable(),
+            ])
+            // Avatar yerelde üretilir; ui-avatars.com'a istek gitmez (CSP img-src, K-B1-09).
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
+            // Policy'si olmayan kaynak veya eksik policy metodu hata verir (TG-APP-01).
+            ->strictAuthorization()
             ->brandName('Aykut Tosun')
             ->colors([
                 'primary' => Color::Amber,
@@ -40,11 +56,12 @@ class AdminPanelProvider extends PanelProvider
             // Menü grupları ve sırası: docs/uygulama-plani.md §6.
             ->navigationGroups(NavigationGroup::class)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
+            // "Özet" ekranı App\Filament\Pages\Dashboard'dur (keşifle kaydolur).
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
-            ->pages([
-                Dashboard::class,
-            ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
+            ->widgets([
+                AccountWidget::class,
+            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

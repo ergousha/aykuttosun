@@ -30,4 +30,13 @@ export default [
             globals: { ...globals.node },
         },
     },
+    {
+        // Gerçek tarayıcı denetimleri (Node'da çalışır, page.evaluate geri çağrıları tarayıcıda).
+        files: ['tests/Browser/**/*.mjs'],
+        languageOptions: {
+            ecmaVersion: 'latest',
+            sourceType: 'module',
+            globals: { ...globals.node, ...globals.browser },
+        },
+    },
 ];

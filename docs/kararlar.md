@@ -349,3 +349,194 @@ Bağımsız doğrulamada bulunan açıklar ve kararlar. Her düzeltmenin onu yen
 ### K-AD-05 · İçindekiler çapaları ve dipnotlar
 - **Karar:** "dipnot" ile başlayan başlık slug'larının önüne `bolum-` eklenir (`Dipnot 1` → `bolum-dipnot-1`);
   dipnot (`dipnot-N`) ve gönderme (`dipnot-ref-N`) kimlikleriyle çakışma olmaz.
+
+## B1 – Kimlik ve güvenlik (24-11-2026)
+
+### K-B1-01 · Parola kuralları (TG-SEC-01)
+- **Karar:** Özet sürücüsü `argon2id` (K-A1-13, testle doğrulanır). `Password::defaults()` = en az 12, en çok 255
+  karakter + `uncompromised()` (`App\Providers\SecurityServiceProvider`). Filament'in profil ve parola sıfırlama
+  sayfaları ile kullanıcı formu `Password::default()` kullanır; ayrı kural yazılmaz.
+- Karakter sınıfı (büyük harf, rakam, simge) zorunluluğu yoktur: TG yalnızca uzunluk ve sızıntı listesi ister; uzun
+  parola cümleleri ("üç kelimelik parola") teşvik edilir.
+
+### K-B1-02 · Sızıntı denetimi servise ulaşılamazsa
+- **Bağlam:** `uncompromised()` Have I Been Pwned aralık API'sini çağırır (k-anonimlik: SHA-1 özetinin yalnızca ilk 5
+  karakteri gider; parola veya tam özet gönderilmez).
+- **Karar:** Servis yanıt vermezse (5 sn zaman aşımı, `SecurityServiceProvider::PWNED_TIMEOUT`) parola **kabul edilir**
+  ve hata günlüğe yazılır (Laravel `NotPwnedVerifier` davranışı). Gerekçe: iki-üç kişilik bir panelde dış servisin
+  kesintisi Yöneticinin kullanıcı ekleyememesine veya parola sıfırlayamamasına yol açmamalı; 12 karakter sınırı,
+  Argon2id ve kademeli giriş koruması yine geçerlidir. Bir isteğin izin listesine takılması da aynı yoldan günlüğe düşer.
+
+### K-B1-03 · Dış HTTP izin listesi (plan §4.10, TG-SEC-16 mekanizması)
+- **Karar:** `App\Support\Http\OutboundAllowlist`, `Http::globalMiddleware()` ile Laravel Http istemcisinin **her**
+  isteğine (Http::fake altındakiler dahil) uygulanan Guzzle ara katmanıdır. Liste `config/services.php`
+  `outbound_allowlist`: `"ana.makine"` (yalnızca https:443), `"*.alan.adi"` (alt alan adları) veya tam köken
+  `"http://whatsapp-mock:8090"`. Ortama özel ek adresler `OUTBOUND_ALLOWLIST_EXTRA` (virgülle) ile verilir. İzinsiz
+  istek gönderilmeden `App\Exceptions\OutboundRequestBlocked` fırlatır (iletide sorgu dizesi ve kullanıcı bilgisi yok).
+- Şu an listede yalnızca `api.pwnedpasswords.com` vardır. D2 (WhatsApp Graph API, yerel taklit) ve D1 (bot doğrulama)
+  kendi adreslerini ekler. Doğrudan Guzzle/cURL kullanımı bu korumayı atlar; uygulama kodu yalnızca `Http` facade'ını
+  kullanır (`allow_url_fopen` zaten kapalıdır).
+- **Testler:** `Tests\TestCase` her testte `Http::preventStrayRequests()` çağırır; taklit edilmeyen dış istek testte
+  hata verir (TG-TST-06).
+
+### K-B1-04 · Kademeli hatalı giriş koruması (TG-SEC-02, plan §4.8)
+- **Karar:** `App\Support\Auth\LoginThrottle` + `login_attempts` tablosu; takvim `App\Domain\Security\LockoutSchedule`
+  (saf PHP): her 5 hatada sırasıyla 1, 5, 15, 60 dk; sonrasında her 5 hatada 60 dk. Sayaçlar ayrı ayrı **hesap**
+  (girilen e-posta, küçük harfe çevrilmiş) ve **IP** içindir; ikisinden biri beklemedeyse doğru parola da reddedilir.
+  Ayarlar `config/security.php` `login_throttle`.
+- Var olmayan e-posta da sayılır ve aynı iletiyi alır; ileti hesabın varlığını belli etmez ("Bu kimlik bilgileri
+  kayıtlarımızla eşleşmiyor." / "Çok fazla hatalı deneme. N dakika sonra tekrar deneyin.").
+- Bekleme sırasında yapılan denemeler sayılmaz (sayaç sonsuza tırmanmaz). Son hatadan 24 saat sonra sayaç sıfırlanır.
+  Başarılı giriş **hesap** sayacını siler; IP sayacı kalır. Eski satırlar her hatalı denemede 1/50 olasılıkla
+  temizlenir (zamanlayıcı gerekmez).
+- `key` kolonu e-posta/IP'nin APP_KEY ile HMAC-SHA256 özetidir; tabloda kişisel veri yoktur.
+- Filament'in yerleşik "IP başına dakikada 5 giriş" sınırı adlandırılmış `login` sınırlayıcısıyla (K-B1-10)
+  değiştirildi. İki adımlı doğrulama kodu denemeleri bu sayaca girmez; onları Filament kullanıcı başına sınırlar.
+- Denetim kaydına her başarısız giriş `login_failed` olarak yazılır; özet yalnızca nedeni içerir
+  (`invalid_credentials`, `unknown_account`, `inactive`, `locked`). Girilen e-posta ve IP yazılmaz (K-A2-05).
+
+### K-B1-05 · Oturum (TG-SEC-04) — K-A1-12'nin yerine geçer
+- **Hareketsizlik:** `SESSION_LIFETIME=30` (veritabanı oturumu; her istekte yenilenir). Giriş formunda **"Beni hatırla"
+  yoktur**: kalıcı giriş çerezi 30 dakika kuralını delerdi. Özet bileşenleri kendiliğinden yenilenmez (polling kapalı);
+  açık bırakılan sekme oturumu canlı tutmaz.
+- **Kimlik yenileme:** Filament giriş sonrası `session()->regenerate()` çağırır (testle doğrulanır).
+- **Çerez:** HttpOnly, SameSite=Lax; `Secure` varsayılanı `APP_ENV=local` dışında her ortamda açıktır
+  (`SESSION_SECURE_COOKIE` ile zorlanabilir). Gerekçe: yerel geliştirme düz HTTP'dir (http://localhost:8080) ve
+  Safari, Chrome/Firefox'un aksine `http://localhost` üzerinde Secure çerezi kabul etmez; giriş sonrası boş/beyaz panel
+  görülür. Üretim ve hazırlık ortamı `APP_ENV=production`/`staging` olduğundan etkilenmez.
+- **Oturum kapatma:** `App\Support\Auth\SessionTerminator`; kullanıcının parolası değişince (sıfırlama, Yönetici
+  düzenlemesi, profil) veya hesabı devre dışı kalınca o kullanıcının `sessions` satırları silinir ve "beni hatırla"
+  belirteci yenilenir. Kullanıcı kendi parolasını profilden değiştiriyorsa yalnızca **diğer** oturumları kapanır.
+  Tetikleyici `User::updated` dinleyicisidir (SecurityServiceProvider); her yolu (panel, tinker, içe aktarma) kapsar.
+
+### K-B1-06 · Parola sıfırlama (TG-SEC-03)
+- **Karar:** Filament `passwordReset()` sayfaları (`App\Filament\Auth\RequestPasswordReset`, `ResetPassword`).
+  Bağlantı imzalı, 60 dk geçerli (`auth.passwords.users.expire`) ve tek kullanımlıktır (Laravel broker belirteci
+  sıfırlamada siler; yeni istek eskisini geçersiz kılar). Aynı adrese 60 sn içinde ikinci bağlantı gönderilmez.
+- İstek sayfası her durumda "Bu adres kayıtlıysa … gönderildi" der (kayıtsız adres, kısa sürede tekrar); devre dışı
+  kullanıcıya e-posta gitmez. Sıfırlama sonrası kullanıcının **tüm** oturumları kapanır (K-B1-05).
+- Yönetici kullanıcı listesinden "Parola sıfırlama bağlantısı gönder" ile aynı e-postayı tetikleyebilir; yeni
+  kullanıcıya parola söylemek yerine bu tercih edilir. Yerelde e-postalar Mailpit'e düşer (http://localhost:8025).
+
+### K-B1-07 · İki adımlı doğrulama (TG-SEC-05)
+- **Karar:** Filament 5'in yerleşik uygulama doğrulaması (TOTP, `AppAuthentication::make()->recoverable()`); 8
+  kurtarma kodu (Argon2id özetli), gizli anahtar `encrypted` cast ile şifreli (`users.app_authentication_secret`,
+  `…_recovery_codes`, migration `2026_11_23_001010`). Kurulum ve kapatma profil sayfasındadır (`/panel/profile`);
+  QR kodu sunucuda data: adresi olarak üretilir (dış istek yok).
+- **Zorunlu değil:** TG-SEC-05 "Admin rolü için … desteklenir" der. Filament'in `isRequired` bayrağı panel geneli ve
+  rota kaydında bir kez değerlendirilir (rol bazında zorunlu kılmak özel ara katman ister); ayrıca zorunluluk yerel
+  geliştirmede her girişte kod istemek demektir. Bu yüzden isteğe bağlıdır ve Editörler de kullanabilir. Üretimde
+  Yönetici hesabının ilk girişte kurması `docs/gecis.md`'de adım olarak yer almalıdır (Dalga E).
+- Doğrulama kodu girilmeden oturum açılmaz; kurtarma kodu tek kullanımlıktır (testler `TwoFactorTest`).
+
+### K-B1-08 · Güvenlik başlıkları global ara katmandır (TG-SEC-09)
+- **Karar:** `App\Http\Middleware\SecurityHeaders` ve `ForceHttps` `bootstrap/app.php`'de `$middleware->prepend()` ile
+  **global** ve en dıştadır (plan "site grubunda CachePublicPage'in önüne" diyordu). Global olmak bunu kapsar ve
+  fazlasını sağlar: önbellekten sunulan (HIT) sayfalar, `web` rotaları, panel, Livewire uç noktaları, 404/500 hata
+  yanıtları ve /health aynı başlıkları alır; bir grubun unutulması mümkün değildir. Başlıklar yanıt döndükten sonra
+  eklendiği için önbelleğe CSP başlığı yazılmaz; her HIT yanıtı o isteğin taze nonce'unu taşır.
+- **Başlıklar:** `Content-Security-Policy` (K-B1-09), `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+  (yalnızca HTTPS isteklerinde), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  `X-Frame-Options: DENY` (önizleme `/onizleme/*`: `SAMEORIGIN` + `frame-ancestors 'self'`),
+  `Permissions-Policy` (kamera, mikrofon, konum, ödeme … kapalı), `Cross-Origin-Opener-Policy: same-origin`.
+  `X-Powered-By` kaldırılır (`expose_php=Off` ayrıca); Apache `ServerTokens Prod` (yerel), Hostinger sürüm göstermez.
+- **HTTPS:** `config('security.force_https')` (`FORCE_HTTPS`, varsayılan yalnızca production) açıkken HTTP istekleri
+  301 (GET/HEAD) / 308 ile HTTPS'e yönlenir ve `URL::forceScheme('https')`. **Deploy notu (B4):** Hostinger önünde
+  TLS sonlandıran bir vekil/CDN varsa PHP `HTTPS` görmeyebilir; yönlendirme döngüsü görülürse güvenilen vekil
+  (`trustProxies`) yalnızca `X-Forwarded-Proto` için tanımlanmalıdır. IP tabanlı hız sınırları nedeniyle
+  `X-Forwarded-For`'a körü körüne güvenilmez.
+
+### K-B1-09 · CSP politikaları ve panel gevşetmeleri (TG-SEC-09, plan §4.6)
+- **Site (`config/security.php` `csp.site`):** `default-src 'self'; script-src 'self' 'nonce-…'; style-src 'self'
+  'nonce-…'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self'; frame-src
+  https://www.youtube-nocookie.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self';
+  form-action 'self'; frame-ancestors 'none'`. `unsafe-inline`/`unsafe-eval` yoktur.
+  - **B3 için sonuçları:** satır içi `<script>`/`<style>` yalnızca `nonce="{{ csp_nonce() }}"` ile çalışır; HTML'de
+    `style="…"` özniteliği ve `onclick=` gibi işleyiciler **çalışmaz** (sınıf ve JS ile yapılmalı; JS'ten
+    `element.style` ataması serbesttir). Google Fonts ve cdnjs (eski sitedeki QR kodu kitaplığı) izinli değildir:
+    yazı tipleri ve kitaplıklar Vite ile paketlenmelidir. YouTube oynatma listesi iframe'i (youtube-nocookie) izinlidir.
+  - Vite geliştirme sunucusu (`public/hot`) yalnızca `APP_ENV=local`'de script/style/connect kaynaklarına eklenir.
+- **Panel (`csp.panel`, yalnızca `/panel` ve altı; site politikasının üzerine yazar):**
+  1. `script-src 'self' 'nonce-…' 'unsafe-eval'` — Alpine.js ifadeleri `new Function` ile derlenir. Livewire 4'ün
+     `csp_safe` yapısı denendi: Filament 5 ile çalışmıyor (Filament'in `@js()` çıktısı `JSON.parse(…)` içerir ve CSP
+     ayrıştırıcısında `JSON` tanımsızdır; Livewire bileşen `@script` blokları — ör. bildirim bileşeni — "CSP Parser
+     Error" verir). Satır içi betikler yine yalnızca nonce ile, dış betikler yalnızca `'self'`ten yüklenir;
+     Filament/Livewire betik etiketleri nonce'u `Vite::cspNonce()`'tan alır (SecurityHeaders `Vite::useCspNonce()`).
+  2. `style-src 'self' 'unsafe-inline'` — Filament ana şablonunda nonce'suz `<style>` blokları ve bileşenlerde
+     `style="…"` öznitelikleri vardır. Nonce ile `'unsafe-inline'` birlikte verilirse tarayıcı `'unsafe-inline'`ı yok
+     sayar; bu yüzden panel stil yönergesinde nonce yoktur. Etkisi yalnızca CSS'tir; betik çalıştırmaz.
+  - Varsayılan avatar `ui-avatars.com`'dan geliyordu (CSP `img-src` ihlali ve üçüncü taraf istek):
+    `App\Filament\Support\InitialsAvatarProvider` baş harfli SVG'yi data: adresi olarak üretir.
+- **Doğrulama:** gerçek (headless) Chrome'da `/panel/login`, giriş, Özet, Kullanıcılar (liste, oluştur, düzenle,
+  devre dışı bırakma ve sıfırlama bağlantısı modalları, doğrulama hataları), Denetim Kaydı (görüntüle modalı, süzgeç
+  paneli), Profil (TOTP kurulumu, kurtarma kodları, kapatma), çıkış ve TOTP ile giriş akışı **sıfır CSP ihlali ve sıfır
+  konsol hatasıyla** çalıştırıldı. Yeniden çalıştırılabilir denetim: `tests/Browser/csp-probe.mjs` (kullanım dosyanın
+  başında); CI'da koşan statik karşılığı `tests/Feature/Security/SecurityHeadersTest.php` (her `<script>` nonce taşır,
+  satır içi olay işleyicisi ve `javascript:` adresi yok, panel gevşetmeleri yalnızca `/panel` altında).
+  Yeni panel ekranı ekleyen dalga bu iki denetimi kendi sayfalarıyla genişletmelidir.
+
+### K-B1-10 · Hız sınırları (TG-SEC-10)
+- **Karar:** `SecurityServiceProvider::RATE_LIMITS`, IP başına dakikalık: `login` 10, `password-reset` 5, `katilim` 5,
+  `arama` 30. Filament kimlik sayfalarında (Livewire eylemi, rota ara katmanı yok) `App\Support\Http\NamedRateLimit`
+  ile, HTTP rotalarında `->middleware('throttle:katilim')` ile kullanılır.
+- **Dikkat (D1/D3):** `site` grubundaki önbelleklenebilir bir GET rotasında `throttle` işe yaramaz: önbellekten sunulan
+  yanıt rota ara katmanlarından önce döner. Sınır form gönderimine (POST, `web` grubu) veya önbelleğe girmeyen
+  isteğe (sorgu dizeli arama) bağlanmalıdır. 429 yanıtının Türkçe sayfası B3'ün hata görünümleridir.
+
+### K-B1-11 · CSRF (TG-SEC-07)
+- **Karar:** `web` grubu ve panel `PreventRequestForgery` kullanır; istisna listesi **boştur** (test eder).
+  `preventRequestForgery(except: …)` kullanılmaz. Tek izinli istisna olan WhatsApp webhook'u (D2) `web` grubuna
+  konmaz; oturumsuz `site` grubunda, X-Hub-Signature-256 doğrulayan ara katmanla tanımlanır (oturum ve CSRF zaten
+  yoktur; GET olmadığı için tam sayfa önbelleğine de girmez).
+- Laravel testlerde CSRF denetimini atlar; `CsrfTest` ara katmanı bu atlamayı kapatan alt sınıfla değiştirerek gerçek
+  davranışı sınar (419).
+
+### K-B1-12 · Hata ayrıntısı gösterilmez (TG-SEC-18)
+- **Karar:** Üretimde (`APP_ENV=production`) `app.debug`, `.env`'de `APP_DEBUG=true` yazsa bile açılışta `false`
+  yapılır (SecurityServiceProvider). Testler `APP_DEBUG=false` iken 500/404/401 yanıtlarında (HTML ve JSON) yığın izi,
+  dosya yolu, SQL, PHP/Laravel sürümü bulunmadığını doğrular. Hata görünümleri (`resources/views/errors/*`) B3'ündür;
+  JSON hata yanıtı yalnızca `{"message": "Server Error"}`dır.
+
+### K-B1-13 · /health (TG-ENV-06)
+- **Karar:** `GET /health` (`site` grubu, oturumsuz) → `{"status","release","checks":{"database","migrations"}}`;
+  her şey yolundaysa 200, değilse 503. `release` uygulama kökündeki **`RELEASE`** dosyasının ilk satırıdır (B4'ün
+  deploy'u commit SHA'sını yazar; dosya `.gitignore`'dadır). Yalnızca 7–64 haneli onaltılık değer yansıtılır; yoksa
+  veya geçersizse `"dev"`. Migration denetimi bekleyen migration **sayısını/adını** vermez (`ok`/`pending`), veritabanı
+  hatasının iletisi gösterilmez (günlüğe yazılır). Yanıt `Cache-Control: no-store`; JSON olduğu için tam sayfa
+  önbelleğine girmez.
+
+### K-B1-14 · Kullanıcılar ve Denetim Kaydı ekranları (TG-APP-01, TG-SEC-06)
+- **Kullanıcılar** (`App\Filament\Resources\Users`, Yönetim grubu): ekleme, düzenleme, rol atama, devre dışı
+  bırakma/etkinleştirme, parola sıfırlama bağlantısı. Kullanıcı **silinmez** (içerik `created_by` ve denetim kayıtları
+  bağlı kalır). Yönetici kendi rolünü değiştiremez ve kendini devre dışı bırakamaz (`UserPolicy::changeRole`,
+  `deactivate`; form alanı kilitli + sunucuda `EditUser::mutateFormDataBeforeSave`); böylece her zaman en az bir etkin
+  Yönetici kalır. Liste son girişi (`users.last_login_at`) ve iki adımlı doğrulama durumunu gösterir.
+- **Denetim Kaydı** (`App\Filament\Resources\AuditLogs`): salt okunur liste + görüntüle modalı; kullanıcı, işlem
+  (çoklu) ve tarih aralığına göre süzülür (tarih İstanbul gününe göre). Özet Türkçe gösterilir
+  (`AuditLogPresenter`: "Alanlar: … · Rol: editor → admin · Neden: hatalı parola"). Yeni modüller kendi model
+  etiketlerini `AuditLogPresenter::MODEL_LABELS`'a ekleyebilir; eklemezse sınıf adı görünür.
+- **Policy:** `UserPolicy`, `AuditLogPolicy` yalnızca etkin Yönetici (`User::isActiveAdmin()`). Panel
+  `strictAuthorization()` ile çalışır: policy'si veya policy metodu eksik kaynak hata verir. `UserManagementTest`
+  paneldeki **her** kaynağın modelinin policy'si olduğunu denetler (sonraki dalgaların ekranları da kapsanır).
+- **Profil** (`/panel/profile`, herkes): ad, e-posta, parola (mevcut parola sorulur), iki adımlı doğrulama.
+- Giriş/çıkış/başarısız giriş kayıtları `App\Support\Auth\AuthenticationAuditor` (Laravel kimlik olayları) ile yazılır;
+  başarılı girişte `last_login_at` sorguyla güncellenir (denetim "düzenleme" kaydı üretmez).
+
+### K-B1-15 · Özet ekranı iskeleti (TG-APP-05)
+- **Karar:** `App\Filament\Pages\Dashboard` ("Özet") + Filament `AccountWidget` + `App\Filament\Widgets\OverviewStats`.
+  Yönetici: etkin kullanıcı, bugünkü işlem (İstanbul günü), son 24 saatte başarısız giriş; Editör: bugünkü kendi
+  işlemleri. Sayılar `OverviewStats::cachedCount()` ile 60 sn önbellektedir; polling kapalıdır (K-B1-05).
+- **D3 için:** içerik/istatistik sayıları ya `OverviewStats::getStats()`'a `cachedCount('anahtar', fn () => …)` ile
+  eklenir ya da `app/Filament/Widgets` altına yeni bileşen konur (otomatik keşfedilir; `$sort` ile sıralanır).
+
+### K-B1-16 · Türkçe dil dosyaları
+- **Karar:** `lang/tr/{validation,passwords,auth,pagination}.php` eklendi. Uygulama dili ve yedek dil `tr` olduğundan
+  bunlar olmadan Laravel doğrulama iletileri ham anahtar (`validation.min.string`) olarak görünüyordu. Cümle başındaki
+  alan adı `:Attribute` ile büyük harfle başlar. Modüller alan adlarını `validation.attributes`'a ekleyebilir veya
+  kendi `lang/tr/<modül>.php` dosyasını kullanır.
+
+### K-B1-17 · Test notları
+- Testte uygulama istekler arasında yeniden kurulmaz: `session.store` tekildir ve guard kullanıcıyı bellekte tutar;
+  gerçek veritabanı oturumu sınayan testler (`SessionTest`) her istekten önce/sonra bunları sıfırlar. `CspNonce`
+  scoped'dur; aynı testte iki istek farklı nonce görsün diye `app()->forgetScopedInstances()` çağrılır.
+- Filament menüsü istek başına bir kez kurulup panel nesnesinde tutulur; farklı rollerin menüsü ayrı testlerde denetlenir.

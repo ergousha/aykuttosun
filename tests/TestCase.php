@@ -6,6 +6,7 @@ namespace Tests;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 
 /**
  * Feature (komponent) testlerinin tabanı. RefreshDatabase burada kullanılır (tests/Pest.php'de değil); trait
@@ -27,6 +28,9 @@ abstract class TestCase extends BaseTestCase
 
         // Testler derlenmiş ön yüz dosyalarına (public/build) veya çalışan Vite sunucusuna bağlı olmasın.
         $this->withoutVite();
+
+        // Testler gerçek dış servise istek atmaz (TG-TST-06); her dış çağrı Http::fake ile taklit edilmelidir.
+        Http::preventStrayRequests();
     }
 
     /**

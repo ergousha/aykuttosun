@@ -1374,3 +1374,199 @@ class ListArticles extends ListRecords
   (`ContentType`), `app/Domain/Site/SiteIcon.php` (`Headphones`), `resources/css/site-extra.css` (`@import`
   listesi), `resources/js/site.js` (modül içe aktarmaları), `tests/Support/Models/TestArticle.php`
   (`DraftableFromPdf`), `docs/uygulama-plani.md` §3, `tests/senaryolar/README.md`.
+
+## C1 + C4 – Günlük hikmet, ana sayfa vitrini ve sözler (24-11-2026)
+
+Günün sözü sözler havuzundan geldiği için (TG-APP-06) iki paket birlikte yazıldı. Migration'lar
+`2026_11_24_010000…` (C1) ve `2026_11_24_040000…` (C4) bloklarındadır.
+
+### K-C1-01 · Tablolar ve modeller
+- **Karar:** `verses` (`App\Models\Verse`, takma ad `ayet`): `text` (meal), `arabic_text`, `surah_name`, `surah_number`,
+  `ayah`, `legacy_source` + `ContentColumns`. `hadiths` (`Hadith`, `hadis`): `intro`, `text`, `source` +
+  `ContentColumns`. `sayings` (`Saying`, `soz`): `text`, `fingerprint` (normalleştirilmiş metnin SHA-256'sı, indeksli,
+  benzersiz değil) + `ContentColumns`; ses `mediables`'ta (`MediaRole::Audio`). Üçü de `HasPublication`,
+  `HasRevisions`, `Auditable`, `HasTurkishSlug`, `HasSearchText`, `TracksAuthors`, `SoftDeletes`; policy'leri
+  `ContentPolicy`.
+- **Takvim:** `daily_wisdom_entries` (`DailyWisdomEntry`): İstanbul günü başına tek satır (`date` benzersiz),
+  `verse_id`, `hadith_id`, `saying_id` (hepsi isteğe bağlı, kalıcı silmede `nullOnDelete`), `note`, yazar
+  kolonları. **Migration sırası tuzağı:** `saying_id` `sayings`'e yabancı anahtar olduğu için `010020`'de değil,
+  Sözler bloğunda `2026_11_24_040010_add_saying_to_daily_wisdom_entries_table` ile eklenir (010xxx, 040xxx'ten önce
+  çalışır). Takvim satırı yumuşak silinmez; sürüm geçmişi yoktur (içerik değil, plan), denetim kaydı vardır.
+- **Vitrin:** `home_featured_items` (`HomeFeaturedItem`): `content_type` (ContentType değeri), `content_id`,
+  `sort_order`; `unique(content_type, content_id)`, yabancı anahtar yok (K-C1-06).
+
+### K-C1-02 · Takvim çözümleyicisi (TG-APP-06)
+- **Karar:** `App\Domain\DailyWisdom\CalendarResolver` (saf; veri `WisdomSource` arayüzünden, uygulamada
+  `App\Support\DailyWisdom\EloquentWisdomSource`) bir İstanbul gününde gösterileni ve kaynağını (`WisdomOrigin`)
+  verir. Yedek sırası:
+  - **Âyet / hadis:** o güne atanmış → takvimde o günden önceki en yakın atama ("önceki sürer"; editör her gün girmek
+    zorunda değil) → en son yayımlanan kayıt (`published_at`, sonra kimlik) → yok (bölüm çizilmez).
+  - **Söz:** o güne atanmış → yayımlanmış sözler havuzundan `DailySayingPicker` (K-C1-03) → yok.
+  Atanmış kayıt o anda ziyaretçiye görünmüyorsa (taslak, zamanı gelmemiş, arşiv, çöp kutusu) atama yok sayılır;
+  zamanlanmış söz atandığı gün yayın saatinde ana sayfaya gelir. Uygulama girişi `App\Support\DailyWisdom\DailyWisdom`
+  (`today()`, `forDate()`, `nextMidnight()`, `rememberMidnight()`); gün `config('app.display_timezone')`'dadır.
+
+### K-C1-03 · Günün sözü seçicisi
+- **Karar:** `App\Domain\DailyWisdom\DailySayingPicker::pick($gün, $kimlikler)`. Tohum günün numarasıdır (1970'ten bu
+  yana gün). n sözlük havuz n günlük devirlere bölünür; her devirin sırası kimliklerin `"devir:kimlik"` xxh64 özetine
+  göre dizilir; gün, devirin (gün mod n). sözüdür. Devir geçişinde önceki devrin son sözü yeni devrin ilk sözüyle
+  aynıysa ilk iki söz yer değiştirir; n = 2'de sözler dönüşümlüdür.
+- **Sonuçlar:** aynı gün her istekte aynı söz; havuzda ≥ 2 söz varsa ardışık iki gün asla aynı söz değil; bir devirde
+  (n gün) her söz tam bir kez; yalnızca kimlikler kullanıldığı için metin düzenlemesi seçimi değiştirmez. Havuza söz
+  eklenip çıkınca sıralar yeniden hesaplanır ve o günün sözü de değişebilir (kabul edildi; o gün sabit kalması
+  isteniyorsa söz takvime atanır). Eski sitenin `dayIndex()` (yılın günü mod n, dizideki sıra) yerine geçer.
+
+### K-C1-04 · Âyet kaynağı: ayrı alanlar, kayıpsız eski dizgi
+- **Karar:** Görünen kaynak `VerseReference::format()`: "Sûre adı, [sûre no/]âyet" → "Bakara Suresi, 110",
+  "Zümer Sûresi, 39/9". Sûre adı yazıldığı gibi saklanır ("Suresi"/"Sûresi" farkı korunur); âyet aralık olabilir
+  ("190-191"). `VerseReference::parse()` eski dizgiyi alanlara ayırır ve kayıpsızdır: `format(parse($x)) === trim($x)`;
+  böyle ayrışmayan dizgi (alışılmadık yazım) bütünüyle `surah_name`'e yazılır, âyet boş kalır ve olduğu gibi
+  gösterilir. Ham dizgi ayrıca `legacy_source`'ta durur (panelde "Eski sitedeki kaynak"). Test: eski sitenin
+  `data.js` geçmişindeki tüm kaynaklar ve `database/legacy/data.js`.
+
+### K-C1-05 · Tam sayfa önbelleği ve İstanbul gece yarısı (TG-APP-24)
+- **Bağlam:** Ana sayfa 7 gün önbellekte durur; içeriği gece yarısı değişir.
+- **Karar:** Ana sayfayı çizen `HomeController`, `DailyWisdom::rememberMidnight()` ile sonraki İstanbul gece yarısını
+  `PageCache::bumpAt()`'e işler; gece yarısından sonraki ilk istekte sürüm artar (K-AD-04), önbellekteki dünkü sayfa bir
+  daha sunulmaz. Sayfa yalnızca önbellek ıskasında çizildiği için kayıt günde bir kez yapılır; bütün site sürümü
+  günde bir kez yenilenir (kabul edildi). `DailyWisdomEntry` kaydedilince/silinince hemen `bump()`, ayrıca o günün
+  gece yarısı `bumpAt()` ile işlenir (ileri gün planı). Zamanlanmış âyet/hadis/söz `HasPublication`'ın `bumpAt`'iyle
+  gelir. Önbellek deposu tümüyle silinirse anlar da silinir ama sayfalar da silindiği için yeniden çizim yeni anı yazar.
+
+### K-C1-06 · Ana sayfa vitrini ve başka modüllerin bölümleri
+- **Ayarlar:** `App\Support\DailyWisdom\HomeShowcase`: karşılama özdeyişi ve imzası **site ayarlarıyla ortak**
+  anahtarlardır (`site.motto`, `footer.motto_signature`; aynı söz sayfa altında da görünür; Site › Ayarlar yalnızca
+  Admin'de, vitrin Editör'e de açık); düğmeler `home.ctas` (en çok 3: yazı, adres, simge, altın/sade), kardeş site
+  kutusu `home.partner` (göster, üst yazı, başlık, metin, adres, düğme yazısı; logo Site › Ayarlar'daki
+  `brand.partner_logo`). Ayar yoksa eski sitenin metinleri. Adresler formda `SafeLinkUrl`, şablonda yeniden
+  `LinkUrl::isSafe()` ile denetlenir; dış adres `target="_blank" rel="noopener"`.
+- **Okuma Köşesi (çok biçimli):** `home_featured_items` ContentType takma adı + kimlik (makale, deneme, şiir, eser,
+  külliyat serisi, sohbet, sayfa; en çok 6). `App\Support\DailyWisdom\ShowcaseItems` sınıfı türü
+  `ContentModels::classFor()` ile çözer (sınıf yoksa tür atlanır), tür başına TEK sorgu, yalnızca `visible()`,
+  `media.variants` önceden yüklenir; silinen/görünmeyen/çözülemeyen başvuru sessizce atlanır. Öne çıkarma yoksa eski
+  sitedeki gibi en yeni makale, deneme ve şiir.
+- **Kart sözleşmesi:** `App\Models\Contracts\ShowcaseContent` (`showcaseTitle()`, `showcaseExcerpt($uzunluk)`,
+  `showcaseUrl()`). Uygulamayan model için `ShowcaseCard` başlığı `title/name/label`'dan, metni
+  `summary/excerpt/short_description/subtitle/description`'dan (yoksa `searchableText()` özeti), adresi eski düzenden
+  (`/makale/{slug}`, `/deneme/{slug}`, `/siir/{slug}`, `/risale/{slug}`, `/sohbet/{slug}`, `/{slug}`, `/kitaplar`)
+  üretir.
+- **Entegrasyon notu:** Ana sayfadaki "İrfan Meclisleri" (C6 `TalkSeries`, ilk 4, `sort_order`) ve "İrfan Risaleleri"
+  (C5 `Book`, ilk 4: kapak `MediaRole::Cover`, `subtitle`, PDF `MediaRole::Pdf`) aynı mekanizmayla gelir; şablonda
+  `{{-- ENTEGRASYON: … --}}` ile işaretlidir. Modeller birleşince alan adları uymuyorsa `ShowcaseContent`
+  uygulanmalı; eser adresi `/risale/{slug}` değilse `showcaseUrl()` verilmelidir. Testler gerçek modeller olmadan
+  `ContentModels::use(ContentType::Makale, TestArticle::class)` ile yazıldı.
+
+### K-C1-07 · Panel: Günlük Hikmet grubu
+- **Ekranlar:** Âyetler (`/panel/ayetler`), Hadisler (`/panel/hadisler`), Günün Sözü takvimi (`/panel/gunluk-takvim`),
+  Ana Sayfa Vitrini (`/panel/ana-sayfa-vitrini`, `HomeShowcaseSettings` sayfası; erişim `HomeFeaturedItemPolicy`,
+  kayıt tek bir denetim kaydı `summary: {settings, featured}` ve `PageCache::bump()` yazar).
+- **Takvim:** liste bugünden başlar (tarih aralığı süzgeci), başlıkta "Bugün ana sayfada …" (çözümleyicinin kaynağı);
+  "Toplu planla": tür (âyet/hadis/söz), başlangıç, süre (7/14/30/31 gün), seçilen kayıtlar seçim sırasıyla ardışık
+  günlere yazılır, kayıtlar bitince durur; "dolu günlerin üzerine yaz" kapalıyken dolu gün atlanır.
+  `App\Support\DailyWisdom\WisdomCalendar` (`assign`, `plan`).
+- **"… Olarak Ata":** `App\Filament\DailyWisdom\AssignToCalendarAction` âyet/hadis/söz satırında (ve söz düzenleme
+  sayfasında): gün (varsayılan bugün) → takvim; kayıt yayında değilse uyarı bildirimi.
+
+### K-C1-08 · Eski alan eşlemesi (günlük hikmet)
+| Eski (`window.TD`) | Yeni |
+|---|---|
+| `ayet.metin` | `verses.text` |
+| `ayet.kaynak` | `verses.surah_name` / `surah_number` / `ayah` (VerseReference) + `verses.legacy_source` (ham) |
+| `hadis.giris` | `hadiths.intro` (ana sayfada en çok 150 karakter, eski `excerpt(giris, 150)`) |
+| `hadis.metin` | `hadiths.text` (satır sonları korunur, `pre-line`) |
+| `hadis.kaynak` | `hadiths.source` |
+| `site.motto` | `settings: site.motto` (B3 ile ortak) |
+| (o günün âyet/hadisi) | `daily_wisdom_entries` o günün satırı |
+- Aktarıcı: `App\Support\DailyWisdom\LegacyWisdomImport` (`read()`, `verse()`, `hadith()`, `saying()`, `sayings()`);
+  aynı metinli kayıt (çöp kutusu dahil, birebir karşılaştırma — harmanlama şapka farkını görmez) yeniden
+  oluşturulmaz. D4 bunu kullanabilir.
+
+### K-C1-09 · Önizleme rotaları
+- `GET /onizleme/ayet/{id}`, `/onizleme/hadis/{id}`, `/onizleme/soz/{id}`: literal önekli, `web` +
+  `VerifyPreviewSignature`; tür `->defaults('type', …)` ile verilir (ara katman `{type}` parametresini okur; aynı
+  `/onizleme/{type}/{id}` adresini birden çok modül kaydederse rotalar birbirini ezerdi). Denetleyiciye rota
+  parametreleri sırayla geçer: önce `{id}`, sonra varsayılan `type`. Görünüm ana sayfanın kartı (söz için ayrıca
+  sözler sayfasının kartı), `PageMeta(noindex: true)`. Taslak/zamanlanmış/arşiv önizlenir, çöp kutusundaki 404
+  (`App\Support\Content\PreviewRecords`).
+
+### K-C1-10 · Âyet/hadis kartı başlığının karşıtlığı
+- **Bağlam:** Eski sitenin açık temasında `.eyebrow` rengi `--gold` (#b98d3e) kart zemininde (#fffdf8) 2,98:1;
+  axe "color-contrast" (ciddi) ihlali verir. B3'ün ana sayfasında açık zeminli `.eyebrow` yoktu.
+- **Karar:** `gunluk-hikmet.css`'te yalnızca `.verse .eyebrow`: `color-mix(in srgb, var(--gold) 65%, var(--ink))`
+  (açık tema ~5,1:1; koyu temada metin rengi açık olduğu için altın açılır). Görünüm farkı küçük (biraz koyu altın).
+- **Entegrasyon notu:** Açık zemindeki diğer `.eyebrow`'lar (ana sayfadaki `.sec-head` "Sohbetler/Yazılar", Okuma
+  Köşesi kartındaki tür etiketi ve diğer modüllerin liste kartları) modüller birleşince aynı ihlali verecek; tek
+  yerde (`site-extra.css`) genel bir düzeltme önerilir.
+
+### K-C4-01 · Sözler ve "Sesli Dinle"
+- **Karar:** Söz metni kaydedilirken temizlenir (`SayingText::clean`: baş/son ve satır içi fazla boşluk; satır sonları
+  korunur); sırası verilmeyen söz listenin sonuna eklenir. Ses dosyası varsa sözler sayfasındaki kartta ve ana
+  sayfanın Günün Sözü kartında `<x-site.sesli-dinle>` oynatıcısı çizilir (sözün ayrı bir sayfası olmadığı için
+  liste göstergesi yerine oynatıcı); sayaç türü `soz`.
+
+### K-C4-02 · Mükerrer söz denetimi (TG-APP-11)
+- **Normalleştirici:** `App\Domain\Sayings\SayingText::normalize()` = `TurkishNormalizer::searchable()` (Türkçe küçük
+  harf, â/î/û sadeleşir, harf/rakam dışı her şey — noktalama, tırnak, kesme ’ ' — boşluk, boşluk tekleşir).
+- **Benzerlik:** `SimilarityMeter` normalleştirilmiş metinde KARAKTER (Unicode) düzeyinde Levenshtein: oran =
+  1 − uzaklık / en uzun. Bayt tabanlı `similar_text/levenshtein` kullanılmaz ("aşk"/"ask" baytla 2, burada 1
+  düzenleme). Eşik denetiminde uzunluk farkı ve karakter torbası ile erken eleme, ardından bantlı DP.
+- **Kural:** tam eşleşme (normalleştirilmiş metin aynı) veya oran ≥ eşik. Eşik `settings: sozler.benzerlik_esigi`
+  (yüzde, varsayılan 90, 50–100; `SozlerSeeder` her ortamda varsayılanı yazar), Sözler ekranında "Benzerlik eşiği"
+  yalnızca Admin'de. Havuz: çöp kutusunda olmayan bütün sözler (taslaklar dahil). Uygulama girişi
+  `App\Support\Sayings\SayingDuplicates` (istek kapsamlı, `#[Scoped]`; söz kaydedilince havuz yeniden okunur).
+
+### K-C4-03 · Editör uyarıya rağmen bilinçli kaydedebilir
+- **Karar:** Metin yazılırken (600 ms gecikmeli) benzer sözler formda uyarı kutusunda listelenir (en çok 5; "Aynısı"
+  veya "%95 benzer", kimlik, metin). Uyarı varken "Benzer söz olduğunu biliyorum, yine de kaydet" kutusu çıkar ve
+  işaretlenmeden kayıt yapılmaz (Türkçe doğrulama iletisi). Aynı söz bilerek iki kez (ör. farklı ses kaydıyla)
+  eklenebilsin diye `fingerprint` benzersiz değildir. Düzenlenen söz kendisiyle karşılaştırılmaz.
+
+### K-C4-04 · Panel: Yazılar › Sözler
+- Liste: metin (Türkçe normalleştirilmiş FULLTEXT araması, `scopeSearch`), ses göstergesi, durum; elle sıralama
+  (`ContentTable::configure(..., reorderModel: Saying::class)`, `AuditedReordering`), sayfa başına 50.
+  Üst işlemler: **Hızlı ekle** (yalnızca metin + "Hemen yayımla", aynı mükerrer uyarısı), **Ayrıntılı ekle** (ses,
+  yayın tarihi), **Toplu içe aktar**, **Benzerlik eşiği** (Admin). Satır: **Günün Sözü Olarak Ata**, düzenle, sil,
+  geri yükle, kalıcı sil (Admin). Düzenleme: önizleme, Günün Sözü Olarak Ata, sürüm geçmişi.
+
+### K-C4-05 · Toplu içe aktarma
+- **Karar:** İki adımlı pencere. 1) Yapıştırılan metin (her satıra bir söz) ve/veya CSV (UTF-8, BOM atılır; ayraç
+  virgül/noktalı virgül/sekme ilk satırdan sezilir; tırnaklı alanlar; "metin/söz/soz/text" başlıklı sütun, yoksa ilk
+  sütun). Boş ve yalnızca noktalamadan oluşan satırlar, baştaki madde işaretleri ("- ", "• ", "1. ", "1) ") ve sözü
+  bütünüyle saran tek tırnak çifti atılır; en çok 500 satır. 2) Önizleme: havuzdakilere ("Aynısı var: #5",
+  "%93 benzer: #8") ve aynı aktarımdaki önceki satırlara ("2. satırın tekrarı") benzeyenler işaretli ve SEÇİLMEMİŞ
+  gelir, editör isterse seçer; durum "Hemen yayımla" (varsayılan) veya "Taslak". Seçilenler tek işlemde sona eklenir.
+  Saf kısım `App\Domain\Sayings\SayingImport`.
+
+### K-C4-06 · Sözler sayfası: anlık arama (TG-APP-22)
+- **Karar:** `/sozler` eski `sozler/index.html` işaretlemesiyle (arama kutusu `.search`, "Rastgele", `.soz-grid` >
+  `figure.soz`, kopyala/paylaş `.icon-btn`), görünen sözler `sort_order` sırasıyla, ses dosyaları önceden yüklü (sorgu
+  sayısı söz sayısından bağımsız; testle). Arama `resources/js/moduller/sozler.js`'te: `normalizeTr()` sunucudaki
+  `TurkishNormalizer::searchable()` ile aynı sonucu verir (`toLocaleLowerCase('tr')`, İ/I, â/î/û, harf/rakam dışı
+  boşluk); sorgunun bütün kelimeleri metinde geçmeli (eski site: tek dizgi `indexOf`). Yazarken ağ isteği yoktur
+  (senaryoda denetlenir); sayfa service worker önbelleğinden açıldığında da çalışır. "Rastgele" aramayı temizler,
+  rastgele bir karta kayar ve 2 sn `.soz.is-highlighted` (B3) verir. Kopyala `data-copy-text` + `data-copy-signed`,
+  paylaş `data-share-quote` (K-B3-01): "“…” — Aykut Tosun". Sunucu tarafı karşılığı `SignedQuote::make()`.
+  Arama kutusuna erişilebilir ad (`aria-label="Sözlerde ara"`) eklendi.
+
+### K-C4-07 · Eski alan eşlemesi (sözler)
+| Eski (`window.TD`) | Yeni |
+|---|---|
+| `sozler[i]` | `sayings.text`, `sort_order = i + 1`, Yayında |
+| `gununSozu` | `sayings.text` (havuzda yoksa sona eklenir) + o günün `daily_wisdom_entries.saying_id` |
+- Tohum (yalnızca local/testing): 54 söz + günün sözü, ilk söze örnek ses; tablo boş değilse dokunmaz.
+
+### K-C14-01 · Ortak dosya değişiklikleri ve data-test adları
+- `routes/site/home.php` (B3 yer tutucusu yerine `HomeController`), `resources/views/site/kabuk/home.blade.php`
+  silindi (yerine `site/gunluk-hikmet/home.blade.php`), `tests/Feature/Site/SiteLayoutTest.php` (düğmenin data-test
+  adı), `app/Domain/Content/ContentType.php` ve `tests/Unit/Content/ContentTypeTest.php` (Rector, sınıflar artık var
+  olduğu için `'App\Models\Verse'` dizgilerini `Verse::class`'a çevirdi; değer aynı — diğer C paketleriyle `use`
+  satırlarında basit birleştirme çakışması beklenir), `tests/senaryolar/README.md`, `docs/uygulama-plani.md` §3 (bir satır:
+  ana sayfa kart sözleşmesi), bu dosya.
+- Ana sayfanın B3'te İngilizce verilmiş adları senaryolar dayandığı için Türkçeye çevrildi (K-BE-02): `hero-motto` →
+  `vitrin-ozdeyis`, `hero-talks`/`hero-bio` → `vitrin-dugmesi` (düğmeler artık düzenlenebilir), `partner-link` →
+  `kardes-site`. `home-install` değişmedi.
+- `phpunit.xml`: `<ini name="memory_limit" value="1G"/>`. Tek süreçte `bin/test` (Unit + Arch + Feature) 256 MB'ı
+  aşıyordu (Pest mimari ön ayarı bütün sınıfları yansıtıp ~120 MB tutuyor, her Feature sınıfı birkaç MB bırakıyor;
+  yeni modüllerle `PanelKitTest`'te bitiyordu). Yalnızca test süreci; çalışma zamanı sınırı (docker/php/app.ini,
+  Hostinger 256 MB) ve `make test`'in ayrı süreçleri değişmez. `DisabledFunctionsTest` bu yüzden `memory_limit`'i
+  `get_cfg_var()` ile (app.ini'deki değer) denetler.

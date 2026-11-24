@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Content;
 
+use App\Models\Hadith;
+use App\Models\Saying;
+use App\Models\Verse;
 use Filament\Support\Contracts\HasLabel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -72,9 +75,9 @@ enum ContentType: string implements HasLabel
     public function modelClass(): string
     {
         return match ($this) {
-            self::Ayet => 'App\Models\Verse',
-            self::Hadis => 'App\Models\Hadith',
-            self::Soz => 'App\Models\Saying',
+            self::Ayet => Verse::class,
+            self::Hadis => Hadith::class,
+            self::Soz => Saying::class,
             self::Makale => 'App\Models\Article',
             self::Deneme => 'App\Models\Essay',
             self::Siir => 'App\Models\Poem',

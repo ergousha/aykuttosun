@@ -3,15 +3,18 @@
 declare(strict_types=1);
 
 use App\Domain\Content\ContentType;
+use App\Models\Hadith;
+use App\Models\Saying;
 use App\Models\User;
+use App\Models\Verse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 
 test('içerik türleri, takma adları ve model sınıfları sözleşmedeki gibidir', function (): void {
     expect(ContentType::morphMap())->toBe([
-        'ayet' => 'App\Models\Verse',
-        'hadis' => 'App\Models\Hadith',
-        'soz' => 'App\Models\Saying',
+        'ayet' => Verse::class,
+        'hadis' => Hadith::class,
+        'soz' => Saying::class,
         'makale' => 'App\Models\Article',
         'deneme' => 'App\Models\Essay',
         'siir' => 'App\Models\Poem',

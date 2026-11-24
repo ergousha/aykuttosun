@@ -23,6 +23,12 @@
     </source>
     <php>
         <!--
+            Tek süreçte Unit + Arch + Feature (bin/test) 256 MB'ı aşıyor: mimari ön ayar tüm sınıfları yansıtıp
+            ~120 MB tutuyor, her Feature sınıfı birkaç MB bırakıyor. Yalnızca test süreci; çalışma zamanı sınırı
+            (docker/php/app.ini, Hostinger) değişmez. docs/kararlar.md K-C14-01.
+        -->
+        <ini name="memory_limit" value="1G"/>
+        <!--
             Ortamdan gelen değerler önceliklidir (force yok). bin/test, DB_DATABASE'i çalışma dizinine
             özel test_<dizin> veritabanıyla verir; buradaki değer yalnızca doğrudan vendor/bin/pest için.
         -->

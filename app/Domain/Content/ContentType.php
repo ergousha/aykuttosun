@@ -11,6 +11,7 @@ use App\Models\Essay;
 use App\Models\Hadith;
 use App\Models\Poem;
 use App\Models\Saying;
+use App\Models\TalkSeries;
 use App\Models\Verse;
 use Filament\Support\Contracts\HasLabel;
 use Illuminate\Database\Eloquent\Model;
@@ -88,7 +89,7 @@ enum ContentType: string implements HasLabel
             self::Siir => Poem::class,
             self::KulliyatSerisi => BookSeries::class,
             self::Eser => Book::class,
-            self::Sohbet => 'App\Models\TalkSeries',
+            self::Sohbet => TalkSeries::class,
             self::Sayfa => 'App\Models\Page',
         };
     }

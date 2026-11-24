@@ -11,8 +11,8 @@ export function initVideo() {
             encodeURIComponent(box.dataset.pl) +
             '&autoplay=1&rel=0';
         frame.title = 'YouTube oynatma listesi';
+        // Tam ekran izni "allow" içindedir; ayrıca allowfullscreen verilirse Chrome konsola uyarı yazar.
         frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-        frame.allowFullscreen = true;
         box.replaceChildren(frame);
     });
 }

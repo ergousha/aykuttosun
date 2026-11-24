@@ -85,7 +85,7 @@ Cypress onları `cy.request` ile çağırır (karar: `docs/kararlar.md` K-B4-06)
 Mevcut tohumlar: `empty`, `panel-user`, `gunluk-hikmet` (âyet/hadis/söz ve takvim atamaları + isteğe bağlı panel
 hesabı; C1/C4), `makale` (C2: makale/deneme, isteğe bağlı panel hesabı ve kütüphanede PDF), `siir` (bir şiir;
 `status`, `audio`, `title`, `body`, `other` parametreleriyle), `kulliyat` (C5; seri, eserler, isteğe bağlı panel
-kullanıcısı).
+kullanıcısı), `sohbet-serileri` (C6).
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
@@ -173,6 +173,14 @@ yazılır.
 | `bolum-ekle`, `bolum-basligi`, `bolum-metni` | Panel eser düzenleme: "Bölüm ekle" düğmesi ve penceredeki başlık / ilk paragraf alanları | C5 |
 | `bolum-basligi-duzenle`, `bolum-sil`, `esere-don` | Panel bölüm sayfası: bölüm başlığı alanı, "Bölümü sil", "Esere dön" | C5 |
 | `pdf-taslak-seri` | Panel "PDF'ten bölümlü taslak" penceresi: seri seçimi | C5 |
+| `sohbet-listesi`, `sohbet-karti`, `sohbet-yok` | /sohbetler: kart ızgarası, seri kartı (bağlantı), seri yokken bilgilendirme | C6 |
+| `podcast-olarak-dinle` | /sohbetler: "Podcast olarak dinle" bağlantısı | C6 |
+| `sohbet-oynatici`, `sohbet-oynatici-baslat` | Seri sayfası: YouTube oynatma listesi kutusu (`data-pl` = liste kimliği; dokununca içine youtube-nocookie çerçevesi gelir) ve yer tutucu düğmesi | C6 |
+| `sohbet-bilgi-karti` | Seri sayfası: oynatma listesi yokken YouTube kanalına yönlendiren bilgi kartı | C6 |
+| `sohbet-dinle`, `sohbet-youtube`, `sohbet-youtube-kanali`, `sohbet-spotify`, `sohbet-apple-podcasts` | Seri sayfası: dinleme bağlantıları satırı ve bağlantıları | C6 |
+| `podcast-listesi`, `podcast-karti`, `podcast-spotify`, `podcast-apple-podcasts`, `podcast-yok` | /podcastler: ızgara, seri kartı, platform bağlantıları, seri yokken bilgilendirme | C6 |
+| `sohbet-yeni`, `sohbet-kaydet` | Panel › Sohbetler › Seriler: "Yeni" ve düzenleme sayfasının "Kaydet" düğmesi | C6 |
+| `sohbet-alan-baslik`, `sohbet-alan-adres`, `sohbet-alan-kisa-tanitim`, `sohbet-alan-aciklama`, `sohbet-alan-oynatma-listesi`, `sohbet-alan-youtube-kanali`, `sohbet-alan-spotify`, `sohbet-alan-apple-podcasts` | Panel seri formu alanları (`<input>`/`<textarea>`) | C6 |
 
 ## Başlangıç senaryoları
 
@@ -188,3 +196,4 @@ yazılır.
 | `icerik/makale.feature` (`@makale`; ziyaretçi ve panel) | Etkin, iki görünümde geçiyor (C2) |
 | `siir/okuma.feature` (`@ziyaretci @siir`, TG-APP-10/21/02) | Etkin, iki görünümde geçiyor |
 | `siir/panel.feature` (`@panel @siir`, TG-APP-10) | Etkin, iki görünümde geçiyor |
+| `sohbet/sohbet-sayfasi.feature`, `sohbet/podcastler.feature` (`@sohbet`) | Etkin, iki görünümde geçiyor; YouTube istekleri sahte yanıtla karşılanır |

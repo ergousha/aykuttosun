@@ -10,6 +10,7 @@ use App\Models\Essay;
 use App\Models\Hadith;
 use App\Models\Poem;
 use App\Models\Saying;
+use App\Models\TalkSeries;
 use App\Models\User;
 use App\Models\Verse;
 use Illuminate\Database\Eloquent\Model;
@@ -25,7 +26,7 @@ test('içerik türleri, takma adları ve model sınıfları sözleşmedeki gibid
         'siir' => Poem::class,
         'kulliyat-serisi' => BookSeries::class,
         'eser' => Book::class,
-        'sohbet' => 'App\Models\TalkSeries',
+        'sohbet' => TalkSeries::class,
         'sayfa' => 'App\Models\Page',
     ]);
 })->group('TG-APP-02', 'TG-APP-03');

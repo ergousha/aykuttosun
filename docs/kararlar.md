@@ -1957,3 +1957,93 @@ Seriler, eserler/risaleler ve okuyucu (İG §4.5, §7). Migration bloğu `2026_1
   dinleme sayacı türü `eser`.
 - **D4 (aktarım):** K-C5-08 tablosu ve `LegacyRisaleler`; tohum üretimde çalışmadığı için çakışma yok.
 - **Menü:** `SiteShellSeeder` "Kitaplar" öğesi `/kitaplar` ve `match_paths: ['/risale']` ile zaten doğru.
+
+## C6 – Sohbet serileri ve podcast (24-11-2026)
+
+### K-C6-01 · Tek tablo: `talk_series`; platform bağlantıları kolondur (TG §5 "platform_links" yerine)
+- **Karar:** `2026_11_24_060000_create_talk_series_table`: `title`, `summary` (kısa tanıtım, kart cümlesi),
+  `description` (JSON dizi: detaylı açıklama paragrafları), `youtube_playlist_id` (yalnızca kimlik),
+  `youtube_channel_url`, `spotify_url`, `apple_podcasts_url` + `ContentColumns` (slug, yayın, sıra, `search_text`
+  FULLTEXT, yazarlar, soft delete). Model `App\Models\TalkSeries` (`ContentType::Sohbet`, morph takma adı `sohbet`).
+- **Gerekçe:** Her seride her platformdan en çok bir bağlantı vardır ve platform kümesi sabittir. Ayrı tablo
+  (TG §5'teki `platform_links`) sürüm geçmişinin anlık görüntüsüne (TG-APP-04, modelin ham öznitelikleri) girmezdi;
+  eski sürüme dönmek bağlantıları geri getirmezdi. Podcastler sorgusu da tek tablo üzerinde
+  `spotify_url IS NOT NULL OR apple_podcasts_url IS NOT NULL` olur. Yeni bir platform gerekirse kolon eklenir
+  (`App\Domain\Talks\PlatformLink` enum'una bir durum).
+- **Açıklama paragrafları:** JSON dizi olarak saklanır (eski `text[]` ile birebir); panelde tek bir metin alanında
+  paragraflar boş satırla ayrılır (`App\Domain\Talks\Paragraphs`). Paragraf içi tek satır sonu korunur, sitede eski
+  sitedeki gibi boşluk olarak görünür. Eski verinin dört serisi iki yönde kayıpsız döner (birim testi gerçek data.js ile).
+
+### K-C6-02 · YouTube liste kimliği ayrıştırıcı ve bağlantı doğrulama (TG §9.3)
+- **Ayrıştırıcı:** `App\Domain\Talks\YouTubePlaylist::parse()` kimliği ya da listenin herhangi bir adresini kabul
+  eder (`/playlist?list=`, `/watch?v=…&list=`, `youtu.be/…?list=`, `/embed/videoseries?list=`, `music.`/`m.`,
+  youtube-nocookie, şemasız `youtube.com/…`); yalnızca kimlik saklanır. Alan adı tam eşleşmeyle izin listesindedir
+  (`youtube.com.ornek.com`, `kullanici@`, port, `javascript:` reddedilir). Kimlik: herkese açık önekler `PL`, `OL`,
+  `UU`, `RD` + 10–62 `[A-Za-z0-9_-]`. Eski sitenin kısa kimlikleri (`PLdf2b279aOWQ`, `PLcmQMVvPYSZw`) geçerlidir;
+  kişiye özel listeler (`WL`, `LL`, `FL`) gömülemediği için kabul edilmez.
+- **Bağlantılar:** `PlatformLink::isValid()`: yalnızca `https`, platformun alan adı (YouTube kanalı:
+  `www.youtube.com`, `youtube.com`, `m.youtube.com`; Spotify: `open.spotify.com`, `podcasters.spotify.com`,
+  `creators.spotify.com`; Apple: `podcasts.apple.com`), kullanıcı adı/port/boşluk/tırnak yok, boş olmayan yol,
+  en çok 500 karakter. Boş değer `null` olur ("bağlantı yok").
+- **İki katman:** Panel formu alanın altında Türkçe hata verir; model `saving` olayında aynı kuralları yeniden uygular
+  (`ValidationException`), böylece içe aktarma veya tohum geçersiz değer yazamaz. Gömme adresi her zaman
+  `https://www.youtube-nocookie.com/embed/videoseries?list=<kimlik>&autoplay=1&rel=0` (K-B3-07).
+
+### K-C6-03 · Ziyaretçi sayfaları, eski görünüm ve YouTube gizliliği
+- **Rotalar** (`routes/site/sohbet.php`, `site` grubu, tam sayfa önbelleği): `/sohbetler` (`site.sohbetler`),
+  `/sohbet/{slug}` (`site.sohbet`), `/podcastler` (`site.podcastler`); önizleme `/onizleme/sohbet/{id}`
+  (`site.onizleme.sohbet`, `web` + `VerifyPreviewSignature`; literal önekte tür, rotanın `type` varsayılanıyla
+  verilir). Görünmeyen (taslak, zamanlanmış, arşiv, çöp kutusu) seri 404; sondaki eğik çizgi 301.
+- **İşaretleme** eski `P.sohbetler`, `P.sohbet` (`videoBox`, `listenBtns`), `P.podcastler` ile aynıdır; tek fark
+  `data-test` öznitelikleri, `type="button"`, satır içi stil yerine `.card-ico.centered` (K-B3-07) ve yer tutucu
+  düğmesinde `aria-label` yok: eski "Oynatma listesini başlat" etiketi görünen metni ("<seri> · Oynatma listesini
+  izlemek için dokunun") içermiyordu, axe `label-content-name-mismatch` (ciddi) veriyordu; erişilebilir ad artık
+  görünen metindir. `site.js` video kancasında `allowFullscreen` kaldırıldı (`allow` zaten `fullscreen` içerir;
+  ikisi birlikte Chrome konsoluna uyarı yazıyordu). Kart metni eski
+  `excerpt(text, 220)`; sayfa açıklaması 158, JSON-LD (`CreativeWorkSeries`, `sameAs`: liste + Spotify) 300 karakter.
+  `/sohbetler` ve `/podcastler`'ın başlık/açıklaması eski build.js'teki sabit metinlerdir.
+- **Oynatıcı:** B3'ün `.video[data-pl] .video-ph` kancası kullanılır (yeni JS yok); sayfa yüklenirken hiçbir
+  YouTube isteği gitmez, çerçeve yalnızca dokununca youtube-nocookie'den yüklenir. Gerçek Chrome'da doğrulandı
+  (istek yakalama: tıklamadan önce YouTube'a 0 istek, sonra yalnızca www.youtube-nocookie.com; CSP ihlali 0).
+- **Bilgi kartı:** Listesi olmayan seride eski kart ve altında "YouTube Kanalı" düğmesi: serinin kanal bağlantısı, yoksa
+  sitenin etkin YouTube iletişim kanalı (önce Aykut Tosun sütunu; `ContactChannel`). İkisi de yoksa düğme çıkmaz.
+- **Podcastler (TG-APP-13):** `TalkSeries::visible()->withPodcast()->ordered()`; ayrı veri girişi yoktur. Eski site
+  yalnızca Spotify'ı olan serileri alıp Apple düğmesini koşulsuz çiziyordu; şimdi Spotify **veya** Apple yeterlidir ve
+  yalnızca var olan düğmeler çizilir (Spotify altın, Apple düz — eski sınıflar).
+- **Boş durum:** Hiç seri yoksa `/sohbetler` ve `/podcastler` kısa bir bilgilendirme gösterir (eski sitede yoktu).
+
+### K-C6-04 · Panel: Sohbetler › Seriler
+- `App\Filament\Resources\TalkSeries\TalkSeriesResource` (`ContentResource`, adres `/panel/sohbet-serileri`):
+  `PublicationFields`, `ContentTable` (elle sıralama + `AuditedReordering`, durum ve çöp kutusu süzgeçleri, geri yükle,
+  yalnızca Admin kalıcı sil), düzenleme sayfasında `PreviewAction` (`ContentType::Sohbet`) ve alan adları Türkçe
+  `RevisionHistoryAction`. Policy `TalkSeriesPolicy extends ContentPolicy`. Yeni seri listenin sonuna eklenir.
+
+### K-C6-05 · Tohum ve eski veri eşlemesi
+- `Database\Seeders\Modules\TalkSeriesSeeder`: eski dört seri (`database/legacy/data.js`) **her ortamda** yayında
+  olarak eklenir (gerçek, yayındaki site içeriğidir; kabuk menüsü zaten onlara bağlanıyor); slug'ı — çöp kutusu dahil —
+  var olan seri atlanır, editörün değişikliği ezilmez. Yalnızca `local`'de ek bir örnek seri (`hikmet-halkasi`:
+  listesiz, podcast'siz; bilgi kartı yolu). Eşleme `App\Domain\Talks\LegacyTalkSeries` (D4 aynısını kullanabilir):
+
+| Eski (`sohbetler[]`) | Yeni (`talk_series`) |
+|---|---|
+| `slug` | `slug` (aynen) |
+| `title` | `title` |
+| `kisa` | `summary` |
+| `text[]` | `description` (JSON dizi, paragraf başına bir öğe) |
+| `playlist` | `youtube_playlist_id` (ayrıştırılmış kimlik) |
+| `youtube` (eski `listenBtns` destekliyordu; veride yok) | `youtube_channel_url` |
+| `spotify` | `spotify_url` |
+| `apple` | `apple_podcasts_url` |
+| dizideki sıra | `sort_order` (1'den) |
+| — | `status` = Yayında, `published_at` = tohum anı |
+
+### K-C6-06 · Entegrasyon notları
+- **Ana sayfa (C1):** sohbet kartları `TalkSeries::visible()->ordered()->get()`; kart: `$series->path()`, `title`,
+  `summary` (eski ana sayfa kartı `kisa`'yı gösterir; `/sohbetler` kartı `excerpt()`'i).
+- **Yan menü:** `/sohbetler` ve `/podcastler` öğeleri artık `route` türüne çevrilebilir (`site.sohbetler`,
+  `site.podcastler`). Seri öğeleri (`/sohbet/mesnevi` …) parametreli rota olduğu için (`SiteRoutes` yalnızca
+  parametresizleri sunar) `url` türünde kalır; seri adresi değişirse menü elle güncellenir.
+- **Ortak dosyalar:** `app/Domain/Content/ContentType.php` ve `tests/Unit/Content/ContentTypeTest.php`'de
+  `'App\Models\TalkSeries'` dizgisi Rector tarafından `TalkSeries::class`'a çevrildi (sınıf var olunca Rector bunu
+  zorunlu kılar); `resources/js/site/video.js` (B3 kancası: `allowFullscreen` satırı kaldırıldı, K-C6-03);
+  `tests/senaryolar/README.md` (data-test adları, tohum, senaryo listesi).

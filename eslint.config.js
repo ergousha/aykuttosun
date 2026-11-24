@@ -23,6 +23,14 @@ export default [
         },
     },
     {
+        // Service worker: /sw.js olarak sunulur (App\\Support\\Site\\ServiceWorker başına SW_CONFIG ekler).
+        files: ['resources/js/service-worker.js'],
+        languageOptions: {
+            sourceType: 'script',
+            globals: { ...globals.serviceworker },
+        },
+    },
+    {
         files: ['*.js', 'docker/**/*.{js,mjs}'],
         languageOptions: {
             ecmaVersion: 'latest',

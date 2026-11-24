@@ -76,6 +76,9 @@ Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır. Ayrınt
 | Medya | `app/Models/Media`, `HasMedia` trait, `MediaPicker` Filament alanı | `mediables` çok biçimli ilişki, rol: `cover`, `audio`, `pdf`, `portrait`, `image` |
 | `PreviewUrl` + `VerifyPreviewSignature` | `app/Domain/Publishing`, `app/Http/Middleware` | imzalı, süreli önizleme adresi (TG-APP-03) |
 | `NavigationGroup` enum | `app/Filament` | panel menü grupları (§6) |
+| Site düzeni | `resources/views/site/layouts/app.blade.php`, `App\Support\Site\PageMeta`, `SiteShell`, `StructuredData` | ziyaretçi sayfalarının ortak kabuğu, baş etiketleri, JSON-LD; JS davranış kancaları (K-B3-01) |
+| `PreviewAction` | `app/Filament/Actions` | panelde "Önizle": imzalı adres, tema ve genişlik seçimli çerçeve (TG-APP-03, K-B3-13) |
+| `AdminOnlyPolicy` | `app/Policies` | yalnızca Admin'in yönettiği kayıtların policy tabanı (§4.9) |
 | Roller | `roles` tablosu, `App\Domain\Access\RoleName`, `User::isAdmin()/isEditor()/canManageContent()` | panel erişimi: etkin ve rolü olan kullanıcı (§4.9) |
 | `ContentPolicy` | `app/Policies` | içerik policy tabanı: Editör + Admin; kalıcı silme yalnızca Admin |
 | `ContentColumns`, `TracksAuthors` | `app/Support/Database`, `app/Models/Concerns` | içerik tablosu ortak kolonları ve created_by/updated_by |

@@ -1570,3 +1570,122 @@ Günün sözü sözler havuzundan geldiği için (TG-APP-06) iki paket birlikte 
   yeni modüllerle `PanelKitTest`'te bitiyordu). Yalnızca test süreci; çalışma zamanı sınırı (docker/php/app.ini,
   Hostinger 256 MB) ve `make test`'in ayrı süreçleri değişmez. `DisabledFunctionsTest` bu yüzden `memory_limit`'i
   `get_cfg_var()` ile (app.ini'deki değer) denetler.
+
+## C2 – Makale ve deneme (24-11-2026)
+
+### K-C2-01 · İki tablo, ortak soyut model
+- **Karar:** `articles` (`2026_11_24_020000`) ve `essays` (`…020010`) aynı kolonlara sahip **ayrı** tablolardır; modeller
+  `App\Models\Article` ve `App\Models\Essay` soyut `App\Models\Writing`'ten türer (trait'ler, alanlar, türetilen alanlar,
+  sıralama, PDF'ten taslak tabandadır). Alt sınıf yalnızca `contentType()` (`makale`/`deneme`, morph takma adı) ve
+  `defaultOrder()` verir. Policy'ler `ArticlePolicy`, `EssayPolicy` (`ContentPolicy`).
+- **Gerekçe:** `/makale/{slug}` ve `/deneme/{slug}` ayrı adres uzaylarıdır; eski verideki slug'lar türler arasında çakışabilir
+  ve aynı slug iki türde de bulunabilmelidir (tek tabloda `unique(slug)` buna izin vermezdi). Morph takma adları
+  (`makale`, `deneme`) tür sütunu olmadan doğrudan modele karşılık gelir; sayaç, önizleme ve medya bağları değişmez.
+- **Kolonlar:** `title`, `subtitle` (isteğe bağlı), `excerpt` (editörün özeti, boş olabilir), `auto_excerpt` (kayıt anında
+  metinden), `body` (JSON bloklar), `signed_at` (date, yayın/imza tarihi), `reading_time` (dk) + `ContentColumns`.
+
+### K-C2-02 · Eski alanların karşılıkları (D4 için)
+| Eski (`database/legacy/data.js`) | Yeni | Not |
+|---|---|---|
+| `makaleler[]` / `denemeler[]` | `articles` / `essays` | dizideki sıra → `sort_order` (1'den) |
+| `slug` | `slug` | olduğu gibi (TurkishSlugger çıktısıyla aynı biçim); aktarım slug ile eşleştirir |
+| `title` | `title` | |
+| `tarih` (`YYYY-MM-DD`, yalnızca makalelerde) | `signed_at` | sayfa başlığındaki tarih, tarih sırası, JSON-LD `datePublished` |
+| — | `published_at`, `status` | aktarımda `published` + `tarih` 09:00 İstanbul (tarih yoksa sabit bir geçmiş an) |
+| `body` | `body` | `LegacyTextConverter::fromBody()`; gerçek veriyle kayıpsızlığı test edilir (`WritingModelTest`) |
+| `pdf` (dış adres) | `mediables` (rol `pdf`) | D4 dosyayı indirip `MediaUploader` ile yükler ve `syncMedia(MediaRole::Pdf, …)` |
+| tamamı italik ilk paragraf | `body` (paragraf) | BlockRenderer `p.subtitle` çizer; isteğe bağlı olarak `subtitle`'a taşınabilir |
+
+### K-C2-03 · Türetilen alanlar (TG-APP-08)
+- **Karar:** Kayıtta: `auto_excerpt` = `ExcerptGenerator::generate(BlockText::prose(body))` (160 karakter; paragraf, liste,
+  alıntı, beyit — başlık, Arapça ve imza hariç), `reading_time` = `ReadingTime::minutes(BlockText::plain(body))`. Yalnızca
+  gövde değişince yeniden hesaplanır. Ziyaretçiye `summary()` = editörün özeti, yoksa `auto_excerpt`. Liste satırı eski
+  sitedeki gibi 90 karakter, sayfa açıklaması 158 karakter (`WritingMeta`). Boş alt başlık/özet `null` yazılır.
+- `auto_excerpt` ve `reading_time` sürüm görüntüsüne girmez (`revisionExcluded`): "Şu anki hâlinden farklı" listesinde
+  görünmezler, geri almada gövdeden yeniden hesaplanırlar.
+- **Bilinçli fark:** Eski özet başlık satırlarını da içeriyordu ("… Dönüşümü Giriş İlâhî…"); yeni özet bölüm başlıklarını atlar.
+
+### K-C2-04 · Liste sırası: tür başına ayar (İG §4.2)
+- **Karar:** `App\Domain\Writings\WritingOrder` (`date` | `manual`), ayar anahtarı `writings.<tür>.order`
+  (`Writing::listOrder()`/`setListOrder()`; ayar yoksa makale **tarih**, deneme **elle** — eski denemelerin tarihi yoktu).
+  - Tarih: `COALESCE(signed_at, DATE(published_at)) DESC, published_at DESC, id DESC`.
+  - Elle: `sort_order ASC`, eşitlikte tarih sırası. Sıralanmamış yeni yazılar (`sort_order` 0) en üstte, kendi aralarında tarih
+    sırasıyla görünür; editör sürükleyince 1…n yazılır.
+- **Panel:** liste sayfasında "Sitede sıralama: tarih/elle" işlemi (Radio, policy `reorder`) ayarı yazar (Setting kaydı tam
+  sayfa önbelleğini boşaltır). Tablo her zaman `ContentTable::configure(…, reorderModel:)` ile sürükle-bırak sıralanabilir
+  (`AuditedReordering`, K-BD-04) ve varsayılan olarak sitedeki sırayla açılır. Okuma sayfasındaki önceki/sonraki aynı sırayı izler.
+
+### K-C2-05 · Ziyaretçi sayfaları ve adresler
+- **Rotalar** (`routes/site/yazilar.php`, `site` grubu): `/yazilar` (`site.yazilar`), `/makaleler`, `/denemeler`,
+  `/makale/{slug}`, `/deneme/{slug}` (`site.makale`, `site.deneme`; slug `[a-z0-9]+(-[a-z0-9]+)*`). Tür rotada
+  `->defaults('tur', …)` ile verilir; Laravel denetleyiciye parametreleri **konumla** geçirir ve varsayılanlar yol
+  parametrelerinden sonra gelir, bu yüzden tür denetleyici metotlarının son parametresidir. Sorgular
+  `App\Support\Writings\WritingCatalog`'da (liste iki sorgu: yazılar + medya), görünüm kurulumu `WritingPages`'te, baş
+  etiketleri `WritingMeta`'dadır (denetleyiciler sorgu yazmaz; Laravel ön ayarı yalnızca kaynak metot adlarına izin verdiği
+  için üç ince denetleyici: `WritingHubController`, `WritingController`, `WritingPreviewController`).
+- **404:** taslak, vakti gelmemiş zamanlanmış, arşiv, çöp kutusundaki yazı ve bilinmeyen/biçimsiz adres. Sondaki eğik
+  çizgi 301 (`RedirectTrailingSlash`).
+- **Görünüm:** eski `rows()`/`reader()`/`P.yazilar` işaretlemesi; baş etiketleri ve JSON-LD eski `tools/build.js` ile aynı
+  (liste: `CollectionPage` + `ItemList` + yol; okuma: `Article` + yol, başlık "X – Makale | Aykut Tosun", `og:type`
+  article). Adresler ve canonical **eğik çizgisizdir** (plan §4.12; eski sitede `/makale/x/`).
+- **Bilinçli farklar:** (1) İçindekiler (TG-APP-12): en az **iki H2** varsa okuma araçlarının altında `nav.r-toc` (eski
+  risale okuyucusunun işaretlemesi, `data-goto` kancası, çapalar `TableOfContents` = BlockRenderer kimlikleri). Eski site
+  makalelerde içindekiler göstermiyordu. (2) `subtitle` alanı metnin başında `p.subtitle` olarak çizilir. (3) Yayın/imza
+  tarihi yoksa başlık bandında tarih yazılmaz (eski denemelerdeki gibi); JSON-LD `datePublished` o zaman yayın gününü alır.
+  (4) "Sesli Dinle" oynatıcısı okuma araçlarının altında, liste göstergesi satırın özet satırının altında (K-C0-02).
+- **Şiir kartı:** `/yazilar` şiir kartını yalnızca `ContentModels::classFor(ContentType::Siir)` bir sınıf döndürürse
+  (C3 birleşince) gösterir; görünümde `{{-- ENTEGRASYON: … --}}` notu vardır.
+
+### K-C2-06 · Önizleme rotaları ve C0 testlerinin türü
+- **Karar:** `/onizleme/makale/{id}` ve `/onizleme/deneme/{id}` (`web` + `VerifyPreviewSignature`, `->defaults('type', …)`
+  ile; ara katman türü rota parametresinden okur). Çöp kutusundaki yazı da önizlenir; sayfa `noindex`.
+- C0'ın `PreviewTest`, `SecurityHeadersTest` ve `PreviewFrameTest` testleri kendi sahte `/onizleme/{type}/{id}` rotalarını
+  `makale` türüyle çağırıyordu; gerçek makale rotası önce kayıtlı olduğundan bu istekler artık modül rotasına düşer. Bu
+  testler hiçbir modülün sahiplenmediği `test-turu` türünü kullanacak şekilde değiştirildi. `ContentMorphMapTest`'in
+  "sınıfı olmayan tür" denemesi `Makale` türünü olmayan bir sınıfa bağlar (Article artık var).
+
+### K-C2-07 · PDF'ten taslak (TG-APP-09)
+- **Karar:** `Writing::createDraftFromPdf()` başlığı ve blokları yazar, durumu Taslak yapar; iki liste sayfasında da
+  `CreateDraftFromPdfAction::make()->contentType(…)->attachPdf()` (kaynak PDF yazıya `pdf` rolüyle bağlanır, yazı
+  yayımlanınca "PDF olarak indir" görünür). Özet ve okuma süresi kayıtta hesaplanır.
+
+### K-C2-08 · Tohum (`Database\Seeders\Modules\YazilarSeeder`)
+- **Karar:** Üretimde hiçbir şey yapmaz. Eski sitenin 6 makalesi ve 10 denemesi (`LegacyTextConverter::fromBody`,
+  yayında; makalelerde `tarih` → `signed_at`, yayın 09:00 İstanbul; denemelerde dizideki sıra) + "Sabrın Kıymeti" (bütün
+  blok türleri, içindekiler, ses ve PDF: `FixtureMedia`), 7 gün sonra 09:00'a zamanlanmış "Tevekkül ve Gayret" ve taslak
+  "Kanaat Üzerine". Kayıtlar slug ile tanınır; var olan (çöp kutusundakiler dahil) kayda dokunulmaz.
+- **D4 için:** aynı slug'lı kayıt varsa aktarım onu güncellemeli (tohum yalnızca yerel/test ortamında çalışır).
+
+### K-C2-09 · Senaryolar
+- `tests/senaryolar/icerik/makale.feature` (`@makale`): zamanlanmış yayın (`cy.saat`), ses yok/var, Arapça blok sağdan
+  sola, içindekiler, "PDF olarak indir", panelde oluştur ve yayınla, PDF'ten taslak (senaryo ortamında kuyruk `sync`),
+  sitede elle sıralama. Arama senaryo taslağı entegrasyonda arama sayfasıyla eklenir.
+- Senaryo tohumu `makale` (`Tests\Senaryo\Seeders\MakaleSeeder`): her tohum veritabanını sıfırladığından yazılar, panel
+  hesabı (`PanelUserSeeder` ile aynı) ve kütüphanedeki PDF tek çağrıda kurulur; `simdi` parametresi zamanlanmış yazının
+  "ileri tarih" kuralı için tohumu o anda çalıştırır. Örnek dosyalar `FixtureMedia::path()`ten `MediaUploader` ile
+  yüklenir (senaryo konteynerinde `public/media` tmpfs'tir; `FixtureMedia::audio()` testing'de gerçek diske yazmaz).
+- Sürükle-bırak sıralama Cypress'te kararsız olacağından senaryoda sıralama ayarı değiştirilir; tablo sıralamasının
+  kendisi Pest'te (`reorderTable`) denetlenir.
+
+### K-C2-10 · Ortak dosya değişiklikleri
+- `app/Filament/Content/CreateDraftFromPdfAction.php`: PDF seçim kutusuna `data-test="pdf-taslak-dosya"` (arama kutulu
+  Filament seçiminde düğme JS ile kurulur; görünür metinle aranınca ekran okuyucu özeti bulunuyordu).
+- Rector (`StringClassNameToClassConstantRector`), sınıflar artık var olduğu için: `app/Domain/Content/ContentType.php`
+  (`Makale`/`Deneme` kolları `Article::class`/`Essay::class`), `tests/Unit/Content/ContentTypeTest.php` ve
+  `tests/Feature/Content/ContentMorphMapTest.php` beklentileri. **Entegrasyon:** diğer paketler aynı dosyalarda kendi
+  satırlarını değiştireceği için içe aktarma bloğunda ve eşleme kollarında basit çakışmalar beklenir.
+- `tests/TestCase.php` (K-C2-11), `tests/Feature/Publishing/PreviewTest.php`, `tests/Feature/Security/SecurityHeadersTest.php`,
+  `tests/Feature/Site/PreviewFrameTest.php`, `tests/Feature/Content/ContentMorphMapTest.php` (K-C2-06),
+  `tests/senaryolar/README.md` (data-test adları, `makale` tohumu, senaryo listesi). Modül varlık yuvaları
+  `resources/css/moduller/yazilar.css` (liste göstergesi) ve `resources/js/moduller/yazilar.js` (boş; davranışlar
+  site.js kancalarıyla) kullanıldı.
+
+### K-C2-11 · Test takımının belleği: her testten sonra çöp toplama
+- **Bağlam:** `bin/test` tüm takımı tek PHP sürecinde, üretimdeki `memory_limit = 256M` ile koşar (K-A1-01; ayarın
+  kendisi `DisabledFunctionsTest`'te denetlenir). Dalga C öncesi takımın tepe belleği ölçümle 253 MB'tı; bu paketin
+  testleriyle 271 MB'a çıkıp `PdfDraftTest`'te "Allowed memory size exhausted" ile düşüyordu. Her testin uygulama örneği
+  döngüsel başvurularla tutulur ve PHP'nin çöp toplayıcısı kök eşiğine kadar beklediği için bellek birikir.
+- **Karar:** `Tests\TestCase::tearDown()` her Feature testinden sonra `gc_collect_cycles()` çağırır; tepe 235 MB (aynı takım).
+  Bellek sınırı yükseltilmedi (üretim hedefiyle aynı kalmalı). **Entegrasyon için:** diğer Dalga C paketleri birleşince tepe
+  yeniden ölçülmeli (Feature takımının ilk testinde kullanım ~178 MB; Unit ve Arch takımları sınıf yükleyerek bunu
+  bırakıyor).

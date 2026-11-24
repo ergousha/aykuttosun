@@ -63,7 +63,8 @@ test('önizleme sayfası site düzeniyle açılır; "tema" parametresi düzende 
         ['meta' => new PageMeta(title: 'Önizleme', noindex: true)],
     ));
 
-    $url = PreviewAction::make()->previewType('makale')->getPreviewUrl(TestArticle::query()->create(['title' => 'X']));
+    // Hiçbir modülün sahiplenmediği tür: /onizleme/makale/{id} gerçek makale rotasıdır (C2).
+    $url = PreviewAction::make()->previewType('test-turu')->getPreviewUrl(TestArticle::query()->create(['title' => 'X']));
 
     $html = (string) $this->get($url.'&tema=dark')
         ->assertOk()

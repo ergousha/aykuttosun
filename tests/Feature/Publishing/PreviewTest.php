@@ -7,28 +7,30 @@ use App\Http\Middleware\VerifyPreviewSignature;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Support\Facades\Route;
 
+// Modül türleri (makale, deneme …) kendi önizleme rotalarını kaydeder; bu testler hiçbir modülün sahiplenmediği
+// bir tür kullanır.
 beforeEach(function (): void {
     Route::middleware(['web', VerifyPreviewSignature::class])
         ->get(PreviewUrl::PATH_PREFIX.'/{type}/{id}', fn (string $type, string $id): ResponseFactory|\Illuminate\Http\Response => response("<p>{$type} {$id}</p>"));
 });
 
 test('imzalı önizleme adresi açılır, önbelleğe ve arama motorlarına kapalıdır', function (): void {
-    $url = app(PreviewUrl::class)->generate('makale', 5);
+    $url = app(PreviewUrl::class)->generate('test-turu', 5);
 
-    expect($url)->toStartWith(config('app.url').'/onizleme/makale/5?expires=');
+    expect($url)->toStartWith(config('app.url').'/onizleme/test-turu/5?expires=');
 
     $this->get($url)
         ->assertOk()
-        ->assertSee('makale 5')
+        ->assertSee('test-turu 5')
         ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
         ->assertHeader('Cache-Control', 'no-store, private');
 })->group('TG-APP-03');
 
 test('süresi dolan veya değiştirilen önizleme adresi 403 döner', function (): void {
-    $url = app(PreviewUrl::class)->generate('makale', 5);
+    $url = app(PreviewUrl::class)->generate('test-turu', 5);
 
     $this->get(str_replace('/5?', '/6?', $url))->assertForbidden();
-    $this->get('/onizleme/makale/5')->assertForbidden();
+    $this->get('/onizleme/test-turu/5')->assertForbidden();
 
     $this->travel(61)->minutes();
 

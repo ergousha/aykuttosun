@@ -83,7 +83,7 @@ Cypress onları `cy.request` ile çağırır (karar: `docs/kararlar.md` K-B4-06)
 **Yeni senaryo tohumu:** `tests/Senaryo/Seeders/<Ad>Seeder.php`, `Tests\Senaryo\ScenarioSeeder`'dan türer,
 `run()` içinde veriyi kurar, Cypress'e dönecek değerleri `$this->remember('anahtar', $deger)` ile kaydeder.
 Mevcut tohumlar: `empty`, `panel-user`, `gunluk-hikmet` (âyet/hadis/söz ve takvim atamaları + isteğe bağlı panel
-hesabı; C1/C4).
+hesabı; C1/C4), `makale` (C2: makale/deneme, isteğe bağlı panel hesabı ve kütüphanede PDF).
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
@@ -114,6 +114,7 @@ yazılır.
 | `yayin-tarihi` | Panel içerik formu: yayın tarihi alanı | C0 |
 | `surum-gecmisi` | Panel düzenleme sayfası: "Sürüm geçmişi" düğmesi (pencerede "Bu sürüme dön") | C0 |
 | `pdf-taslak` | Panel liste sayfası: "PDF'ten taslak oluştur" düğmesi | C0 |
+| `pdf-taslak-dosya` | "PDF'ten taslak oluştur" penceresindeki PDF seçim kutusu (tıklayınca kütüphane listesi açılır) | C2 |
 | `icerik-sil`, `icerik-geri-yukle`, `icerik-kalici-sil` | Panel düzenleme sayfası: çöp kutusuna at / geri yükle / kalıcı sil (yalnızca Admin) | C0 |
 | `vitrin-ozdeyis` | Ana sayfa karşılama özdeyişi (`<p class="lead">`) | C1 |
 | `vitrin-dugmesi` | Ana sayfa karşılama düğmeleri (birden çok) | C1 |
@@ -138,6 +139,15 @@ yazılır.
 | `soz-hizli-ekle`, `soz-hizli-ekle-onay` | Panel › Sözler: "Hızlı ekle" düğmesi ve penceresinin "Ekle" düğmesi | C4 |
 | `gunun-sozu-ata` | Panel › Sözler: "Günün Sözü Olarak Ata" (satır ve düzenleme sayfası) | C4 |
 | `soz-toplu-aktar`, `toplu-sozler`, `toplu-aktar-ileri`, `toplu-onizleme`, `toplu-aktar-onay` | Panel › Sözler: "Toplu içe aktar", metin alanı, sihirbaz "İleri", önizleme listesi, "Seçilenleri ekle" | C4 |
+| `yazilar-kartlari`, `yazilar-makaleler`, `yazilar-denemeler`, `yazilar-siirler` | /yazilar: kart ızgarası ve makale/deneme/şiir kartları (şiir kartı yalnızca şiir modülü varsa) | C2 |
+| `yazi-listesi`, `yazi-listesi-bos` | /makaleler, /denemeler: liste kapsayıcısı; liste boşken bilgi metni | C2 |
+| `yazi-satiri`, `yazi-satiri-baslik` | Liste satırı (bağlantı) ve satırdaki başlık (sıra denetimi) | C2 |
+| `yazi-okuma`, `yazi-metin`, `yazi-alt-baslik` | Okuma sayfası: `<article class="reader">`, yazının metni (`.prose`), alt başlık | C2 |
+| `icindekiler`, `icindekiler-baglanti` | Okuma sayfası: içindekiler kutusu ve bölüm düğmeleri (`data-goto`) | C2 |
+| `yazi-gecis`, `yazi-onceki`, `yazi-sonraki` | Okuma sayfası: önceki/sonraki geçişi | C2 |
+| `yazi-baslik`, `yazi-kisa-adres`, `yazi-imza-tarihi`, `yazi-govde` | Panel makale/deneme formu: başlık, kısa adres, yayın/imza tarihi alanları ve blok editörü | C2 |
+| `yazi-yeni`, `yazi-kaydet` | Panel: "Yeni makale/deneme" düğmesi; oluşturma ve düzenleme formunun kaydet düğmesi | C2 |
+| `yazi-siralama`, `yazi-siralama-kaydet` | Panel liste sayfası: "Sitede sıralama" düğmesi ve penceresindeki Kaydet | C2 |
 
 ## Başlangıç senaryoları
 
@@ -150,3 +160,4 @@ yazılır.
 | `gunluk-hikmet/vitrin.feature` (`@panel`, TG-APP-06/24) | Etkin, iki görünümde geçiyor |
 | `sozler/sozler.feature` (`@ziyaretci`, TG-APP-11/22) | Etkin, iki görünümde geçiyor |
 | `sozler/panel.feature` (`@panel`, TG-APP-06/11) | Etkin, iki görünümde geçiyor |
+| `icerik/makale.feature` (`@makale`; ziyaretçi ve panel) | Etkin, iki görünümde geçiyor (C2) |

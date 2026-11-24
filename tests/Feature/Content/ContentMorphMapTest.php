@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Content\ContentType;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
+use App\Models\Article;
 use App\Models\Media;
 use App\Models\Revision;
 use App\Models\User;
@@ -14,7 +15,7 @@ use Tests\Support\Media\CreatesMedia;
 use Tests\Support\Models\TestArticle;
 
 test('içerik modelleri çok biçimli ilişkilerde ContentType takma adıyla eşlenir; diğerleri sınıf adıyla kalır', function (): void {
-    expect(Relation::getMorphedModel('makale'))->toBe('App\Models\Article')
+    expect(Relation::getMorphedModel('makale'))->toBe(Article::class)
         ->and(Relation::getMorphedModel('kulliyat-serisi'))->toBe('App\Models\BookSeries')
         ->and((new User)->getMorphClass())->toBe(User::class)
         ->and((new Media)->getMorphClass())->toBe(Media::class)
@@ -43,6 +44,8 @@ test('takma adla yazılan medya bağı, sürüm ve tür çözümlemesi sahibini 
 
 test('çözümleyici: sınıfı henüz olmayan tür null döner', function (): void {
     $models = new ContentModels;
+    // Makale modeli (C2) artık var; sınıfı olmayan bir modülü taklit etmek için tür yok bir sınıfa bağlanır.
+    $models->use(ContentType::Makale, 'App\\Models\\HenuzYazilmamisModel');
 
     expect($models->classFor(ContentType::Makale))->toBeNull()
         ->and($models->find(ContentType::Makale, 1))->toBeNull()

@@ -1,0 +1,232 @@
+// Makale ve deneme adımları (tests/senaryolar/icerik/makale.feature). Veri `makale` senaryo tohumuyla kurulur
+// (tests/Senaryo/Seeders/MakaleSeeder.php); her tohum veritabanını sıfırladığı için yazılar ve panel hesabı tek
+// çağrıda kurulur. Öğeler yalnızca data-test ile seçilir (TG-TST-04).
+import { Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
+
+const BUGUN = '2026-11-25T10:00:00+03:00';
+const YARIN_0900 = '2026-11-26T09:00:00+03:00';
+const ZAMANLANMIS = 'Zamanlanmış Makale';
+const PDF_BASLIGI = 'Tevekkül ve Sabır Üzerine';
+const EDITOR = { email: 'editor@ornek.test', role: 'editor' };
+const ARAPCA = 'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ';
+
+function makaleTohumla(parametreler) {
+    return cy.tohumla('makale', parametreler).then((veri) => {
+        cy.wrap(veri).as('veri');
+    });
+}
+
+function tekMakale(ozellikler = {}) {
+    return makaleTohumla({ yazilar: [{ baslik: 'Şükür Üzerine', tarih: '2026-11-20', ...ozellikler }] });
+}
+
+function panelGirisi() {
+    cy.get('@veri').then((veri) => {
+        cy.visit('/panel/login');
+        cy.dt('giris-eposta').clear().type(veri.email);
+        cy.dt('giris-parola').clear().type(veri.password, { log: false });
+        cy.dt('giris-gonder').click();
+        cy.dt('panel-ozet').should('exist');
+    });
+}
+
+function makaleyiAc() {
+    cy.get('@veri').then((veri) => {
+        const [adres] = Object.values(veri.yazilar);
+        cy.visit(adres);
+        cy.dt('yazi-okuma').should('be.visible');
+    });
+}
+
+Given('editör bir makaleyi yarın 09:00 için zamanlamış', () => {
+    makaleTohumla({
+        simdi: BUGUN,
+        yazilar: [
+            { baslik: 'Dünkü Makale', tarih: '2026-11-24' },
+            { baslik: ZAMANLANMIS, tarih: '2026-11-26', durum: 'zamanlanmis', yayin: YARIN_0900 },
+        ],
+    });
+    cy.saat({ an: BUGUN });
+});
+
+Given('ziyaretçi bugün makaleler listesinde bu makaleyi görmüyor', () => {
+    cy.visit('/makaleler');
+    cy.dt('yazi-listesi').should('contain', 'Dünkü Makale').and('not.contain', ZAMANLANMIS);
+    cy.request({ url: '/makale/zamanlanmis-makale', failOnStatusCode: false }).its('status').should('eq', 404);
+});
+
+When('saat yarın 09:00 olursa', () => {
+    cy.saat({ an: YARIN_0900 });
+});
+
+Then('ziyaretçi makaleyi listede ve kendi sayfasında görür', () => {
+    cy.visit('/makaleler');
+    cy.dt('yazi-listesi').should('contain', ZAMANLANMIS);
+    cy.visit('/makale/zamanlanmis-makale');
+    cy.dt('yazi-okuma').should('be.visible');
+    cy.contains(ZAMANLANMIS).should('be.visible');
+});
+
+Given('ses dosyası yüklenmemiş yayında bir makale var', () => {
+    tekMakale();
+});
+
+Given('ses dosyası yüklenmiş yayında bir makale var', () => {
+    tekMakale({ ses: true });
+});
+
+Given('Arapça bir âyet bloğu içeren yayında bir makale var', () => {
+    tekMakale({ arapca: ARAPCA });
+});
+
+Given('PDF dosyası yüklenmiş yayında bir makale var', () => {
+    tekMakale({ pdf: true });
+});
+
+Given('{string}, {string} ve {string} bölümleri olan yayında bir makale var', (bir, iki, uc) => {
+    tekMakale({ bolumler: [bir, iki, uc] });
+});
+
+When('ziyaretçi makaleyi açarsa', () => {
+    makaleyiAc();
+});
+
+When('ziyaretçi makaleyi açıp içindekilerden {string} bölümünü seçerse', (bolum) => {
+    makaleyiAc();
+    cy.dt('icindekiler').contains(bolum).click();
+});
+
+Then('{string} bölümünün başlığı ekranda görünür', (bolum) => {
+    cy.dt('yazi-metin')
+        .contains(bolum)
+        .should(($baslik) => {
+            const ust = $baslik[0].getBoundingClientRect().top;
+            expect(ust, 'başlığın ekrandaki yeri').to.be.at.least(-2);
+            expect(ust, 'başlığın ekrandaki yeri').to.be.below(Cypress.config('viewportHeight') / 2);
+        });
+});
+
+Then('"Sesli Dinle" simgesi görünmez', () => {
+    cy.dt('yazi-metin').should('be.visible');
+    cy.dt('sesli-dinle').should('not.exist');
+    cy.dt('sesli-dinle-oynat').should('not.exist');
+    cy.contains('Sesli Dinle').should('not.exist');
+    cy.visit('/makaleler');
+    cy.dt('yazi-listesi').should('be.visible');
+    cy.dt('sesli-dinle-simge').should('not.exist');
+});
+
+Then('sayfada "Sesli Dinle" oynatıcısını görür', () => {
+    cy.dt('sesli-dinle').should('be.visible').and('contain', 'Sesli Dinle');
+    cy.dt('sesli-dinle-oynat').should('be.visible');
+});
+
+Then('makaleler listesinde bu makalenin kartında "Sesli Dinle" simgesi vardır', () => {
+    cy.visit('/makaleler');
+    cy.dt('yazi-satiri').should('have.length', 1).first().find('[data-test="sesli-dinle-simge"]').should('be.visible');
+});
+
+Then('Arapça metin sağdan sola yazılmış olarak görünür', () => {
+    cy.dt('yazi-metin')
+        .contains(ARAPCA)
+        .should('be.visible')
+        .and('have.attr', 'dir', 'rtl')
+        .and('have.css', 'direction', 'rtl');
+});
+
+Then('yazının sonunda {string} düğmesini görür', (metin) => {
+    cy.dt('pdf-indir')
+        .scrollIntoView()
+        .should('be.visible')
+        .and('contain', metin)
+        .and('have.attr', 'href')
+        .and('match', /^\/media\/.+\.pdf$/);
+});
+
+Given('makale yazacak bir editör hesabı var', () => {
+    makaleTohumla({ kullanici: EDITOR });
+});
+
+When('editör panelde {string} başlıklı bir makaleyi yayında olarak kaydederse', (baslik) => {
+    panelGirisi();
+    cy.visit('/panel/makaleler/create');
+    cy.dt('yazi-baslik').type(baslik);
+    cy.dt('yayin-durumu').select('published');
+    cy.dt('yazi-kaydet').filter(':visible').first().click();
+    cy.location('pathname').should('match', /^\/panel\/makaleler\/\d+\/edit$/);
+});
+
+Then('ziyaretçi makaleyi {string} adresinde okur', (adres) => {
+    cy.visit(adres);
+    cy.dt('yazi-okuma').should('be.visible');
+    cy.contains('Sabır Üzerine').should('be.visible');
+});
+
+Given("medya kütüphanesinde bir makale PDF'i olan bir editör hesabı var", () => {
+    makaleTohumla({ kullanici: EDITOR, pdf_kutuphanede: true });
+});
+
+When("editör makaleler ekranında bu PDF'ten taslak oluşturursa", () => {
+    panelGirisi();
+    cy.visit('/panel/makaleler');
+    cy.dt('pdf-taslak').filter(':visible').first().click();
+    cy.dt('pdf-taslak-dosya').filter(':visible').first().click();
+    cy.get('@veri').then((veri) => {
+        cy.contains(veri.pdf_basligi).click();
+    });
+    cy.contains('Taslak oluştur').click();
+    cy.contains('Taslak hazırlanıyor').should('be.visible');
+});
+
+Then("PDF'in başlığıyla taslak durumunda bir makale oluşur", () => {
+    cy.visit('/panel/makaleler');
+    cy.contains(PDF_BASLIGI).click();
+    cy.location('pathname').should('match', /^\/panel\/makaleler\/\d+\/edit$/);
+    cy.dt('yazi-baslik').should('have.value', PDF_BASLIGI);
+    cy.dt('yayin-durumu').should('have.value', 'draft');
+});
+
+Then('ziyaretçi bu taslağı sitede göremez', () => {
+    cy.request({ url: '/makale/tevekkul-ve-sabir-uzerine', failOnStatusCode: false }).its('status').should('eq', 404);
+    cy.visit('/makaleler');
+    cy.contains(PDF_BASLIGI).should('not.exist');
+});
+
+Given('tarihe göre sıralanan üç makale ve bir editör hesabı var', () => {
+    makaleTohumla({
+        kullanici: EDITOR,
+        yazilar: [
+            { baslik: 'Birinci Makale', tarih: '2026-11-01', sira: 2 },
+            { baslik: 'İkinci Makale', tarih: '2026-10-01', sira: 3 },
+            { baslik: 'Üçüncü Makale', tarih: '2026-09-01', sira: 1 },
+        ],
+    });
+    cy.visit('/makaleler');
+    cy.dt('yazi-satiri-baslik').then(($basliklar) => {
+        expect([...$basliklar].map((b) => b.textContent.trim())).to.deep.equal([
+            'Birinci Makale',
+            'İkinci Makale',
+            'Üçüncü Makale',
+        ]);
+    });
+});
+
+When('editör makaleler ekranında sıralamayı {string} olarak değiştirirse', (secenek) => {
+    panelGirisi();
+    cy.visit('/panel/makaleler');
+    cy.dt('yazi-siralama').filter(':visible').first().click();
+    cy.contains(secenek).click();
+    cy.dt('yazi-siralama-kaydet').filter(':visible').first().click();
+    cy.contains('Sıralama kaydedildi').should('be.visible');
+});
+
+Then('ziyaretçi makaleleri editörün belirlediği sırayla görür', () => {
+    cy.visit('/makaleler');
+    cy.dt('yazi-satiri-baslik').should(($basliklar) => {
+        expect([...$basliklar].map((b) => b.textContent.trim())).to.deep.equal([
+            'Üçüncü Makale',
+            'Birinci Makale',
+            'İkinci Makale',
+        ]);
+    });
+});

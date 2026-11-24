@@ -124,7 +124,8 @@ test('HTTPS zorunluyken HTTP istekleri HTTPS adresine yönlenir', function (): v
 test('önizleme rotası yalnızca aynı kökenden çerçevelenebilir', function (): void {
     Route::middleware('web')->get('/onizleme/{type}/{id}', fn (): string => 'önizleme');
 
-    $response = $this->get('/onizleme/makale/1')->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+    // Hiçbir modülün sahiplenmediği tür: /onizleme/makale/{id} gibi modül rotaları imza ister.
+    $response = $this->get('/onizleme/test-turu/1')->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN');
 
     expect($response->headers->get('Content-Security-Policy'))->toContain("frame-ancestors 'self'")
         ->not->toContain("frame-ancestors 'none'");

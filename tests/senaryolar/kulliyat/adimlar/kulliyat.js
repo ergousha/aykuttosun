@@ -100,8 +100,10 @@ When("editör bu PDF'ten {string} serisi için bölümlü taslak oluşturursa", 
         .should(($secim) => {
             expect($secim[0].selectedOptions[0].textContent).to.contain(seri);
         });
+    // Senaryo ortamında kuyruk eşzamanlıdır: taslak, işlemin isteği bitince hazırdır (bildirim kısa sürer).
+    cy.intercept('POST', /\/livewire[^/]*\/update$/).as('panelIstegi');
     cy.contains('Taslak oluştur').click();
-    cy.contains('Taslak hazırlanıyor').should('be.visible');
+    cy.wait('@panelIstegi', { timeout: 60000 }).its('response.statusCode').should('eq', 200);
 });
 
 Then('{string} serisinde {string} risalesinin kapağını ve okuma bağlantısını görür', (seri, baslik) => {

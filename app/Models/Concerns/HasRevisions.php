@@ -81,6 +81,26 @@ trait HasRevisions
     }
 
     /**
+     * Bu sürüme dönülürse değişecek alanlar (geri yüklemede korunan alanlar hariç). Panelde "Sürüm geçmişi"
+     * listesi (App\Filament\Content\RevisionHistoryAction) bunu gösterir.
+     *
+     * @return list<string>
+     */
+    public function revisionChanges(Revision $revision): array
+    {
+        $current = $this->getAttributes();
+        $changes = [];
+
+        foreach (Arr::except($revision->snapshot, [...$this->revisionExcluded(), ...$this->revisionRestoreExcluded()]) as $key => $value) {
+            if (self::comparableRevisionValue($value) !== self::comparableRevisionValue($current[$key] ?? null)) {
+                $changes[] = (string) $key;
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
      * Anlık görüntüye girmeyen alanlar.
      *
      * @return list<string>
@@ -125,5 +145,29 @@ trait HasRevisions
         $revision->save();
 
         return $revision;
+    }
+
+    /**
+     * Ham değerleri karşılaştırılabilir biçime getirir: sayı/dizgi farkı, null/boş dizgi ve JSON biçimlemesi yok sayılır.
+     */
+    private static function comparableRevisionValue(mixed $value): mixed
+    {
+        if ($value === null) {
+            return '';
+        }
+
+        if (is_string($value) && $value !== '' && in_array($value[0], ['[', '{'], true)) {
+            $decoded = json_decode($value, true);
+
+            if (json_last_error() === JSON_ERROR_NONE) {
+                return $decoded;
+            }
+        }
+
+        if (is_bool($value)) {
+            return $value ? '1' : '0';
+        }
+
+        return is_scalar($value) ? (string) $value : $value;
     }
 }

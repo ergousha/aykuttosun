@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Actions;
 
+use App\Domain\Content\ContentType;
 use App\Domain\Publishing\PreviewUrl;
 use Closure;
 use Filament\Actions\Action;
@@ -20,7 +21,8 @@ use Illuminate\Database\Eloquent\Model;
  *
  * İçerik modülünde (önizleme rotası ve görünümü modüle aittir, bkz. K-A2-03):
  *
- *     PreviewAction::make()->previewType('makale')                         // /onizleme/makale/{id}
+ *     PreviewAction::make()->previewType(ContentType::Makale)              // /onizleme/makale/{id}
+ *     PreviewAction::make()->previewType('makale')                         // aynısı (dizgi)
  *     PreviewAction::make()->previewUrlUsing(fn (Article $record): string => …) // özel adres
  */
 class PreviewAction extends Action
@@ -28,7 +30,7 @@ class PreviewAction extends Action
     /** Mobil ve masaüstü çerçeve genişlikleri (TG-TST-07 görünümleriyle aynı). */
     public const array VIEWPORTS = ['mobile' => [390, 844], 'desktop' => [1280, 800]];
 
-    protected string|Closure|null $previewType = null;
+    protected ContentType|string|Closure|null $previewType = null;
 
     protected ?Closure $previewUrlUsing = null;
 
@@ -56,7 +58,7 @@ class PreviewAction extends Action
             ->extraAttributes(['data-test' => 'preview-action']);
     }
 
-    public function previewType(string|Closure|null $type): static
+    public function previewType(ContentType|string|Closure|null $type): static
     {
         $this->previewType = $type;
 
@@ -82,6 +84,7 @@ class PreviewAction extends Action
         }
 
         $type = $this->evaluate($this->previewType);
+        $type = $type instanceof ContentType ? $type->value : $type;
         $key = $record?->getKey();
 
         if (! is_string($type) || $type === '' || ! is_int($key) && ! is_string($key)) {

@@ -82,7 +82,7 @@ Cypress onları `cy.request` ile çağırır (karar: `docs/kararlar.md` K-B4-06)
 
 **Yeni senaryo tohumu:** `tests/Senaryo/Seeders/<Ad>Seeder.php`, `Tests\Senaryo\ScenarioSeeder`'dan türer,
 `run()` içinde veriyi kurar, Cypress'e dönecek değerleri `$this->remember('anahtar', $deger)` ile kaydeder.
-Mevcut tohumlar: `empty`, `panel-user`.
+Mevcut tohumlar: `empty`, `panel-user`, `siir` (bir şiir; `status`, `audio`, `title`, `body`, `other` parametreleriyle).
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
@@ -114,6 +114,14 @@ yazılır.
 | `surum-gecmisi` | Panel düzenleme sayfası: "Sürüm geçmişi" düğmesi (pencerede "Bu sürüme dön") | C0 |
 | `pdf-taslak` | Panel liste sayfası: "PDF'ten taslak oluştur" düğmesi | C0 |
 | `icerik-sil`, `icerik-geri-yukle`, `icerik-kalici-sil` | Panel düzenleme sayfası: çöp kutusuna at / geri yükle / kalıcı sil (yalnızca Admin) | C0 |
+| `siir-listesi` | Şiirler listesi (`/siirler`, `.list`); şiir yoksa yerine `siir-listesi-bos` | C3 |
+| `siir-satiri` | Listede bir şiirin satırı (bağlantı) | C3 |
+| `siir-okuma` | Şiir okuma sayfasının gövdesi (`article.reader`) | C3 |
+| `siir-metni` | Şiir metni kapsayıcısı (`.prose.poem`); her alt öğe bir kıta, mısralar satır sonuyla, son kıta imza | C3 |
+| `siir-onceki`, `siir-sonraki` | Okuma sayfasında önceki / sonraki şiir bağlantısı | C3 |
+| `siir-ekle` | Panel şiir listesi: "Yeni şiir" düğmesi | C3 |
+| `siir-basligi`, `siir-metni-alani`, `siir-imzasi` | Panel şiir formu: başlık, şiir metni (düz metin alanı), yazar imzası | C3 |
+| `siir-kaydet` | Panel şiir formu: oluştur / kaydet düğmesi | C3 |
 
 ## Başlangıç senaryoları
 
@@ -122,3 +130,5 @@ yazılır.
 | `guvenlik/gizli-yollar.feature` (`@duman`, TG-ENV-07) | Etkin, geçiyor |
 | `kimlik/giris.feature` (`@panel`) | Etkin, geçiyor |
 | `kabuk/ana-sayfa.feature` (`@ziyaretci`) | Etkin, iki görünümde geçiyor |
+| `siir/okuma.feature` (`@ziyaretci @siir`, TG-APP-10/21/02) | Etkin, iki görünümde geçiyor |
+| `siir/panel.feature` (`@panel @siir`, TG-APP-10) | Etkin, iki görünümde geçiyor |

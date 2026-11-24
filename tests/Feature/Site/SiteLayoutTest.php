@@ -36,7 +36,7 @@ test('düzen eski sitenin kabuğunu çizer: üst menü, yan menü, alt çubuk, s
     $html = siteHtml();
 
     expect(linkTexts($html, 'nav-header-link'))->toBe(['Ana Sayfa', 'Aykut Tosun', 'Sohbetler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
-        ->and(linkTexts($html, 'footer-link'))->toBe(['İletişim', 'Mobil Uygulama'])
+        ->and(linkTexts($html, 'footer-link'))->toBe(['İletişim', 'Mobil Uygulama', 'Sitede Ara'])
         ->and(linkTexts($html, 'drawer-link'))->toContain('Mesnevî-i Şerîf Sohbetleri', 'Makaleler', 'Podcastler');
 
     expect($html)
@@ -79,7 +79,7 @@ test('kapalı, güvensiz adresli ve rotası olmayan öğeler gösterilmez', func
 
     $html = siteHtml();
 
-    expect(linkTexts($html, 'footer-link'))->toBe(['İletişim', 'Mobil Uygulama', 'Dış'])
+    expect(linkTexts($html, 'footer-link'))->toBe(['İletişim', 'Mobil Uygulama', 'Sitede Ara', 'Dış'])
         ->and($html)->not->toContain('javascript:')
         ->and($html)->toMatch('#href="https://www.tefekkurdenizi.com/"\s+target="_blank" rel="noopener"#');
 })->group('TG-APP-20', 'TG-SEC-08');

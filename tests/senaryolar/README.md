@@ -190,6 +190,8 @@ yazılır.
 | `sayfa-ekle`, `sayfa-olustur`, `sayfa-kaydet`, `sayfa-sitede-ac` | Panel Site › Sayfalar: "Yeni sayfa", oluşturma ve kaydetme düğmeleri, "Sitede aç" bağlantısı | C7 |
 | `sayfa-basligi`, `sayfa-alt-basligi`, `sayfa-govdesi` | Panel sayfa formu: başlık, alt başlık/giriş metni (`<input>`/`<textarea>`), içerik blokları | C7 |
 | `biyografi-giris-alani`, `uygulama-adim-ios`, `uygulama-adim-android`, `uygulama-adim-desktop` | Panel sayfa formu: biyografinin giriş paragrafı, rehberin platform adımları (`<input>`) | C7 |
+| `arama-formu`, `arama-kutusu`, `arama-gonder` | /arama: arama formu, sorgu kutusu (`name="q"`), "Ara" düğmesi | C-E |
+| `arama-ozeti`, `arama-grubu` (`data-tur` = ContentType), `arama-sonucu` | /arama: "… için N sonuç", tür grubu, sonuç satırı (sayfası olan türde bağlantı) | C-E |
 
 ## Başlangıç senaryoları
 
@@ -202,7 +204,7 @@ yazılır.
 | `gunluk-hikmet/vitrin.feature` (`@panel`, TG-APP-06/24) | Etkin, iki görünümde geçiyor |
 | `sozler/sozler.feature` (`@ziyaretci`, TG-APP-11/22) | Etkin, iki görünümde geçiyor |
 | `sozler/panel.feature` (`@panel`, TG-APP-06/11) | Etkin, iki görünümde geçiyor |
-| `icerik/makale.feature` (`@makale`; ziyaretçi ve panel) | Etkin, iki görünümde geçiyor (C2) |
+| `icerik/makale.feature` (`@makale`; ziyaretçi ve panel; site geneli arama taslağı TG-APP-22) | Etkin, iki görünümde geçiyor (C2, arama C-E) |
 | `siir/okuma.feature` (`@ziyaretci @siir`, TG-APP-10/21/02) | Etkin, iki görünümde geçiyor |
 | `siir/panel.feature` (`@panel @siir`, TG-APP-10) | Etkin, iki görünümde geçiyor |
 | `sohbet/sohbet-sayfasi.feature`, `sohbet/podcastler.feature` (`@sohbet`) | Etkin, iki görünümde geçiyor; YouTube istekleri sahte yanıtla karşılanır |

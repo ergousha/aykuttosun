@@ -230,3 +230,32 @@ Then('ziyaretçi makaleleri editörün belirlediği sırayla görür', () => {
         ]);
     });
 });
+
+// Site geneli arama (TG §9.2, TG-APP-22; /arama, docs/kararlar.md K-CE-05).
+Given('başlığında {string} geçen yayında bir makale var', (kelime) => {
+    makaleTohumla({
+        yazilar: [
+            { baslik: `${kelime} Yolunda Edep`, tarih: '2026-11-20' },
+            { baslik: 'Şükür Üzerine', tarih: '2026-11-19' },
+        ],
+    });
+});
+
+When('ziyaretçi {string} kelimesini ararsa', (sorgu) => {
+    cy.visit('/arama');
+    cy.dt('arama-kutusu').clear().type(sorgu);
+    cy.dt('arama-gonder').click();
+    cy.location('search').should('contain', 'q=');
+});
+
+Then('sonuçlarda bu makaleyi görür', () => {
+    cy.get('@veri').then((veri) => {
+        const [baslik] = Object.keys(veri.yazilar);
+        // Tohumda yalnızca iki makale var; "Şükür Üzerine" sonuçlarda olmamalı.
+        cy.dt('arama-grubu').should('have.length', 1);
+        cy.dt('arama-sonucu')
+            .should('have.length', 1)
+            .and('contain', baslik)
+            .and('have.attr', 'href', veri.yazilar[baslik]);
+    });
+});

@@ -59,3 +59,15 @@
     Diyelim ki tarihe göre sıralanan üç makale ve bir editör hesabı var
     Eğer ki editör makaleler ekranında sıralamayı "Elle belirlenen sıra" olarak değiştirirse
     O zaman ziyaretçi makaleleri editörün belirlediği sırayla görür
+
+  @TG-APP-22 @ziyaretci
+  Senaryo taslağı: Arama şapkalı harf ve büyük-küçük harf farkını gözetmez
+    Diyelim ki başlığında "İrfân" geçen yayında bir makale var
+    Eğer ki ziyaretçi "<sorgu>" kelimesini ararsa
+    O zaman sonuçlarda bu makaleyi görür
+
+    Örnekler:
+      | sorgu |
+      | irfan |
+      | İRFÂN |
+      | irfân |

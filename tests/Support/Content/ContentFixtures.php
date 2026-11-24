@@ -41,7 +41,7 @@ final class ContentFixtures
             ContentType::Deneme => Essay::query()->create(['title' => $title, 'body' => $body, ...$published]),
             ContentType::Siir => Poem::query()->create(['title' => $title, 'body' => "Birinci mısra\n".$text, ...$published]),
             ContentType::KulliyatSerisi => KulliyatFixtures::series(['title' => $title, 'description' => $text, ...$attributes]),
-            ContentType::Eser => KulliyatFixtures::book(attributes: ['title' => $title, 'subtitle' => $text, ...$attributes]),
+            ContentType::Eser => KulliyatFixtures::book(KulliyatFixtures::series(['title' => 'Eser Serisi']), ['title' => $title, 'subtitle' => $text, ...$attributes]),
             ContentType::Sohbet => TalkSeries::query()->create(['title' => $title, 'summary' => $text, 'description' => [$text], ...$published]),
             ContentType::Sayfa => Page::query()->create(['template' => PageTemplate::General, 'title' => $title, 'subtitle' => $text, 'body' => $body, ...$published]),
         };

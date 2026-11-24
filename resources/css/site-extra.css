@@ -17,6 +17,7 @@
 @import url('./moduller/kulliyat.css');
 @import url('./moduller/sohbet.css');
 @import url('./moduller/sayfalar.css');
+@import url('./moduller/arama.css');
 
 /* 2. İçerik blokları (App\Domain\Blocks\BlockRenderer) */
 .footnotes {

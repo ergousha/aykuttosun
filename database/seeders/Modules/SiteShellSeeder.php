@@ -118,6 +118,8 @@ class SiteShellSeeder extends Seeder
             MenuLocation::Footer->value => ['Sayfa altı', [
                 ['label' => 'İletişim', 'url' => '/iletisim'],
                 ['label' => 'Mobil Uygulama', 'url' => '/uygulama'],
+                // Eski sitede genel arama yoktu; yeni veritabanlarında sayfa altına eklenir (K-CE-05).
+                ['label' => 'Sitede Ara', 'link_type' => MenuLinkType::Route, 'route_name' => 'site.arama'],
             ]],
         ];
     }

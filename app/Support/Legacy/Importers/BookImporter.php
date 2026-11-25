@@ -86,7 +86,7 @@ final class BookImporter extends RecordImporter
         return Book::query()->withTrashed()->where('slug', $item->key)->first();
     }
 
-    protected function targetProfile(Model $model): ?FormatProfile
+    protected function targetProfile(Model $model): FormatProfile
     {
         return FormatProfiles::fromBlocks($model->getAttribute('body'), withSections: true);
     }

@@ -29,9 +29,7 @@ final class ImportLedger
      */
     public function entries(LegacyType $type): array
     {
-        if (! isset($this->entries[$type->value])) {
-            $this->entries[$type->value] = LegacyImport::query()->where('type', $type->value)->get()->keyBy('legacy_key')->all();
-        }
+        $this->entries[$type->value] ??= LegacyImport::query()->where('type', $type->value)->get()->keyBy('legacy_key')->all();
 
         return $this->entries[$type->value];
     }
@@ -48,7 +46,7 @@ final class ImportLedger
     {
         $entry = $this->entry($type, $key);
 
-        if ($entry === null || $entry->target_id === null || $entry->target_type !== $class) {
+        if (! $entry instanceof LegacyImport || $entry->target_id === null || $entry->target_type !== $class) {
             return null;
         }
 

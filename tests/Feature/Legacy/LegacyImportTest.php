@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domain\Legacy\ContentHash;
 use App\Domain\Legacy\LegacyType;
-use App\Domain\Media\MediaRole;
 use App\Domain\Publishing\ContentStatus;
 use App\Models\Article;
 use App\Models\AuditLog;
@@ -200,7 +200,7 @@ test('kaydedilen içerik kaynaktan farklıysa (dönüştürme hatası) rapor iç
     array_splice($body, 3, 2);
     DB::table('books')->where('id', $book->id)->update(['body' => json_encode($body, JSON_UNESCAPED_UNICODE)]);
     $entry = LegacyImport::query()->where('type', 'eser')->where('legacy_key', 'tevekkul')->sole();
-    $entry->update(['target_hash' => App\Domain\Legacy\ContentHash::of($book->refresh()->only(['series_id', 'series_number', 'title', 'subtitle', 'body']))]);
+    $entry->update(['target_hash' => ContentHash::of($book->refresh()->only(['series_id', 'series_number', 'title', 'subtitle', 'body']))]);
     $poem = Poem::query()->where('slug', 'edeb-ya-hu')->sole();
     DB::table('poems')->where('id', $poem->id)->update(['body' => 'Tek mısra']);
     LegacyImport::query()->where('type', 'siir')->where('legacy_key', 'edeb-ya-hu')->update(['target_hash' => null]);

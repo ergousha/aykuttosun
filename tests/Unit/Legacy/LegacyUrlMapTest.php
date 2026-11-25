@@ -32,7 +32,7 @@ test('eski dalın her dosyası eşlenir: 49 sayfa, logolar yönlendirme, simgele
         ->and($byKind[LegacyUrlKind::Route->value])->toBe(['/manifest.webmanifest', '/robots.txt', '/sitemap.xml', '/sw.js'])
         ->and($byKind[LegacyUrlKind::Removed->value])->toContain('/assets/data.js', '/404.html', '/tools/build.js', '/.htaccess', '/Siteyi Yerelde Ac.bat');
 
-    $paths = array_column(array_map(static fn ($url): array => (array) $url, $urls), null, 'legacyPath');
+    $paths = array_column(array_map(static fn (LegacyUrl $url): array => (array) $url, $urls), null, 'legacyPath');
 
     expect(LegacyUrlMap::map('makale/kalplerin-anahtari-sukur/index.html'))
         ->toEqual(new LegacyUrl('/makale/kalplerin-anahtari-sukur/', LegacyUrlKind::Page, '/makale/kalplerin-anahtari-sukur', 'Sayfa; eğik çizgili eski adres kalıcı olarak (301) eğik çizgisize gider'))

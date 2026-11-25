@@ -420,7 +420,7 @@ final class JsLiteral
         while ($this->position < $this->length) {
             $char = $this->source[$this->position];
 
-            if ($char === ' ' || $char === "\t" || $char === "\n" || $char === "\r" || $char === "\f" || $char === "\v") {
+            if (in_array($char, [' ', "\t", "\n", "\r", "\f", "\v"], true)) {
                 $this->position++;
 
                 continue;

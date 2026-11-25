@@ -16,7 +16,7 @@ test('seçilen türler bağlı oldukları türlerle, aktarım sırasıyla', func
 test('tür adları virgül veya boşlukla, büyük/küçük harf duyarsız okunur', function (): void {
     expect(LegacyType::parseList(['makale, Deneme', 'siir', 'makale', '']))->toBe([LegacyType::Article, LegacyType::Essay, LegacyType::Poem])
         ->and(LegacyType::parseList([]))->toBe([])
-        ->and(fn () => LegacyType::parseList(['makaleler']))->toThrow(LegacySourceError::class, 'Bilinmeyen aktarım türü: "makaleler". Geçerli türler: medya, ayar');
+        ->and(fn (): array => LegacyType::parseList(['makaleler']))->toThrow(LegacySourceError::class, 'Bilinmeyen aktarım türü: "makaleler". Geçerli türler: medya, ayar');
 })->group('TG-DB-12');
 
 test('her türün Türkçe adı var', function (): void {

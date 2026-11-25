@@ -7,6 +7,7 @@ namespace App\Support\Legacy\Importers;
 use App\Domain\Legacy\LegacyDataset;
 use App\Domain\Legacy\LegacyType;
 use App\Models\DailyWisdomEntry;
+use App\Models\LegacyImport;
 use App\Support\Legacy\ImportContext;
 use App\Support\Legacy\ImportItem;
 use App\Support\Legacy\RecordImporter;
@@ -48,7 +49,7 @@ final class DailyWisdomImporter extends RecordImporter
 
         return [$key => new ImportItem(
             key: $key,
-            label: 'Günlük hikmet takvimi ('.($existing !== null ? 'aktarılan gün' : $date).')',
+            label: 'Günlük hikmet takvimi ('.($existing instanceof LegacyImport ? 'aktarılan gün' : $date).')',
             content: [
                 'verse_id' => $verse !== null ? $ledger->targetId(LegacyType::Verse, VerseImporter::key($verse['metin'])) : null,
                 'hadith_id' => $hadith !== null ? $ledger->targetId(LegacyType::Hadith, HadithImporter::key($hadith['metin'])) : null,

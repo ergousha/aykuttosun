@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Legacy\LegacyUrl;
 use App\Domain\Legacy\LegacyUrlKind;
 use App\Domain\Legacy\LegacyUrlMap;
 use App\Models\Poem;
@@ -62,10 +63,10 @@ test('içerik sayfasında başlık eski veriyle uyuşmazsa ve sayfa açılmazsa 
         ->and($checker->check(LegacyUrlMap::map('baska.txt'))->ok)->toBeFalse()
         ->and($checker->check(LegacyUrlMap::map('icons/olmayan.png'))->problem)->toBe('public/icons/olmayan.png yok')
         ->and($checker->check(LegacyUrlMap::map('logo/png/olmayan.png'))->problem)->toBe('beklenen 301 → /brand/png/olmayan.png')
-        ->and($checker->check(new App\Domain\Legacy\LegacyUrl('/yazilar', LegacyUrlKind::Removed, null, ''))->problem)->toBe('kaldırılan dosya 403/404 dönmeli')
-        ->and($checker->check(new App\Domain\Legacy\LegacyUrl('/olmayan-rota', LegacyUrlKind::Route, '/olmayan-rota', ''))->outcome)->toBe('404')
-        ->and($checker->check(new App\Domain\Legacy\LegacyUrl('/yazilar', LegacyUrlKind::Page, '/makaleler', ''))->problem)->toBe('beklenen adres /makaleler, varılan /yazilar')
-        ->and($checker->check(new App\Domain\Legacy\LegacyUrl('/yazilar/', LegacyUrlKind::Page, '/yazilar', ''))->outcome)->toBe('301 → /yazilar → 200');
+        ->and($checker->check(new LegacyUrl('/yazilar', LegacyUrlKind::Removed, null, ''))->problem)->toBe('kaldırılan dosya 403/404 dönmeli')
+        ->and($checker->check(new LegacyUrl('/olmayan-rota', LegacyUrlKind::Route, '/olmayan-rota', ''))->outcome)->toBe('404')
+        ->and($checker->check(new LegacyUrl('/yazilar', LegacyUrlKind::Page, '/makaleler', ''))->problem)->toBe('beklenen adres /makaleler, varılan /yazilar')
+        ->and($checker->check(new LegacyUrl('/yazilar/', LegacyUrlKind::Page, '/yazilar', ''))->outcome)->toBe('301 → /yazilar → 200');
 })->group('TG-DB-12');
 
 test('eski logo adresleri /brand altına kalıcı yönlendirilir; olmayan veya uyumsuz dosya 404', function (): void {

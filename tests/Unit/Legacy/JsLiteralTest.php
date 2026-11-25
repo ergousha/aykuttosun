@@ -78,7 +78,7 @@ test('tek değer, BOM ve sondaki noktalı virgüller', function (): void {
 })->group('TG-DB-12');
 
 test('veri olmayan veya bozuk kaynak satır ve sütunla reddedilir', function (string $source, string $message): void {
-    expect(fn () => JsLiteral::assignments($source))->toThrow(LegacySourceError::class, $message);
+    expect(fn (): array => JsLiteral::assignments($source))->toThrow(LegacySourceError::class, $message);
 })->with([
     'değişken' => ['window.TD = {a: b};', 'Veri olmayan değer: b (satır 1, sütun 17).'],
     'fonksiyon' => ['window.TD = {a: f()};', 'Veri olmayan değer: f'],
@@ -103,7 +103,7 @@ test('veri olmayan veya bozuk kaynak satır ve sütunla reddedilir', function (s
 ])->group('TG-DB-12');
 
 test('tek değerden sonra fazladan içerik reddedilir', function (): void {
-    expect(fn () => JsLiteral::parse('{} {}'))->toThrow(LegacySourceError::class, 'Değerden sonra beklenmeyen karakter (satır 1, sütun 4).');
+    expect(fn (): mixed => JsLiteral::parse('{} {}'))->toThrow(LegacySourceError::class, 'Değerden sonra beklenmeyen karakter (satır 1, sütun 4).');
 
     try {
         JsLiteral::parse("{\n\n  a: x}");

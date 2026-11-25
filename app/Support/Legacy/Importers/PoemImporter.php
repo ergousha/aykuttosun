@@ -69,7 +69,7 @@ final class PoemImporter extends RecordImporter
         return Poem::query()->withTrashed()->where('slug', $item->key)->first();
     }
 
-    protected function targetProfile(Model $model): ?FormatProfile
+    protected function targetProfile(Model $model): FormatProfile
     {
         $body = $model->getAttribute('body');
         $signature = $model->getAttribute('signature');

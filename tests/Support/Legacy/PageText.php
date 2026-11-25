@@ -32,7 +32,7 @@ final class PageText
         }
 
         $texts = [];
-        $nodes = (new DOMXPath($document))->query($xpath);
+        $nodes = new DOMXPath($document)->query($xpath);
 
         foreach ($nodes === false ? [] : $nodes as $node) {
             if ($node instanceof DOMNode) {

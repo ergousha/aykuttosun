@@ -58,10 +58,10 @@ test('boş veya eksik alanlar', function (): void {
 })->group('TG-DB-12');
 
 test('okunamayan dosya ve eksik değişken Türkçe iletiyle reddedilir', function (): void {
-    expect(fn () => LegacyDataset::fromFiles('/olmayan/data.js', '/olmayan/risaleler.js'))
+    expect(fn (): LegacyDataset => LegacyDataset::fromFiles('/olmayan/data.js', '/olmayan/risaleler.js'))
         ->toThrow(LegacySourceError::class, 'Eski veri dosyası okunamıyor: /olmayan/data.js')
-        ->and(fn () => LegacyDataset::fromSources('window.BASKA = {};', 'window.TD_RISALE = {};'))
+        ->and(fn (): LegacyDataset => LegacyDataset::fromSources('window.BASKA = {};', 'window.TD_RISALE = {};'))
         ->toThrow(LegacySourceError::class, 'data.js içinde "window.TD = {…}" nesnesi yok.')
-        ->and(fn () => LegacyDataset::fromSources('window.TD = {};', 'window.TD_RISALE = {a: };'))
+        ->and(fn (): LegacyDataset => LegacyDataset::fromSources('window.TD = {};', 'window.TD_RISALE = {a: };'))
         ->toThrow(LegacySourceError::class, 'risaleler.js okunamadı: Değer bekleniyordu');
 })->group('TG-DB-12');

@@ -42,13 +42,7 @@ final class ImportReport
 
     public function ok(): bool
     {
-        foreach ($this->results as $result) {
-            if (! $result->ok()) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($this->results, fn (TypeResult $result): bool => $result->ok());
     }
 
     /**

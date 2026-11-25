@@ -18,3 +18,5 @@ docs/
 !*.blade.php
 # legacy dalını eşitleyen iş akışı değiştirilmeden korunur
 .github/workflows/sync-tefekkurdenizi.yml
+# Eski sitenin birebir HTML örnekleri (sadakat testi; bin/legacy-snapshot üretir, K-D4-08)
+tests/Support/Legacy/sayfalar/

@@ -87,7 +87,7 @@ test('kapaklar, PDF\'ler, portre ve kurumsal logolar kütüphaneye alınıp kay�
 
 test('kütüphanede aynı dosya varsa yeniden yüklenmez; editörün seçtiği kapağa --force olmadan dokunulmaz', function (): void {
     $existing = app(MediaUploader::class)->upload($this->directory.'/risale-2-kapak.png', 'elle.png', ['title' => 'Elle yüklenen']);
-    LegacyImports::run(media: true, mediaDirectory: $this->directory, types: [LegacyType::Book]);
+    LegacyImports::run(types: [LegacyType::Book], media: true, mediaDirectory: $this->directory);
 
     $tevhid = Book::query()->where('slug', 'hakiki-tevhid')->sole();
 
@@ -97,7 +97,7 @@ test('kütüphanede aynı dosya varsa yeniden yüklenmez; editörün seçtiği k
     $chosen = app(MediaUploader::class)->upload($this->fixtures->png(99, 99, 'secilen.png'), 'secilen.png');
     $tevhid->syncMedia(MediaRole::Cover, $chosen->id);
 
-    $report = LegacyImports::run(media: true, mediaDirectory: $this->directory, types: [LegacyType::Book]);
+    $report = LegacyImports::run(types: [LegacyType::Book], media: true, mediaDirectory: $this->directory);
 
     expect($report->ok())->toBeTrue()
         ->and($report->messages()['warnings'])->toContain(
@@ -106,7 +106,7 @@ test('kütüphanede aynı dosya varsa yeniden yüklenmez; editörün seçtiği k
         )
         ->and($tevhid->refresh()->mediaIdsFor(MediaRole::Cover))->toBe([$chosen->id]);
 
-    LegacyImports::run(force: true, media: true, mediaDirectory: $this->directory, types: [LegacyType::Book]);
+    LegacyImports::run(force: true, types: [LegacyType::Book], media: true, mediaDirectory: $this->directory);
 
     expect($tevhid->refresh()->mediaIdsFor(MediaRole::Cover))->toBe([$existing->id]);
 })->group('TG-DB-12');
@@ -114,7 +114,7 @@ test('kütüphanede aynı dosya varsa yeniden yüklenmez; editörün seçtiği k
 test('dizinde olmayan dosya --indir olmadan raporu başarısız yapar; --medyasiz medyayı atlar', function (): void {
     unlink($this->directory.'/risale-3-kapak.png');
 
-    $report = LegacyImports::run(media: true, mediaDirectory: $this->directory, types: [LegacyType::Book]);
+    $report = LegacyImports::run(types: [LegacyType::Book], media: true, mediaDirectory: $this->directory);
     $failures = implode("\n", $report->messages()['failures']);
 
     expect($report->ok())->toBeFalse()
@@ -122,7 +122,7 @@ test('dizinde olmayan dosya --indir olmadan raporu başarısız yapar; --medyasi
         ->and($failures)->toContain('İndirmek için --indir verin')
         ->and($failures)->toContain('Medya: kaynakta 12, hedefte 11 kayıt var.')
         ->and($failures)->toContain('Eserler (risaleler): İhsan (/risale/ihsan): Kapak görseli bağlı değil.')
-        ->and(LegacyImports::run(media: false, types: [LegacyType::Book])->ok())->toBeTrue();
+        ->and(LegacyImports::run(types: [LegacyType::Book], media: false)->ok())->toBeTrue();
 })->group('TG-DB-12');
 
 test('--indir dosyayı izin listesindeki alandan indirir; izin yoksa Türkçe yol gösterir', function (): void {
@@ -132,7 +132,7 @@ test('--indir dosyayı izin listesindeki alandan indirir; izin yoksa Türkçe yo
 
     Http::fake([$url => Http::response($pdf)]);
 
-    $blocked = LegacyImports::run(media: true, mediaDirectory: $this->directory, download: true, types: [LegacyType::Media]);
+    $blocked = LegacyImports::run(types: [LegacyType::Media], media: true, mediaDirectory: $this->directory, download: true);
 
     expect(implode("\n", $blocked->messages()['failures']))
         ->toContain('İndirme dış HTTP izin listesinde değil: www.tefekkurdenizi.com. Aktarım süresince .env dosyasına OUTBOUND_ALLOWLIST_EXTRA=www.tefekkurdenizi.com ekleyin');
@@ -142,7 +142,7 @@ test('--indir dosyayı izin listesindeki alandan indirir; izin yoksa Türkçe yo
     Http::globalMiddleware(new OutboundAllowlist(['static.wixstatic.com', 'www.tefekkurdenizi.com']));
     Http::fake([$url => Http::response($pdf), '*' => Http::response('', 404)]);
 
-    $report = LegacyImports::run(media: true, mediaDirectory: $this->directory, download: true, types: [LegacyType::Media]);
+    $report = LegacyImports::run(types: [LegacyType::Media], media: true, mediaDirectory: $this->directory, download: true);
 
     expect($report->ok())->toBeTrue(implode("\n", $report->messages()['failures']))
         ->and(file_get_contents($this->directory.'/risale-4-pdf.pdf'))->toBe($pdf)

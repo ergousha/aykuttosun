@@ -81,7 +81,7 @@ final class LegacyContactChannels
     private static function handle(string $url, string $prefix = ''): string
     {
         $path = trim((string) parse_url($url, PHP_URL_PATH), '/');
-        $segment = $path === '' ? '' : (string) array_last(explode('/', $path));
+        $segment = $path === '' ? '' : array_last(explode('/', $path));
 
         if ($segment === '') {
             return '';

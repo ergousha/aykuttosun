@@ -2854,7 +2854,9 @@ provası ve geçiş günü adımları `docs/gecis.md` §8a.
   veriyi geçici bir `--kaynak` dizinine yazar.
 
 ### K-D4-10 · Ortak dosya değişiklikleri
-- `database/legacy/data.js` (yeniden eşitleme, K-D4-01); `tests/senaryolar/README.md` (`aktarim` tohumu);
+- `database/legacy/data.js` (yeniden eşitleme, K-D4-01); `tests/Feature/DailyWisdom/LegacyImportTest.php` (C1: âyet
+  ve hadis beklentileri sabit değer yerine eşitlenen veriden okunur; eşitlemeyle "Bakara 110" → "Bakara 112" ve boş
+  hadis girişi geldi); `.prettierignore` (eski HTML örnekleri birebir korunur); `tests/senaryolar/README.md` (`aktarim` tohumu);
   `docs/uygulama-plani.md` §3 (iki satır), `docs/gecis.md` (§8a ve §9). Yeni: `routes/site/eski-adresler.php`,
   `app/Http/Controllers/Site/LegacyLogoController.php`, `bin/legacy-snapshot`, `docs/eski-adresler.md`.
 - composer/npm, `config/*` (izin listesi dahil), `bootstrap/*`, panel sağlayıcısı, `NavigationGroup`, `routes/console.php`

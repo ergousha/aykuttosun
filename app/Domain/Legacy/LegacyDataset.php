@@ -101,12 +101,12 @@ final readonly class LegacyDataset
      */
     public function dataJs(): string
     {
-        return 'window.'.self::DATA_VARIABLE.' = '.self::json($this->data).';';
+        return 'window.'.self::DATA_VARIABLE.' = '.$this->json($this->data).';';
     }
 
     public function risalelerJs(): string
     {
-        return 'window.'.self::RISALE_VARIABLE.' = '.self::json($this->risaleTexts).';';
+        return 'window.'.self::RISALE_VARIABLE.' = '.$this->json($this->risaleTexts).';';
     }
 
     /**
@@ -153,7 +153,7 @@ final readonly class LegacyDataset
         $verse = $this->map('ayet');
         $text = self::text($verse, 'metin');
 
-        return $text === '' ? null : ['kaynak' => self::text($verse, 'kaynak'), 'metin' => self::rawText($verse, 'metin')];
+        return $text === '' ? null : ['kaynak' => self::text($verse, 'kaynak'), 'metin' => $this->rawText($verse, 'metin')];
     }
 
     /**
@@ -167,7 +167,7 @@ final readonly class LegacyDataset
         return $text === '' ? null : [
             'kaynak' => self::text($hadith, 'kaynak'),
             'giris' => self::text($hadith, 'giris'),
-            'metin' => self::rawText($hadith, 'metin'),
+            'metin' => $this->rawText($hadith, 'metin'),
         ];
     }
 
@@ -203,7 +203,7 @@ final readonly class LegacyDataset
     /**
      * @param  array<array-key, mixed>  $values
      */
-    private static function rawText(array $values, string $key): string
+    private function rawText(array $values, string $key): string
     {
         $value = $values[$key] ?? null;
 
@@ -213,8 +213,8 @@ final readonly class LegacyDataset
     /**
      * @param  array<array-key, mixed>  $value
      */
-    private static function json(array $value): string
+    private function json(array $value): string
     {
-        return (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 }

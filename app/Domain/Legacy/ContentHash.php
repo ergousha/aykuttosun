@@ -26,7 +26,7 @@ final class ContentHash
      */
     public static function of(array $values): string
     {
-        return hash('sha256', (string) json_encode(self::canonical($values), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode(self::canonical($values), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR));
     }
 
     public static function canonical(mixed $value): mixed

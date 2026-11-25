@@ -9,6 +9,7 @@ use App\Domain\Legacy\LegacyMediaCatalog;
 use App\Domain\Legacy\LegacyMediaItem;
 use App\Domain\Legacy\LegacyType;
 use App\Domain\Media\MediaStatus;
+use App\Models\LegacyImport;
 use App\Models\Media;
 use App\Support\Legacy\ImportContext;
 use App\Support\Legacy\LegacyMediaFiles;
@@ -91,7 +92,7 @@ final readonly class MediaImporter implements TypeImporter
 
                 if ($current instanceof Media && $current->id === $media->id) {
                     $result->unchanged++;
-                } elseif ($entry === null && ! $reused) {
+                } elseif (! $entry instanceof LegacyImport && ! $reused) {
                     $result->created++;
                 } else {
                     $result->updated++;

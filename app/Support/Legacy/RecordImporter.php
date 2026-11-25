@@ -11,6 +11,7 @@ use App\Domain\Legacy\LegacyType;
 use App\Domain\Legacy\TypeResult;
 use App\Domain\Media\MediaRole;
 use App\Models\Concerns\HasMedia;
+use App\Models\LegacyImport;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -90,7 +91,7 @@ abstract class RecordImporter implements TypeImporter
             if (! $model instanceof Model) {
                 $model = $this->existing($item);
 
-                if ($model instanceof Model && $entry === null) {
+                if ($model instanceof Model && ! $entry instanceof LegacyImport) {
                     $result->warn($item->label.': aktarım kaydı yok; aynı anahtarlı var olan kayıt denetlendi.');
                 }
             }
@@ -109,7 +110,7 @@ abstract class RecordImporter implements TypeImporter
 
             $result->target++;
 
-            if ($entry !== null && $entry->target_hash !== null && $entry->target_hash !== $this->hash($model, $item)) {
+            if ($entry instanceof LegacyImport && $entry->target_hash !== null && $entry->target_hash !== $this->hash($model, $item)) {
                 $result->warn($item->label.': panelde düzenlenmiş; içerik ve biçim denetimi atlandı.');
 
                 continue;
@@ -171,7 +172,7 @@ abstract class RecordImporter implements TypeImporter
             return;
         }
 
-        if (! $adopted && $entry !== null && $entry->target_hash !== null && $entry->target_hash !== $this->hash($model, $item) && ! $force) {
+        if (! $adopted && $entry instanceof LegacyImport && $entry->target_hash !== null && $entry->target_hash !== $this->hash($model, $item) && ! $force) {
             $result->skipped++;
             $result->warn($item->label.': panelde düzenlenmiş; dokunulmadı (üzerine yazmak için --force).');
 
@@ -205,8 +206,9 @@ abstract class RecordImporter implements TypeImporter
             $model->save();
         }
 
+        $meta = $entry instanceof LegacyImport ? $entry->meta : null;
         /** @var array<string, int>|null $previousMedia */
-        $previousMedia = is_array($entry?->meta['media'] ?? null) ? $entry->meta['media'] : null;
+        $previousMedia = is_array($meta) && is_array($meta['media'] ?? null) ? $meta['media'] : null;
         $media = $this->syncMedia($model, $item, $previousMedia, $context, $result);
         $mediaChanged = $media !== ($previousMedia ?? []);
         $ledger->record($type, $item->key, $model, $item->sourceHash(), $this->hash($model->refresh(), $item), ['media' => $media]);
@@ -242,8 +244,7 @@ abstract class RecordImporter implements TypeImporter
                 continue;
             }
 
-            /** @var list<int> $current */
-            $current = $model->mediaIdsFor($role);
+            $current = $this->mediaIds($model, $role);
 
             if ($current === [$mediaId]) {
                 $linked[$roleValue] = $mediaId;
@@ -252,7 +253,10 @@ abstract class RecordImporter implements TypeImporter
             }
 
             if ($current === [] || $current === [($previous[$roleValue] ?? null)] || $context->options->force) {
-                $model->syncMedia($role, $mediaId);
+                if (method_exists($model, 'syncMedia')) {
+                    $model->syncMedia($role, $mediaId);
+                }
+
                 $linked[$roleValue] = $mediaId;
 
                 continue;
@@ -306,7 +310,7 @@ abstract class RecordImporter implements TypeImporter
         foreach ($item->media as $roleValue => $mediaKey) {
             $role = MediaRole::from($roleValue);
             $mediaId = $context->ledger->targetId(LegacyType::Media, $mediaKey);
-            $current = $model->mediaIdsFor($role);
+            $current = $this->mediaIds($model, $role);
 
             if ($mediaId !== null && in_array($mediaId, $current, true)) {
                 continue;
@@ -337,12 +341,22 @@ abstract class RecordImporter implements TypeImporter
         foreach (array_keys($model->getDirty()) as $field) {
             $original = $model->getOriginal($field);
 
-            if ($original !== null && $original !== '' && $original !== []) {
+            if (! in_array($original, [null, '', []], true)) {
                 $conflicts[] = $field;
             }
         }
 
         return $conflicts;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function mediaIds(Model $model, MediaRole $role): array
+    {
+        $ids = method_exists($model, 'mediaIdsFor') ? $model->mediaIdsFor($role) : [];
+
+        return is_array($ids) ? array_values(array_map(intval(...), array_filter($ids, is_numeric(...)))) : [];
     }
 
     private function isTrashed(Model $model): bool

@@ -84,7 +84,7 @@ final readonly class LegacyMediaFiles
         } catch (OutboundRequestBlocked) {
             throw new RuntimeException('İndirme dış HTTP izin listesinde değil: '.$item->host().'. Aktarım süresince .env dosyasına OUTBOUND_ALLOWLIST_EXTRA='.$item->host().' ekleyin (yapılandırma önbelleği varsa php artisan config:cache) ya da dosyayı '.$target.' olarak koyun.');
         } catch (ConnectionException $exception) {
-            throw new RuntimeException('İndirilemedi ('.$item->url.'): '.$exception->getMessage());
+            throw new RuntimeException('İndirilemedi ('.$item->url.'): '.$exception->getMessage(), $exception->getCode(), $exception);
         }
 
         if (! $response->successful() || $response->body() === '') {
@@ -95,7 +95,7 @@ final readonly class LegacyMediaFiles
             File::put($target.'.part', $response->body());
             File::move($target.'.part', $target);
         } catch (Throwable $exception) {
-            throw new RuntimeException('İndirilen dosya yazılamadı ('.$target.'): '.$exception->getMessage(), previous: $exception);
+            throw new RuntimeException('İndirilen dosya yazılamadı ('.$target.'): '.$exception->getMessage(), $exception->getCode(), previous: $exception);
         }
 
         return $target;

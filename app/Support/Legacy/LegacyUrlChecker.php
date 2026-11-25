@@ -72,7 +72,7 @@ final readonly class LegacyUrlChecker
         $expected = $headings[$url->target] ?? null;
 
         if ($expected !== null) {
-            $heading = self::heading((string) $response->getContent());
+            $heading = $this->heading((string) $response->getContent());
 
             if (FormatProfile::normalize($heading) !== FormatProfile::normalize($expected)) {
                 return LegacyUrlCheck::failed($url, $chain, 'başlık "'.$heading.'", beklenen "'.$expected.'"');
@@ -156,7 +156,7 @@ final readonly class LegacyUrlChecker
         return $response;
     }
 
-    private static function heading(string $html): string
+    private function heading(string $html): string
     {
         if (preg_match('#<h1[^>]*>(.*?)</h1>#su', $html, $match) !== 1) {
             return '';

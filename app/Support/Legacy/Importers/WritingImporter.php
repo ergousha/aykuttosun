@@ -82,7 +82,7 @@ abstract class WritingImporter extends RecordImporter
         return $this->modelClass()::query()->withTrashed()->where('slug', $item->key)->first();
     }
 
-    protected function targetProfile(Model $model): ?FormatProfile
+    protected function targetProfile(Model $model): FormatProfile
     {
         return FormatProfiles::fromBlocks($model->getAttribute('body'));
     }

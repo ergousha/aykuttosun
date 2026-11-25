@@ -8,6 +8,7 @@ use App\Domain\Legacy\ContentHash;
 use App\Domain\Legacy\LegacyDataset;
 use App\Domain\Legacy\LegacyType;
 use App\Domain\Settings\Settings;
+use App\Models\LegacyImport;
 use App\Support\Legacy\ImportContext;
 use App\Support\Legacy\TypeImporter;
 use Throwable;
@@ -61,9 +62,9 @@ final readonly class SettingImporter implements TypeImporter
                 $entry = $context->ledger->entry($this->type(), $key);
                 $current = $this->settings->get($key);
                 $currentHash = ContentHash::of(['value' => $current]);
-                $untouched = $entry === null
-                    ? ($current === null || $current === '' || $current === $value)
-                    : $entry->target_hash === $currentHash;
+                $untouched = $entry instanceof LegacyImport
+                    ? ($entry->target_hash === $currentHash)
+                    : in_array($current, [null, '', $value], true);
 
                 if (! $untouched && ! $context->options->force) {
                     $result->skipped++;
@@ -77,7 +78,7 @@ final readonly class SettingImporter implements TypeImporter
                 } else {
                     $this->settings->set($key, $value);
 
-                    if ($entry === null && ($current === null || $current === '')) {
+                    if (! $entry instanceof LegacyImport && ($current === null || $current === '')) {
                         $result->created++;
                     } else {
                         $result->updated++;
@@ -113,7 +114,7 @@ final readonly class SettingImporter implements TypeImporter
 
             if ($current === $value) {
                 $result->formatChecked++;
-            } elseif ($entry !== null && $entry->target_hash !== ContentHash::of(['value' => $current])) {
+            } elseif ($entry instanceof LegacyImport && $entry->target_hash !== ContentHash::of(['value' => $current])) {
                 $result->warn($key.': panelde değiştirilmiş; içerik denetimi atlandı.');
             } else {
                 $result->fail($key.': değer kaynakla aynı değil.');

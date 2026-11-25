@@ -2719,3 +2719,196 @@ yazılan ortak parçalar. Ekran, rota ve görünüm yoktur; paketler bunları **
   Unit'i kapsamla, Arch'ı kapsamsız ayrı koşar (mimari testler uygulama satırı çalıştırmaz, kapsam eşiğine katkısı yok).
   Üretim sınırı (256M) korunur. `bin/test-plan-check`, README ve plan §8 güncellendi; CI `make test-unit`'i çağırdığı
   için iş akışı dosyası değişmedi.
+
+## D1 – Etkinlikler, katılım talebi formu ve başvuru yönetimi (25-11-2026)
+
+D0'ın veri modeli ve servisleri üzerine ziyaretçi sayfaları, başvuru formu ve panel ekranları. Migration yok (D0
+tabloları yetti; 080100–080999 bloğu boş kaldı). Mesaj gönderimi D2'nindir; burada yalnızca genişletme noktaları var.
+
+### K-D1-01 · Ziyaretçi sayfaları: /etkinlikler ve /etkinlik/{slug} (İG §4.7.1, plan §4.12, TG-APP-14, TG-APP-24)
+- **Rotalar** (`routes/site/etkinlik.php`, `site` grubu, tam sayfa önbelleği): `/etkinlikler` (`site.etkinlikler`, eski
+  adres; sondaki eğik çizgi 301) yaklaşan görünür etkinlikleri başlangıç sırasıyla listeler. Biten etkinlik listeden,
+  site haritasından kendiliğinden düşer: D0'ın `Event::saved()`'i bitiş anını `PageCache::bumpAt` ile işaretlediği için
+  önbellekli sayfa da cron'suz güncellenir. **Geçmiş arşivi yalnızca paneldedir** (İG §4.7.1: "yönetim panelinde geçmiş
+  etkinlik arşivi"); bitmiş etkinliğin kendi sayfası açık kalır ("Tamamlandı"), çünkü paylaşılmış bağlantılar kırılmasın.
+  İptal edilen etkinlik bitene kadar listede "İptal Edildi" rozetiyle kalır.
+- **Görünüm:** eski `P.etkinlikler` işaretlemesi (tarih kutusu `.event-date`, "Çarşamba · 22:00–23:30 · YouTube"); kart
+  artık `article.card.event-row` (başlık bağlantısı `::after` ile bütün kartı kaplar, eski satır gibi tıklanır) ve
+  başvuruya açıksa "Katılım Talebi Oluştur" (doğrudan forma), kapalıysa nedeni ("Kontenjan dolmuştur."), herkese açık
+  yayında izleme bağlantısı. Yaklaşan etkinlik yokken `events.empty_message`; altta eski bilgilendirme kartı
+  (`events.info_text` + okulun Instagram/WhatsApp kanalları). Ek kurallar `resources/css/moduller/etkinlik.css`
+  (K-C0-05 yuvası; `site-extra.css` @import listesine ve `site.js`'e birer satır eklendi).
+- **Etkinlik sayfası** yenidir (eski satırlar seri sayfasına gidiyordu): tarih, saat (Türkiye saati), mecra/yer, seri,
+  durum, son başvuru, açıklama (BlockRenderer), kapak. JSON-LD `Event` (İstanbul ofsetli tarihler, `eventStatus`
+  iptalde `EventCancelled`, çevrim içi etkinlikte `VirtualLocation` = herkese açık izleme adresi veya etkinliğin KENDİ
+  sayfası) + yol izi; liste sayfası da her yaklaşan etkinliğin `Event` düğümünü verir.
+- **Tek biçim:** görünümler ve JSON-LD yalnızca `EventPublicView` alır; sorgular `App\Support\Events\EventCatalog`'da
+  (`upcoming()`, `findVisible()`, `forPreview()`, `sitemapEntries()`), görünüm verisi `EventPages`'te. Zoom bilgileri
+  HTML, JSON-LD, site haritası, önbellek ve service worker önbelleğinde hiç yoktur (test: her ziyaretçi yanıtında Zoom
+  adresi/kimliği/şifresi/katılım notu aranır; mimari test `EventPrivacyTest` yeni dosyaları da kapsar).
+- **Site haritası:** `/etkinlikler` eski yerinde (podcastlerden sonra) ve yaklaşan etkinliklerin sayfaları (yalnızca
+  `id, slug, updated_at` okunur). **RSS yok** (site hiç RSS üretmiyor). **Menü:** `SiteShellSeeder::ROUTE_ITEMS`'a
+  `/etkinlikler` → `site.etkinlikler` (var olan veritabanında tohumun bir sonraki çalışmasında `route`'a çevrilir,
+  K-CE-04); yan menü öğesine yeni veritabanlarında `match_paths: ['/etkinlik']`. `LegacyUrlsTest`'teki Dalga D istisnası
+  kaldırıldı: `/etkinlikler` artık 200 ve haritada.
+- **Önizleme:** `/onizleme/etkinlik/{id}` (`web` + `VerifyPreviewSignature`), taslak/zamanlanmış/çöp kutusu dahil.
+
+### K-D1-02 · Başvuru formu kendi adresinde; etkinlik sayfası önbellekte kalır (TG-APP-15, TG-SEC-07, plan §4.4/4.5)
+- **Karar:** form `GET /etkinlik/{slug}/katilim` (`web` grubu: oturum + CSRF belirteci), gönderim
+  `POST /etkinlik/{slug}/katilim` (`web`, `throttle:katilim` = IP başına dakikada 5, K-B1-10), başarı
+  `GET /etkinlik/{slug}/katilim/alindi` (PRG: sonuç oturum flash'ında; yenileme formu yeniden göndermez, doğrudan açılırsa
+  etkinlik sayfasına döner). Etkinlik sayfası ve liste `site` grubunda ve önbellekte kalır; içlerinde CSRF belirteci ve
+  çerez yoktur (test). Form ve başarı sayfası `Cache-Control: no-store, private` taşır: tam sayfa önbelleğine
+  (`web` grubunda zaten yok) ve service worker'a (no-store yanıtı saklamaz, K-B3-10) girmez; sayfalar `noindex`.
+- Alternatif (formu önbellekli sayfaya JS ile yüklemek) reddedildi: JS'siz ziyaretçi başvuramazdı ve katı CSP altında
+  ek uç nokta gerekirdi.
+
+### K-D1-03 · Form kuralları ve sonuçları (TG-APP-15, TG-DB-07, TG-SEC-13/14/15, İG §4.7.2)
+- **Alanlar** (Türkçe adlar): ad soyad (zorunlu), ülke kodu + cep telefonu (zorunlu; `App\Domain\Events\PhoneCountries`:
+  libphonenumber bölgeleri, intl ile Türkçe adlar, Türkçe sıralı, "Sık kullanılanlar" Türkiye başta; numara seçilen
+  bölgeye göre `PhoneNumber::parseMobile` ile okunur, "+49…" yazılırsa seçim önemsiz), e-posta ve şehir/ülke (isteğe
+  bağlı), katılım notu (etkinlik ayarına göre zorunlu), devamlılık tercihi (yalnızca etkinlik sunuyorsa), açık rıza onay
+  kutusu (zorunlu). Doğrulama `App\Http\Requests\EventRegistrationRequest`; telefon iletisi her zaman "Lütfen geçerli bir
+  cep telefonu numarası girin." (TG §9.2 örnekleri ve sabit hat reddedilir).
+- **Kayıt** `App\Support\Events\VisitorRegistrar::register()` → `App\Domain\Events\RegistrationResult`. Sıra: bal küpü →
+  bot doğrulaması → form hâlâ açık mı → gösterilen onay metni sürümü hâlâ güncel mi → aynı etkinlik + numara ön denetimi
+  → engelli numara → rıza (`ConsentRecorder`, başvuruyla aynı INSERT) → kayıt → otomatik onaylı etkinlikte
+  `CapacityGuard::approve()`.
+- **Mükerrer başvuru:** yeni kayıt açılmaz, formun üstünde "Bu etkinlik için katılım talebiniz zaten alınmıştır."
+  Ön denetimi aynı anda geçen ikinci istek veritabanının benzersiz indeksine takılır (`UniqueConstraintViolationException`
+  yakalanır, aynı ileti; test ikinci kaydı INSERT'ten hemen önce yazarak yarışı kurar). Bilinçli sonuç: ileti, numaranın bu
+  etkinliğe kayıtlı olduğunu söyler (iş gereksinimi bunu istiyor).
+- **Engelli numara:** kayıt "Reddedildi" açılır (karar notu: "Engellenenler listesindeki numara: talep otomatik
+  reddedildi."), panelde görünür; ziyaretçiye normal "alındı" sayfası gösterilir (engellendiğini öğrenmez).
+  **Bal küpü** (`web_sitesi`, ekran dışında, `aria-hidden`, `tabindex=-1`) doluysa kayıt açılmaz, yine "alındı" görünür;
+  günlüğe yalnızca etkinlik kimliği yazılır.
+- **Rıza (TG-SEC-14):** form, gösterdiği onay metni sürümünü gizli alanla geri gönderir; o arada yeni sürüm açıldıysa kayıt
+  alınmaz ve güncel metin yeniden onaylatılır. Onay metnindeki "Aydınlatma Metni" ifadesi aydınlatma sayfasına (yeni
+  sekmede) bağlantıdır (`ConsentNotice`). **Aydınlatma metni sayfası yayında değilse (veya onay metni yoksa) form açılmaz**
+  ("Başvurular şu an alınamıyor.") ve panelde etkinlik formunda uyarı çıkar: kişisel veri aydınlatma yapılmadan toplanmaz
+  (TG-SEC-15). Üretimde D0 tohumu sayfayı taslak açtığından Admin metni yayımlayana kadar formlar kapalıdır.
+- **Sonuç iletileri:** "Katılım talebiniz alınmıştır." + "Talebiniz onaylandığında Zoom bağlantısı etkinlik öncesinde
+  WhatsApp üzerinden size iletilecektir." (Zoom dışında "etkinlikle ilgili bilgilendirme"); otomatik onayda
+  "…ve onaylanmıştır."; yarışta yer kalmadıysa "yedek listedesiniz". Kapalı form nedenleri D0'ın `RegistrationClosure`'ı.
+- **Günlük (TG-SEC-13):** "Katılım talebi alındı." + etkinlik/başvuru kimliği, maskeli telefon, durum; ad ve e-posta yok.
+
+### K-D1-04 · Bot doğrulaması: Cloudflare Turnstile; CSP eki yalnızca form sayfasında (TG-APP-15, TG-SEC-09, TG-SEC-16)
+- `App\Support\Http\Turnstile`: sürücü `services.turnstile.driver` (`TURNSTILE_DRIVER`). `cloudflare`: formda Turnstile
+  parçacığı, sunucuda `siteverify` (Http facade → dış istek izin listesi; `challenges.cloudflare.com` eklendi), 5 sn zaman
+  aşımı; servis yanıt vermez, hata döner veya gizli anahtar yoksa talep **reddedilir** (botlara karşı güvenli taraf).
+  `fake`: dış istek yok, formda gizli belirteç alanı; `Turnstile::FAKE_FAILING_TOKEN` dışındaki dolu belirteç geçer
+  (senaryo "bot doğrulaması geçmeyen başvuru"). `APP_ENV=testing`'in varsayılanı `fake`'tir (Pest ve Cypress, TG-TST-06);
+  **üretimde `fake` yok sayılır**. Üretim dışında anahtar verilmezse Cloudflare'in her zaman geçen test anahtarları
+  (`1x00000000000000000000AA` / `1x0000000000000000000000000000000AA`) kullanılır; üretimde `TURNSTILE_SITE_KEY` ve
+  `TURNSTILE_SECRET_KEY` girilmelidir (`.env.example`'a yazıldı).
+- **CSP:** `config/security.php` `csp.bot_challenge` (`script-src` ve `frame-src` `https://challenges.cloudflare.com`)
+  yalnızca form sayfasına `App\Http\Middleware\AllowBotChallenge` ile EKLENİR (`ContentSecurityPolicy::forSite()`'a
+  `$additions` parametresi; global `SecurityHeaders` var olan başlığı korur). Betik nonce'ludur; diğer sayfalarda
+  üçüncü taraf kaynak yoktur (test). Sahte sürücüde politika değişmez.
+- Turnstile parçacığının gerçek tarayıcıda CSP davranışı geliştirme ortamında (test anahtarlarıyla) denetlenmedi: senaryolar
+  ve otomatik tarayıcı denetimi kural gereği Cloudflare'e istek göndermez (TG-TST-06). Canlıya almadan önce
+  hazırlık ortamında bir kez denenmelidir (açık konu).
+
+### K-D1-05 · Panel › Etkinlikler (İG §4.7.1, TG-APP-01..04, TG-APP-14, TG-CFG-09)
+- `App\Filament\Resources\Events\EventResource` (içerik kiti, K-C0-04): yayın alanları, sürüm geçmişi (özel alanlar
+  yalnızca "değişti" diye adıyla, değeri hiçbir yerde), önizleme, çöp kutusu, panel genel araması (`search_text`).
+  Liste sekmeleri "Yaklaşan" / "Geçmiş (arşiv)" / "Tümü"; kolonlar tarih, mecra, hesaplanan etkinlik durumu, onaylı /
+  kontenjan, bekleyen sayısı, yayın durumu. Zoom bilgisi hiçbir kolonda yok.
+- **Form** mecraya göre açılır (YouTube: izleme bağlantısı; Zoom: başvuru zorunlu + gizli Zoom alanları; yüz yüze: yer
+  zorunlu); asıl kurallar D0 modelinde, ihlal iletisi alanın altında (`MapsEventErrors`: modelin bütün anahtarları
+  `data.*`'a). Varsayılan kontenjan ve onay biçimi ayarlardan. İptal bir anahtardır (`cancelled_at` = açıldığı an).
+- **Zoom bilgileri:** "Katılımcılara özel bilgiler (sitede görünmez)" bölümü yalnızca etkinliği düzenleyebilen
+  kullanıcıya (etkin Editör/Admin; `EventForm::canSeeJoinDetails`). Model alanları `#[Hidden]` olduğu için Filament formu
+  doldururken bunları atlıyordu ve **kaydetme Zoom bilgilerini siliyordu**; `EditEvent::mutateFormDataBeforeFill` onları
+  yalnızca yetkili kullanıcı için açıkça ekler (gerileme testi var).
+- **"Sonraki haftaya kopyala"** (`App\Support\Events\EventCopier`): başlangıç varsayılan +7 gün, bitiş/başvuru anları aynı
+  farkla kayar, kopya TASLAK, `copied_from_id` kaynağı gösterir; mecra, kontenjan, onay biçimi, Zoom bilgileri ve kapak
+  kopyalanır; iptal ve başvurular kopyalanmaz.
+
+### K-D1-06 · Başvurular: iş akışı, toplu onay, aktarma, elle kayıt, Engellenenler (İG §4.7.3, TG-APP-16, TG-SEC-13)
+- **Tek tablo, iki yer:** `App\Filament\Resources\EventRegistrations\RegistrationTable` hem etkinliğin "Başvurular" ilişki
+  yöneticisinde (`Events\RelationManagers\RegistrationsRelationManager`, özet satırı: onaylı/kontenjan, bekleyen, yedek …)
+  hem genel `Başvurular` listesinde (etkinlik süzgeci; menüde bekleyen sayısı rozeti). Arama ad veya telefonla (her
+  yazımla; Filament'in kelimeye bölmesi kapalı: `splitSearchTerms(false)`), süzgeçler durum, kaynak, devamlılık, rıza.
+  Müdavim: adın altında "Daha önce N etkinliğe onaylandı" (katılımcının onay sayısı, bu başvuru hariç).
+- **İşlemler** (`RegistrationActions`): "Onayla" ve toplu "Seçilenleri Onayla" YALNIZCA `CapacityGuard` ile; toplu onay
+  etkinlik başına ayrı kilitle, başvuru sırasıyla; sonuç "N başvuru onaylandı · M başvuru yedek listeye alındı (kontenjan
+  dolu)". İlişki yöneticisinde "Bekleyenlerin hepsini onayla" kısayolu (aynı yol). Reddet / Yedek listeye al / İptal et /
+  Beklemeye al yalnızca durum makinesinin izin verdiği geçişte görünür (reddet/iptalde isteğe bağlı karar notu); toplu
+  reddet/iptal geçişi olmayanları atlar ve sayar. Anonim başvuru değişmez. Silme yalnızca Admin (D0 policy).
+- **Elle kayıt:** kaynak "Elle eklendi"; rıza yalnızca editör beyanı işaretlenirse (`ConsentMethod::Attested`), yoksa
+  kişiye mesaj gitmez; "Hemen onayla" CapacityGuard ile. Aynı etkinlikte aynı numara ve engelli numara alanın altında
+  reddedilir. Düzenlemede numara düzeltilebilir; başka başvurunun numarasına çevrilemez.
+- **Aktarma** (`App\Support\Events\RegistrationTransfer`): seçilenler veya "Önceki haftadan aktar" (kaynak önerisi:
+  kopyalandığı etkinlik, yoksa aynı serinin önceki etkinliği; kapsam: onaylılar / devam etmek isteyenler / ikisi). Hedefte
+  yeni başvuru açılır (kaynak `transfer`, `transferred_from_id`); ad, telefon, e-posta, şehir, devamlılık kopyalanır, not
+  kopyalanmaz; **rıza aynı sürüm, yöntem ve zamanla taşınır** (geri alınmışsa geri alınmış kalır): kişinin WhatsApp
+  rızası etkinliğe değil kişiye/numaraya verilmiştir. Hedefte aynı numara, engelli numara ve anonim kayıt atlanır;
+  "Aktarılanları onayla" CapacityGuard ile. Sonuç sayılarla bildirilir.
+- **Engellenenler** (`BlockedNumberResource`): numara hangi biçimde yazılırsa yazılsın E.164; aynı numara ikinci kez
+  eklenemez; tablo ve satır işlemi "Numarayı engelle" (isteğe bağlı başvuruyu da reddet).
+- **Senaryo notu:** Filament'in satır seçim kutularında `data-test` kancası yok (TG-TST-04); toplu onay senaryosu aynı
+  yolu kullanan "Bekleyenlerin hepsini onayla" ile koşar, satır seçimli "Seçilenleri Onayla" Pest'te sınanır.
+- Başvurular ilişki yöneticisi tembel yüklenmez (`$isLazy = false`): etkinlik sayfasının asıl içeriğidir ve Filament'in
+  tembel yüklemesi bölüm görünür alana kaydırılana kadar tabloyu çizmiyordu.
+
+### K-D1-07 · Dışa aktarma: CSV/XLSX (TG-APP-16, TG-SEC-13)
+- `App\Support\Events\RegistrationExport` (openspout, zaten bağımlılık; 200'lük parçalarla akış): Etkinlik, tarih
+  (İstanbul), ad, telefon (+90 555 …), e-posta, şehir, not, devamlılık, durum, kaynak, başvuru/karar tarihi, karar notu,
+  onaylandığı etkinlik sayısı, rıza sürümü/tarihi/geri alınma. Liste işlemi tablodaki süzgeç ve aramayla aynı kayıtları,
+  toplu işlem seçilenleri aktarır. Dosya adı `basvurular-<etkinlik>-<gün>.csv|xlsx`.
+- **Kim:** `EventRegistrationPolicy::export` (D0: Editör ve Admin; ikisi de TG-SEC-13'teki "yetkili panel kullanıcısı").
+  Dosyada kişisel veri vardır; her dışa aktarma denetim kaydına `AuditAction::Export` ile yazılır (kim, ne zaman, kaç
+  kayıt, biçim; değer yok). Zoom bilgisi dosyada yoktur.
+- **CSV formül enjeksiyonu:** serbest metin hücreleri (ad, e-posta, şehir, not, karar notu, etkinlik adı) `= + - @` ile
+  başlıyorsa `'` ile başlatılır; telefonu biz biçimlendirdiğimiz için "+90 …" olduğu gibi kalır. XLSX hücreleri metindir.
+- `AuditAction`'a iki durum eklendi: `export` (Kişisel veri dışa aktarma), `anonymize` (Kişisel veri silme); denetim
+  kaydı özetinde "Kapsam / Kayıt sayısı / Biçim" gösterilir (`AuditLogPresenter`).
+
+### K-D1-08 · Katılımcılar ve onay metinleri: kişinin verisini dışa aktarma ve silme yalnızca Admin (TG-SEC-15)
+- `ParticipantResource` ("Katılımcılar"): telefonla tanınan kişi, onaylandığı ve başvurduğu etkinlik sayısı, son
+  etkinlik; görüntüleme sayfasında başvuruları. Editör ve Admin görür; genel aramaya kapalı.
+- **"Verisini dışa aktar (JSON)"** (`ParticipantDataExport`): kişi, bütün başvuruları (etkinlik, durum, kaynak, not, karar,
+  rıza sürümü + o sürümün METNİ + yöntem + zaman), engelleme kaydı; makinece okunur, Türkçe anahtarlar.
+  **"Verisini sil"** = D0'ın `ParticipantAnonymizer::anonymize()` (geri alınamaz onaylı pencere). İkisi de yalnızca etkin
+  Admin ve anonim olmayan kişi (`ParticipantPolicy::exportData/erase`), ikisi de denetim kaydına (`export` / `anonymize`).
+- `ConsentTextResource` ("Onay Metinleri"): sürümler, aydınlatma sayfası ve sayfa sürümü, rıza veren başvuru sayısı;
+  "Yeni sürüm aç" yalnızca Admin (`ConsentRecorder::publishText`). `ConsentText::registrations()` ilişkisi eklendi.
+
+### K-D1-09 · Zamanlanmış anonimleştirme ve Etkinlik Ayarları (TG-SEC-15, İG §4.7.1)
+- **Plan değişikliği:** anonimleştirme işi D3'ten D1'e alındı (katılımcı verisi mantığı burada; D3 yalnızca özet ekranda
+  gösterir). `routes/console.php`: `Schedule::call(ParticipantAnonymizer::anonymizeDue)` adı `participant-anonymization`,
+  her gece 03:15 İstanbul, `withoutOverlapping`; süreç başlatmaz (TG-ARC-01). Süre `participants.anonymize_after_months`
+  (en az 1), kişinin başvurduğu SON etkinliğin başlangıcından sayılır; ikinci çalışma hiçbir şey değiştirmez. Günlüğe
+  yalnızca sayı yazılır; katılımcı satırının güncellenmesi denetim kaydına alan adlarıyla (sistem kullanıcısı) düşer.
+- `EventSettingsPage` ("Etkinlik Ayarları"): boş liste metni, bilgilendirme kartı, varsayılan kontenjan ve onay (Editör
+  ve Admin); aydınlatma metni sayfası ve saklama süresi (yalnızca Admin; Editör için alan kilitli ve kayıtta yok sayılır).
+  Kayıt değişen anahtarları denetim kaydına yazar ve `PageCache::bump()` yapar. Yeni ayar anahtarı yok (D0 `EventSettings`).
+
+### K-D1-10 · D2 için genişletme noktaları (WhatsApp)
+- `App\Filament\Resources\Events\EventPanelExtensions` (kapsayıcıda tekil, `#[Singleton]`): D2 kendi servis
+  sağlayıcısının `boot()`'unda kaydeder, D1 dosyalarına dokunmaz:
+  `relationManager(MessageDeliveriesRelationManager::class)` (etkinlik düzenleme sayfası; öneri:
+  `App\Filament\Resources\Events\RelationManagers\MessageDeliveriesRelationManager`), `eventHeaderActions('whatsapp', fn)`
+  (ör. "Zoom bağlantısını gönder", "Gönderilmeyenlere gönder"), `registrationRecordActions` ("Yeniden gönder"),
+  `registrationBulkActions` ("Seçilenlere gönder"), `registrationColumns` (iletim durumu), `registrationFilters`
+  ("İletilemedi"). Kayıtlar anahtarlıdır (ikinci kayıt öncekinin yerine geçer). Alıcı listesi için `MessagingGate`,
+  Zoom bilgisi için `Event::zoomAccess()` (D0).
+- Menü sırası D2'ye yer bırakır: Etkinlikler 10, Başvurular 20, Katılımcılar 30, Engellenenler 40, (Mesaj Şablonları 50),
+  Onay Metinleri 60, Etkinlik Ayarları 70.
+
+### K-D1-11 · Ortak dosya değişiklikleri
+- `config/services.php` (Turnstile, `challenges.cloudflare.com` izin listesinde), `config/security.php`
+  (`csp.bot_challenge`), `app/Support/Csp/ContentSecurityPolicy.php` (`forSite(..., $additions)`), `.env.example`
+  (Turnstile anahtarları), `routes/console.php` (anonimleştirme), `app/Domain/Audit/AuditAction.php` (+`export`,
+  `anonymize`) ve `tests/Unit/Audit/AuditActionTest.php`, `app/Filament/Resources/AuditLogs/AuditLogPresenter.php`
+  (özet: kapsam, sayı, biçim), `app/Support/Site/Sitemap.php`, `database/seeders/Modules/SiteShellSeeder.php`
+  (`/etkinlikler` rota öğesi, yan menüde `match_paths`), `resources/css/site-extra.css` ve `resources/js/site.js`
+  (modül yuvası), `app/Models/ConsentText.php` (`registrations()`), testler: `tests/Feature/Integration/{LegacyUrlsTest,
+  SitemapTest}.php`, `tests/Feature/Altyapi/PanelGlobalSearchTest.php` (yeni kaynakların genel arama kararı ve
+  "Etkinlikler" grubu), `tests/Browser/csp-probe.mjs` (yeni sayfalar), `tests/senaryolar/README.md`,
+  `docs/uygulama-plani.md` §3 ve §7.
+- composer/npm bağımlılığı, migration, `bootstrap/*`, `AdminPanelProvider`, `NavigationGroup` değişmedi.
+- `tests/Browser/csp-probe.mjs` tarayıcıyı `protocolTimeout: PROBE_TIMEOUT × 2` ile açar: yük altındaki Docker'da
+  `Page.navigate` Puppeteer'ın 180 sn'lik varsayılanını aşıp betiği düşürüyordu. `tests/Feature/Site/SiteShellSeederTest.php`
+  `/etkinlikler` öğesinin artık rotaya çevrildiğini bekler.

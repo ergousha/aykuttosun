@@ -105,6 +105,8 @@ Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır. Ayrınt
 | Rıza ve mesaj kapısı | `App\Support\Events\{ConsentRecorder,MessagingGate}`, `consent_texts` | onay metni sürümü + zaman damgası; `canMessage()` = rıza var, geri alınmamış, engelsiz, anonim değil (TG-SEC-14, K-D0-04) |
 | Telefon ve günlük maskeleme | `App\Domain\Events\{PhoneNumber,PhoneMasker}`, `App\Support\Logging\MaskPhoneNumbers` (config/logging.php tap) | E.164, cep denetimi, test numarası; günlükte numara maskeli (TG-APP-15, TG-SEC-13, K-D0-06) |
 | Anonimleştirme | `App\Support\Events\ParticipantAnonymizer`, `Participant::dueForAnonymization()`, `App\Events\ParticipantAnonymized` | son etkinlikten N ay sonra (ayar) veya Admin isteğiyle kişisel veri silinir, sayısal özet kalır; olay diğer tabloları temizletir (TG-SEC-15, K-D0-03) |
+| Etkinlik ziyaretçi sayfaları ve başvuru formu | `routes/site/etkinlik.php`, `App\Support\Events\{EventCatalog,EventPages,VisitorRegistrar}`, `App\Http\Requests\EventRegistrationRequest`, `App\Support\Http\Turnstile`, `App\Http\Middleware\AllowBotChallenge` | `/etkinlikler`, `/etkinlik/{slug}` (`site`, önbellekli); form `/etkinlik/{slug}/katilim` (`web`, CSRF, `throttle:katilim`, no-store); bot doğrulaması Turnstile (testte sahte), CSP eki yalnızca form sayfasında (TG-APP-14/15, K-D1-01..04) |
+| Başvuru yönetimi (panel) | `App\Filament\Resources\{Events,EventRegistrations,Participants,BlockedNumbers,ConsentTexts}`, `App\Support\Events\{RegistrationTransfer,RegistrationExport,ParticipantDataExport,EventCopier}` | beş durum, CapacityGuard ile tekli/toplu onay, aktarma, elle kayıt, CSV/XLSX, kişinin verisini dışa aktarma/silme (Admin); D2 genişletmesi `App\Filament\Resources\Events\EventPanelExtensions` (TG-APP-16, TG-SEC-13/15, K-D1-05..10) |
 | Etkinlik/WhatsApp ayar anahtarları | `App\Domain\Events\EventSettings`, `App\Domain\WhatsApp\WhatsAppSettings` | `events.*`, `participants.anonymize_after_months`, `whatsapp.*` (şifreli anahtarlar dahil); varsayılanlar `EtkinlikSeeder` (K-D0-07) |
 
 İçerik tablolarının ortak kolonları (TG-DB-04): `id`, `slug` (unique), `status`, `published_at`, `sort_order`, `search_text` (+FULLTEXT), `created_by`, `updated_by`, zaman damgaları, `deleted_at`.
@@ -142,7 +144,7 @@ Paralel çalışan dalların çakışmaması için her modül yalnızca kendi bl
 | `2026_11_24_060000`… | Sohbet ve podcast |
 | `2026_11_24_070000`… | Sabit sayfalar, biyografi |
 | `2026_11_25_080000`–`080099` | Etkinlik ve başvuru temeli (D0: events, participants, consent_texts, event_registrations, blocked_numbers) |
-| `2026_11_25_080100`–`080999` | Etkinlik ve başvuru ekleri (D1) |
+| `2026_11_25_080100`–`080999` | Etkinlik ve başvuru ekleri (D1; kullanılmadı, migration gerekmedi) |
 | `2026_11_25_090000`… | WhatsApp mesajlaşma (D2) |
 | `2026_11_25_100000`… | İstatistik, yedek, arama, çöp kutusu (D3) |
 | `2026_11_25_110000`… | Veri aktarımı (D4; gerekiyorsa aktarım kayıtları) |
@@ -160,7 +162,7 @@ Her dalga bir Workflow çalıştırmasıdır. Paralel ajanlar **ayrı git worktr
 | **A – Temel** (sıralı) | A1 iskelet, Docker, araçlar, Makefile, dizin düzeni, CI'ın yerel karşılıkları · A2 çekirdek sözleşmeler (§3) | ARC-01..03, ENV-01..08, CFG-01..05, DB-01..05/09/10, TST-08 |
 | **B – Altyapı** | B1 kimlik ve güvenlik (roller, giriş koruması, parola, oturum, MFA, başlıklar, CSP, hız sınırları, /health, hata sayfaları, kullanıcı ve denetim ekranları) · B2 medya kütüphanesi · B3 site kabuğu (Blade düzeni, mevcut CSS, tema, okuma araçları, paylaşım, PWA, menüler, iletişim kanalları, ayarlar) · B4 CI/CD (ci, security, deploy, nightly, rulesets, Dependabot, PR şablonu, pre-commit, Cypress + Türkçe Cucumber altyapısı, deploy sonrası cron adımları) | SEC-01..12/18, APP-01/03/05(iskelet)/19/20/23, ENV-06/07, GIT-*, CI-*, TST-03..07 |
 | **C – İçerik** | C1 günlük hikmet + vitrin · C2 makale ve deneme (blok editör, PDF'ten taslak, PDF indir, sesli dinle) · C3 şiir · C4 sözler · C5 külliyat · C6 sohbet ve podcast · C7 biyografi, iletişim sayfası, uygulama rehberi, sabit sayfalar | APP-02/04/06..13/21/22, DB-06 |
-| **D – Etkinlik ve operasyon** | D1 etkinlik + başvuru formu + başvuru yönetimi · D2 WhatsApp (şablonlar, gönderim, webhook, mock) · D3 arama, istatistik, tam sayfa önbelleği ayarı, yedek, çöp kutusu, anonimleştirme, dashboard · D4 veri aktarımı (TG-DB-12) + adres eşleme | APP-14..18/24/25, SEC-13..17, DB-07/08/11/12 |
+| **D – Etkinlik ve operasyon** | D1 etkinlik + başvuru formu + başvuru yönetimi · D2 WhatsApp (şablonlar, gönderim, webhook, mock) · D3 arama, istatistik, tam sayfa önbelleği ayarı, yedek, çöp kutusu, dashboard (zamanlanmış anonimleştirme D1'e alındı, K-D1-09) · D4 veri aktarımı (TG-DB-12) + adres eşleme | APP-14..18/24/25, SEC-13..17, DB-07/08/11/12 |
 | **E – Sağlamlaştırma** | gereksinim kapsam denetimi (her TG-APP/TG-SEC için test, TST-01), güvenlik incelemesi, Lighthouse/erişilebilirlik, docs/gecis.md provası | TST-01/02, kabul kriterleri |
 
 ## 8. Yerel çalışma ve ajan kuralları

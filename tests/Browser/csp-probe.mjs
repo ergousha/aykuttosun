@@ -40,11 +40,21 @@ const contentResources = [
     '/panel/kulliyat-serileri',
     '/panel/eserler',
     '/panel/sohbet-serileri',
+    '/panel/etkinlikler',
 ];
 const contentPanelPages = [
     '/panel/ana-sayfa-vitrini',
     ...contentResources.flatMap((path) => [path, `${path}/create`, `edit:${path}`]),
     'section:/panel/eserler',
+    // Etkinlikler grubu (D1): başvurular, katılımcılar, engellenenler, onay metinleri, ayarlar.
+    '/panel/basvurular',
+    '/panel/basvurular/create',
+    'edit:/panel/basvurular',
+    '/panel/katilimcilar',
+    '/panel/engellenenler',
+    '/panel/engellenenler/create',
+    '/panel/onay-metinleri',
+    '/panel/etkinlik-ayarlari',
 ];
 const contentPanelModals = [
     ['edit:/panel/makaleler', 'Sürüm geçmişi'],
@@ -56,6 +66,10 @@ const contentPanelModals = [
     ['/panel/sozler', 'Toplu içe aktar'],
     ['/panel/sozler', 'Hızlı ekle'],
     ['/panel/gunluk-takvim', 'Toplu planla'],
+    ['edit:/panel/etkinlikler', 'Önizle'],
+    ['edit:/panel/etkinlikler', 'Sonraki haftaya kopyala'],
+    ['edit:/panel/etkinlikler', 'Elle kayıt ekle'],
+    ['/panel/basvurular', 'Dışa aktar'],
 ];
 
 const accounts = [
@@ -78,6 +92,7 @@ const accounts = [
             '/panel/sayfalar',
             '/panel/sayfalar/create',
             'edit:/panel/sayfalar',
+            '/panel/onay-metinleri/create',
             ...contentPanelPages,
         ],
         modals: [
@@ -119,6 +134,10 @@ const publicPages = [
     '/sohbetler',
     'ilk:/sohbetler|/sohbet/',
     '/podcastler',
+    '/etkinlikler',
+    'ilk:/etkinlikler|/etkinlik/',
+    // Yerel tohumun (EtkinlikSeeder::SAMPLE_SLUGS) başvuruya açık örneği: katılım talebi formu (web grubu).
+    '/etkinlik/ornek-zoom-dersi-basvuruya-acik/katilim',
     '/arama',
     '/arama?q=irfan',
     '/sitemap.xml',
@@ -135,7 +154,12 @@ const publicPages = [
 const problems = [];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-first-run'] });
+const browser = await puppeteer.launch({
+    executablePath: chrome,
+    headless: true,
+    args: ['--no-first-run'],
+    protocolTimeout: timeout * 2,
+});
 
 async function newPage(label) {
     const context = await browser.createBrowserContext();

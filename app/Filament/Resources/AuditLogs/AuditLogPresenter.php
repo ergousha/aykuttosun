@@ -86,6 +86,12 @@ final class AuditLogPresenter
             $parts[] = 'Yeni sıra: '.implode(', ', array_map(static fn (mixed $key): string => '#'.self::scalar($key), $summary['reorder']));
         }
 
+        foreach (['count' => 'Kayıt sayısı', 'format' => 'Biçim', 'scope' => 'Kapsam'] as $key => $label) {
+            if (is_scalar($summary[$key] ?? null)) {
+                $parts[] = $label.': '.self::scalar($summary[$key]);
+            }
+        }
+
         $reason = $summary['reason'] ?? null;
 
         if (is_string($reason)) {

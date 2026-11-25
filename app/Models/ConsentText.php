@@ -8,6 +8,7 @@ use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use LogicException;
@@ -54,6 +55,16 @@ class ConsentText extends Model
     public static function current(): ?self
     {
         return self::query()->latest('id')->first();
+    }
+
+    /**
+     * Bu sürüme onay veren başvurular (panelde sayı).
+     *
+     * @return HasMany<EventRegistration, $this>
+     */
+    public function registrations(): HasMany
+    {
+        return $this->hasMany(EventRegistration::class, 'consent_version', 'version');
     }
 
     /**

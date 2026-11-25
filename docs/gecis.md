@@ -127,7 +127,9 @@ Başka cron işi eklenmez. Zamanlayıcı her dakika:
    --force` → config/route/view önbelleği → tam sayfa önbelleği geçersiz → bakım modu kapalı. Hepsi aynı PHP
    sürecinde; `exec` gerekmez. Uygulanan sürüm `app-data/app/private/deploy/release-state.json`'dadır.
 2. **Kuyruk** (`queue-work`): en çok 50 sn, kuyruk boşalana kadar.
-3. Diğer modüllerin işleri (yedek, çöp kutusu, anonimleştirme, zamanlanmış WhatsApp; Dalga D).
+3. **Yedek** (`backup`, her dakika): süren yedeği ilerletir; İstanbul 03:00'ten sonra günün yedeğini başlatır
+   (bölüm 11). **Çöp kutusu temizliği** (`trash-purge`, saatte bir). Diğer modüllerin işleri (anonimleştirme,
+   zamanlanmış WhatsApp; Dalga D).
 
 Elle tetikleme veya hata sonrası (SSH): `php public_html/artisan app:post-deploy` (zorlamak için `--force`).
 Günlük: `app-data/logs/`. Hata olursa site bakım modunda bırakılmaz; ayrıntı için
@@ -165,3 +167,38 @@ Ayrıntılar veri aktarımı (Dalga D4) ve prova sırasında doldurulur.
       hazırlıkta giderilir.
 - [ ] Kod geri alma: `main`'de revert PR'ı veya deploy.yml'i önceki etiketle elle çalıştırma
       (`surum: v2026.11.24-1`). Migration'lar geri alınmaz (TG-DB-02).
+
+## 11. Yedek ve geri yükleme (TG-DB-11, [kararlar.md K-D3-04](kararlar.md))
+
+Yedek her gece 03:00'te (İstanbul) kendiliğinden alınır: `app-data/backups/aykuttosun-yedek-YYYY-AA-GG-SSddss.tar`
+(veritabanı dökümü `veritabani.sql.gz`, medya `medya/…`, `manifest.json`). Son 14 gün sunucuda kalır. Sunucu dışı
+kopya, Admin'in panelden indirdiği dosyadır.
+
+- [ ] **Haftalık:** Yönetim › Yedekler → en yeni yedeğin "İndir"i; dosya kişisel bilgisayarda/harici diskte saklanır.
+      Son indirme 7 günden eskiyse Özet ve Yedekler ekranı uyarır.
+- [ ] **APP_KEY** sunucudaki `.env`'den alınıp parola yöneticisinde saklandı (yedekte yoktur; şifreli alanlar —
+      Zoom, WhatsApp anahtarları — yalnızca bu anahtarla çözülür).
+- [ ] Geçiş günü ve her dal/depo ayarı değişikliğinden önce (TG-MIG-01): Yedekler → "Şimdi yedek al" → indir.
+
+**Aylık yerel geri yükleme denemesi** (TG §12 kabul kriteri): indirilen dosyayla geliştirici makinesinde
+
+```sh
+bin/yedek-dene ~/Downloads/aykuttosun-yedek-2026-11-25-030000.tar
+```
+
+Betik geçici `geri_yukleme_denemesi` veritabanını kurar, `yedek:geri-yukle` ile veritabanını ve medyayı açar,
+tablo satır sayılarını ve medya dosya sayısını manifestle karşılaştırır, sonra her şeyi siler. Şifreli alanların
+yerelde okunamaması beklenir.
+
+- [ ] Deneme günlüğü: tarih · yedek adı · sonuç · deneyen
+
+**Sunucuda gerçek geri yükleme** (felaket durumu):
+
+1. [ ] Site bakım moduna alınır: `php public_html/artisan down`.
+2. [ ] Yedek dosyası `app-data/backups/` altına konur (yoksa SFTP ile yüklenir).
+3. [ ] Veritabanı: `php public_html/artisan yedek:geri-yukle ../app-data/backups/<ad>.tar --veritabani=<üretim_db> --bosalt --zorla`
+       (tablolar silinip yedektekiyle kurulur; sonunda manifest doğrulaması; uygulama önbelleği temizlenir).
+4. [ ] Medya gerekiyorsa önce geçici dizine açılır ve karşılaştırılarak taşınır:
+       `… --medya=../app-data/geri-medya`, ardından `public_html/public/media` ile değiştirilir; dosya sayısı
+       manifestteki `media.count` ile karşılaştırılır.
+5. [ ] `php public_html/artisan up`; `/health` ve `@duman` senaryoları.

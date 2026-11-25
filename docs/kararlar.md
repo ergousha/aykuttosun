@@ -2719,3 +2719,143 @@ yazılan ortak parçalar. Ekran, rota ve görünüm yoktur; paketler bunları **
   Unit'i kapsamla, Arch'ı kapsamsız ayrı koşar (mimari testler uygulama satırı çalıştırmaz, kapsam eşiğine katkısı yok).
   Üretim sınırı (256M) korunur. `bin/test-plan-check`, README ve plan §8 güncellendi; CI `make test-unit`'i çağırdığı
   için iş akışı dosyası değişmedi.
+
+## D3 – Operasyon: istatistik, yedek, çöp kutusu, önbellek ayarı, arama sınırı, özet (25-11-2026)
+
+### K-D3-01 · Okunma sayacı: önbellekten sunulan sayfada da, yanıt gönderildikten sonra (TG-APP-25, plan §4.7)
+- **Yer:** `App\Http\Middleware\CountPageView`, `site` grubunda `RedirectTrailingSlash`'ten sonra, `CachePublicPage`'in
+  **önünde** (`bootstrap/app.php`). HIT yanıtları rota ara katmanlarından önce döner ama grup ara katmanından sonra;
+  sayaç bu yüzden grubun içinde ve önbelleğin dışındadır (test denetler).
+- **Sayma `terminate()`'te:** yanıt gönderildikten sonra (PHP-FPM/LiteSpeed'de bağlantı kapanmış olur) tek bir
+  `INSERT … ON DUPLICATE KEY UPDATE views = views + 1` (`ContentStatsRecorder`). Tampon (önbellekte biriktirip
+  zamanlayıcıyla boşaltma) seçilmedi: dosya önbelleğinde artırma süreçler arasında kilit ister, cache:clear sayıları
+  siler ve paylaşımlı sunucuda ek bir zamanlanmış iş getirir; upsert eşzamanlı isteklerde kayıpsızdır ve ziyaretçinin
+  beklediği süreye eklenmez. Sayaç hatası `rescue(report: false)` ile yutulur (ziyaretçi etkilenmez, günlük şişmez).
+- **Ne sayılır:** yalnızca içerik sayfaları (`PageViewSubjects`: `site.makale|deneme|siir|risale|sohbet|sayfa|etkinlik`
+  `{slug}`, sistem sayfaları biyografi/iletişim/uygulama); listeler, ana sayfa, arama sayılmaz. GET + 200 + `text/html`.
+  Kısa ad → kimlik eşlemesi varsayılan önbellekte PageCache sürümüyle anahtarlanır: HIT isteğinde veritabanına yalnızca
+  sayaç yazılır. D1'in `site.etkinlik` rotası haritada hazırdır; `{slug}`'lı her yeni site rotası haritaya eklenmezse
+  `PageViewCountingTest` kırmızı olur.
+- **Gizlilik:** IP, çerez, kullanıcı aracısı saklanmaz; kullanıcı aracısı yalnızca bot ayıklaması için okunur
+  (`App\Domain\Statistics\BotDetector`: boş/kısa, `Mozilla/`/`Opera/` ile başlamayan, bot/önizleyici/otomasyon
+  sözcüğü taşıyan; `Sec-Purpose: prefetch|prerender` ve benzerleri). HeadlessChrome ve Lighthouse sayılmaz.
+- **Ölçüm** K-D3-08'de. Sayılan yanıta `Content-Length` yazılır: Apache mod_php'de (yerel Docker) PHP süreci sayacı
+  yazarken bağlantı açık kalır, gövde uzunluğu bilinince istemci yanıtı son baytta tamamlanmış sayar. PHP-FPM ve
+  LiteSpeed (Hostinger) bağlantıyı `terminate`'ten önce zaten kapatır.
+
+### K-D3-02 · Tek istatistik tablosu `content_stats_daily`; dinleme sayacı taşındı (TG §5, K-C0-03)
+- TG §5'in tablo adıyla `content_stats_daily(content_type, content_id, day, views, listens)`, `unique(type, id, day)`,
+  gün İstanbul günüdür. `ListenCounter::increment()` artık `ContentStatsRecorder::recordListen()`'i çağırır; rota,
+  hız sınırı, 204 davranışı değişmedi. `App\Models\ListenCount` kaldırıldı, yerine `App\Models\ContentStat`.
+- Migration (`2026_11_25_100000`) `listen_counts` satırlarını `listens` kolonuna kopyalar. **`listen_counts` tablosu
+  silinmedi** (TG-DB-02: git pull ile migrate arasında eski kod ona yazabilir); bir sonraki sürümde ayrı bir
+  migration'la kaldırılmalıdır (açık iş).
+- Kalıcı silinen içeriğin satırları kalır (toplam sayılardır, kişisel veri değildir); ekranda "Silinmiş içerik".
+
+### K-D3-03 · Çöp Kutusu (İG §3, TG-DB-10, plan §6)
+- **Kapsam:** `ContentType`'ın `SoftDeletes` kullanan bütün modelleri + Medya, tek listede (`App\Support\Trash\TrashBin`,
+  ekran `App\Filament\Pages\Trash`, `/panel/cop-kutusu`). Liste tür başına tek sorguyla yalnızca ad kolonlarını
+  okur (`RecordLabels::COLUMNS`; eser gövdesi okunmaz), en son silinen önce; tür süzgeci, ada göre arama (Türkçe
+  normalleştirme + `Str::ascii`: veritabanı karşılaştırması gibi ş/s, ı/i farkı yok sayılır).
+- **Yetki (plan §4.9):** ekran Editör ve Admin'e açık (çöp kutusu Editör'e kapalı alanlar arasında değildir; zaten
+  her tablonun "Silinenler" süzgecinden geri yükleyebiliyordu). Her işlem kaydın kendi policy'sinden geçer: geri
+  yükleme `restore` (Editör + Admin), kalıcı silme `forceDelete` (yalnızca Admin; sistem sayfası, eseri olan seri
+  policy'de kapalı). Saklama süresi yalnızca Admin.
+- **Kalıcı silme her zaman model üzerinden** (`forceDelete()`): olaylar çalışır — medya bağları kalkar (HasMedia),
+  medya dosyaları ve varyantları diskten silinir (K-B2-01), denetim kaydına "Kalıcı silme" düşer (zamanlayıcıda
+  kullanıcı "Sistem"). Modül kuralı ihlali (`MediaInUse`, `SystemPageProtected`, `deleting` false) kaydı atlatır ve
+  Türkçe bildirilir; veritabanı hatasının iletisi gösterilmez.
+- **Sürüm geçmişi silinmez:** TG-DB-09 "uygulama revisions tablosunda silme yapmaz" TG-DB-10'dan sonra da geçerlidir;
+  kalıcı silinen kaydın sürümleri sahipsiz kalır (görev metnindeki "revisions … as appropriate" bu yüzden boş).
+- **Otomatik temizlik:** `trash-purge` (`routes/console.php`), saatte bir (`:30`), `Schedule::call`; ayardaki gün
+  (`trash.retention_days`, 1–365, varsayılan 30; `OperationSettings`) dolan kayıtlar silinir. Sıra: diğer türler →
+  külliyat serisi → medya (eser seriden, içerik medyadan önce). Süreç bütçesi (`BackupScheduler::deadline()`) dolarsa
+  durur, kalanı sonraki saatte.
+
+### K-D3-04 · Yedek: tek .tar, dakikalık adımlar, dosya sistemi kaydı (TG-DB-11)
+- **Biçim:** `app-data/backups/aykuttosun-yedek-YYYY-AA-GG-SSddss.tar` (İstanbul saati) — ustar arşivi:
+  `veritabani.sql.gz` (ifsnop/mysqldump-php, gzip, tek tutarlı anlık görüntü, `LOCK TABLES` yazılmaz — TG-CFG-07'deki
+  kullanıcı yetkileriyle geri yüklenebilir —, `DROP TABLE IF EXISTS`; `sessions`, `cache`, `jobs` … yalnızca yapı),
+  `medya/<yol>` (medya diskinin bütün dosyaları; `.htaccess` gibi gizli dosyalar hariç), `manifest.json` (biçim, tablo
+  satır sayıları, medya sayısı/boyutu, sürüm). Yanında `<ad>.json` bilgi dosyası (son indirme dahil) ve genel
+  `durum.json` (son indirme, son zamanlanmış gün, son sonuç). **Liste dosya sistemindedir, tabloda değil:** veritabanı
+  yedekten geri yüklenince yedek listesi ve indirme kaydı bozulmaz.
+- **Neden ZipArchive değil:** libzip her `close()`'da arşivin tamamını yeniden yazar (adımlara bölünmüş yedekte
+  O(n²) G/Ç) ve yarıda kalan arşivi sürdürmek mümkün değildir. Tar sonuna eklenerek büyür; her dosyadan sonra arşiv
+  boyutu ve sıra `durum.json`'a yazılır; süreç ölürse sonraki adım arşivi son tam kaydın sonuna keser (`TarWriter`)
+  ve sürdürür. Medya zaten sıkıştırılmış (JPEG/WebP/MP3/PDF) olduğu için sıkıştırma kazancı yoktur. Dosyalar
+  `stream_copy_to_stream` ile akar: bellek dosya boyutundan bağımsızdır. Windows 10+/macOS tar'ı yerleşik açar.
+- **Adımlar (`BackupRunner`):** `database` → `media-list` → `media` → `finalize`; her adım en az bir iş yapar,
+  sonra son ana kadar sürer. Zamanlayıcı (`backup`, her dakika, `withoutOverlapping`) `BackupScheduler::tick()`:
+  süren yedek varsa ilerletir, yoksa İstanbul 03:00'ten sonra günde bir zamanlanmış yedek başlatır. Son an =
+  `LARAVEL_START + 45 sn` (aynı `schedule:run` sürecinde kuyruk süreyi kullandıysa adım kısalır; 5 sn'den az kaldıysa o
+  dakika atlanır): Hostinger'ın 60 sn `max_execution_time` ve 256 MB sınırında kalır. Veritabanı dökümü tek adımdır
+  (tutarlılık bölünmeye tercih edildi). Aynı anda tek adım (önbellek kilidi `backups:step`); 6 saat ilerlemeyen yedek
+  başarısız sayılır. Son 14 günün yedekleri tutulur, en yeni yedek her zaman kalır (`BackupPolicy`).
+- **Panel (`/panel/yedekler`, yalnızca etkin Admin):** liste, "Şimdi yedek al" (bu istekte en çok 20 sn ilerler,
+  kalanı zamanlayıcı), "Sürdür", silme, indirme. İndirme `GET /panel/yedekler/indir/{ad}` (`web` + `signed:relative`,
+  10 dk), denetleyicide etkin Admin şartı; `BinaryFileResponse` (akış, Range). İndirme anı ve kişi yedeğin bilgisine
+  ve `durum.json`'a yazılır; denetim kaydına yeni **`AuditAction::Download` ("İndirme")** düşer (veritabanının
+  tamamı kişisel veri içerir). Son indirme 7 günden eskiyse veya hiç yoksa uyarı (Yedekler ekranı ve Özet).
+- **APP_KEY yedekte yok (bilinçli):** şifreli alanlar (Zoom, WhatsApp anahtarları, şifreli ayarlar) yalnızca üretimin
+  anahtarıyla çözülür; anahtar ile veriyi aynı dosyada tutmak sızıntıda hepsini açardı. Admin APP_KEY'i ayrıca (parola
+  yöneticisinde) saklar; docs/gecis.md §11.
+- **Geri yükleme:** `php artisan yedek:geri-yukle <dosya> --veritabani=<ad> [--medya=<dizin>] [--bosalt] [--zorla]`
+  (`BackupRestorer`: saf PHP, gzip satır satır, ifade ifade; `..`/mutlak yollu medya kaydı reddedilir; sonunda
+  satır ve dosya sayıları manifestle karşılaştırılır). Yerel aylık deneme `bin/yedek-dene <dosya.tar>` (geçici
+  veritabanı root ile kurulur, sonra silinir). Test: `tests/Feature/Backups/BackupRunnerTest` yedeği alır ve
+  `bin/test`'in kurduğu boş `<test_db>_geri` veritabanına geri yükleyip doğrular.
+- **Disk:** 14 tam yedek medya boyutunun 14 katı yer tutar; medya büyürse (ör. birkaç GB ses) Hostinger kotası için
+  saklama gününün ayara alınması veya medyanın artımlı arşivlenmesi değerlendirilmelidir (açık konu).
+
+### K-D3-05 · Tam sayfa önbelleği ayarı ve "Önbelleği temizle" (TG-APP-24)
+- `PageCache::enabled()` = `config('page-cache.enabled')` (acil durum anahtarı, `.env`) **ve** Admin ayarı
+  `page_cache.enabled` (Site › Ayarlar › "Hız", varsayılan açık; `OperasyonSeeder` yazar). Ayar `Setting` modeliyle
+  kaydedildiğinden sürüm de artar. **Ayar yalnızca sayfa saklanırken (`put`) okunur**, istek başında okunmaz:
+  önbellekten sunum, `/health` ve 5xx hata sayfaları veritabanına dokunmaz (B1'in testleri; ilk denemede istek başında
+  okuyan sürüm bu testleri kırdı). Kapatınca sürüm arttığından eski sayfalar sunulmaz, yenileri saklanmaz; ayar
+  okunamazsa sayfa saklanmaz.
+- "Önbelleği temizle" (Site › Ayarlar üst işlemi, Admin): `PageCache::bump()` + ayar önbelleği temizliği + denetim
+  kaydı ("Sayfa önbelleği temizlendi"). Dosya önbelleği silinmez: sayfa önbelleği varsayılan önbellek deposuyla aynı
+  depodadır, `flush` oturum dışı her şeyi (hız sınırları, kilitler, zamanlanmış an listesi) silerdi; eski girdiler TTL ile
+  düşer.
+- Geçersizleştirme kapsamı test edildi: her `ContentType` modelinin kaydı/silinmesi/geri yüklenmesi, menü, menü öğesi,
+  iletişim kanalı, ayar, vitrin, takvim (`BumpsPageCache` kullanır), görünen içerikteki medya, başvuru onayı.
+
+### K-D3-06 · Özet ekranı (TG-APP-05, İG §3)
+- `App\Support\Operations\DashboardData` bütün sayıları 60 sn önbellekte tutar (`dashboard:d3:*`). Bileşenler
+  (`app/Filament/Widgets`, keşifle): `ContentOverview` (İG sırasıyla risale, makale, deneme, şiir, söz, sohbet serisi:
+  yayında + taslak/zamanlanmış/arşiv; onay bekleyen katılım talebi), `OperationsOverview` (yalnızca Admin: son yedek,
+  indirme uyarısı, çöp kutusu, anonimleştirme), `UpcomingEvents` (onaylı/kontenjan, bekleyen), `UpcomingScheduled`,
+  `TopContentLastWeek`, `TodayWisdom` (C1'in `DailyWisdom`'u). Özet'e "Hızlı ekle" menüsü (kullanıcının oluşturabildiği
+  türler). Panel CSS'inde yardımcı sınıf yok; bileşenler yalnızca Filament bileşenleriyle kuruldu.
+- **Zamanlanmış işlerin son çalışması:** `scheduled_task_runs` tablosu (`2026_11_25_100010`), Laravel'in
+  `ScheduledTaskStarting/Finished/Failed` olaylarından `App\Listeners\RecordScheduledTaskRun` (olay keşfi) yazar; adı
+  olan her iş kaydedilir. **Anonimleştirme D1'indir:** Özet, adında `anonim`/`anonymi` geçen işin son başarılı
+  çalışmasını ve son hatasını, ayrıca D0'ın `Participant::dueForAnonymization()` ile süresi dolmuş katılımcı sayısını
+  gösterir (iş çalışmıyorsa sayı büyür). D1'in iş adı farklıysa `ScheduledTaskRuns::LABELS`'a ve `findMatching`'e
+  eklenmelidir. WhatsApp gönderim durumu kartı (İG §3) D2'nindir.
+
+### K-D3-07 · Arama hız sınırı önbellekle birlikte etkilidir (TG-SEC-10, K-B1-10, K-CE-05)
+- Değişiklik gerekmedi, kanıtlandı: sonuç isteği (`/arama?q=…`, sorgu dizeli) tam sayfa önbelleğine hiç girmez, bu
+  yüzden `throttle:arama` (30/dk/IP) her aramada çalışır; boş form (`/arama`) önbelleğe girer ve HIT'i sınıra sayılmaz
+  (ilk MISS sayılır). Sorgu dizesinin biçimi (`q=`, `q[]`, `Q=`) sınırı atlatmaz; 429 yanıtı Türkçe hata sayfasıdır,
+  `Retry-After` taşır, nonce'lu CSP alır ve önbelleğe yazılmaz; sınır IP başınadır ve bir dakikada kalkar
+  (`tests/Feature/Operations/SearchRateLimitTest.php`). Arama terimleri istatistiğe yazılmaz (kişisel veri riski).
+
+### K-D3-08 · Ölçümler, ortak dosyalar
+- **Sayaç maliyeti (yerel Docker, `:8083`, Apache + mod_php, önbellekten sunulan `/makale/{slug}`, sırayla 3×60 istek):**
+  sayılan (tarayıcı kullanıcı aracısı) ortalama 25–27 ms, sayılmayan (bot) 25–26 ms; fark ölçüm gürültüsü içinde, hedef
+  (<300 ms) çok altında. `Content-Length` yokken aynı makinede, başka işlerin yükü altında sayılan 208 ms / sayılmayan
+  100 ms ölçülmüştü (istemci sayacın bitmesini bekliyordu) — düzeltme bu yüzden eklendi.
+- **Test süreçleri:** `make test` Unit 698, Arch 61, Feature 883 test; kapsam app/ %97,00, app/Domain %98,93;
+  migration gidiş-dönüşü geçti. Üç süreç ayrımıyla (K-D0-09) 256 MB içinde.
+- Ortak dosya dokunuşları: `bootstrap/app.php` (site grubuna `CountPageView`), `routes/console.php` (`backup`,
+  `trash-purge`), `bin/test` (`<test_db>_geri` veritabanı), `app/Support/PageCache/PageCache.php` (`enabled()`),
+  `app/Support/Content/ListenCounter.php`, `app/Domain/Audit/AuditAction.php` (`Download`),
+  `app/Filament/Resources/AuditLogs/AuditLogPresenter.php` (ayar/yedek/önbellek özetleri),
+  `app/Filament/Pages/SiteSettings.php` ("Hız" bölümü, "Önbelleği temizle"), `app/Filament/Pages/Dashboard.php`
+  ("Hızlı ekle"), `tests/Feature/Content/SesliDinleTest.php` (`ContentStat`), `storage/backups/.gitignore` (yerel
+  yedekler Git'e girmez), `docs/uygulama-plani.md` §3, `docs/gecis.md` §7 ve §11, `README.md`, `tests/senaryolar/README.md`.
+- composer/npm bağımlılığı, `NavigationGroup`, `AdminPanelProvider`, `config/*` değişmedi (`config('backups.path')`
+  yalnızca testlerin geçici dizinidir, dosyası yok).

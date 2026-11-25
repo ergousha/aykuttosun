@@ -123,10 +123,10 @@ final class RegistrationTable
         }
 
         return $table
-            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with([
+            ->modifyQueryUsing(static fn (Builder $query): Builder => $extensions->applyRegistrationQuery($query->with([
                 'event' => static fn ($events) => $events->select(['id', 'title', 'starts_at', 'ends_at']),
                 'participant' => static fn ($participants) => $participants->scopes(['withApprovedCount']),
-            ]))
+            ])))
             ->columns($columns)
             ->filters($filters)
             ->defaultSort('created_at')

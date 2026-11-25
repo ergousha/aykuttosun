@@ -10,6 +10,8 @@ use App\Domain\Publishing\PreviewUrl;
 use App\Domain\Publishing\PublicationStateMachine;
 use App\Domain\Security\HtmlSanitizer;
 use App\Domain\Settings\Settings;
+use App\Filament\Resources\Events\EventPanelExtensions;
+use App\Filament\WhatsApp\WhatsAppEventPanel;
 use App\Support\Csp\CspNonce;
 use App\Support\PageCache\PageCache;
 use DateTimeInterface;
@@ -58,6 +60,10 @@ class AppServiceProvider extends ServiceProvider
         /** @var array<string, class-string<Model>> $morphMap sınıflar modüllerde yazılır (Dalga C) */
         $morphMap = ContentType::morphMap();
         Relation::morphMap($morphMap);
+
+        // WhatsApp parçaları etkinlik ve başvuru ekranlarına (D1'in genişletme noktaları; K-D2-09, K-DE-03). Yalnızca
+        // kapanışlar kaydedilir; işlem ve kolon nesneleri ekran çizilirken üretilir.
+        WhatsAppEventPanel::register($this->app->make(EventPanelExtensions::class));
     }
 
     /**

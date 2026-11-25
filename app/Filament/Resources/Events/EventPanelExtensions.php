@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Events;
 
+use App\Models\EventRegistration;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Filters\BaseFilter;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Etkinlik ekranlarının başka paketlerce genişletilmesi (docs/kararlar.md K-D1-10). WhatsApp gönderimi (Dalga D2)
@@ -23,6 +25,7 @@ use Illuminate\Container\Attributes\Singleton;
  *   $extensions->registrationBulkActions('whatsapp', fn (): array => [SendToSelectedAction::make()]);
  *   $extensions->registrationColumns('whatsapp', fn (): array => [DeliveryStatusColumn::make()]);
  *   $extensions->registrationFilters('whatsapp', fn (): array => [DeliveryStatusFilter::make()]);
+ *   $extensions->registrationQuery('whatsapp', fn (Builder $query): Builder => $query->addSelect(…));  // kolonların verisi
  *
  * Başvuru tablosu (RegistrationTable) hem etkinliğin "Başvurular" ilişki yöneticisinde hem de genel Başvurular
  * listesinde aynı genişletmeleri gösterir. Kayıtlar anahtarlıdır: aynı anahtar ikinci kez kaydedilirse öncekinin
@@ -36,6 +39,9 @@ final class EventPanelExtensions
 
     /** @var array<string, array<string, Closure(): array<mixed>>> */
     private array $factories = [];
+
+    /** @var array<string, Closure(Builder<EventRegistration>): Builder<EventRegistration>> */
+    private array $registrationQueries = [];
 
     /**
      * @param  class-string  $class
@@ -91,6 +97,29 @@ final class EventPanelExtensions
     public function registrationFilters(string $key, Closure $factory): void
     {
         $this->factories['registration-filter'][$key] = $factory;
+    }
+
+    /**
+     * Başvuru tablosunun sorgusuna ek (ör. kişi başına son WhatsApp denemesinin durumu, K-DE-03).
+     *
+     * @param  Closure(Builder<EventRegistration>): Builder<EventRegistration>  $modifier
+     */
+    public function registrationQuery(string $key, Closure $modifier): void
+    {
+        $this->registrationQueries[$key] = $modifier;
+    }
+
+    /**
+     * @param  Builder<EventRegistration>  $query
+     * @return Builder<EventRegistration>
+     */
+    public function applyRegistrationQuery(Builder $query): Builder
+    {
+        foreach ($this->registrationQueries as $modifier) {
+            $query = $modifier($query);
+        }
+
+        return $query;
     }
 
     /**

@@ -3124,6 +3124,23 @@ birleştirilmesi ve paketler arası bağlantılar.
 - Dosyalar: `phpunit.xml`, `bin/test`, `bin/test-plan-check`, `Makefile`, `.github/workflows/ci.yml`, `tests/kapsam.php`,
   `tests/Unit/Repo/WorkflowsTest.php`, `README.md`, `docs/uygulama-plani.md` §8.
 
+### K-DE-03 · WhatsApp parçaları etkinlik ve başvuru ekranlarına bağlandı (K-D1-10, K-D2-09)
+- `App\Filament\WhatsApp\WhatsAppEventPanel::register()` D1'in `EventPanelExtensions` noktalarına kaydeder;
+  `AppServiceProvider::boot()` çağırır (yalnızca kapanışlar; nesneler ekran çizilirken üretilir). Etkinlik düzenleme
+  sayfası: "WhatsApp Gönderimi" (gönderim ekranına `?etkinlik={id}`) ve "WhatsApp mesajları" sekmesi
+  (`MessageDeliveriesRelationManager`). Başvuru tablosu (etkinliğin "Başvurular" sekmesi ve genel Başvurular listesi):
+  kişi başına son **Zoom bağlantısı** mesajının durumu ve nedeni, "WhatsApp durumu" süzgeci, satırda "Mesajı önizle",
+  "Yeniden Gönder", "Numarayı düzelt ve gönder", toplu "Seçilenlere WhatsApp Gönder". Diğer amaçlar (onay,
+  hatırlatma, değişiklik, iptal) WhatsApp Gönderimi ekranında amaç seçilerek izlenir.
+- `EventPanelExtensions`'a `registrationQuery()` eklendi (D2'nin `EventMessaging::withLatestDelivery` alt sorguları;
+  N+1 yok). Mevcut yuvaların hiçbiri sorguyu değiştiremiyordu.
+- **Bulunan hata:** başvuru tablosu etkinliği yalnızca liste kolonlarıyla önceden yüklüyor (`id, title, starts_at,
+  ends_at`); WhatsApp satır/toplu işlemleri ve önizleme `$registration->event`'i kullandığı için mecra `null` geliyor,
+  gönderim hata veriyor, önizlemede Zoom bağlantısı boş kalıyordu. `WhatsAppActions::eventOf()` etkinliği bütün
+  kolonlarıyla yükler (test: `tests/Feature/WhatsApp/EventPanelWiringTest.php`).
+- D1'in `EventPanelTest`'indeki genişletme testi WhatsApp kaydıyla çakışmasın diye kendi anahtarını (`deneme`) kullanır;
+  bir sırası testlerin sırasına bağlı fabrika adına dayanıyordu, kaydın kendi adına çevrildi.
+
 ## D3 – Operasyon: istatistik, yedek, çöp kutusu, önbellek ayarı, arama sınırı, özet (25-11-2026)
 
 ### K-D3-01 · Okunma sayacı: önbellekten sunulan sayfada da, yanıt gönderildikten sonra (TG-APP-25, plan §4.7)

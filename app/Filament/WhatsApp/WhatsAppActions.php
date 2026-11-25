@@ -87,7 +87,7 @@ final class WhatsAppActions
             ->schema([self::templateField($type)])
             ->visible(static fn (EventRegistration $record): bool => self::canSend() && $record->status->occupiesSeat())
             ->action(static function (EventRegistration $record, array $data, Action $action): void {
-                self::run($action, $record->event, $data, SendAudience::Selected, [$record->id], resend: true);
+                self::run($action, self::eventOf($record), $data, SendAudience::Selected, [$record->id], resend: true);
             })
             ->extraAttributes(['data-test' => 'whatsapp-yeniden-gonder']);
     }
@@ -135,7 +135,7 @@ final class WhatsAppActions
                     $action->halt();
                 }
 
-                self::run($action, $record->event, $data, SendAudience::Selected, [$record->id], resend: true);
+                self::run($action, self::eventOf($record), $data, SendAudience::Selected, [$record->id], resend: true);
             })
             ->extraAttributes(['data-test' => 'whatsapp-numara-duzelt']);
     }
@@ -169,7 +169,7 @@ final class WhatsAppActions
 
                 /** @var EventRegistration $first */
                 $first = $records->first();
-                self::run($action, $first->event, $data, SendAudience::Selected, array_values(array_map(intval(...), $records->modelKeys())), (bool) ($data['resend'] ?? false));
+                self::run($action, self::eventOf($first), $data, SendAudience::Selected, array_values(array_map(intval(...), $records->modelKeys())), (bool) ($data['resend'] ?? false));
             })
             ->extraAttributes(['data-test' => 'whatsapp-secilenlere']);
     }
@@ -236,7 +236,7 @@ final class WhatsAppActions
         }
 
         try {
-            return $template->message()->fill(TemplateValues::for($registration, $registration->event))->preview();
+            return $template->message()->fill(TemplateValues::for($registration, self::eventOf($registration)))->preview();
         } catch (Throwable $exception) {
             return 'Önizleme oluşturulamadı: '.$exception->getMessage();
         }
@@ -282,6 +282,15 @@ final class WhatsAppActions
         }
 
         ($report->queued > 0 ? $notification->success() : $notification->warning())->send();
+    }
+
+    /**
+     * Başvurunun etkinliği, bütün kolonlarıyla. Başvuru tablosu etkinliği yalnızca liste kolonlarıyla önceden yükler
+     * (RegistrationTable); gönderim ve önizleme mecra ile Zoom bilgilerine ihtiyaç duyar (K-DE-03).
+     */
+    public static function eventOf(EventRegistration $registration): Event
+    {
+        return Event::query()->withTrashed()->findOrFail($registration->event_id);
     }
 
     public static function canSend(): bool

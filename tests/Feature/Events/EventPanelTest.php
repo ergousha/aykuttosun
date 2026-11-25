@@ -66,7 +66,7 @@ test('Etkinlikler grubu: ekranlar sırasıyla, Editör ve Admin için açılır;
         $this->get(EventResource::getUrl('index'))->assertOk()->assertSee('Kelâm-ı Kadîm Dersi')->assertSee('Yaklaşan')->assertSee('Geçmiş (arşiv)');
         $this->get(EventResource::getUrl('create'))->assertOk()->assertSee('Katılımcılara özel bilgiler');
         $this->get(EventResource::getUrl('edit', ['record' => $event]))->assertOk()->assertSee('Önizle')->assertSee('Sürüm geçmişi')->assertSee('Başvurular')->assertSee('Sonraki haftaya kopyala');
-        $this->get(EventRegistrationResource::getUrl('index'))->assertOk()->assertSee('Ayşe Yılmaz');
+        $this->get(EventRegistrationResource::getUrl('index'))->assertOk()->assertSee((string) $registration->full_name);
         $this->get(EventRegistrationResource::getUrl('create'))->assertOk();
         $this->get(EventRegistrationResource::getUrl('edit', ['record' => $registration]))->assertOk();
         $this->get(ParticipantResource::getUrl('index'))->assertOk();
@@ -277,22 +277,26 @@ test('Etkinlik Ayarları: Editör metinleri değiştirir, saklama süresini değ
     expect(app(Settings::class)->get(EventSettings::ANONYMIZE_AFTER_MONTHS))->toBe(6);
 })->group('TG-SEC-15');
 
-test('D2 genişletme noktası: ilişki yöneticisi, üst işlem ve başvuru kolonları/işlemleri kaydedilir', function (): void {
+test('genişletme noktası: ilişki yöneticisi, üst işlem, başvuru sorgusu, kolonları ve işlemleri anahtarla kaydedilir', function (): void {
     $extensions = app(EventPanelExtensions::class);
-    $extensions->eventHeaderActions('whatsapp', static fn (): array => [Action::make('whatsapp-test')->label('WhatsApp ile gönder')]);
-    $extensions->eventHeaderActions('whatsapp', static fn (): array => [Action::make('whatsapp-test')->label('WhatsApp ile gönder')]);
-    $extensions->registrationRecordActions('whatsapp', static fn (): array => [Action::make('yeniden-gonder')]);
-    $extensions->registrationColumns('whatsapp', static fn (): array => [TextColumn::make('id')->label('İletim')]);
+    $extensions->eventHeaderActions('deneme', static fn (): array => [Action::make('deneme-test')->label('Deneme işlemi')]);
+    $extensions->eventHeaderActions('deneme', static fn (): array => [Action::make('deneme-test')->label('Deneme işlemi')]);
+    $extensions->registrationRecordActions('deneme', static fn (): array => [Action::make('yeniden-gonder')]);
+    $extensions->registrationColumns('deneme', static fn (): array => [TextColumn::make('deneme_kolonu')->label('Deneme kolonu')]);
+    $extensions->registrationQuery('deneme', static fn ($query) => $query->addSelect(DB::raw("'x' AS deneme_kolonu")));
     $extensions->relationManager(RegistrationsRelationManager::class);
 
     $event = Event::factory()->published()->create();
+    $labels = array_map(static fn (Action $action): ?string => $action->getLabel(), $extensions->eventHeaderActionsFor());
 
-    expect($extensions->eventHeaderActionsFor())->toHaveCount(1)
-        ->and(EventResource::getRelations())->toBe([RegistrationsRelationManager::class])
+    // WhatsApp (D2) parçaları AppServiceProvider'da aynı noktaya kaydedilir (K-DE-03); aynı anahtar ikinci kez yazılmaz.
+    expect(array_count_values(array_filter($labels, is_string(...)))['Deneme işlemi'] ?? 0)->toBe(1)
+        ->and(EventResource::getRelations())->toContain(RegistrationsRelationManager::class)
+        ->and(array_count_values(EventResource::getRelations())[RegistrationsRelationManager::class])->toBe(1)
         ->and(app(EventPanelExtensions::class))->toBe($extensions);
 
-    $this->get(EventResource::getUrl('edit', ['record' => $event]))->assertSee('WhatsApp ile gönder');
-    $this->get(EventRegistrationResource::getUrl('index'))->assertSee('İletim');
+    $this->get(EventResource::getUrl('edit', ['record' => $event]))->assertSee('Deneme işlemi');
+    $this->get(EventRegistrationResource::getUrl('index'))->assertSee('Deneme kolonu');
 });
 
 test('etkinlik ve kişisel veri kaynakları panelin genel aramasına kapalı veya search_text ile aranır', function (): void {

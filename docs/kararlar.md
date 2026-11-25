@@ -2494,3 +2494,55 @@ kırmızı).
 - Ortam: Docker Desktop'ın virtiofs sunucusu Rector'ın `.rector-cache` dosyalarında tanıtıcı sızdırıyor; sonraki
   Rector koşusu bu dosyaları açarken kilitlenebiliyor (`request_wait_answer`). Çözüm: `.rector-cache`'i silip
   (Git'te izlenmez) yeniden koşmak.
+
+## C-D2 – Dalga C doğrulama düzeltmeleri, 2. tur (25-11-2026)
+
+### K-CD2-01 · Panelin genel araması: gerçek kolonlar, Türkçe normalleştirme, yetki ve sıra
+- **Sorun:** Paneldeki genel aramaya ne yazılırsa yazılsın Livewire isteği 500 dönüyordu (`Unknown column
+  'hadiths.excerpt'`). Filament, aranacak alan verilmeyen kaynakta `$recordTitleAttribute`'u kolon sanıp `LIKE`'a
+  koyar; Hadisler ve Sözler'de bu `excerpt`, Âyetler'de `source_label` erişimcisiydi.
+- **Karar (içerik):** `ContentResource` (bütün içerik kaynaklarının tabanı) genel aramada modelin `search_text`
+  kolonunu verir ve sorguyu `HasSearchText::scopeSearch()` ile kurar: sitedeki aramayla aynı Türkçe normalleştirme
+  ("İRFÂN" = "irfan" = "irfân"), 3+ harfli kelimelerde FULLTEXT önek eşleşmesi, 1–2 harflide `LIKE`, bütün kelimeler
+  bulunmalı (TG-DB-06). Aranacak kelimesi olmayan sorgu ("!!") sonuç vermez. Kayıt başlığı erişimci olabilir; yalnızca
+  sonuç başlığında kullanılır, sorguya girmez. Bir içerik modeli `HasSearchText` kullanmıyorsa kaynak açıkça hata verir.
+- **Karar (diğerleri):** Medya `title`, `original_name`, `alt`; Menüler `name`; İletişim kanalları `label` (hepsi
+  gerçek kolon; Filament'in `LIKE`'ı, tabloların `utf8mb4_unicode_ci` karşılaştırmasıyla büyük/küçük harf ve şapka
+  duyarsız). Kullanıcılar (kişisel veri), Denetim kaydı (başlıksız salt okunur kayıt) ve Günün Sözü takvimi (tarih
+  kaydı; âyet/hadis/söz kendi gruplarında bulunur) genel aramaya bilerek kapalıdır (`$isGloballySearchable = false`).
+- **Yetki:** Grup yalnızca kaynağa erişebilen kullanıcıya gelir (Filament `canAccess` → policy `viewAny`); sonuç
+  bağlantısı kaydın düzenleme sayfasıdır (`update` yetkisi). Editör Menüler ve İletişim Kanalları gruplarını görmez.
+- **Çöp kutusu:** Silinen kayıtlar genel aramada çıkmaz (listelerin varsayılanıyla aynı); çöp kutusu tablolardaki
+  "Silinenler" süzgecindedir.
+- **Sonuçlar:** Grup başına en çok 10 kayıt (içerik ve medya), son güncellenen önce. Ayrıntılar Türkçe: içerikte
+  "Durum" (etkin durum: Taslak/Zamanlanmış/Yayında/Arşiv), Âyetlerde "Meal" (60 karakter), Hadislerde "Kaynak",
+  medyada "Tür" ve "Dosya"; başlığı boş medya özgün dosya adıyla görünür. Gruplar panel menüsünün sırasıyla gelir
+  (`App\Filament\Support\GlobalSearchInMenuOrder`: menü grubu sırası × 1000 + `$navigationSort`).
+- **Test:** `tests/Feature/Altyapi/PanelGlobalSearchTest.php` — panele kayıtlı her kaynağın genel aramadaki alanları
+  tablosunun gerçek kolonudur (ilişkili alanda ilişkinin tablosu) ve kapalı kaynaklar listesi açıkça sabittir (yeni
+  kaynak bilinçli karar ister); Filament'in `GlobalSearch` bileşeni editör ve admin olarak 'sabır', 'İRFÂN', 'a', '',
+  boşluk ve '!!' ile hatasız çalışır; gruplar, başlıklar, ayrıntılar, adresler, çöp kutusu ve Admin'e özel gruplar
+  denetlenir.
+
+### K-CD2-02 · Livewire hata penceresi ve CSP (üretim)
+- **Bulgu:** Geliştirmede (APP_DEBUG=true) başarısız Livewire isteğinin HTML yanıtını Livewire kendi penceresinde,
+  `document.write` ile bir iframe'e yazar. Bu iframe üst sayfanın CSP'sini devralır; yanıttaki satır içi betiklerin
+  nonce'u farklı olduğundan engellenir ve konsola CSP ihlali düşer. Üretimde aynı yanıt sitenin 500 sayfasıdır (o da
+  nonce'lu satır içi tema betiği taşır), yani pencere açılsaydı orada da ihlal olurdu.
+- **Üretimde açılmaz:** Filament 5, hata ayıklama kapalıyken her panel sayfasına `window.filamentErrorNotifications`
+  koyar; `error-notifications.js` Livewire'ın `onError`'unda `preventDefault()` çağırıp pencere yerine Türkçe
+  bildirim gösterir ("Sayfa yüklenirken hata oluştu"; 419'da Livewire'ın yenileme sorusu). Gerçek Chrome'da bu yol
+  (değişken üretimdeki gibi kurulup 500'e yol açan arama yazılarak) denendi: pencere yok, CSP ihlali yok, yalnızca
+  tarayıcının "500" kaynak yükleme satırı. Ayrıca düzeltme gerekmedi; panelde `errorNotifications(false)` yapılmaz.
+  Koruma testi: aynı dosyada APP_DEBUG=false iken panel sayfası `window.filamentErrorNotifications` içerir (TG-SEC-09).
+
+### K-CD2-03 · Dokunulan dosyalar ve doğrulama
+- **Dosyalar:** `app/Filament/Content/ContentResource.php`, `app/Filament/Support/GlobalSearchInMenuOrder.php` (yeni),
+  `app/Filament/Resources/{Verses,Hadiths,Media,Menus,ContactChannels,Users,AuditLogs,DailyWisdomEntries}/*Resource.php`,
+  `tests/Feature/Altyapi/PanelGlobalSearchTest.php` (yeni). Ortak dosya, migration, bağımlılık yok; geliştirme
+  veritabanına dokunulmadı.
+- **Doğrulama:** `make lint` yeşil; `bin/test --compact` Unit+Arch 597, Feature 744 test geçti; `make test` kapsam
+  app/ %97,83, app/Domain %98,86; senaryolar `--mobilde-hepsi` masaüstü 84/84, mobil 84/84. Gerçek Chrome
+  (geliştirme uygulaması, editör ve admin, 390×844 ve 1280×800): 'sabır', 'İRFÂN', 'a', sonuçsuz sorgu ve sonuca
+  tıklayıp düzenleme sayfasına geçiş — CSP ihlali, konsol hatası ve Livewire hata penceresi yok; editörde Menüler ve
+  İletişim Kanalları grubu yok.

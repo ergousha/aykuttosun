@@ -15,6 +15,7 @@
 
 .etkinlik-karti .etkinlik-baglanti {
     color: inherit;
+    text-decoration: none;
 }
 
 .etkinlik-karti .etkinlik-baglanti::after {
@@ -230,16 +231,11 @@
     font-size: 0.88rem;
 }
 
-.alan-hata {
+.etkinlik-form .alan-hata {
     margin: 0;
     color: #b54a3c;
     font-weight: 600;
     font-size: 0.9rem;
-}
-
-[data-theme='dark'] .alan-hata,
-[data-theme='dark'] .etkinlik-hatalar {
-    color: #f0a397;
 }
 
 .etkinlik-hatalar {
@@ -253,6 +249,18 @@
 .etkinlik-hatalar ul {
     margin: 6px 0 0;
     padding-left: 18px;
+}
+
+[data-theme='dark'] .etkinlik-form .alan-hata,
+[data-theme='dark'] .etkinlik-hatalar {
+    color: #f0a397;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .etkinlik-form .alan-hata,
+    :root:not([data-theme='light']) .etkinlik-hatalar {
+        color: #f0a397;
+    }
 }
 
 /* Görsel olarak gizli, ekran okuyucuya açık (telefon satırındaki etiketler). */

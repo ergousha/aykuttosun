@@ -79,6 +79,10 @@ services:
     command: ['node', 'server.mjs']
     environment:
       PORT: '8090'
+      # Durum webhook'ları (sent → delivered → read) uygulamaya imzalı gönderilir (K-D2-10). Sır, uygulamadaki
+      # whatsapp.app_secret ile aynı olmalıdır (.env WHATSAPP_APP_SECRET; panelde değiştirilirse burası da).
+      WEBHOOK_URL: http://app/whatsapp/webhook
+      APP_SECRET: ${WHATSAPP_APP_SECRET:-sahte-whatsapp-uygulama-sirri}
     ports:
       - '8090:8090'
     volumes:

@@ -7,7 +7,6 @@ use App\Domain\Legacy\LegacyUrlKind;
 use App\Domain\Legacy\LegacyUrlMap;
 use App\Models\Poem;
 use App\Support\Legacy\LegacyUrlChecker;
-use Illuminate\Support\Facades\Route;
 use Tests\Support\Legacy\LegacyFixture;
 use Tests\Support\Legacy\LegacyImports;
 
@@ -26,7 +25,6 @@ test('aktarımdan sonra eski sitenin her adresi doğru içeriğe veya 301 ile ye
     $checker = app(LegacyUrlChecker::class);
     $headings = LegacyUrlMap::expectedHeadings(LegacyFixture::dataset());
     $failures = [];
-    $pending = [];
     $pages = 0;
 
     foreach ($this->urls as $url) {
@@ -36,17 +34,12 @@ test('aktarımdan sonra eski sitenin her adresi doğru içeriğe veya 301 ile ye
             $failures[] = $url->legacyPath.': '.$check->outcome.' — '.$check->problem;
         }
 
-        if ($check->pending) {
-            $pending[] = $url->legacyPath;
-        }
-
-        $pages += $url->kind === LegacyUrlKind::Page && $check->ok && ! $check->pending ? 1 : 0;
+        $pages += $url->kind === LegacyUrlKind::Page && $check->ok ? 1 : 0;
     }
 
-    // ENTEGRASYON: /etkinlikler Dalga D1'in rotasıdır (site.etkinlikler); rota kaydedilince olağan denetime girer.
+    // /etkinlikler (D1, site.etkinlikler) de olağan sayfa denetimindedir (K-DE-05).
     expect($failures)->toBe([])
-        ->and($pending)->toBe(Route::has('site.etkinlikler') ? [] : ['/etkinlikler/'])
-        ->and($pages)->toBe(Route::has('site.etkinlikler') ? 49 : 48)
+        ->and($pages)->toBe(49)
         ->and($this->urls)->toHaveCount(103);
 })->group('TG-DB-12', 'TG-APP-24');
 

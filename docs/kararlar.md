@@ -3155,6 +3155,15 @@ birleştirilmesi ve paketler arası bağlantılar.
   yumuşak silme yok); etkinlik geri yüklenince başvuruları durur, kalıcı silinince başvuruları da silinir (FK cascade;
   kişisel veri kalmaz). Test: `TrashBinTest`.
 
+### K-DE-05 · Veri aktarımı ve adres eşlemesi son etkinlik modeliyle (K-D4-*, K-D1-01)
+- D4'ün `EventImporter`'ı D0'ın `LegacyEvent::toAttributes()` ve `Event` modelini kullanıyordu; D1 modele yeni kolon
+  eklemediği için değişiklik gerekmedi. 9 eski etkinlik (geçmişler dahil) aktarılır; site yalnızca yaklaşanları
+  listeler, geçmişler panelin "Geçmiş (arşiv)" sekmesindedir.
+- `/etkinlikler` artık D1'in rotasıyla olağan sayfa denetiminde: `LegacyUrlChecker::PENDING_ROUTES`, "BEKLİYOR" durumu ve
+  `LegacyUrlCheck::pending()` kaldırıldı (bekleyen modül kalmadı); `LegacyUrlMappingTest` 49 sayfanın hepsini 200 ve
+  başlıkla doğrular. `docs/gecis.md` §8a ifadesi güncellendi. Eski sitede tek tek etkinlik sayfası yoktu; yeni
+  `/etkinlik/{slug}` sayfaları site haritasında (D1).
+
 ## D3 – Operasyon: istatistik, yedek, çöp kutusu, önbellek ayarı, arama sınırı, özet (25-11-2026)
 
 ### K-D3-01 · Okunma sayacı: önbellekten sunulan sayfada da, yanıt gönderildikten sonra (TG-APP-25, plan §4.7)
@@ -3413,7 +3422,7 @@ provası ve geçiş günü adımları `docs/gecis.md` §8a.
   Yeni bir eski dosya kuralsız kalırsa "eşlenmedi" olur ve test başarısız olur.
 - `App\Support\Legacy\LegacyUrlChecker` adresleri uygulamanın HTTP çekirdeğine sorar (ağ yok): yönlendirme zinciri,
   son durum ve içerik sayfasında eski verideki başlık (h1). `/etkinlikler` D1'in rotası (`site.etkinlikler`) kaydedilene
-  kadar "bekliyor" sayılır, sonra olağan denetime girer.
+  kadar "bekliyor" sayılıyordu; entegrasyonda bu ara durum kaldırıldı (K-DE-05).
 - `aktar:adresler` aynı denetimi sunucuda yapar; `--yaz` eşleme raporunu (`docs/eski-adresler.md`, ortamdan bağımsız
   beklentiler), `--csv` sonuçları yazar. Unit test raporun güncel olduğunu, Feature test gerçek veri aktarılmış
   veritabanında her adresin beklendiği gibi açıldığını denetler.

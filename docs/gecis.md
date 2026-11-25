@@ -175,8 +175,8 @@ depodaki `database/legacy/data.js` ve `risaleler.js`'tir; sunucuda node veya git
 - [ ] HATA varsa: rapordaki hata satırı giderilir (eksik medya dosyası, çöp kutusundaki kayıt → `--force`, kaynakta
       bozuk satır → legacy dalında düzeltip yeniden eşitleme) ve komut **sayılar eşitlenene kadar** yeniden çalıştırılır.
       "panelde düzenlenmiş" uyarısı provada beklenmez; görülürse kayıt incelenir.
-- [ ] `php artisan aktar:adresler` — 103 eski adresin hepsi TAMAM (Dalga D1 birleşmeden önce `/etkinlikler`
-      BEKLİYOR). İstenirse `--csv=../app-data/eski-adresler.csv`.
+- [ ] `php artisan aktar:adresler` — 103 eski adresin hepsi TAMAM (`/etkinlikler` dahil). İstenirse
+      `--csv=../app-data/eski-adresler.csv`.
 - [ ] Göz kontrolü (iki görünüm, açık/koyu): ana sayfa, `/aykut-tosun` (portre), `/kitaplar` (kapaklar), bir risale
       (içindekiler, alıntı kutuları, PDF düğmesi), Arapça ve dipnotlu makale
       (`/makale/allahin-rahmetinden-umit-kesilir-mi`, PDF düğmesi), bir şiir (imza), `/sozler`, `/iletisim`,

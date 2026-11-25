@@ -9,7 +9,6 @@ use App\Domain\Legacy\LegacyUrl;
 use App\Domain\Legacy\LegacyUrlKind;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -22,9 +21,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class LegacyUrlChecker
 {
-    /** Henüz kurulmamış modül sayfaları: adres → rota adı (rota kaydedilince olağan denetime girer). */
-    public const array PENDING_ROUTES = ['/etkinlikler' => 'site.etkinlikler'];
-
     private const int MAX_REDIRECTS = 3;
 
     public function __construct(private Kernel $kernel) {}
@@ -51,12 +47,6 @@ final readonly class LegacyUrlChecker
     {
         [$response, $finalPath, $chain] = $this->follow($url->legacyPath);
         $status = $response->getStatusCode();
-        $pendingRoute = self::PENDING_ROUTES[$url->target ?? ''] ?? null;
-
-        if ($status === 404 && $pendingRoute !== null && ! Route::has($pendingRoute)) {
-            return LegacyUrlCheck::pending($url, $chain, $pendingRoute.' rotası henüz yok (Dalga D1)');
-        }
-
         if ($status !== 200) {
             return LegacyUrlCheck::failed($url, $chain, 'son yanıt '.$status);
         }

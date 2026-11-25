@@ -54,7 +54,7 @@ final class LegacyUrlsCommand extends Command
 
         foreach ($urls as $url) {
             $check = $checker->check($url, $headings);
-            $status = $check->pending ? 'BEKLİYOR' : ($check->ok ? 'TAMAM' : 'HATA');
+            $status = $check->ok ? 'TAMAM' : 'HATA';
             $failed += $check->ok ? 0 : 1;
             $rows[] = [$url->legacyPath, $url->kind->label(), $url->target ?? '—', $check->outcome, $status.($check->problem !== null ? ': '.$check->problem : '')];
             $csv[] = [$url->legacyPath, $url->kind->value, $url->target ?? '', $url->expectation(), $check->outcome, $status, $check->problem ?? $url->note];

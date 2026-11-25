@@ -57,3 +57,16 @@ test('tohum üretimde veri üretmez', function (): void {
     expect(Book::query()->count())->toBe(0)
         ->and(BookSeries::query()->count())->toBe(0);
 });
+
+test('hazırlıkta eserler örnek kapak ve PDF olmadan kurulur; gerçek dosyaları veri aktarımı bağlar (K-DE-05)', function (): void {
+    app()->detectEnvironment(static fn (): string => 'staging');
+
+    try {
+        $this->seed(KulliyatSeeder::class);
+    } finally {
+        app()->detectEnvironment(static fn (): string => 'testing');
+    }
+
+    expect(Book::query()->count())->toBe(4)
+        ->and(Media::query()->count())->toBe(0);
+})->group('TG-DB-12');

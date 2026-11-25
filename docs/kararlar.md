@@ -3450,6 +3450,11 @@ birleştirilmesi ve paketler arası bağlantılar.
   `LegacyUrlCheck::pending()` kaldırıldı (bekleyen modül kalmadı); `LegacyUrlMappingTest` 49 sayfanın hepsini 200 ve
   başlıkla doğrular. `docs/gecis.md` §8a ifadesi güncellendi. Eski sitede tek tek etkinlik sayfası yoktu; yeni
   `/etkinlik/{slug}` sayfaları site haritasında (D1).
+- **Hazırlık provası temiz:** taze bir veritabanında (`APP_ENV=staging`, `db:seed` + `aktar:hepsi`) aktarım dört
+  risalenin kapak ve PDF'inde "başka bir dosya seçili; dokunulmadı" uyarısı veriyordu: `KulliyatSeeder` (C5) örnek
+  kapak/PDF'i her ortamda bağlıyordu, aktarım da elle seçilmiş sayıp dokunmuyordu. Örnek medya artık yalnızca yerelde ve
+  testte bağlanır; hazırlıkta eserler medyasız kurulur, gerçek dosyaları aktarım bağlar (`KulliyatSeederTest`). Üretimde
+  tohum zaten çalışmaz.
 
 ### K-DE-06 · Panel akışı olan TG kimliklerine senaryo (TST-03..07)
 - Dalga D'nin TG kimliklerinden panel akışı olup senaryosu olmayan ikisi kapatıldı:

@@ -17,7 +17,9 @@ use Illuminate\Support\Carbon;
 /**
  * Külliyat (Dalga C5): eski sitenin "İrfan Risaleleri" serisi ve dört risalesi (database/legacy/data.js +
  * risaleler.js, LegacyRisaleler ile kayıpsız çevrilir) yayında; eseri olmayan "İlmî ve Tasavvufî Eserler" serisi
- * (sitede "Yakında"). Kapak ve PDF örnek medyadır (FixtureMedia; gerçek kapak/PDF'ler D4 aktarımında).
+ * (sitede "Yakında"). Kapak ve PDF yalnızca yerelde ve testte örnek medyadır (FixtureMedia); hazırlıkta eserler medyasız
+ * kurulur ve gerçek kapak/PDF'ler D4 aktarımıyla bağlanır (örnek dosya provada "başka dosya seçili" uyarısı vermesin;
+ * K-DE-05).
  *
  * Tekrar çalıştırılabilir: seri ve eserler slug ile aranır (çöp kutusundakiler dahil); var olan kayda ve
  * medyasına dokunulmaz (editörün değişikliği korunur). Üretimde çalışmaz: gerçek veri D4 aktarımıyla gelir.
@@ -87,6 +89,10 @@ class KulliyatSeeder extends Seeder
             'status' => ContentStatus::Published,
             'published_at' => Carbon::parse('2026-01-01 09:00:00', 'Europe/Istanbul')->addDays($risale->number)->utc(),
         ]);
+
+        if (! app()->environment(['local', 'testing'])) {
+            return;
+        }
 
         $book->syncMedia(MediaRole::Cover, FixtureMedia::image('risale-kapak', title: 'Risale kapağı (örnek)', alt: 'Lacivert zemin üzerinde altın çerçeveli risale kapağı'));
         $book->syncMedia(MediaRole::Pdf, FixtureMedia::pdf(title: 'Risale PDF (örnek)'));

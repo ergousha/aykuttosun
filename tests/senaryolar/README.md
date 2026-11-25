@@ -86,7 +86,8 @@ Mevcut tohumlar: `empty`, `panel-user`, `gunluk-hikmet` (âyet/hadis/söz ve tak
 hesabı; C1/C4), `makale` (C2: makale/deneme, isteğe bağlı panel hesabı ve kütüphanede PDF), `siir` (bir şiir;
 `status`, `audio`, `title`, `body`, `other` parametreleriyle), `kulliyat` (C5; seri, eserler, isteğe bağlı panel
 kullanıcısı), `sohbet-serileri` (C6), `sabit-sayfalar` (C7: sistem sayfaları, sahte iletişim kanalları; `kullanici`,
-`yeni_kanal`).
+`yeni_kanal`), `operasyon` (D3: yayında/çöp kutusundaki makaleler ve bu haftaki okunma sayıları — `yazilar`
+listesi `{baslik, okunma?, silinmis?}` —, `kullanici` ile panel hesabı).
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
@@ -192,6 +193,17 @@ yazılır.
 | `biyografi-giris-alani`, `uygulama-adim-ios`, `uygulama-adim-android`, `uygulama-adim-bilgisayar` | Panel sayfa formu: biyografinin giriş paragrafı, rehberin platform adımları (`<input>`) | C7 |
 | `arama-formu`, `arama-kutusu`, `arama-gonder` | /arama: arama formu, sorgu kutusu (`name="q"`), "Ara" düğmesi | C-E |
 | `arama-ozeti`, `arama-grubu` (`data-tur` = ContentType), `arama-sonucu` | /arama: "… için N sonuç", tür grubu, sonuç satırı (sayfası olan türde bağlantı) | C-E |
+| `yedekler`, `yedek-al`, `yedek-surdur` | Panel › Yönetim › Yedekler: sayfa kapsayıcısı, "Şimdi yedek al", "Sürdür" | D3 |
+| `yedek-listesi`, `yedek-satiri`, `yedek-son-indirme`, `yedek-indir` | Yedek listesi, satırın "Alınma" hücresi, "Son indirme" hücresi, "İndir" bağlantısı (imzalı adres) | D3 |
+| `yedek-indirme-uyarisi`, `yedek-suruyor`, `yedek-hatasi` | Yedekler: 7 gün indirme uyarısı, süren yedek, son yedek hatası | D3 |
+| `cop-kutusu-sayfasi`, `cop-kutusu`, `cop-kutusu-kaydi`, `cop-kutusu-suresi` | Panel › Yönetim › Çöp Kutusu: sayfa, tablo, satırın ad hücresi, saklama süresi metni | D3 |
+| `cop-kutusu-geri-yukle`, `cop-kutusu-kalici-sil`, `cop-kutusu-gun` | Çöp Kutusu: satır "Geri yükle" / "Kalıcı sil" (yalnızca Admin), saklama süresi penceresinin gün alanı | D3 |
+| `istatistikler`, `istatistik-donem`, `istatistik-okunma`, `istatistik-dinleme` | Panel › Yönetim › İstatistikler: sayfa, dönem seçimi, toplam okunma/dinleme kutuları | D3 |
+| `istatistik-yazilar`, `istatistik-siirler`, `istatistik-risaleler`, `istatistik-dinlenenler`, `istatistik-diger` | İstatistikler: en çok okunan yazılar, şiirler, risaleler, en çok dinlenenler, diğer sayfalar tabloları | D3 |
+| `ozet-icerik-<tür>`, `ozet-bekleyen-basvuru`, `ozet-hizli-ekle` | Özet: tür başına içerik sayısı kutusu (`eser`, `makale` …), onay bekleyen başvuru, "Hızlı ekle" menüsü | D3 |
+| `ozet-son-yedek`, `ozet-yedek-uyarisi`, `ozet-yedek-indirme`, `ozet-cop-kutusu`, `ozet-anonimlestirme` | Özet › Bakım (Admin): son yedek, indirme uyarısı (veya güncel), çöp kutusu, anonimleştirme | D3 |
+| `ozet-yaklasan-etkinlikler`, `ozet-zamanlanmis`, `ozet-en-cok-okunanlar`, `ozet-gunun-ayeti`, `ozet-gunun-hadisi`, `ozet-gunun-sozu` | Özet: yaklaşan etkinlikler, zamanlanmış yayınlar, son 7 günün en çok okunanları, bugünün hikmeti | D3 |
+| `ayar-sayfa-onbellegi`, `onbellegi-temizle` | Site › Ayarlar: tam sayfa önbelleği anahtarı, "Önbelleği temizle" | D3 |
 
 ## Başlangıç senaryoları
 
@@ -209,3 +221,4 @@ yazılır.
 | `siir/panel.feature` (`@panel @siir`, TG-APP-10) | Etkin, iki görünümde geçiyor |
 | `sohbet/sohbet-sayfasi.feature`, `sohbet/podcastler.feature` (`@sohbet`) | Etkin, iki görünümde geçiyor; YouTube istekleri sahte yanıtla karşılanır |
 | `sayfalar/*.feature` (`@sayfalar`: biyografi, iletişim, uygulama rehberi, yeni sayfa) | Etkin, iki görünümde geçiyor |
+| `operasyon/yonetim.feature` (`@panel @operasyon`, TG-DB-11/TG-DB-10/TG-APP-25: yedek alma ve indirme, çöp kutusundan geri yükleme, istatistik) | Etkin, iki görünümde geçiyor (D3) |

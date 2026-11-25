@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
  * Katılım talebi formu (İG §4.7.2, TG-APP-15; docs/kararlar.md K-D1-02, K-D1-03):
  *   GET  /etkinlik/{slug}/katilim  form ("web" grubu: oturum ve CSRF belirteci; tam sayfa önbelleğine ve service
  *                                  worker'a girmez: Cache-Control no-store)
- *   POST /etkinlik/{slug}/katilim  kayıt (CSRF zorunlu, TG-SEC-07; throttle:katilim, IP başına dakikada 5, TG-SEC-10)
+ *   POST /etkinlik/{slug}/katilim  kayıt (CSRF zorunlu, TG-SEC-07; StrictThrottle:katilim, IP başına dakikada 5, TG-SEC-10)
  * Etkinliğin kendi sayfası (/etkinlik/{slug}) CSRF belirteci içermez ve önbellekte kalır.
  */
 final class EventRegistrationController extends Controller

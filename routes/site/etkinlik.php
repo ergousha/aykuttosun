@@ -8,6 +8,7 @@ use App\Http\Controllers\Site\EventPreviewController;
 use App\Http\Controllers\Site\EventRegistrationController;
 use App\Http\Controllers\Site\EventRegistrationReceivedController;
 use App\Http\Middleware\AllowBotChallenge;
+use App\Http\Middleware\StrictThrottle;
 use App\Http\Middleware\VerifyPreviewSignature;
 use Illuminate\Support\Facades\Route;
 
@@ -17,7 +18,8 @@ use Illuminate\Support\Facades\Route;
 | - /etkinlikler ve /etkinlik/{slug}: "site" grubu (oturum, çerez, CSRF yok; tam sayfa önbelleği, TG-APP-24).
 |   Eski adres /etkinlikler korunur (plan §4.12; sondaki eğik çizgi RedirectTrailingSlash ile 301).
 | - Katılım formu ayrı adreste ve "web" grubunda (CSRF, TG-SEC-07): önbelleklenen etkinlik sayfası CSRF belirteci
-|   taşımaz. Gönderim throttle:katilim ile IP başına dakikada 5 (TG-SEC-10, K-B1-10: önbellekli GET'te değil POST'ta).
+|   taşımaz. Gönderim "katilim" sınırıyla IP başına dakikada 5 (TG-SEC-10, K-B1-10: önbellekli GET'te değil POST'ta);
+|   StrictThrottle önce sayar sonra denetler, eşzamanlı isteklerde de sınır tutar (K-DD-01).
 | - Ziyaretçi kodu Zoom bilgilerine dokunmaz (TG-APP-14, tests/Arch/EventPrivacyTest.php).
 */
 
@@ -37,7 +39,7 @@ Route::middleware('web')->group(static function () use ($eventSlug): void {
         ->name('site.etkinlik.katilim');
     Route::post('/etkinlik/{slug}/katilim', [EventRegistrationController::class, 'store'])
         ->where('slug', $eventSlug)
-        ->middleware('throttle:katilim')
+        ->middleware(StrictThrottle::class.':katilim')
         ->name('site.etkinlik.katilim.gonder');
     Route::get('/etkinlik/{slug}/katilim/alindi', EventRegistrationReceivedController::class)
         ->where('slug', $eventSlug)

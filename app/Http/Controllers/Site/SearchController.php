@@ -11,9 +11,9 @@ use Illuminate\Http\Response;
 
 /**
  * Site geneli arama sayfası GET /arama?q=… (TG-APP-22, docs/kararlar.md K-CE-05). Sorgu dizeli istekler tam
- * sayfa önbelleğine girmez (CachePublicPage); sayfa noindex'tir ve throttle:arama ile sınırlıdır. Sorgulu yanıt
- * "Cache-Control: no-store" taşır: service worker (TG-APP-23) ve tarayıcı arama sonuçlarını saklamaz; çevrimdışıyken
- * eski sonuç yerine çevrimdışı sayfası görünür (K-CD-04).
+ * sayfa önbelleğine girmez (CachePublicPage); sayfa noindex'tir ve "arama" sınırıyla (StrictThrottle, K-DD-01)
+ * sınırlıdır. Sorgulu yanıt "Cache-Control: no-store" taşır: service worker (TG-APP-23) ve tarayıcı arama
+ * sonuçlarını saklamaz; çevrimdışıyken eski sonuç yerine çevrimdışı sayfası görünür (K-CD-04).
  */
 final class SearchController extends Controller
 {

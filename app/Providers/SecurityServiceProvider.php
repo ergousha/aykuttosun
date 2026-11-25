@@ -34,7 +34,7 @@ class SecurityServiceProvider extends ServiceProvider
 {
     /**
      * Adlandırılmış hız sınırlayıcılar (TG-SEC-10): IP başına dakikalık deneme sayısı. "katilim" (başvuru
-     * formu) ve "arama" Dalga D'de rotaya "throttle:katilim" / "throttle:arama" ile bağlanır.
+     * formu) ve "arama" Dalga D'de rotaya `StrictThrottle::class.':katilim'` / `':arama'` ile bağlanır (K-DD-01).
      *
      * @var array<string, int>
      */

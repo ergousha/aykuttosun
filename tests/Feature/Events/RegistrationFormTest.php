@@ -7,6 +7,7 @@ use App\Domain\Events\PhoneNumber;
 use App\Domain\Events\RegistrationResult;
 use App\Domain\Events\RegistrationSource;
 use App\Domain\Events\RegistrationStatus;
+use App\Http\Middleware\StrictThrottle;
 use App\Models\BlockedNumber;
 use App\Models\Event;
 use App\Models\EventRegistration;
@@ -68,7 +69,7 @@ test('form ayrı adreste, web grubunda: CSRF belirteci, no-store, önbelleğe gi
     $routes = app('router')->getRoutes();
     expect($routes->getByName('site.etkinlik')?->gatherMiddleware())->toContain('site')
         ->and($routes->getByName('site.etkinlik.katilim')?->gatherMiddleware())->toContain('web')->not->toContain('site')
-        ->and($routes->getByName('site.etkinlik.katilim.gonder')?->gatherMiddleware())->toContain('web', 'throttle:katilim');
+        ->and($routes->getByName('site.etkinlik.katilim.gonder')?->gatherMiddleware())->toContain('web', StrictThrottle::class.':katilim');
 })->group('TG-APP-15', 'TG-SEC-07', 'TG-APP-24');
 
 test('geçerli başvuru: Onay Bekliyor, E.164 telefon, katılımcı, rıza sürümü ve zamanı; başarı sayfası', function (): void {

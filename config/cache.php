@@ -20,6 +20,14 @@ return [
     'default' => env('CACHE_STORE', 'file'),
 
     /*
+    | Hız sınırı sayaçlarının deposu (TG-SEC-10, docs/kararlar.md K-DD-01). Dosya deposunun increment()'i kilitsiz
+    | oku-değiştir-yazdır; eşzamanlı isteklerde artışlar kaybolur. Veritabanı deposu artırmayı satır kilidiyle
+    | (SELECT … FOR UPDATE) işlem içinde yapar; cache tablosu migration'la gelir.
+    */
+
+    'limiter' => env('CACHE_LIMITER_STORE', 'database'),
+
+    /*
     |--------------------------------------------------------------------------
     | Cache Stores
     |--------------------------------------------------------------------------

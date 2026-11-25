@@ -2546,3 +2546,176 @@ kırmızı).
   (geliştirme uygulaması, editör ve admin, 390×844 ve 1280×800): 'sabır', 'İRFÂN', 'a', sonuçsuz sorgu ve sonuca
   tıklayıp düzenleme sayfasına geçiş — CSP ihlali, konsol hatası ve Livewire hata penceresi yok; editörde Menüler ve
   İletişim Kanalları grubu yok.
+
+## D0 – Dalga D ortak temeli: etkinlik ve başvuru veri modeli (25-11-2026)
+
+D1 (etkinlik + başvuru ekranları), D2 (WhatsApp), D3 (operasyon) ve D4 (veri aktarımı) paralel başlamadan önce
+yazılan ortak parçalar. Ekran, rota ve görünüm yoktur; paketler bunları **kullanır, yeniden yazmaz**. Migration bloğu
+`2026_11_25_080000`–`080099` (plan §5).
+
+### K-D0-01 · Etkinlik modeli ve mecra kuralları (İG §4.7.1, TG-APP-14, TG-CFG-09)
+- **Tablo `events`** (`…080000`): `ContentColumns` (yayın durumu, slug, arama, sıra, yazarlar, çöp kutusu) +
+  `title`, `summary`, `description` (içerik blokları), `talk_series_id` (C6 serisi, `nullOnDelete`), `copied_from_id`
+  (haftalık kopya/aktarma kaynağı), `medium`, `location`, `public_url`, `starts_at`, `ends_at` (UTC; bitiş isteğe
+  bağlı), `registration_required`, `registration_opens_at`, `registration_closes_at`, `capacity` (null = sınırsız),
+  `approval_mode`, `note_required`, `offers_continuation`, `zoom_url`, `zoom_meeting_id`, `zoom_passcode` (TEXT,
+  `encrypted` cast), `joining_note` (katılımcıya mesajla giden not), `cancelled_at`, `cancellation_note`.
+- **Model** `App\Models\Event` (ContentType `etkinlik`; HasPublication, HasRevisions, Auditable, HasTurkishSlug,
+  HasSearchText, HasMedia — kapak `MediaRole::Cover` —, TracksAuthors, SoftDeletes, ShowcaseContent). Kısa ad başlık
+  + İstanbul tarihidir (`irfan-sohbetleri-2026-11-25`): haftalık aynı adlı etkinlikler ayrışır. Ziyaretçi adresi
+  `path()` = `/etkinlik/{slug}` (rota D1'in).
+- **Mecra** (`App\Domain\Events\EventMedium`: `youtube`, `zoom`, `in_person`, `other`) kayıtta uygulanır: YouTube'da
+  kayıt kapalı (`RegistrationRule::Never`), Zoom'da zorunlu (`Always`), yüz yüze/diğer'de editörün seçimi; Zoom
+  dışındaki mecrada Zoom bilgileri silinir; izleme bağlantısı (`public_url`) yalnızca YouTube (YouTube alan adı) ve
+  Diğer'de (https); yüz yüzede yer zorunlu; Zoom bağlantısı yalnızca https zoom.us/zoom.com. Hatalar alan anahtarlı
+  Türkçe `ValidationException`'dır.
+- **Etkinlik durumu** (İG: Planlandı, Başvuruya Açık, Kontenjan Doldu, İptal Edildi, Tamamlandı;
+  `EventStatus`) **saklanmaz**: `Event::availability()` → `EventAvailability::status()/closure()` saat, başvuru
+  penceresi ve onaylı sayısından hesaplar; yalnızca iptal (`cancelled_at`) editörün kararıdır. Gerekçe: TG-DB-04'teki
+  zamanlanmış yayın gibi cron'suz ve hiç bayatlamaz. Bitişsiz etkinlik `EventSchedule::OPEN_ENDED_MINUTES` (120 dk)
+  sürer; son başvuru boşsa başlangıçtır. Form kapanma nedenleri `RegistrationClosure` (ileti: "Kontenjan dolmuştur."
+  …). Etkinlik bitince `upcoming()` kapsamından düşer, `past()` arşivine geçer.
+- **Önbellek:** yayındaki etkinlik kaydedilince başvuru açılışı/kapanışı, başlangıç ve bitiş anları
+  `PageCache::bumpAt()` ile işaretlenir (`EventSchedule::boundariesAfter()`); onaylı sayısını değiştiren başvuru
+  kaydı `PageCache::bump()` yapar. Liste sayfası cron olmadan doğru durumu gösterir.
+- **Zoom gizliliği (TG-APP-14):** `App\Support\Events\EventPublicView` ziyaretçiye giden TEK biçimdir (HTML, JSON,
+  RSS, site haritası); alanları izin listesiyle kopyalar ve özel alanları hiç anmaz. Ek savunma: `Event::PRIVATE_ATTRIBUTES`
+  (`zoom_url`, `zoom_meeting_id`, `zoom_passcode`, `joining_note`) `#[Hidden]`'dadır. `tests/Arch/EventPrivacyTest.php`
+  ziyaretçi kodunda (`app/Http/Controllers/Site`, `app/Support/{Site,Search}`, `app/View/Components/Site`,
+  `resources/views/{site,components/site}`, `routes/site`) ve `EventPublicView`'da bu alanların ve `zoomAccess()`'in
+  geçmediğini denetler. Zoom bilgisi panelde ve WhatsApp gönderiminde `Event::zoomAccess(): ?ZoomAccess` ile okunur.
+- **Bilinçli konum farkı:** görev tanımı `EventPublicView`'ı `app/Domain/Events`'te istiyordu; modeli ve medyayı okuduğu
+  için plan §2 gereği (Domain = DB'siz saf mantık) `app/Support/Events`'tedir. Saf kuralları (`EventAvailability`,
+  `EventSchedule`, `EventTimeLabel`) Domain'dedir.
+- **Etkinlikler site geneli aramada değildir** (İG §7 yazılar/risaleler/sözler); `SiteSearchTest`'in sorgu sayısı
+  beklentisi buna göre güncellendi. D3 isterse `SiteSearch::COLUMNS`'a ekler.
+
+### K-D0-02 · Başvurular, durum makinesi (TG-APP-16, TG-DB-07)
+- **Tablo `event_registrations`** (`…080030`): `event_id` (`cascadeOnDelete`), `participant_id`, `full_name`,
+  `phone_e164`, `email`, `city`, `note`, `wants_continuation`, `status`, `source`, `transferred_from_id`, `consent_version`
+  (→ `consent_texts.version`, `restrictOnDelete`), `consent_method`, `consented_at`, `consent_withdrawn_at`, `decided_by`,
+  `decided_at`, `decision_note`, `created_by`, `anonymized_at`, zaman damgaları. **UNIQUE (`event_id`, `phone_e164`)**
+  (TG-DB-07); anonim satırda telefon null olduğundan benzersizlik onları etkilemez. Kaynak bilgisi
+  (`RegistrationSource`: `form`, `panel`, `transfer`, `import`) IP/çerez/tarayıcı içermez.
+- **Yumuşak silme yok:** başvuruyu silmek kişisel verinin silinmesidir (yalnızca Admin, TG-SEC-15); editör "İptal Edildi"
+  kullanır. TG-DB-10'un çöp kutusu kuralı içerik içindir.
+- **Durumlar** (`RegistrationStatus`): `pending` Onay Bekliyor, `approved` Onaylandı, `rejected` Reddedildi,
+  `waitlisted` Yedek Liste, `cancelled` İptal Edildi. **Geçişler** (`RegistrationStateMachine`): bekliyor → hepsi;
+  yedek → onay/red/iptal/bekliyor; onay → iptal/red/yedek (beklemeye dönülmez); red → bekliyor/onay/yedek; iptal →
+  bekliyor/onay/yedek (aynı numara yeni kayıt açamadığı için iptal kaydı canlandırılır); red ↔ iptal yok. İhlal
+  `ValidationException('status')`.
+- **Model değişmezleri** (kim yazarsa yazsın): telefon `PhoneNumber::parseMobile()` ile E.164; ad zorunlu; e-posta
+  küçük harf + biçim; karar zamanı/kişisi durum değişince (Onay Bekliyor'a dönünce silinir); **Onaylandı'ya yalnızca
+  `CapacityGuard` geçirir**, başka yol `LogicException`. İkinci başvuru `UniqueConstraintViolationException`
+  fırlatır; D1 bunu yakalayıp `EventRegistration::DUPLICATE_MESSAGE` ("Bu etkinlik için katılım talebiniz zaten
+  alınmıştır.") gösterir. Engelli numaranın yeni başvurusu `RegistrationStateMachine::initialStatus(blocked: true)` →
+  Reddedildi (ziyaretçiye ne gösterileceği D1'in kararı).
+- Denetim kaydı alan adlarıyla tutulur (Auditable), kişisel veri değeri yazılmaz.
+
+### K-D0-03 · Katılımcılar: telefonla tanınan kişi tablosu (İG §4.7.3, TG-SEC-15)
+- **Karar:** türetilmiş kimlik yerine **`participants` tablosu** (`…080010`; TG §5 tablo listesindeki ad): `phone_e164`
+  (unique, nullable), `full_name`, `email` (en son başvurudan), `anonymized_at`. Gerekçe: müdavim tanıma
+  (`Participant::withApprovedCount()`), Admin'in kişinin tüm verisini tek yerden dışa aktarıp silmesi ve "son
+  etkinlikten 12 ay sonra" kuralı kişi başına bir satır ister; anonimleşen kişinin sayısal özeti satırla kalır.
+- Başvuru kaydedilirken telefonla `createOrFirst` ile bağlanır (eşzamanlı ilk başvurular da tek kişiye); numara
+  düzeltilirse başvuru yeni kişiye geçer, başvurusu kalmayan eski kişi anonimleştirmeye düşer.
+- **Anonimleştirme** (`App\Support\Events\ParticipantAnonymizer`): `anonymize($participant)` (Admin'in "verisini sil"
+  işlemi = hemen anonimleştirme; KVKK'da anonim hâle getirme silme yoludur) ve `anonymizeDue()` (D3'ün zamanlanmış işi
+  çağırır). Silinen: kişide ad/telefon/e-posta; başvurularında ad/telefon/e-posta/şehir/not/karar notu. Kalan: satırlar,
+  etkinlik, durum, kaynak, rıza sürümü/zamanı, tarihler. Süre `participants.anonymize_after_months` (en az 1, varsayılan
+  12; `ParticipantRetention`), son etkinlik = başvurduğu etkinliklerin en geç başlangıcı (çöp kutusundakiler dahil;
+  `Participant::dueForAnonymization($cutoff)`). Ardından `App\Events\ParticipantAnonymized(participantId,
+  registrationIds)` yayınlanır: kişisel veri tutan diğer tablolar (D2'nin gönderim kayıtları) bunu dinleyip temizler.
+- Engellenenler listesi anonimleştirmeden etkilenmez (bir karardır, katılım verisi değildir).
+
+### K-D0-04 · Açık rıza: sürümlü onay metni tablosu (TG-SEC-14, TG-SEC-15)
+- **Karar:** onay kutusu metni ayarda değil, yalnızca eklenen **`consent_texts`** tablosundadır (`…080020`: `version`
+  unique — `v1`, `v2` …, `checkbox_text`, `privacy_page_id`, `privacy_page_revision`, `created_by`, `created_at`).
+  Gerekçe: rızanın kanıtı kişinin gördüğü metindir; ayarların geçmişi yoktur (denetim kaydı değer yazmaz). Model
+  güncelleme/silmede `LogicException`; başvurular sürüme yabancı anahtarla bağlıdır.
+- Aydınlatma metni C7'nin genel sayfasıdır (`/sayfa/aydinlatma-metni`, ayar `events.privacy_page_slug`); sürüm açılırken
+  sayfanın o anki sürüm numarası da yazılır (sayfa sonra değişse de gösterilen metin sürüm geçmişinden bulunur). Sayfa
+  hukuki olarak değişirse Admin yeni onay metni sürümü açar.
+- **`App\Support\Events\ConsentRecorder`:** `current()`, `record($registration, ?$text, ConsentMethod $method, ?$at)`
+  (yeni başvuruda kaydetmeden önce çağrılır; rıza ile başvuru aynı INSERT'te), `withdraw()`, `publishText($metin,
+  ?Page)`. `ConsentMethod::Form` (onay kutusu) / `Attested` (elle eklenen kişi için editör beyanı).
+- **`App\Support\Events\MessagingGate`:** `canMessage($registration)`, `reason()`, toplu `reasonsFor($registrations)`
+  (tek engel sorgusu). Kural (`MessagingEligibility`): anonim değil, telefon var, rıza var ve geri alınmamış, numara
+  engelli değil. D2 her alıcıda kuyruğa almadan önce ve iş çalışırken çağırır. Başvurunun durumu kuralın parçası
+  değildir (hangi duruma hangi şablon: D2).
+
+### K-D0-05 · Kontenjan: işlem + satır kilidi (TG-APP-16)
+- **`App\Support\Events\CapacityGuard`:** `approve($registration, ?User $by, ?string $note): ApprovalOutcome` ve
+  `approveMany($event, iterable $registrations, ?User, ?string): ApprovalSummary`. Her çağrı bir işlem açar, etkinlik
+  satırını `SELECT … FOR UPDATE` ile kilitler, onaylı sayısını kilit altında sayar; yer varsa Onaylandı, yoksa Yedek
+  Liste (`ApprovalOutcome::Approved|Waitlisted|Unchanged`). Toplu onay başvuru sırasıyladır (`created_at`, `id`);
+  başka etkinliğin kimlikleri yok sayılır. Otomatik onaylı etkinlikte D1 başvuruyu kaydedip `approve()` çağırır.
+  Kontenjanı aşmak için önce kontenjan artırılır; yedekten otomatik terfi yoktur.
+- **Eşzamanlılık testi** (`tests/Feature/Events/CapacityGuardTest.php`): ikinci bir veritabanı bağlantısı etkinliği
+  kilitleyip son yeri alırken onay `innodb_lock_wait_timeout` ile bekler (1205); kilit açılınca güncel sayıyla Yedek
+  Liste kararı verir. PHP tek süreçte gerçek paralellik kuramadığı için karşılıklı dışlama böyle kanıtlanır.
+
+### K-D0-06 · Telefon numarası ve günlükte maskeleme (TG-APP-15, TG-SEC-13)
+- **`App\Domain\Events\PhoneNumber`** (libphonenumber): `parseMobile()` (başvuru; hata iletisi her zaman "Lütfen geçerli
+  bir cep telefonu numarası girin."), `parse()` (engelleme listesi; sabit hat da olur), `tryParse()`, `isValid()`,
+  `e164()`, `digits()` (WhatsApp alıcı biçimi), `regionCode()`, `countryCode()`, `isMobile()` (MOBILE veya
+  FIXED_LINE_OR_MOBILE), `international()`, `national()`, `masked()`, `equals()`, `isTestNumber()` (+90 555 000 00 0X).
+  Türkiye varsayılan; harf içeren girdi reddedilir (libphonenumber "abc"yi tuş harfi sayardı); en çok 32 karakter;
+  `__toString` yoktur.
+- **`App\Domain\Events\PhoneMasker`:** `mask()` (`+90********01`) ve `maskText()` (E.164, "+"sız TR uluslararası / wa_id,
+  00 önekli, ülke içi TR cep). Desenler `u` bayraksızdır: geçersiz UTF-8 içeren günlük satırı silinmez.
+- **Günlük:** `config/logging.php`'de stack/null/emergency dışındaki her kanala `'tap' => [MaskPhoneNumbers::class]`;
+  tap kanalın biçimleyicisini `PhoneMaskingFormatter` ile sarar. Biçimlenmiş çıktı düzeyinde çalıştığı için ileti,
+  bağlam ve istisna (ör. benzersiz indeks ihlalinin SQL bağları) kapsanır. Test: her kanalda tap var ve gerçek günlük
+  dosyasında numaralar maskeli (`PhoneLoggingTest`). Bilinçli taşma: ayraçlı numaranın hemen ardından gelen kısa sayı
+  da maskelenebilir (güvenli taraf).
+
+### K-D0-07 · Ayarlar, yetkiler, tohum
+- **Ayar anahtarları** (yeni anahtar uydurulmaz): `App\Domain\Events\EventSettings` — `events.default_capacity` (0 =
+  sınırsız), `events.default_approval_mode` (`manual`), `events.empty_message` ("Şu an planlanmış etkinlik yok.", İG
+  §4.7.1), `events.info_text` (eski sitenin bilgilendirme kartı), `events.privacy_page_slug`
+  (`aydinlatma-metni`), `participants.anonymize_after_months` (SettingsSeeder'da vardı, doğrulandı: 12).
+  `App\Domain\WhatsApp\WhatsAppSettings` — `whatsapp.enabled` (vardı, `false`), `phone_number_id`,
+  `business_account_id`, `access_token`, `app_secret`, `webhook_verify_token` (son üçü şifreli satır, TG-CFG-09),
+  `api_version` (`v23.0`), `graph_base_url` (üretim `https://graph.facebook.com`, diğer ortamlar
+  `http://whatsapp-mock:8090`), `template_language` (`tr`), `rate_per_minute` (60), `max_attempts` (5),
+  `backoff_seconds` ([60, 300, 900, 3600]), `default_send_offset_minutes` (60). Ortam değişkeni yedeği ve
+  `outbound_allowlist`'e `graph.facebook.com` eklenmesi D2'nindir.
+- **Yetkiler:** `EventPolicy` = `ContentPolicy`. `EventRegistrationPolicy`: Editör+Admin `viewAny/view/create/update`
+  (anonimde değil)`/updateAny/export`; `delete/deleteAny` yalnızca Admin. `ParticipantPolicy`: Editör+Admin görür;
+  `exportData` ve `erase` (= `delete`) yalnızca etkin Admin ve anonim olmayan kişide; `create/update/deleteAny` kimse.
+  `BlockedNumberPolicy`: Editör+Admin her şey. `ConsentTextPolicy`: görüntüleme Editör+Admin, `create` yalnızca Admin,
+  değiştirme/silme kimse.
+- **Tablo `blocked_numbers`** (`…080040`; görevde `blocked_phones` geçiyordu, TG §5'teki ad seçildi): `phone_e164`
+  unique, `reason`, `blocked_by`. Model her yazımı E.164'e çevirir; `BlockedNumber::isBlocked()`.
+- **Tohum** `Database\Seeders\Modules\EtkinlikSeeder`: her ortamda ayar varsayılanları, aydınlatma metni sayfası (yoksa;
+  yerelde yayında, diğer ortamlarda TASLAK — Admin hukuki metni tamamlayıp yayınlar) ve onay metni v1. Yalnızca yerelde
+  yedi örnek etkinlik (açık, dolu, son başvurusu geçmiş, iptal, YouTube, yüz yüze otomatik onaylı, geçmiş) ve
+  başvurular (yalnızca +90 555 000 00 0X, TG-TST-06), bir engelli numara. Örnekler sabit kısa adlarıyla idempotenttir.
+  Dosya adı sırası sohbet serilerinden önce geldiği için yerelde `TalkSeriesSeeder` (idempotent) önce çağrılır
+  (`callOnce` kullanılmadı: çağrılanlar listesi statiktir, aynı süreçteki testlerde seriler atlanıyordu).
+- **Fabrikalar:** `EventFactory` (`published()`, `youtube()`, `inPerson()`, `startingAt()`, `past()`, `capacity()`,
+  `automaticApproval()`, `registrationClosed()`, `cancelled()`, `forSeries()`), `EventRegistrationFactory`
+  (`phone(0–9)`, `status()`, `approved()` — CapacityGuard ile —, `consented()`; `testPhone()`), `BlockedNumberFactory`.
+- **Eski veri:** `App\Domain\Events\LegacyEvent` (`fromDataJs`, `toAttributes`, `toLegacy`): data.js'teki 9 etkinlik
+  kayıpsız eşlenir (tarih+saat İstanbul → UTC, bitis gece yarısını geçerse ertesi gün, `slug` → `talk_series_slug`,
+  `yer` → medium; tanınmayan yer `location`'da). D4 `talk_series_slug`'ı kimliğe çevirir ve idempotentlik için kısa adı
+  (`title` + İstanbul tarihi) kullanır.
+
+### K-D0-08 · Ortak dosya değişiklikleri
+- `app/Domain/Content/ContentType.php` (`Etkinlik = 'etkinlik'` → `Event`; dinlenebilir değil) ve
+  `tests/Unit/Content/ContentTypeTest.php`; `app/Filament/Resources/AuditLogs/AuditLogPresenter.php` (Başvuru,
+  Katılımcı, Engellenen numara, Onay metni); `config/logging.php` (tap); `tests/Support/Content/ContentFixtures.php`
+  (etkinlik); `tests/Support/CommitsForFullText.php` (boşaltma yabancı anahtar denetimi kapalıyken: `pages` ve
+  `talk_series` artık başka tablolarca başvurulur); `tests/Feature/Integration/SiteSearchTest.php`, `tests/Feature/Altyapi/PanelGlobalSearchTest.php`
+  (`events` tablosu temizlenir; sorgu sayısı); `docs/uygulama-plani.md` §3, §5 ve §8; K-D0-09 için `bin/test`,
+  `bin/test-plan-check`, `Makefile` (`test-unit`), `README.md`.
+- composer/npm bağımlılığı, `bootstrap/*`, `AdminPanelProvider`, `NavigationGroup`, rota, görünüm değişmedi.
+
+### K-D0-09 · Mimari testler kendi sürecinde (K-CE-02'nin öngördüğü ayrım)
+- **Bağlam:** D0'ın kaynak ve testleriyle `make test-unit` (Unit+Arch, pcov) kapsam XML'ini yazarken 256M'yi aştı
+  (`php-code-coverage` `Xml.php`; K-CE-02'de pay ~25 MB idi). Unit tek başına kapsamla ve Arch tek başına rahat geçiyor.
+- **Karar:** `bin/test` argümansız (ve test seçmeyen argümanlarla) üç süreç koşar: Unit, Arch, Feature; `make test-unit`
+  Unit'i kapsamla, Arch'ı kapsamsız ayrı koşar (mimari testler uygulama satırı çalıştırmaz, kapsam eşiğine katkısı yok).
+  Üretim sınırı (256M) korunur. `bin/test-plan-check`, README ve plan §8 güncellendi; CI `make test-unit`'i çağırdığı
+  için iş akışı dosyası değişmedi.

@@ -7,6 +7,7 @@ use App\Models\Article;
 use App\Models\Book;
 use App\Models\BookSeries;
 use App\Models\Essay;
+use App\Models\Event;
 use App\Models\Hadith;
 use App\Models\Page;
 use App\Models\Poem;
@@ -29,6 +30,7 @@ test('içerik türleri, takma adları ve model sınıfları sözleşmedeki gibid
         'eser' => Book::class,
         'sohbet' => TalkSeries::class,
         'sayfa' => Page::class,
+        'etkinlik' => Event::class,
     ]);
 })->group('TG-APP-02', 'TG-APP-03');
 
@@ -47,6 +49,7 @@ test('her türün Türkçe tekil ve çoğul etiketi vardır', function (ContentT
     [ContentType::Eser, 'Eser', 'Eserler'],
     [ContentType::Sohbet, 'Sohbet serisi', 'Sohbet serileri'],
     [ContentType::Sayfa, 'Sayfa', 'Sayfalar'],
+    [ContentType::Etkinlik, 'Etkinlik', 'Etkinlikler'],
 ]);
 
 test('Sesli Dinle yalnızca metin içeriklerinde vardır', function (): void {
@@ -56,7 +59,8 @@ test('Sesli Dinle yalnızca metin içeriklerinde vardır', function (): void {
         ->and(ContentType::listenablePattern())->toBe('soz|makale|deneme|siir|eser|sayfa')
         ->and(ContentType::Ayet->listenable())->toBeFalse()
         ->and(ContentType::KulliyatSerisi->listenable())->toBeFalse()
-        ->and(ContentType::Sohbet->listenable())->toBeFalse();
+        ->and(ContentType::Sohbet->listenable())->toBeFalse()
+        ->and(ContentType::Etkinlik->listenable())->toBeFalse();
 })->group('TG-APP-21');
 
 test('model ve morph değerinden tür bulunur', function (): void {

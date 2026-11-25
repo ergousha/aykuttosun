@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * InnoDB FULLTEXT indeksi yalnızca COMMIT edilmiş satırları görür; RefreshDatabase ise her testi bir
@@ -24,10 +25,14 @@ trait CommitsForFullText
             DB::commit();
         }
 
+        // Yabancı anahtar denetimi kapalı: başka tabloların başvurduğu (ör. consent_texts → pages, events →
+        // talk_series) tablo da boşaltılabilsin (MariaDB boş başvuran tabloda bile TRUNCATE'i reddeder).
         $this->beforeApplicationDestroyed(function () use ($tables): void {
-            foreach ([...$tables, ...$this->fullTextSideTables] as $table) {
-                DB::table($table)->truncate();
-            }
+            Schema::withoutForeignKeyConstraints(function () use ($tables): void {
+                foreach ([...$tables, ...$this->fullTextSideTables] as $table) {
+                    DB::table($table)->truncate();
+                }
+            });
         });
     }
 }

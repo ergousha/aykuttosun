@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\Logging\MaskPhoneNumbers;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -65,6 +66,8 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
+            // Günlüğe tam telefon numarası yazılmaz (TG-SEC-13).
+            'tap' => [MaskPhoneNumbers::class],
         ],
 
         'daily' => [
@@ -73,6 +76,8 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
+            // Günlüğe tam telefon numarası yazılmaz (TG-SEC-13).
+            'tap' => [MaskPhoneNumbers::class],
         ],
 
         'monthly' => [
@@ -81,6 +86,8 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'max_files' => 3,
             'replace_placeholders' => true,
+            // Günlüğe tam telefon numarası yazılmaz (TG-SEC-13).
+            'tap' => [MaskPhoneNumbers::class],
         ],
 
         'slack' => [
@@ -90,6 +97,8 @@ return [
             'emoji' => env('LOG_SLACK_EMOJI', ':boom:'),
             'level' => env('LOG_LEVEL', 'critical'),
             'replace_placeholders' => true,
+            // Günlüğe tam telefon numarası yazılmaz (TG-SEC-13).
+            'tap' => [MaskPhoneNumbers::class],
         ],
 
         'papertrail' => [
@@ -102,6 +111,8 @@ return [
                 'connectionString' => 'tls://'.env('PAPERTRAIL_URL').':'.env('PAPERTRAIL_PORT'),
             ],
             'processors' => [PsrLogMessageProcessor::class],
+            // Günlüğe tam telefon numarası yazılmaz (TG-SEC-13).
+            'tap' => [MaskPhoneNumbers::class],
         ],
 
         'stderr' => [
@@ -113,6 +124,8 @@ return [
             ],
             'formatter' => env('LOG_STDERR_FORMATTER'),
             'processors' => [PsrLogMessageProcessor::class],
+            // Günlüğe tam telefon numarası yazılmaz (TG-SEC-13).
+            'tap' => [MaskPhoneNumbers::class],
         ],
 
         'syslog' => [
@@ -120,12 +133,16 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'facility' => env('LOG_SYSLOG_FACILITY', LOG_USER),
             'replace_placeholders' => true,
+            // Günlüğe tam telefon numarası yazılmaz (TG-SEC-13).
+            'tap' => [MaskPhoneNumbers::class],
         ],
 
         'errorlog' => [
             'driver' => 'errorlog',
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
+            // Günlüğe tam telefon numarası yazılmaz (TG-SEC-13).
+            'tap' => [MaskPhoneNumbers::class],
         ],
 
         'null' => [

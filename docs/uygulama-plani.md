@@ -99,6 +99,13 @@ Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır. Ayrınt
 | Menü rotaları | `SiteShellSeeder::ROUTE_ITEMS`, `convertModuleUrls()` | modül sayfalarının menü öğeleri `route` türündedir; yeni modül sayfası eski adresiyle buraya eklenir (K-CE-04) |
 | Altın yazı rengi | `--gold-text` (`resources/css/site-extra.css`) | açık temada küçük altın yazı için AA karşıtlığı; modüller kendi karşıtlık düzeltmesini yazmaz (K-CE-07) |
 | Modüller arası test kayıtları | `Tests\Support\Content\ContentFixtures::make(ContentType, …)` | her türden yayında gerçek kayıt (arama, harita, vitrin, eski adres testleri) |
+| Etkinlik ve başvuru modeli | `App\Models\{Event,EventRegistration,Participant,BlockedNumber,ConsentText}`, `app/Domain/Events` | etkinlik (ContentType `etkinlik`), mecra kuralları (`EventMedium`), hesaplanan durum (`Event::availability()` → `EventAvailability`, `EventStatus`, `RegistrationClosure`), beş başvuru durumu ve geçişleri (`RegistrationStatus`, `RegistrationStateMachine`), (event_id, phone_e164) benzersizliği, telefonla tanınan katılımcı (TG-APP-14..16, TG-DB-07, K-D0-01..03) |
+| Ziyaretçiye etkinlik | `App\Support\Events\EventPublicView` | etkinliğin ziyaretçiye çıkan TEK biçimi; Zoom bilgileri ve katılım notu yapısal olarak dışarıda; mimari test (TG-APP-14, K-D0-01) |
+| Kontenjan ve onay | `App\Support\Events\CapacityGuard` (`approve`, `approveMany`) | onayın tek yolu: işlem + etkinlik satırı kilidi; yer yoksa Yedek Liste (TG-APP-16, K-D0-05) |
+| Rıza ve mesaj kapısı | `App\Support\Events\{ConsentRecorder,MessagingGate}`, `consent_texts` | onay metni sürümü + zaman damgası; `canMessage()` = rıza var, geri alınmamış, engelsiz, anonim değil (TG-SEC-14, K-D0-04) |
+| Telefon ve günlük maskeleme | `App\Domain\Events\{PhoneNumber,PhoneMasker}`, `App\Support\Logging\MaskPhoneNumbers` (config/logging.php tap) | E.164, cep denetimi, test numarası; günlükte numara maskeli (TG-APP-15, TG-SEC-13, K-D0-06) |
+| Anonimleştirme | `App\Support\Events\ParticipantAnonymizer`, `Participant::dueForAnonymization()`, `App\Events\ParticipantAnonymized` | son etkinlikten N ay sonra (ayar) veya Admin isteğiyle kişisel veri silinir, sayısal özet kalır; olay diğer tabloları temizletir (TG-SEC-15, K-D0-03) |
+| Etkinlik/WhatsApp ayar anahtarları | `App\Domain\Events\EventSettings`, `App\Domain\WhatsApp\WhatsAppSettings` | `events.*`, `participants.anonymize_after_months`, `whatsapp.*` (şifreli anahtarlar dahil); varsayılanlar `EtkinlikSeeder` (K-D0-07) |
 
 İçerik tablolarının ortak kolonları (TG-DB-04): `id`, `slug` (unique), `status`, `published_at`, `sort_order`, `search_text` (+FULLTEXT), `created_by`, `updated_by`, zaman damgaları, `deleted_at`.
 
@@ -134,9 +141,11 @@ Paralel çalışan dalların çakışmaması için her modül yalnızca kendi bl
 | `2026_11_24_050000`… | Külliyat |
 | `2026_11_24_060000`… | Sohbet ve podcast |
 | `2026_11_24_070000`… | Sabit sayfalar, biyografi |
-| `2026_11_25_080000`… | Etkinlik ve başvuru |
-| `2026_11_25_090000`… | WhatsApp mesajlaşma |
-| `2026_11_25_100000`… | İstatistik, yedek, arama |
+| `2026_11_25_080000`–`080099` | Etkinlik ve başvuru temeli (D0: events, participants, consent_texts, event_registrations, blocked_numbers) |
+| `2026_11_25_080100`–`080999` | Etkinlik ve başvuru ekleri (D1) |
+| `2026_11_25_090000`… | WhatsApp mesajlaşma (D2) |
+| `2026_11_25_100000`… | İstatistik, yedek, arama, çöp kutusu (D3) |
+| `2026_11_25_110000`… | Veri aktarımı (D4; gerekiyorsa aktarım kayıtları) |
 
 ## 6. Panel menüsü (Türkçe)
 
@@ -157,7 +166,7 @@ Her dalga bir Workflow çalıştırmasıdır. Paralel ajanlar **ayrı git worktr
 ## 8. Yerel çalışma ve ajan kuralları
 
 - Yerelde PHP yoktur; **her PHP/Composer/Node komutu Docker'da** çalışır: `bin/php`, `bin/composer`, `bin/npm`, `bin/test`, `make lint|test|senaryo`.
-- `bin/test`, çalıştığı dizinden türetilen ayrı bir veritabanında (`test_<dizin>`) ortak `db` konteynerine karşı koşar; böylece paralel worktree'ler birbirini bozmaz. Argümansız çağrıda CI gibi iki süreç koşar (Unit+Arch, Feature), her biri üretimdeki 256M sınırıyla (K-CE-02).
+- `bin/test`, çalıştığı dizinden türetilen ayrı bir veritabanında (`test_<dizin>`) ortak `db` konteynerine karşı koşar; böylece paralel worktree'ler birbirini bozmaz. Argümansız çağrıda CI gibi üç süreç koşar (Unit, Arch, Feature), her biri üretimdeki 256M sınırıyla (K-CE-02, K-D0-09).
 - Yeni worktree'de ilk komut `bin/worktree-setup`: ana checkout'taki `vendor/` ve `node_modules/` klasörlerini APFS klonuyla kopyalar (sembolik bağ kullanılmaz; Composer autoload yolları bozulur).
 - Ajan yalnızca kendi modülünün dosyalarına ve kendi migration bloğuna yazar. Ortak dosyaya (ör. `composer.json`, `NavigationGroup`, `config/*`) dokunmak gerekirse değişikliği en küçük tutar ve raporunda belirtir.
 - Her TG kimliği en az bir testte geçer: Pest testinde `->group('TG-APP-14')` veya açıklamada kimlik; senaryolarda `@TG-APP-14` etiketi (TST-01).

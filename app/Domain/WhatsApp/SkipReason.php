@@ -15,6 +15,7 @@ enum SkipReason: string
     case AlreadySent = 'already_sent';
     case NotApproved = 'not_approved';
     case PreviouslyFailed = 'previously_failed';
+    case InProgress = 'in_progress';
     case NoPhone = 'no_phone';
     case Anonymized = 'anonymized';
     case NoConsent = 'no_consent';
@@ -32,6 +33,7 @@ enum SkipReason: string
             self::AlreadySent => 'daha önce gönderilmiş',
             self::NotApproved => 'onaylı değil',
             self::PreviouslyFailed => 'önceki mesajı iletilemedi ("Yeniden Gönder" ile gönderilir)',
+            self::InProgress => 'önceki denemesi sürüyor (sırada veya yeniden denenecek)',
             self::NoPhone => 'telefon numarası yok',
             self::Anonymized => 'verisi anonimleştirilmiş',
             self::NoConsent => 'açık rızası yok',

@@ -40,7 +40,8 @@ use Illuminate\Support\Carbon;
  * - Alıcılar gönderim ANINDA etkinliğin onaylı başvurularıdır; her biri MessagingGate'ten geçer (rıza, engel,
  *   anonim; TG-SEC-14). Engellenen kişi atlanır ve nedeni emrin özetine yazılır.
  * - Mükerrerlik (TG-DB-08): bu türden mesajı almış (son denemesi bekliyor değil) kişi yeniden gönderim istenmedikçe
- *   atlanır; satır (başvuru, tür, deneme grubu) benzersiz indeksiyle açılır, yarışta ikinci satır açılamaz.
+ *   atlanır; satır (başvuru, tür, deneme grubu) benzersiz indeksiyle açılır, yarışta ikinci satır açılamaz. Son denemesi
+ *   hâlâ "Sırada" olan kişiye yeniden gönderimde de yeni grup açılmaz (K-DD-02).
  * - Her alıcı ayrı bir kuyruk işidir (App\Jobs\SendWhatsAppMessage); iş gönderimden hemen önce bütün denetimleri
  *   yeniden yapar.
  */
@@ -280,8 +281,16 @@ final readonly class MessageDispatcher
             return false;
         }
 
-        // Daha önce kuyruğa verilmemiş (gönderim kapalıyken bekleyen) deneme aynı satırla yeniden kuyruğa alınır.
-        if (! $newAttempt && $previous instanceof MessageDelivery) {
+        // Yeni deneme, önceki deneme sürerken açılmaz (K-DD-02): "Sırada" satır (kuyrukta, Meta'ya istek sürerken
+        // veya hız sınırı hatasından sonra yeniden denenmeyi beklerken) kendi işiyle gönderilecektir; ikinci grup
+        // açılsaydı kişiye aynı mesaj iki kez giderdi (benzersiz indeks yeni grubu engellemez, TG-DB-08).
+        if ($newAttempt && $previous?->status === DeliveryStatus::Queued) {
+            return SkipReason::InProgress;
+        }
+
+        // Daha önce kuyruğa verilmemiş (gönderim kapalıyken bekleyen) deneme aynı satırla yeniden kuyruğa alınır;
+        // yeniden gönderim istense de bekleyen satır için yeni grup açılmaz (K-DD-02).
+        if ($previous instanceof MessageDelivery && (! $newAttempt || $previous->status === DeliveryStatus::Pending)) {
             if ($previous->status === DeliveryStatus::Failed) {
                 return SkipReason::PreviouslyFailed;
             }

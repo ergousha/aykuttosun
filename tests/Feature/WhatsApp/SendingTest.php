@@ -142,6 +142,57 @@ test('"Yeniden Gönder" yeni deneme grubu açar; benzersiz indeks aynı anahtarl
     expect(fn () => $duplicate->save())->toThrow(UniqueConstraintViolationException::class);
 })->group('TG-DB-08');
 
+test('önceki deneme yeniden denenmeyi beklerken "Yeniden Gönder" ikinci deneme açmaz; kişiye tek mesaj gider (K-DD-02)', function (SendAudience $audience): void {
+    $ayse = WhatsAppFixtures::approved($this->event, 7);
+    Queue::fake();
+    Http::fake([WhatsAppFixtures::MESSAGES_URL => Http::sequence()
+        ->push(WhatsAppFixtures::graphError(131056, 'Rate limit hit'), 400)
+        ->push(['messaging_product' => 'whatsapp', 'messages' => [['id' => 'wamid.TEK']]])
+        ->push(['messaging_product' => 'whatsapp', 'messages' => [['id' => 'wamid.IKINCI']]])]);
+
+    $this->dispatcher->sendNow($this->event, $this->template, SendAudience::Approved);
+    $first = MessageDelivery::query()->firstOrFail();
+    expect(app(DeliverySender::class)->send($first->id))->toBe(60)
+        ->and($first->refresh()->status)->toBe(DeliveryStatus::Queued);
+
+    $resend = $this->dispatcher->sendNow($this->event, $this->template, $audience, $audience === SendAudience::Selected ? [$ayse->id] : [], resend: true);
+
+    expect($resend->queued_count)->toBe(0)
+        ->and($resend->skipped_reasons)->toBe([SkipReason::InProgress->value => 1])
+        ->and(MessageDelivery::query()->count())->toBe(1);
+
+    // Kuyruktaki bütün işler çalışır: yalnızca ilk deneme yeniden denenir ve kabul edilir.
+    foreach (MessageDelivery::query()->pluck('id') as $id) {
+        app(DeliverySender::class)->send($id);
+    }
+
+    Http::assertSentCount(2);
+    expect(MessageDelivery::query()->where('status', DeliveryStatus::Sent->value)->count())->toBe(1)
+        ->and($first->refresh()->wamid)->toBe('wamid.TEK');
+
+    // Sonuç belli olduktan sonra yeniden gönderim yine yeni deneme grubu açar.
+    $after = $this->dispatcher->sendNow($this->event, $this->template, $audience, $audience === SendAudience::Selected ? [$ayse->id] : [], resend: true);
+    expect($after->queued_count)->toBe(1)
+        ->and(MessageDelivery::query()->orderBy('attempt_group')->pluck('attempt_group')->all())->toBe([1, 2]);
+})->with([SendAudience::Selected, SendAudience::Approved])->group('TG-APP-17', 'TG-DB-08', 'TG-TST-10');
+
+test('gönderim kapalıyken bekleyen deneme "Yeniden Gönder" ile aynı satırdan kuyruğa alınır; yeni grup açılmaz (K-DD-02)', function (): void {
+    $ayse = WhatsAppFixtures::approved($this->event, 1);
+    Queue::fake();
+    $this->dispatcher->sendNow($this->event, $this->template, SendAudience::Approved);
+    $delivery = MessageDelivery::query()->firstOrFail();
+    WhatsAppFixtures::configure(enabled: false);
+    app(DeliverySender::class)->send($delivery->id);
+    expect($delivery->refresh()->status)->toBe(DeliveryStatus::Pending);
+
+    WhatsAppFixtures::configure();
+    $send = $this->dispatcher->sendNow($this->event, $this->template, SendAudience::Selected, [$ayse->id], resend: true);
+
+    expect($send->queued_count)->toBe(1)
+        ->and(MessageDelivery::query()->count())->toBe(1)
+        ->and($delivery->refresh()->status)->toBe(DeliveryStatus::Queued);
+})->group('TG-APP-17', 'TG-DB-08', 'TG-TST-10');
+
 test('rızası olmayan, rızasını geri alan, engelli veya anonim kişiye gönderilmez (kuyruğa almadan önce)', function (): void {
     Queue::fake();
     WhatsAppFixtures::approved($this->event, 1);

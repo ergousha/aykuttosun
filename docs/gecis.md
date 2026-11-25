@@ -69,6 +69,7 @@ DB_USERNAME=...
 DB_PASSWORD=...
 SESSION_DRIVER=database
 CACHE_STORE=file
+# Hız sınırı sayaçları her zaman veritabanında (cache tablosu, atomik artırma; K-DD-01). CACHE_LIMITER_STORE yazılmaz.
 QUEUE_CONNECTION=database
 MAIL_MAILER=smtp
 # Bot doğrulaması (bölüm 12): Cloudflare Turnstile anahtarları; boşsa form doğrulamayı geçemez (kapalı başarısız).
@@ -182,11 +183,17 @@ depodaki `database/legacy/data.js` ve `risaleler.js`'tir; sunucuda node veya git
 
 **Hazırlıkta (SSH, `cd ~/domains/staging.aykuttosun.org/public_html`):**
 
+- [ ] `php artisan db:seed --force` — aktarımdan ÖNCE, boş veritabanında bir kez (tekrar çalıştırmak zararsızdır):
+      roller, ayarlar, menüler (üst menü ve alt bilgi), WhatsApp rıza metni, taslak Aydınlatma Metni sayfası, operasyon
+      varsayılanları. Modül tohumları ortamı denetler: örnek içerik (yazılar, şiirler, örnek etkinlikler), geliştirme
+      kullanıcıları ve WhatsApp şablonları yalnızca yerelde kurulur (K-A2-16, K-D2-10). Atlanırsa site menüsüz açılır
+      (K-DD-07).
 - [ ] `php artisan aktar:hepsi --indir --rapor=../app-data/aktarim-raporu.md` (çevrimdışı yolda `--indir` olmadan).
       Tablodaki her satır **TAMAM**, son satır "Kaynak ve hedef kayıt sayıları tür bazında eşit; içerik ve biçim
       denetimleri geçti.", çıkış kodu 0. Beklenen sayılar: medya 26, ayar 3, iletişim kanalı 10, sayfa 3, âyet 1,
-      hadis 1, söz 55, takvim 1, sohbet serisi 4, külliyat serisi 2, eser 4, makale 6, deneme 10, şiir 12, etkinlik 9
-      (eski veri değiştiyse rapordaki "Kaynak" sütunu esastır).
+      hadis 1, söz 55, takvim 1, sohbet serisi 4, külliyat serisi 2, eser 4, makale 6, deneme 10, şiir 12, etkinlik 9,
+      vitrin 3 (ana sayfa Okuma Köşesi: eski ana sayfanın ilk makale, deneme ve şiiri; yalnızca ilk aktarımda ve Okuma
+      Köşesi boşsa yazılır, K-DD-05) (eski veri değiştiyse rapordaki "Kaynak" sütunu esastır).
 - [ ] HATA varsa: rapordaki hata satırı giderilir (eksik medya dosyası, çöp kutusundaki kayıt → `--force`, kaynakta
       bozuk satır → legacy dalında düzeltip yeniden eşitleme) ve komut **sayılar eşitlenene kadar** yeniden çalıştırılır.
       "panelde düzenlenmiş" uyarısı provada beklenmez; görülürse kayıt incelenir.
@@ -211,9 +218,11 @@ depodaki `database/legacy/data.js` ve `risaleler.js`'tir; sunucuda node veya git
 - [ ] Cron eklendi (bölüm 7).
 - [ ] deploy.yml üretim onayı verildi; `production` dalı yazıldı, `main` etiketlendi (vYYYY.AA.GG-N).
 - [ ] İçerik dondurulduktan sonra alınan son `bin/legacy-snapshot` üretim sürümündedir (§8a).
+- [ ] Tohum üretimde çalıştırıldı: `php artisan db:seed --force` (aktarımdan önce; menüler, rıza metni, taslak
+      Aydınlatma Metni; örnek içerik kurulmaz, K-DD-07).
 - [ ] Veri aktarımı üretimde çalıştırıldı (TG-DB-12): §8a'daki "Hazırlıkta" adımları üretim dizininde
       (`~/domains/aykuttosun.org/public_html`); `aktar:hepsi` ve `aktar:adresler` başarılı, rapor saklandı,
-      `OUTBOUND_ALLOWLIST_EXTRA` kaldırıldı.
+      `OUTBOUND_ALLOWLIST_EXTRA` kaldırıldı. Üst menüde Ana Sayfa, Sohbetler … bağlantıları görünüyor.
 - [ ] `/health` ve `@duman` senaryoları canlı sitede geçti.
 - [ ] `PRODUCTION_URL` depo değişkeni tanımlandı (nightly.yml canlı site denetimleri).
 

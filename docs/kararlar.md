@@ -482,6 +482,8 @@ Bağımsız doğrulamada bulunan açıklar ve kararlar. Her düzeltmenin onu yen
 - **Dikkat (D1/D3):** `site` grubundaki önbelleklenebilir bir GET rotasında `throttle` işe yaramaz: önbellekten sunulan
   yanıt rota ara katmanlarından önce döner. Sınır form gönderimine (POST, `web` grubu) veya önbelleğe girmeyen
   isteğe (sorgu dizeli arama) bağlanmalıdır. 429 yanıtının Türkçe sayfası B3'ün hata görünümleridir.
+- **Güncelleme (K-DD-01):** HTTP rotalarında Laravel'in `throttle:` ara katmanı yerine `StrictThrottle::class.':ad'`;
+  sayaçlar `cache.limiter` = veritabanı deposunda. Eşzamanlı isteklerde sınır tutmuyordu.
 
 ### K-B1-11 · CSRF (TG-SEC-07)
 - **Karar:** `web` grubu ve panel `PreventRequestForgery` kullanır; istisna listesi **boştur** (test eder).
@@ -3454,7 +3456,8 @@ birleştirilmesi ve paketler arası bağlantılar.
   risalenin kapak ve PDF'inde "başka bir dosya seçili; dokunulmadı" uyarısı veriyordu: `KulliyatSeeder` (C5) örnek
   kapak/PDF'i her ortamda bağlıyordu, aktarım da elle seçilmiş sayıp dokunmuyordu. Örnek medya artık yalnızca yerelde ve
   testte bağlanır; hazırlıkta eserler medyasız kurulur, gerçek dosyaları aktarım bağlar (`KulliyatSeederTest`). Üretimde
-  tohum zaten çalışmaz.
+  tohum zaten çalışmaz. *(Düzeltme K-DD-07: üretimde de `db:seed --force` çalışır; modül tohumları örnek içeriği
+  kurmaz.)*
 
 ### K-DE-06 · Panel akışı olan TG kimliklerine senaryo (TST-03..07)
 - Dalga D'nin TG kimliklerinden panel akışı olup senaryosu olmayan ikisi kapatıldı:
@@ -3464,3 +3467,108 @@ birleştirilmesi ve paketler arası bağlantılar.
   "Verisini sil" penceresinin onay düğmesine `katilimci-verisini-sil-onay` adı verildi.
 - Senaryosuz kalanlar ekran akışı değildir: TG-SEC-10 (hız sınırı), TG-SEC-16 (webhook imzası, giden adres listesi),
   TG-SEC-17 (bağımlılık denetimi); Pest testleriyle kapsanır.
+
+## D-D – Dalga D doğrulama düzeltmeleri, 1. tur (25-11-2026)
+
+Bağımsız doğrulayıcıların Dalga D'de bulduğu sorunlar. Her biri yeniden denendi, hepsi gerçekti (biri yalnızca belge
+uyumsuzluğu); her düzeltmenin bir regresyon testi var (TG-TST-10).
+
+### K-DD-01 · Hız sınırı eşzamanlı isteklerde de tutar (TG-SEC-10; K-B1-10'a ek)
+- **Sorun:** 30 paralel katılım POST'unun 6 ile 30'u geçebiliyordu. İki neden vardı. (1) Dosya deposunun
+  `increment()`'i kilitsiz oku-değiştir-yaz yapıyor, eşzamanlı artışlar kayboluyordu. (2) Laravel'in `ThrottleRequests`
+  ara katmanı önce `tooManyAttempts()` ile denetleyip sonra `hit()` ile sayıyor; paralel istekler sayılmadan denetimden
+  geçiyordu.
+- **Karar:** `config/cache.php` → `'limiter' => env('CACHE_LIMITER_STORE', 'database')`. `DatabaseStore::increment()`
+  işlem içinde `SELECT … FOR UPDATE` ile artırır. Cache tablosu migration'la gelir; Hostinger'da ek kurulum gerekmez.
+  Testte de aynı depo kullanılır (senaryo sıfırlaması cache tablosunu siler).
+- `App\Support\Http\NamedRateLimit::attempt()` istek başına yalnızca atomik depo işlemleri yapar: zamanlayıcı ve sayaç
+  için `add()` (INSERT IGNORE), ardından `increment()`. Dönen sıra sınırın üstündeyse istek reddedilir. Reddedilen
+  istek de sayılır, ama pencere uzamaz çünkü zamanlayıcı yalnızca ilk istekte yazılır. Laravel'in
+  `RateLimiter::increment()`'i kullanılmaz: o, anahtar varken sayı 1 dönerse sayacı `put()` ile 1'e ezer ve
+  eşzamanlı istekte başkalarının artışlarını siler. Veritabanı deposuna geçildikten sonra da 60 paralel aramanın 40'ı
+  bu yüzden geçiyordu. Pencere dönerken, süresi dolan satırın silinmesiyle eşzamanlı INSERT IGNORE MariaDB'de
+  kilitlenebiliyordu (1213, 500 yanıtı). Sayma bu durumda baştan denenir (en çok 5 kez, `DetectsConcurrencyErrors`).
+  Artırma son adım olduğu için yarıda kalan deneme sayılmamıştır.
+  Yeni `App\Http\Middleware\StrictThrottle` (`StrictThrottle::class.':katilim'`) bunu rotada uygular ve aşımda
+  `ThrottleRequestsException` atar (Türkçe 429 sayfası, `Retry-After`).
+- Kullanıldığı yerler: `POST /etkinlik/{slug}/katilim` ve `GET /arama`. Giriş ve parola sıfırlama zaten
+  `NamedRateLimit`'i kullandığı için düzeltme onlara kendiliğinden geçer. `dinle` (60/dk) ve `whatsapp-webhook`
+  (600/dk) kaba sınırlar olarak `throttle:`'da kaldı; sayaçları yine veritabanı deposunda.
+- **Test:** `RateLimitTest` şunları doğrular: depo `database`; katılım ve arama rotaları `StrictThrottle` kullanır,
+  `throttle:` kullanmaz; casus bir depoyla sayaca yalnızca `add` ve `increment` uygulanır (`put` ile ezme ve
+  önce-denetle yok); kilitlenmeden sonra istek bir kez sayılır. Elle doğrulama: geliştirme ortamında (:8080) aynı IP'den
+  60 paralel `/arama` isteğinde tam 30 istek 200, 30 istek 429 aldı. Düzeltmeden önce 40/20 idi.
+
+### K-DD-02 · Önceki deneme sürerken "Yeniden Gönder" ikinci mesaj açmaz (TG-APP-17, TG-DB-08)
+- **Sorun:** İlk deneme hız sınırı hatası aldıktan sonra (131056/130429) "Sırada" kalıp yeniden denenmeyi beklerken
+  "Yeniden Gönder" deneme grubu 2'yi açıyordu. İki iş de gönderdi ve kişiye iki ücretli Zoom mesajı gitti. Benzersiz
+  indeks bunu yakalamaz, çünkü her deneme grubu meşru yeni bir anahtardır.
+- **Karar:** `MessageDispatcher::queueOne()` yeni deneme açacakken (yeniden gönder, iletilemeyenlere) kişinin bu
+  türdeki son denemesi "Sırada" ise kişiyi atlar. Bu durum; kuyrukta bekleme, Meta'ya istek sürerken bekleme ve
+  yeniden denenmeyi beklemeyi kapsar. Yeni neden `SkipReason::InProgress` ("önceki denemesi sürüyor") gönderim
+  özetinde görünür. Son deneme "Bekliyor" ise (gönderim kapalıyken kalmış) yeni grup açılmaz, aynı satır yeniden
+  kuyruğa alınır. Sonuç belli olduktan sonra (Gönderildi, İletildi, Okundu, İletilemedi) yeniden gönderim eskisi gibi
+  yeni grup açar.
+- Satır düğmesi görünür kalır; atlama nedeni bildirimde yazar. Eski denemeyi iptal edip yerine yenisini koymak yerine
+  atlama seçildi: sıradaki deneme zaten gönderilecektir ve iptal, Meta'ya istek sürerken yarış doğururdu.
+- **Test:** `SendingTest`: 131056 → yeniden gönder (seçilen ve tüm onaylılar) → kuyruktaki işlerin hepsi çalışır →
+  Meta'ya 2 istek gider, tek "Gönderildi" satırı oluşur. Bekleyen satır için de test var.
+
+### K-DD-03 · Testler gerçek yedek deposuna yazmaz (TG-DB-11)
+- **Sorun:** `ScheduledSendsTest` saati İstanbul 20:00'ye alıp `schedule:run` çalıştırıyordu. Bu, gerçek "backup"
+  işini de tetikledi ve çalışma dizininin `storage/backups`'ına test veritabanı ile `public/media`'yı içeren,
+  2026-12-02 tarihli bir yedek yazdı. Dondurulmuş saat yüzünden 2026-11-18'den eski gerçek yedekler de budandı.
+  Geliştirme panelinin Yedekler ekranında bu sahte yedek görünüyordu.
+- **Karar:** `Tests\TestCase::setUp()` her Feature testinde `backups.path`'i test başına geçici bir dizine
+  (`storage/framework/testing/yedekler-<rastgele>`) yönlendirir ve testten sonra siler. `BackupTesting` kendi
+  dizinini ayrıca kurmaya devam eder.
+- **Test:** `ScheduledSendsTest`, `schedule:run`'dan sonra `storage/backups` içeriğinin değişmediğini ve deponun
+  geçici dizin olduğunu doğrular. Geliştirme ortamındaki sahte yedek (`aykuttosun-yedek-2026-12-02-200000.{tar,json}`),
+  `durum.json` ve boş `.calisma` silindi.
+
+### K-DD-04 · Dinleme sayacı botları saymaz (TG-APP-25)
+- **Sorun:** `GET /i/dinle/{tür}/{id}` curl ve Googlebot isteklerini de sayıyordu. Bu, plan §4.7'deki "botlar
+  sayılmaz" kuralına aykırıydı.
+- **Karar:** Okunma sayacının süzgeci `App\Support\Statistics\HumanVisit::is($request)`'e taşındı
+  (`BotDetector::isBot` + `isPrefetch`). `CountPageView` ve `ListenController` bunu kullanır. Bot veya önceden getirme
+  isteği yine 204 alır ama sayılmaz (`ListenCounter::record(…, count: false)`). Görünmeyen kayıt bot için de 404'tür.
+  robots.txt eski sitedeki gibi kalır.
+- Plan §3'teki "Dinleme sayacı" satırı ve `ContentType` açıklaması `content_stats_daily.listens`'e güncellendi
+  (K-D3-02). `listen_counts` tablosu artık yazılmaz ve sonraki sürümde kaldırılacaktır.
+- **Test:** `SesliDinleTest`: curl, Googlebot, HeadlessChrome, boş kullanıcı aracısı ve `Sec-Purpose: prefetch`
+  sayılmaz. Testlerin varsayılan kullanıcı aracısı ("Symfony") bot sayıldığı için sayım testleri tarayıcı kullanıcı
+  aracısıyla koşar.
+
+### K-DD-05 · Ana sayfa Okuma Köşesi eski ana sayfa gibi (aktarım türü "vitrin"; K-C1-06, İG §8)
+- **Sorun:** Öne çıkarma yokken kullanılan "en yeni yazı" kuralı, aktarılan veride eski ana sayfadan farklı yazılar
+  gösteriyordu. Eski ana sayfa `D.makaleler[0]`, `D.denemeler[0]` ve `D.siirler[0]`'ı gösterir. Eski denemelerin
+  tarihi yoktu ve hepsi aynı anla aktarıldı; eşitlikte kimlik sırası en eski denemeyi seçti. Şiirlerin tarihi
+  imzadandır ve eski listenin ilk şiiri en yeni tarihli değildir.
+- **Karar:** Yeni aktarım türü `vitrin` ("Ana sayfa Okuma Köşesi", `HomeShowcaseImporter`; makale, deneme ve şiirden
+  sonra çalışır). İlk aktarımda ve Okuma Köşesi boşsa eski ana sayfanın üç yazısını `home_featured_items` olarak
+  yazar; bundan sonra seçim editörün olur (Ana Sayfa Vitrini). Aktarım kaydı varsa hiçbir şey yapmaz ("değişmeyen"),
+  editör öne çıkarmaları silse de geri eklemez. Okuma Köşesi panelde zaten doluysa dokunmaz ("atlandı", uyarı).
+  Denetimde yazı yoksa hata verir, Okuma Köşesi'nde değilse uyarı verir. Raporda 3 kaynak satırı vardır
+  (`docs/gecis.md` §8a).
+- Yayın tarihleri değiştirilmedi. Şiirin imza tarihi gerçek tarihtir; "en yeni" kuralı yeni içerik için doğru
+  çalışmaya devam eder.
+- **Test:** `LegacyFidelityTest` ana sayfadaki Okuma Köşesi kart başlıklarını eski verinin ilk makale, deneme ve
+  şiiriyle karşılaştırır; yalnızca-bir-kez ve editör seçimini koruma davranışını da sınar.
+
+### K-DD-06 · Eski sayfa dosyalarının yolları (/x/index.html) tek 301 ile (plan §4.12)
+- Eski statik sunucu her sayfayı dosya yoluyla da sunuyordu (`/makale/{slug}/index.html`, `/index.html`). Bu yollar
+  404 veriyordu. Yeni rota `site.eski-index` (`routes/site/eski-adresler.php`, `LegacyIndexFileController`)
+  `(?:[a-z0-9-]+/)*index\.html` yollarını tek 301 ile eğik çizgisiz adrese, `/index.html`'i `/`'e yönlendirir. Sorgu
+  dizesi korunur. Nokta parçası (`..`) içeren yol 404'tür. Apache'de dosya olmadığı için istek zaten `index.php`'ye
+  düşer; `.htaccess` değişmedi.
+- **Test:** `LegacyUrlMappingTest` 49 eski sayfanın `index.html` yolunu tek 301 ve hedefte 200 ile doğrular.
+
+### K-DD-07 · Üretim ve hazırlıkta tohum aktarımdan önce çalışır (docs/gecis.md §8a, §9)
+- **Sorun:** Geçiş listesi `db:seed` çalıştırmıyordu. Yalnızca migrate ve `aktar:hepsi` ile kurulan üretim
+  veritabanında menü, rıza metni ve Aydınlatma Metni taslağı yoktu ve site menüsüz açılıyordu.
+- **Karar:** §8a "Hazırlıkta" ve §9 "Geçiş günü"ne `php artisan db:seed --force` adımı eklendi; aktarımdan önce
+  çalışır. Modül tohumları ortamı denetler: örnek yazı, şiir, eser medyası, etkinlik, geliştirme kullanıcısı ve
+  WhatsApp şablonu yalnızca yerelde (veya testte) kurulur (K-A2-16, K-D2-10). Tekrar çalıştırmak zararsızdır.
+- **Test:** `LegacyImportTest` "üretim yolu": `APP_ENV=production`, `db:seed --force` → menüler, rıza metni ve taslak
+  Aydınlatma Metni var; makale, deneme, şiir, kullanıcı ve WhatsApp şablonu yok → aktarım TAMAM → ana sayfa menüsü
+  dolu → tohum ve aktarım ikinci kez çalışınca hiçbir şey değişmez.

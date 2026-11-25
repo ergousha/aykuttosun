@@ -21,6 +21,8 @@ use Tests\Support\Models\TestArticle;
 beforeEach(function (): void {
     Storage::fake('media', ['url' => '/media']);
     app(ContentModels::class)->use(ContentType::Makale, TestArticle::class);
+    // Sayaç yalnızca gerçek tarayıcıyı sayar (K-DD-04); testin varsayılan kullanıcı aracısı ("Symfony") bottur.
+    $this->withHeader('User-Agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1');
 });
 
 function listenableArticle(array $attributes = [], ?MediaStatus $audio = MediaStatus::Ready): TestArticle
@@ -98,6 +100,25 @@ test('bilinmeyen veya dinlenemeyen tür, olmayan, görünmeyen ya da sesi olmaya
     expect(ContentStat::query()->count())->toBe(0);
 })->with(['tür', 'dinlenemeyen tür', 'model yok', 'kimlik', 'olmayan', 'taslak', 'zamanlanmış', 'çöp kutusu', 'sessiz', 'işleniyor'])
     ->group('TG-APP-25');
+
+test('bot, tarayıcı otomasyonu ve önceden getirme isteği 204 alır ama dinleme sayılmaz (K-DD-04)', function (array $headers): void {
+    $article = listenableArticle();
+
+    $this->withHeaders($headers)->get('/i/dinle/makale/'.$article->id)->assertNoContent();
+
+    expect(listenTotal($article))->toBe(0)
+        ->and(ContentStat::query()->count())->toBe(0);
+})->with([
+    'curl' => [['User-Agent' => 'curl/8.5.0']],
+    'Googlebot' => [['User-Agent' => 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)']],
+    'HeadlessChrome' => [['User-Agent' => 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36']],
+    'boş' => [['User-Agent' => '']],
+    'önceden getirme' => [['Sec-Purpose' => 'prefetch']],
+])->group('TG-APP-25', 'TG-TST-10');
+
+test('bot isteği de görünmeyen kayıtta 404 alır (denetim sayımdan bağımsızdır)', function (): void {
+    $this->withHeader('User-Agent', 'curl/8.5.0')->get('/i/dinle/makale/999999')->assertNotFound();
+})->group('TG-APP-25');
 
 test('dinleme sayacı IP başına dakikada sınırlıdır', function (): void {
     $article = listenableArticle();

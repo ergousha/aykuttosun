@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Domain\Statistics\BotDetector;
 use App\Support\Statistics\ContentStatsRecorder;
+use App\Support\Statistics\HumanVisit;
 use App\Support\Statistics\PageViewSubject;
 use App\Support\Statistics\PageViewSubjects;
 use Closure;
@@ -69,12 +69,6 @@ final readonly class CountPageView
             return false;
         }
 
-        $headers = [];
-
-        foreach (['sec-purpose', 'purpose', 'x-purpose', 'x-moz'] as $name) {
-            $headers[$name] = $request->headers->get($name);
-        }
-
-        return ! BotDetector::isPrefetch($headers) && ! BotDetector::isBot($request->userAgent());
+        return HumanVisit::is($request);
     }
 }

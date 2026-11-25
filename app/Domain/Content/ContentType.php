@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  * İçerik türleri (docs/kararlar.md K-C0-01). Değer aynı anda:
  *   - çok biçimli ilişkilerin takma adıdır (Relation::morphMap: revisions, audit_logs, mediables),
  *   - önizleme adresinin türüdür (/onizleme/<tür>/{id}, PreviewUrl, PreviewAction::previewType()),
- *   - sesli dinleme sayacının türüdür (/i/dinle/<tür>/{id}, listen_counts.content_type).
+ *   - sesli dinleme ve okunma sayacının türüdür (/i/dinle/<tür>/{id}, content_stats_daily.content_type; K-D3-02).
  *
  * Değerler ve model sınıf adları sabittir; yeniden adlandırma veri migration'ı gerektirir.
  */

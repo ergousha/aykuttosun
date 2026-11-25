@@ -24,11 +24,12 @@ final readonly class ListenCounter
     ) {}
 
     /**
-     * Kayıt dinlenebilir türdeyse, ziyaretçiye görünüyorsa ve yayımlanmış bir ses dosyası varsa sayar.
+     * Kayıt dinlenebilir türdeyse, ziyaretçiye görünüyorsa ve yayımlanmış bir ses dosyası varsa sayar. $count false
+     * ise (bot veya önceden getirme isteği, K-DD-04) yalnızca denetler, saymaz.
      *
-     * @return bool false: sayılmadı (rota 404 döner)
+     * @return bool false: dinlenebilir kayıt yok (rota 404 döner)
      */
-    public function record(ContentType $type, int $id): bool
+    public function record(ContentType $type, int $id, bool $count = true): bool
     {
         if (! $type->listenable()) {
             return false;
@@ -40,7 +41,9 @@ final readonly class ListenCounter
             return false;
         }
 
-        $this->increment($type, $id);
+        if ($count) {
+            $this->increment($type, $id);
+        }
 
         return true;
     }

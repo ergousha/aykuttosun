@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Support\Content;
 
 use App\Domain\Content\ContentType;
+use App\Domain\Events\EventMedium;
 use App\Domain\Pages\PageTemplate;
 use App\Domain\Publishing\ContentStatus;
 use App\Models\Article;
 use App\Models\Essay;
+use App\Models\Event;
 use App\Models\Page;
 use App\Models\Poem;
 use App\Models\TalkSeries;
@@ -44,6 +46,7 @@ final class ContentFixtures
             ContentType::Eser => KulliyatFixtures::book(KulliyatFixtures::series(['title' => 'Eser Serisi']), ['title' => $title, 'subtitle' => $text, ...$attributes]),
             ContentType::Sohbet => TalkSeries::query()->create(['title' => $title, 'summary' => $text, 'description' => [$text], ...$published]),
             ContentType::Sayfa => Page::query()->create(['template' => PageTemplate::General, 'title' => $title, 'subtitle' => $text, 'body' => $body, ...$published]),
+            ContentType::Etkinlik => Event::query()->create(['title' => $title, 'summary' => $text, 'medium' => EventMedium::YouTube, 'starts_at' => Carbon::now()->addWeek(), 'ends_at' => Carbon::now()->addWeek()->addHour(), ...$published]),
         };
     }
 }

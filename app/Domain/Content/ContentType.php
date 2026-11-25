@@ -8,6 +8,7 @@ use App\Models\Article;
 use App\Models\Book;
 use App\Models\BookSeries;
 use App\Models\Essay;
+use App\Models\Event;
 use App\Models\Hadith;
 use App\Models\Page;
 use App\Models\Poem;
@@ -38,6 +39,7 @@ enum ContentType: string implements HasLabel
     case Eser = 'eser';
     case Sohbet = 'sohbet';
     case Sayfa = 'sayfa';
+    case Etkinlik = 'etkinlik';
 
     public function getLabel(): string
     {
@@ -57,6 +59,7 @@ enum ContentType: string implements HasLabel
             self::Eser => 'Eser',
             self::Sohbet => 'Sohbet serisi',
             self::Sayfa => 'Sayfa',
+            self::Etkinlik => 'Etkinlik',
         };
     }
 
@@ -73,6 +76,7 @@ enum ContentType: string implements HasLabel
             self::Eser => 'Eserler',
             self::Sohbet => 'Sohbet serileri',
             self::Sayfa => 'Sayfalar',
+            self::Etkinlik => 'Etkinlikler',
         };
     }
 
@@ -92,6 +96,7 @@ enum ContentType: string implements HasLabel
             self::Eser => Book::class,
             self::Sohbet => TalkSeries::class,
             self::Sayfa => Page::class,
+            self::Etkinlik => Event::class,
         };
     }
 

@@ -19,7 +19,7 @@ use Tests\Support\Kulliyat\KulliyatFixtures;
 
 uses(CommitsForFullText::class);
 
-const SEARCH_TABLES = ['verses', 'hadiths', 'sayings', 'articles', 'essays', 'poems', 'books', 'book_series', 'talk_series', 'pages', 'media', 'mediables'];
+const SEARCH_TABLES = ['verses', 'hadiths', 'sayings', 'articles', 'essays', 'poems', 'books', 'book_series', 'talk_series', 'pages', 'events', 'media', 'mediables'];
 
 beforeEach(function (): void {
     $this->commitForFullTextSearch();
@@ -98,7 +98,8 @@ test('tür başına sonuç sınırlıdır ve sorgu sayısı sonuç sayısından 
 
     expect(searchResults('irfan')['siir'])->toHaveCount(SiteSearch::PER_TYPE)
         ->and($html)->toContain('İlk '.SiteSearch::PER_TYPE.' sonuç gösteriliyor')
-        ->and($queries)->toHaveCount(count(ContentType::cases()));
+        // Etkinlikler site geneli aramada değildir (İG §7: yazılar, risaleler, sözler …); diğer her türe tek sorgu.
+        ->and($queries)->toHaveCount(count(ContentType::cases()) - 1);
 })->group('TG-APP-22');
 
 test('arama sayfası noindex, sorgulu istek önbelleğe girmez; boş, işaretten ibaret ve dizi sorgu sonuçsuzdur', function (): void {

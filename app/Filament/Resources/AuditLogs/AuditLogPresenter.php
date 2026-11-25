@@ -6,12 +6,16 @@ namespace App\Filament\Resources\AuditLogs;
 
 use App\Domain\Content\ContentType;
 use App\Models\AuditLog;
+use App\Models\BlockedNumber;
+use App\Models\ConsentText;
 use App\Models\ContactChannel;
 use App\Models\DailyWisdomEntry;
+use App\Models\EventRegistration;
 use App\Models\HomeFeaturedItem;
 use App\Models\Media;
 use App\Models\Menu;
 use App\Models\MenuItem;
+use App\Models\Participant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
@@ -35,6 +39,10 @@ final class AuditLogPresenter
         ContactChannel::class => 'İletişim kanalı',
         DailyWisdomEntry::class => 'Günlük hikmet takvimi',
         HomeFeaturedItem::class => 'Ana sayfa vitrini',
+        EventRegistration::class => 'Başvuru',
+        Participant::class => 'Katılımcı',
+        BlockedNumber::class => 'Engellenen numara',
+        ConsentText::class => 'Onay metni',
     ];
 
     /** @var array<string, string> */

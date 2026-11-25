@@ -35,7 +35,7 @@ use Tests\Support\Media\CreatesMedia;
 const GLOBAL_SEARCH_DISABLED_RESOURCES = [AuditLogResource::class, DailyWisdomEntryResource::class, UserResource::class];
 
 /** Testin yazdığı tablolar (FULLTEXT için işlem kapatılır; sonunda boşaltılır). */
-const GLOBAL_SEARCH_TABLES = ['verses', 'hadiths', 'sayings', 'articles', 'essays', 'poems', 'books', 'book_series', 'talk_series', 'pages', 'media', 'mediables', 'menus', 'contact_channels'];
+const GLOBAL_SEARCH_TABLES = ['verses', 'hadiths', 'sayings', 'articles', 'essays', 'poems', 'books', 'book_series', 'talk_series', 'pages', 'events', 'media', 'mediables', 'menus', 'contact_channels'];
 
 /** İçerik grupları, panel menüsündeki sırayla (Günlük Hikmet, Yazılar, Külliyat, Sohbetler, Medya, Site). */
 const GLOBAL_SEARCH_CONTENT_GROUPS = ['Âyetler', 'Hadisler', 'Makaleler', 'Denemeler', 'Şiirler', 'Sözler', 'Seriler', 'Eserler', 'Sohbet serileri', 'medya dosyaları', 'Sayfalar'];

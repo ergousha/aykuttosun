@@ -13,6 +13,8 @@ use App\Models\Article;
 use App\Models\AuditLog;
 use App\Models\Book;
 use App\Models\BookSeries;
+use App\Models\Event;
+use App\Models\EventRegistration;
 use App\Models\Revision;
 use App\Models\User;
 use App\Support\Trash\TrashBin;
@@ -23,6 +25,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Support\Content\ContentFixtures;
+use Tests\Support\Events\EventFixtures;
 use Tests\Support\Kulliyat\KulliyatFixtures;
 use Tests\Support\Media\CreatesMedia;
 
@@ -217,3 +220,26 @@ test('çöp kutusu temizliği saatte bir, süreç başlatmadan zamanlanır', fun
 
     expect(app(TrashBin::class)->count())->toBe(0);
 })->group('TG-DB-10', 'TG-ARC-01');
+
+test('çöp kutusundaki etkinlik başvurularıyla geri gelir; kalıcı silinince başvuruları da silinir (K-DE-04)', function (): void {
+    EventFixtures::consent();
+    $admin = User::factory()->admin()->create();
+    $event = Event::factory()->published()->create(['title' => 'Silinen Ders']);
+    EventRegistration::factory()->for($event)->phone(1)->consented()->create();
+    EventRegistration::factory()->for($event)->phone(2)->consented()->approved()->create();
+    $event->delete();
+
+    $bin = app(TrashBin::class);
+    $item = $bin->items('etkinlik')->sole();
+    expect($item->title)->toBe('Silinen Ders');
+
+    $bin->restore($admin, $bin->find($item->key()));
+    expect(Event::query()->findOrFail($event->id)->approvedCount())->toBe(1)
+        ->and(EventRegistration::query()->where('event_id', $event->id)->count())->toBe(2);
+
+    $event->refresh()->delete();
+    $bin->forceDelete($admin, $bin->find('etkinlik:'.$event->id));
+
+    expect(Event::withTrashed()->find($event->id))->toBeNull()
+        ->and(EventRegistration::query()->where('event_id', $event->id)->count())->toBe(0);
+})->group('TG-DB-10', 'TG-SEC-15');

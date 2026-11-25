@@ -75,6 +75,7 @@ test('her içerik sayfası türü kendi kaydına sayılır', function (ContentTy
     [ContentType::Eser, '/risale/'],
     [ContentType::Sohbet, '/sohbet/'],
     [ContentType::Sayfa, '/sayfa/'],
+    [ContentType::Etkinlik, '/etkinlik/'],
 ])->group('TG-APP-25');
 
 test('sistem sayfaları (biyografi, iletişim, uygulama) sayfa kaydına sayılır', function (): void {

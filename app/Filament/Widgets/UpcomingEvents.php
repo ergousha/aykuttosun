@@ -52,6 +52,11 @@ class UpcomingEvents extends TableWidget
                 TextColumn::make('seats')->label('Onaylı / kontenjan'),
                 TextColumn::make('pending')->label('Bekleyen')->badge()
                     ->color(static fn (int $state): string => $state > 0 ? 'warning' : 'gray'),
+                // Zoom bağlantısı mesajları (WhatsApp, D2): iletilemeyen varsa kırmızı (K-DE-04).
+                TextColumn::make('whatsapp_summary')->label('WhatsApp (Zoom bağlantısı)')->badge()
+                    ->placeholder('—')
+                    ->color(fn (array $record): string => $this->whatsappColor($record))
+                    ->extraAttributes(['data-test' => 'ozet-whatsapp']),
             ]);
     }
 
@@ -68,10 +73,50 @@ class UpcomingEvents extends TableWidget
                 'seats' => $event['registration_required']
                     ? $event['approved'].' / '.($event['capacity'] ?? 'sınırsız')
                     : 'Başvurusuz',
+                'whatsapp_summary' => self::whatsappSummary($event['whatsapp']),
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * @param  array{delivered: int, failed: int, in_progress: int, not_sent: int}|null  $whatsapp
+     */
+    public static function whatsappSummary(?array $whatsapp): ?string
+    {
+        if ($whatsapp === null) {
+            return null;
+        }
+
+        $parts = ['İletildi '.$whatsapp['delivered']];
+
+        if ($whatsapp['in_progress'] > 0) {
+            $parts[] = 'Bekleyen '.$whatsapp['in_progress'];
+        }
+
+        $parts[] = 'İletilemedi '.$whatsapp['failed'];
+        $parts[] = 'Gönderilmedi '.$whatsapp['not_sent'];
+
+        return implode(' · ', $parts);
+    }
+
+    /**
+     * @param  array<string, mixed>  $record
+     */
+    private function whatsappColor(array $record): string
+    {
+        $whatsapp = $record['whatsapp'] ?? null;
+
+        if (! is_array($whatsapp)) {
+            return 'gray';
+        }
+
+        return match (true) {
+            ($whatsapp['failed'] ?? 0) > 0 => 'danger',
+            ($whatsapp['not_sent'] ?? 0) > 0 || ($whatsapp['in_progress'] ?? 0) > 0 => 'warning',
+            default => 'success',
+        };
     }
 
     private function editUrl(int $id): ?string

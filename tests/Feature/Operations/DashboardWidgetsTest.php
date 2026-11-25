@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Content\ContentType;
 use App\Domain\Events\RegistrationStatus;
 use App\Domain\Publishing\ContentStatus;
+use App\Domain\WhatsApp\SendAudience;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Widgets\ContentOverview;
 use App\Filament\Widgets\OperationsOverview;
@@ -19,13 +20,17 @@ use App\Models\User;
 use App\Support\Backups\BackupRunner;
 use App\Support\Operations\DashboardData;
 use App\Support\Statistics\ContentStatsRecorder;
+use App\Support\WhatsApp\MessageDispatcher;
 use Filament\Facades\Filament;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Support\Backups\BackupTesting;
 use Tests\Support\Content\ContentFixtures;
 use Tests\Support\DailyWisdom\WisdomFactory;
+use Tests\Support\WhatsApp\WhatsAppFixtures;
 
 /*
 | Özet ekranı (TG-APP-05, İG §3; docs/kararlar.md K-D3-06): içerik sayıları, zamanlanmışlar, yaklaşan etkinlikler ve
@@ -108,6 +113,30 @@ test('yaklaşan etkinlikler kontenjan ve bekleyen başvuru sayısıyla; geçmiş
 
     Livewire::test(UpcomingEvents::class)->assertSee('Kelâm-ı Kadîm Dersi')->assertSee('1 / 20')->assertDontSee('Geçmiş Ders');
 })->group('TG-APP-05', 'TG-APP-16');
+
+test('Zoom etkinliğinde onaylılara giden Zoom bağlantısı mesajlarının durumu özette görünür (K-DE-04)', function (): void {
+    $this->actingAs(User::factory()->editor()->create());
+    WhatsAppFixtures::configure();
+    Http::fake([WhatsAppFixtures::MESSAGES_URL => static fn (Request $request) => $request['to'] === '905550000009'
+        ? Http::response(WhatsAppFixtures::graphError(131026, 'Message undeliverable'), 400)
+        : Http::response(['messages' => [['id' => 'wamid.'.$request['to']]]])]);
+    $zoom = WhatsAppFixtures::event(['title' => 'Zoom Dersi', 'starts_at' => Carbon::now()->addDays(2)])->refresh();
+    $template = WhatsAppFixtures::template();
+    WhatsAppFixtures::approved($zoom, 1);
+    WhatsAppFixtures::approved($zoom, 9);
+    WhatsAppFixtures::approved($zoom, 3);
+    $youtube = Event::factory()->published()->youtube()->startingAt(Carbon::now()->addDays(4))->create(['title' => 'Canlı Yayın']);
+
+    app(MessageDispatcher::class)->sendNow($zoom, $template, SendAudience::Selected, EventRegistration::query()->where('event_id', $zoom->id)->where('phone_e164', '!=', '+905550000003')->pluck('id')->all());
+
+    $rows = collect(app(DashboardData::class)->upcomingEvents())->keyBy('title');
+
+    expect($rows['Zoom Dersi']['whatsapp'])->toBe(['delivered' => 0, 'failed' => 1, 'in_progress' => 1, 'not_sent' => 1])
+        ->and($rows['Canlı Yayın']['whatsapp'])->toBeNull()
+        ->and(UpcomingEvents::whatsappSummary($rows['Zoom Dersi']['whatsapp']))->toBe('İletildi 0 · Bekleyen 1 · İletilemedi 1 · Gönderilmedi 1');
+
+    Livewire::test(UpcomingEvents::class)->assertSee('WhatsApp (Zoom bağlantısı)')->assertSee('İletilemedi 1')->assertSee($youtube->title);
+})->group('TG-APP-05', 'TG-APP-18');
 
 test('son 7 günün en çok okunanları', function (): void {
     $this->actingAs(User::factory()->editor()->create());

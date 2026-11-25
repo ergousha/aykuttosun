@@ -3141,6 +3141,20 @@ birleştirilmesi ve paketler arası bağlantılar.
 - D1'in `EventPanelTest`'indeki genişletme testi WhatsApp kaydıyla çakışmasın diye kendi anahtarını (`deneme`) kullanır;
   bir sırası testlerin sırasına bağlı fabrika adına dayanıyordu, kaydın kendi adına çevrildi.
 
+### K-DE-04 · Özet, istatistik ve çöp kutusu D1/D2 verisiyle (K-D3-01/03/06)
+- **Özet › Yaklaşan etkinlikler:** Zoom etkinliğinde "WhatsApp (Zoom bağlantısı)" kolonu: onaylılara giden Zoom
+  bağlantısı mesajlarının kişi başına son durumu (`EventMessaging::summary()`: İletildi · Bekleyen · İletilemedi ·
+  Gönderilmedi); iletilemeyen varsa kırmızı, gönderilmeyen/bekleyen varsa sarı (`data-test="ozet-whatsapp"`). YouTube,
+  yüz yüze ve iptal edilen etkinlikte boş. 60 sn önbellek (`DashboardData`) korunur; en çok 5 etkinlik × 4 sorgu.
+  Bekleyen başvuru ve anonimleştirmenin son çalışması D3'te zaten vardı.
+- **Zamanlanmış işler:** `ScheduledTaskRuns::LABELS`'a `participant-anonymization`, `whatsapp-scheduled-sends`,
+  `whatsapp-prune-webhooks` eklendi; test `routes/console.php`'deki her adlı işin Türkçe adı olduğunu denetler.
+- **İstatistik:** `/etkinlik/{slug}` okunması `PageViewCountingTest` veri kümesine eklendi (`site.etkinlik` D3'te
+  eşlenmişti). Form ve başarı sayfası `web` grubunda olduğundan sayılmaz.
+- **Çöp kutusu:** etkinlik `ContentType::Etkinlik` olarak zaten listede. Başvurular çöp kutusuna girmez (K-D0-05:
+  yumuşak silme yok); etkinlik geri yüklenince başvuruları durur, kalıcı silinince başvuruları da silinir (FK cascade;
+  kişisel veri kalmaz). Test: `TrashBinTest`.
+
 ## D3 – Operasyon: istatistik, yedek, çöp kutusu, önbellek ayarı, arama sınırı, özet (25-11-2026)
 
 ### K-D3-01 · Okunma sayacı: önbellekten sunulan sayfada da, yanıt gönderildikten sonra (TG-APP-25, plan §4.7)

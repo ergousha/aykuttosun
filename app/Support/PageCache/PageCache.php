@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\PageCache;
 
+use App\Domain\Operations\OperationSettings;
+use App\Domain\Settings\Settings;
 use App\Support\Csp\CspNonce;
 use DateTimeInterface;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
@@ -124,9 +126,17 @@ final readonly class PageCache
         return is_numeric($version) ? (int) $version : 1;
     }
 
+    /**
+     * Önbellek açık mı: yapılandırma (PAGE_CACHE_ENABLED, acil durum anahtarı) VE Admin'in panel ayarı
+     * (Site › Ayarlar, OperationSettings::PAGE_CACHE_ENABLED; varsayılan açık). Ayar kaydedilince sürüm de artar.
+     */
     public function enabled(): bool
     {
-        return (bool) $this->config->get('page-cache.enabled', true);
+        if (! (bool) $this->config->get('page-cache.enabled', true)) {
+            return false;
+        }
+
+        return app(Settings::class)->bool(OperationSettings::PAGE_CACHE_ENABLED, true);
     }
 
     public function isCacheableRequest(Request $request): bool

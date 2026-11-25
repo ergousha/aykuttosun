@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Support\Backups\BackupScheduler;
 use App\Support\Deployment\PostDeploy;
+use App\Support\Trash\TrashBin;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -29,3 +31,16 @@ Schedule::call(static function (): void {
         '--tries' => 3,
     ]);
 })->name('queue-work')->everyMinute()->withoutOverlapping(5);
+
+// Yedek (TG-DB-11, docs/kararlar.md K-D3-04): her dakika; süren yedek varsa ilerletir, yoksa İstanbul saatiyle
+// 03:00'ten sonra günün yedeğini başlatır. Adım bu sürecin başından en çok 45 sn sonrasına kadar sürer (kuyruk
+// süreyi kullandıysa daha kısa); yedek aşamalara bölünmüştür, kalan bir sonraki dakikada sürer (BackupScheduler).
+Schedule::call(static function (BackupScheduler $scheduler): void {
+    $scheduler->tick();
+})->name('backup')->everyMinute()->withoutOverlapping(15);
+
+// Çöp kutusu (TG-DB-10, K-D3-03): saklama süresi (trash.retention_days) dolan kayıtlar model üzerinden kalıcı silinir
+// (medya bağları ve dosyalar dahil, denetim kaydıyla). Saatte bir; süre sınırına takılırsa kalanı sonraki saatte.
+Schedule::call(static function (TrashBin $trash): void {
+    $trash->purgeExpired(deadline: BackupScheduler::deadline());
+})->name('trash-purge')->hourlyAt(30)->withoutOverlapping(30);

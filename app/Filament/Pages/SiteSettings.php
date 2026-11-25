@@ -6,6 +6,7 @@ namespace App\Filament\Pages;
 
 use App\Domain\Audit\AuditAction;
 use App\Domain\Audit\AuditLogger;
+use App\Domain\Operations\OperationSettings;
 use App\Domain\Settings\Settings;
 use App\Domain\Site\ThemePreference;
 use App\Filament\NavigationGroup;
@@ -18,6 +19,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -32,6 +34,9 @@ use UnitEnum;
  * Site › Ayarlar (TG-APP-20, İG 6): site adı, özdeyiş, sayfa altı metinleri, varsayılan tema, logolar ve paylaşım
  * görseli. Değerler settings tablosunda (önbellekli, App\Domain\Settings\Settings); her kayıt tam sayfa
  * önbelleğini geçersiz kılar (TG-APP-24). Yalnızca Admin.
+ *
+ * "Hız" bölümü ve "Önbelleği temizle" işlemi D3'ündür (TG-APP-24, docs/kararlar.md K-D3-05): tam sayfa önbelleğini
+ * açıp kapatma (OperationSettings::PAGE_CACHE_ENABLED) ve bütün sayfaları hemen yeniden ürettirme.
  *
  * @property-read Schema $form
  */
@@ -51,6 +56,7 @@ class SiteSettings extends Page
         'app_icon' => SiteShell::APP_ICON,
         'partner_logo' => SiteShell::PARTNER_LOGO,
         'app_description' => SiteShell::APP_DESCRIPTION,
+        'page_cache_enabled' => OperationSettings::PAGE_CACHE_ENABLED,
     ];
 
     /** @var array<string, mixed>|null */
@@ -87,7 +93,7 @@ class SiteSettings extends Page
         $state = [];
 
         foreach (self::FIELDS as $field => $key) {
-            $state[$field] = $settings->get($key, SiteShell::DEFAULTS[$key]);
+            $state[$field] = $settings->get($key, SiteShell::DEFAULTS[$key] ?? OperationSettings::DEFAULTS[$key] ?? null);
         }
 
         $this->form->fill($state);
@@ -183,6 +189,14 @@ class SiteSettings extends Page
                             ->searchable()
                             ->extraAttributes(['data-test' => 'settings-partner-logo']),
                     ]),
+                Section::make('Hız')
+                    ->description('Ziyaretçi sayfaları üretildikten sonra saklanır ve sonraki ziyaretçilere hazır sunulur. İçerik, menü, ayar veya medya kaydedilince bütün sayfalar kendiliğinden yenilenir.')
+                    ->schema([
+                        Toggle::make('page_cache_enabled')
+                            ->label('Tam sayfa önbelleği açık')
+                            ->helperText('Kapatılırsa her sayfa her ziyarette yeniden üretilir; site yavaşlar. Yalnızca bir sorunu ararken kapatın.')
+                            ->extraAttributes(['data-test' => 'ayar-sayfa-onbellegi']),
+                    ]),
                 Section::make('Uygulama (PWA)')
                     ->schema([
                         Textarea::make('app_description')
@@ -193,6 +207,32 @@ class SiteSettings extends Page
                             ->extraInputAttributes(['data-test' => 'settings-app-description']),
                     ]),
             ]);
+    }
+
+    /**
+     * @return array<Action>
+     */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('clearPageCache')
+                ->label('Önbelleği temizle')
+                ->icon(Heroicon::OutlinedArrowPath)
+                ->color('gray')
+                ->requiresConfirmation()
+                ->modalHeading('Sayfa önbelleği temizlensin mi?')
+                ->modalDescription('Bütün ziyaretçi sayfaları bir sonraki ziyarette yeniden üretilir. İçerik kaydedildiğinde bu zaten kendiliğinden olur; yalnızca bir değişiklik sitede görünmüyorsa kullanın.')
+                ->modalSubmitActionLabel('Temizle')
+                ->extraAttributes(['data-test' => 'onbellegi-temizle'])
+                ->authorize(static fn (): bool => static::canAccess())
+                ->action(function (): void {
+                    PageCache::bump();
+                    app(Settings::class)->flush();
+                    app(AuditLogger::class)->log(AuditAction::Update, summary: ['page_cache' => 'cleared']);
+
+                    Notification::make()->success()->title('Sayfa önbelleği temizlendi')->send();
+                }),
+        ];
     }
 
     public function content(Schema $schema): Schema

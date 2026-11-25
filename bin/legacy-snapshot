@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Eski sitenin (origin/legacy) aktarım kaynaklarını depoya eşitler (Dalga D4, docs/kararlar.md K-D4-01).
+# Geliştirme adımıdır: git gerekir, sunucuda çalışmaz; aktarımın kendisi yalnızca depodaki dosyaları okur.
+#
+#   database/legacy/data.js, risaleler.js      aktarımın kaynağı (eski sitenin assets/ dosyaları, birebir)
+#   database/legacy/eski-dosyalar.txt          eski adres eşlemesinin girdisi (dalın bütün dosyaları)
+#   tests/Support/Legacy/sayfalar/*.html       sadakat testinin örnek sayfaları (eski HTML'in <main> bölümü)
+#
+# Kullanım: bin/legacy-snapshot [ref]   (varsayılan origin/legacy; önce `git fetch origin legacy` dener)
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+ref="${1:-origin/legacy}"
+
+if [ "$ref" = "origin/legacy" ]; then
+    git fetch --quiet origin legacy || echo "Uyarı: origin/legacy getirilemedi; yerel kopya kullanılıyor." >&2
+fi
+
+git show "$ref:assets/data.js" > database/legacy/data.js
+git show "$ref:assets/risaleler.js" > database/legacy/risaleler.js
+
+{
+    echo "# origin/legacy dalının dosya listesi (eski adres eşlemesi, docs/eski-adresler.md). Üretmek için: bin/legacy-snapshot"
+    git ls-tree -r --name-only "$ref"
+} > database/legacy/eski-dosyalar.txt
+
+# Sadakat testinin örnekleri (tests/Feature/Legacy/LegacyFidelityTest.php ile aynı liste).
+pages=(
+    makale/allahin-rahmetinden-umit-kesilir-mi
+    makale/kalplerin-anahtari-sukur
+    deneme/dervis-kebabi
+    deneme/kendinden-eksilmek
+    siir/edeb-ya-hu
+    siir/sofranin-son-lokmasi
+    risale/tevekkul
+    risale/ihsan
+    sohbet/mesnevi
+    aykut-tosun
+    sozler
+)
+
+mkdir -p tests/Support/Legacy/sayfalar
+rm -f tests/Support/Legacy/sayfalar/*.html
+
+for page in "${pages[@]}"; do
+    git show "$ref:$page/index.html" | awk '/<main/,/<\/main>/' > "tests/Support/Legacy/sayfalar/${page//\//__}.html"
+done
+
+echo "Eşitlendi ($(git rev-parse --short "$ref")): database/legacy, tests/Support/Legacy/sayfalar. 'git diff' ile değişiklikleri gözden geçirin."

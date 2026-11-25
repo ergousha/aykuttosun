@@ -3110,3 +3110,17 @@ birleştirilmesi ve paketler arası bağlantılar.
   ayarları Arch için de aynıdır. `make test-unit` ve CI (`bin/test --testsuite=Arch`) değişmeden bunu alır.
 - Dosyalar: `bin/test`, `tests/Unit/Repo/WorkflowsTest.php`, `README.md`.
 
+### K-DE-02 · Feature takımı iki süreçte (FeatureA, FeatureB)
+- **Bağlam:** D1+D2 sonrası Feature takımı tek süreçte 945 testle kapsamsız ~201 MB, pcov kapsamıyla ~257 MB'a çıktı ve
+  256M sınırında düştü (Laravel/Filament/Livewire'ın testler arası biriken durumu + test başına kapsam verisi). D3 ve D4
+  ~250 test daha ekliyor. Pest'in `--shard` seçeneği test listesini `proc_open` ile alt süreçte çıkarır; bu
+  `disable_functions` altında kapalıdır.
+- **Karar:** `phpunit.xml`'de `FeatureA` (Events, WhatsApp, Security, Site, Media, Altyapi, Integration, Deploy, Access,
+  Audit, Settings, Senaryo) ve `FeatureB` (`tests/Feature` eksi bu dizinler; yeni dizinler kendiliğinden B'ye düşer)
+  takımları. `bin/test` argümansız dört süreç (Unit, Arch, FeatureA, FeatureB), `make test-component` iki kapsam dosyası
+  (`coverage/feature-a.xml`, `feature-b.xml`) yazar; `make kapsam` ve CI üçünü birleştirir. Her süreç 256M'de kalır.
+  `Feature` takımı tek süreçlik seçimler için durur (`bin/test --testsuite=Feature`). `WorkflowsTest` iki yarının
+  çakışmadan bütün `tests/Feature`'ı kapsadığını denetler; bir yarı büyüyüp sınıra yaklaşırsa dizin öteki yarıya taşınır.
+- Dosyalar: `phpunit.xml`, `bin/test`, `bin/test-plan-check`, `Makefile`, `.github/workflows/ci.yml`, `tests/kapsam.php`,
+  `tests/Unit/Repo/WorkflowsTest.php`, `README.md`, `docs/uygulama-plani.md` §8.
+

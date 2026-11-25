@@ -258,12 +258,12 @@ test('paket taze paket listesini (packages.php) taşır; diğer önbellek dosyal
         ->toContain('paket listesinde geliştirme paketi var');
 })->group('TG-CFG-04', 'TG-TST-10');
 
-test('bin/test test seçmeyen argümanlarla (--compact, --coverage) da üç süreç (Unit, Arch, Feature; K-D0-09) koşar; plan lint-meta\'da denetlenir', function (): void {
+test('bin/test test seçmeyen argümanlarla (--compact, --coverage) da dört süreç (Unit, Arch, FeatureA, FeatureB; K-D0-09, K-DE-02) koşar; plan lint-meta\'da denetlenir', function (): void {
     $script = repoFile('bin/test');
     $check = repoFile('bin/test-plan-check');
 
     expect($script)->toContain('--filter* | --testsuite* | --group* | --dirty')
-        ->toContain('runs=(Unit Arch Feature)')
+        ->toContain('runs=(Unit Arch FeatureA FeatureB)')
         ->toContain('bin/test --compact')
         ->not->toContain('if [ "$#" -gt 0 ]; then')
         // Mimari testler bütün kaynağı ayrıştırır; yalnızca onlar statik çözümleme sınırıyla koşar (K-DE-01).
@@ -272,6 +272,38 @@ test('bin/test test seçmeyen argümanlarla (--compact, --coverage) da üç sür
         ->and($check)->toContain("expect_plan \"\$(default_runs '--compact')\" --compact")
         ->toContain("expect_plan \"\$(default_runs '--coverage')\" --coverage")
         ->and(repoFile('Makefile'))->toContain("\tbin/test --testsuite=Unit --coverage-clover=coverage/unit.xml\n\tbin/test --testsuite=Arch\n")
+        ->and(repoFile('Makefile'))->toContain("\tbin/test --testsuite=FeatureA --coverage-clover=coverage/feature-a.xml\n\tbin/test --testsuite=FeatureB --coverage-clover=coverage/feature-b.xml\n")
+        ->and(repoFile('Makefile'))->toContain('tests/kapsam.php coverage/unit.xml coverage/feature-a.xml coverage/feature-b.xml')
+        ->and(repoFile('.github/workflows/ci.yml'))->toContain("coverage/feature-a.xml\n            coverage/feature-b.xml")
         ->and(repoFile('Makefile'))->toMatch('/^lint-meta:.*(?:\n\t.*)*\n\tbin\/test-plan-check$/m')
         ->and(repoFile('README.md'))->toContain('`bin/test-plan-check`');
 })->group('TG-CI-08', 'TG-TST-10');
+
+test('Feature takımının iki yarısı (FeatureA, FeatureB) çakışmadan bütün tests/Feature\'ı kapsar (K-DE-02)', function (): void {
+    $xml = simplexml_load_string(repoFile('phpunit.xml'));
+    expect($xml)->not->toBeFalse();
+
+    $suite = static function (string $name) use ($xml): SimpleXMLElement {
+        $found = $xml->xpath('//testsuite[@name="'.$name.'"]');
+        expect($found)->toHaveCount(1);
+
+        return $found[0];
+    };
+
+    $featureA = array_map(strval(...), iterator_to_array($suite('FeatureA')->directory, false));
+    $featureB = $suite('FeatureB');
+    $excluded = array_map(strval(...), iterator_to_array($featureB->exclude, false));
+    $dirs = array_map(
+        static fn (string $dir): string => 'tests/Feature/'.basename($dir),
+        glob(dirname(__DIR__, 3).'/tests/Feature/*', GLOB_ONLYDIR) ?: [],
+    );
+
+    sort($featureA);
+    sort($excluded);
+
+    expect($featureA)->toBe($excluded)
+        ->and((string) $featureB->directory)->toBe('tests/Feature')
+        ->and(array_diff($featureA, $dirs))->toBe([])
+        ->and(glob(dirname(__DIR__, 3).'/tests/Feature/*.php') ?: [])->toBe([]);
+})->group('TG-CI-08', 'TG-TST-10');
+

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
 | Kapsam eşiği (TG-TST-02): genel en az %80, app/Domain en az %90.
-| Kullanım: bin/php tests/kapsam.php coverage/unit.xml coverage/feature.xml
+| Kullanım: bin/php tests/kapsam.php coverage/unit.xml coverage/feature-a.xml coverage/feature-b.xml
 | Birden çok Clover dosyası satır bazında birleştirilir (CI'da test-unit + test-component).
 */
 

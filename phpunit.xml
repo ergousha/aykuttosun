@@ -15,6 +15,40 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
+        <!--
+            Feature takımı iki süreçte koşar (bin/test, make test-component; docs/kararlar.md K-DE-02): tek süreçte
+            900+ test ve kapsam verisi 256M'yi aşıyor. FeatureA aşağıdaki dizinlerdir; FeatureB geri kalan her şey
+            (yeni dizinler kendiliğinden B'ye düşer). İkisinin birleşimi tam olarak Feature'dır (WorkflowsTest denetler).
+        -->
+        <testsuite name="FeatureA">
+            <directory>tests/Feature/Events</directory>
+            <directory>tests/Feature/WhatsApp</directory>
+            <directory>tests/Feature/Security</directory>
+            <directory>tests/Feature/Site</directory>
+            <directory>tests/Feature/Media</directory>
+            <directory>tests/Feature/Altyapi</directory>
+            <directory>tests/Feature/Integration</directory>
+            <directory>tests/Feature/Deploy</directory>
+            <directory>tests/Feature/Access</directory>
+            <directory>tests/Feature/Audit</directory>
+            <directory>tests/Feature/Settings</directory>
+            <directory>tests/Feature/Senaryo</directory>
+        </testsuite>
+        <testsuite name="FeatureB">
+            <directory>tests/Feature</directory>
+            <exclude>tests/Feature/Events</exclude>
+            <exclude>tests/Feature/WhatsApp</exclude>
+            <exclude>tests/Feature/Security</exclude>
+            <exclude>tests/Feature/Site</exclude>
+            <exclude>tests/Feature/Media</exclude>
+            <exclude>tests/Feature/Altyapi</exclude>
+            <exclude>tests/Feature/Integration</exclude>
+            <exclude>tests/Feature/Deploy</exclude>
+            <exclude>tests/Feature/Access</exclude>
+            <exclude>tests/Feature/Audit</exclude>
+            <exclude>tests/Feature/Settings</exclude>
+            <exclude>tests/Feature/Senaryo</exclude>
+        </testsuite>
     </testsuites>
     <source>
         <include>

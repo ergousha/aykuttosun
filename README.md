@@ -107,7 +107,7 @@ Hızlı test koşumu için doğrudan `bin/test` (kapsamsız) kullanılabilir. CI
 | `bin/artisan` | Artisan, üretimdeki kısıtlarla (sunucudaki cron da aynı kısıtla çalışır) |
 | `bin/composer` | Composer (araç ayarlarıyla; `proc_open` gerektirir) |
 | `bin/tool <phpstan\|pint\|rector\|psalm>` | Statik analiz ve biçim araçları (araç ayarlarıyla) |
-| `bin/test [pest argümanları]` | Testleri bu dizine özel `test_<dizin>` veritabanında koşar. Argümansız veya test seçmeyen argümanlarla (`--compact`, `--coverage` …) CI gibi üç süreçte (Unit, Arch, Feature; argümanlar hepsine geçer, K-D0-09; Unit ve Feature üretimdeki 256M sınırıyla, bütün kaynağı ayrıştıran Arch 1G ile, K-DE-01); `--filter`, `--testsuite`, `--group` ya da dosya/dizin yolu verilirse tek süreçte |
+| `bin/test [pest argümanları]` | Testleri bu dizine özel `test_<dizin>` veritabanında koşar. Argümansız veya test seçmeyen argümanlarla (`--compact`, `--coverage` …) CI gibi dört süreçte (Unit, Arch, FeatureA, FeatureB — Feature iki yarıda, `phpunit.xml`; argümanlar hepsine geçer, K-D0-09, K-DE-02; Unit ve Feature üretimdeki 256M sınırıyla, bütün kaynağı ayrıştıran Arch 1G ile, K-DE-01); `--filter`, `--testsuite`, `--group` ya da dosya/dizin yolu verilirse tek süreçte |
 | `bin/test-plan-check` | `bin/test`'in argümanlara göre süreç planını denetler (`make lint-meta`; test koşmaz) |
 | `bin/pest` | `vendor/bin/pest`'i olduğu gibi çalıştırır (veritabanı hazırlamaz) |
 | `bin/npm`, `bin/npx` | Node 24 |

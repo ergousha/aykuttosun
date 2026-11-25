@@ -10,6 +10,7 @@ use App\Filament\Resources\Menus\Pages\EditMenu;
 use App\Filament\Resources\Menus\Pages\ListMenus;
 use App\Filament\Resources\Menus\Schemas\MenuForm;
 use App\Filament\Resources\Menus\Tables\MenusTable;
+use App\Filament\Support\GlobalSearchInMenuOrder;
 use App\Models\Menu;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -24,6 +25,8 @@ use UnitEnum;
  */
 class MenuResource extends Resource
 {
+    use GlobalSearchInMenuOrder;
+
     #[\Override]
     protected static ?string $model = Menu::class;
 

@@ -44,6 +44,10 @@ class AuditLogResource extends Resource
     #[\Override]
     protected static ?int $navigationSort = 20;
 
+    /** Denetim kayıtları genel aramada yok (başlığı olmayan salt okunur kayıt; liste ekranında aranır, K-CD2-01). */
+    #[\Override]
+    protected static bool $isGloballySearchable = false;
+
     #[\Override]
     protected static ?string $modelLabel = 'denetim kaydı';
 

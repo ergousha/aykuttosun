@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Verses;
 
 use App\Domain\DailyWisdom\VerseReference;
 use App\Domain\DailyWisdom\WisdomKind;
+use App\Domain\Text\ExcerptGenerator;
 use App\Filament\Content\ContentResource;
 use App\Filament\Content\ContentTable;
 use App\Filament\Content\PublicationFields;
@@ -26,6 +27,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 /**
@@ -120,6 +122,17 @@ class VerseResource extends ContentResource
             ])
             ->recordActions([AssignToCalendarAction::make(WisdomKind::Verse), ...ContentTable::recordActions()])
             ->defaultSort('published_at', 'desc');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    #[\Override]
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return $record instanceof Verse
+            ? ['Meal' => ExcerptGenerator::generate($record->text, 60), ...parent::getGlobalSearchResultDetails($record)]
+            : parent::getGlobalSearchResultDetails($record);
     }
 
     public static function getPages(): array

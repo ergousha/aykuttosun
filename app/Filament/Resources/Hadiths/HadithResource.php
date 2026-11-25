@@ -22,6 +22,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 /**
@@ -91,6 +92,17 @@ class HadithResource extends ContentResource
             ])
             ->recordActions([AssignToCalendarAction::make(WisdomKind::Hadith), ...ContentTable::recordActions()])
             ->defaultSort('published_at', 'desc');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    #[\Override]
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return $record instanceof Hadith
+            ? ['Kaynak' => $record->source, ...parent::getGlobalSearchResultDetails($record)]
+            : parent::getGlobalSearchResultDetails($record);
     }
 
     public static function getPages(): array

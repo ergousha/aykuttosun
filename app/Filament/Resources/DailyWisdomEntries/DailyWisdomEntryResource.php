@@ -57,6 +57,10 @@ class DailyWisdomEntryResource extends Resource
     #[\Override]
     protected static ?string $navigationLabel = 'Günün Sözü takvimi';
 
+    /** Takvim günleri genel aramada yok (tarih kaydı; âyet/hadis/söz kendi gruplarında bulunur, K-CD2-01). */
+    #[\Override]
+    protected static bool $isGloballySearchable = false;
+
     #[\Override]
     protected static ?string $modelLabel = 'Takvim günü';
 

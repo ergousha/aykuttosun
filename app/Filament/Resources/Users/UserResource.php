@@ -37,6 +37,10 @@ class UserResource extends Resource
     #[\Override]
     protected static ?int $navigationSort = 10;
 
+    /** Kullanıcılar genel aramada yok (kişisel veri; liste ekranında aranır, K-CD2-01). */
+    #[\Override]
+    protected static bool $isGloballySearchable = false;
+
     #[\Override]
     protected static ?string $modelLabel = 'kullanıcı';
 

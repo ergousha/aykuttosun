@@ -9,6 +9,7 @@ use App\Filament\Resources\Media\Pages\EditMedia;
 use App\Filament\Resources\Media\Pages\ListMedia;
 use App\Filament\Resources\Media\Schemas\MediaForm;
 use App\Filament\Resources\Media\Tables\MediaTable;
+use App\Filament\Support\GlobalSearchInMenuOrder;
 use App\Models\Media;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -27,6 +28,8 @@ use UnitEnum;
  */
 final class MediaResource extends Resource
 {
+    use GlobalSearchInMenuOrder;
+
     #[\Override]
     protected static ?string $model = Media::class;
 
@@ -50,6 +53,9 @@ final class MediaResource extends Resource
 
     #[\Override]
     protected static ?string $recordTitleAttribute = 'title';
+
+    #[\Override]
+    protected static int $globalSearchResultsLimit = 10;
 
     public static function form(Schema $schema): Schema
     {
@@ -94,5 +100,32 @@ final class MediaResource extends Resource
     public static function getGloballySearchableAttributes(): array
     {
         return ['title', 'original_name', 'alt'];
+    }
+
+    /**
+     * Başlığı boş dosya genel aramada özgün adıyla görünür (K-CD2-01).
+     */
+    #[\Override]
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        return $record instanceof Media ? ($record->title ?: $record->original_name) : self::getModelLabel();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    #[\Override]
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        return $record instanceof Media ? ['Tür' => $record->type->label(), 'Dosya' => $record->original_name] : [];
+    }
+
+    /**
+     * @param  Builder<Model>  $query
+     */
+    #[\Override]
+    public static function modifyGlobalSearchQuery(Builder $query, string $search): void
+    {
+        $query->reorder()->orderByDesc($query->qualifyColumn('updated_at'))->orderByDesc($query->qualifyColumn('id'));
     }
 }

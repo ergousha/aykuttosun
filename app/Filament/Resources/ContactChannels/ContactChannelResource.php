@@ -10,6 +10,7 @@ use App\Filament\Resources\ContactChannels\Pages\EditContactChannel;
 use App\Filament\Resources\ContactChannels\Pages\ListContactChannels;
 use App\Filament\Resources\ContactChannels\Schemas\ContactChannelForm;
 use App\Filament\Resources\ContactChannels\Tables\ContactChannelsTable;
+use App\Filament\Support\GlobalSearchInMenuOrder;
 use App\Models\ContactChannel;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -23,6 +24,8 @@ use UnitEnum;
  */
 class ContactChannelResource extends Resource
 {
+    use GlobalSearchInMenuOrder;
+
     #[\Override]
     protected static ?string $model = ContactChannel::class;
 

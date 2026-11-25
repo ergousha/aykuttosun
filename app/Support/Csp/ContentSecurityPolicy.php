@@ -26,12 +26,19 @@ final readonly class ContentSecurityPolicy
         private array $devServerOrigins = [],
     ) {}
 
-    public function forSite(string $nonce, bool $frameableBySelf = false): string
+    /**
+     * @param  array<string, list<string>>  $additions  yönergelere EKLENEN kaynaklar (ör. security.csp.bot_challenge)
+     */
+    public function forSite(string $nonce, bool $frameableBySelf = false, array $additions = []): string
     {
         $directives = $this->site;
 
         if ($frameableBySelf) {
             $directives['frame-ancestors'] = ["'self'"];
+        }
+
+        foreach ($additions as $name => $sources) {
+            $directives[$name] = [...($directives[$name] ?? []), ...$sources];
         }
 
         return $this->render($directives, $nonce);

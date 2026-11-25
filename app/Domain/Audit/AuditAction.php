@@ -22,6 +22,10 @@ enum AuditAction: string implements HasColor, HasLabel
     case Logout = 'logout';
     case LoginFailed = 'login_failed';
     case UserRoleChange = 'user_role_change';
+    // Kişisel veri işlemleri (D1, TG-SEC-13/15): başvuru listesinin veya bir katılımcının verisinin dışa aktarılması,
+    // katılımcı verisinin silinmesi (anonimleştirme). Özette yalnızca sayı ve biçim vardır.
+    case Export = 'export';
+    case Anonymize = 'anonymize';
 
     public function getLabel(): string
     {
@@ -36,6 +40,8 @@ enum AuditAction: string implements HasColor, HasLabel
             self::Logout => 'Çıkış',
             self::LoginFailed => 'Başarısız giriş',
             self::UserRoleChange => 'Kullanıcı yetkisi değişikliği',
+            self::Export => 'Kişisel veri dışa aktarma',
+            self::Anonymize => 'Kişisel veri silme (anonimleştirme)',
         };
     }
 
@@ -44,9 +50,9 @@ enum AuditAction: string implements HasColor, HasLabel
         return match ($this) {
             self::Create, self::Login => 'success',
             self::Update, self::Logout => 'gray',
-            self::StatusChange, self::UserRoleChange => 'info',
+            self::StatusChange, self::UserRoleChange, self::Export => 'info',
             self::Restore => 'warning',
-            self::Delete, self::ForceDelete, self::LoginFailed => 'danger',
+            self::Delete, self::ForceDelete, self::LoginFailed, self::Anonymize => 'danger',
         };
     }
 }

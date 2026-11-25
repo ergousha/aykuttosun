@@ -71,6 +71,16 @@ return [
             'img-src' => ["'self'", 'data:', 'blob:'],
             'worker-src' => ["'self'", 'blob:'],
         ],
+
+        /*
+        | Yalnızca katılım talebi formu sayfasında (GET /etkinlik/{slug}/katilim) site politikasına EKLENEN kaynaklar:
+        | Cloudflare Turnstile betiği ve doğrulama çerçevesi (TG-APP-15, docs/kararlar.md K-D1-04). Ekleyen:
+        | App\Http\Middleware\AllowBotChallenge; sahte sürücüde (testler) eklenmez. Diğer sayfalarda üçüncü taraf yok.
+        */
+        'bot_challenge' => [
+            'script-src' => ['https://challenges.cloudflare.com'],
+            'frame-src' => ['https://challenges.cloudflare.com'],
+        ],
     ],
 
     /*

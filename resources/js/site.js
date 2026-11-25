@@ -18,6 +18,7 @@ import { initSozler } from './moduller/sozler.js';
 import { initKulliyat } from './moduller/kulliyat.js';
 import { initSohbet } from './moduller/sohbet.js';
 import { initSayfalar } from './moduller/sayfalar.js';
+import { initEtkinlik } from './moduller/etkinlik.js';
 
 initTheme();
 initMenu();
@@ -34,6 +35,7 @@ initSozler();
 initKulliyat();
 initSohbet();
 initSayfalar();
+initEtkinlik();
 
 window.Alpine = Alpine;
 Alpine.start();

@@ -11,10 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 | Eski adresler (plan §4.12, K-B3-11; docs/kararlar.md K-CE-09): origin/legacy dalındaki HER index.html'in adresi,
 | tohumlanmış veriyle, eğik çizgisiz 200 ve sondaki eğik çizgiyle 301 → aynı adres 200 döner. Liste
 | tests/Support/Content/legacy-index-paths.txt'tedir (testler git çalıştıramaz; üretme komutu dosyanın başında).
-| /etkinlikler Dalga D'dedir: şimdilik yalnızca sunucu hatası vermediği denetlenir.
+| /etkinlikler Dalga D1'de eklendi (K-D1-01); artık her adres aynı kurala tabidir.
 */
-
-const WAVE_D_PATHS = ['/etkinlikler'];
 
 /**
  * @return list<string>
@@ -44,14 +42,6 @@ test('eski sitenin her adresi tohumlanmış veriyle açılır; sondaki eğik çi
     foreach ($paths as $path) {
         $status = legacyRequest($path)->getStatusCode();
 
-        if (in_array($path, WAVE_D_PATHS, true)) {
-            if ($status >= 500) {
-                $failures[] = "$path → $status (Dalga D adresi sunucu hatası vermemeli)";
-            }
-
-            continue;
-        }
-
         if ($status !== 200) {
             $failures[] = "$path → $status";
         }
@@ -70,11 +60,11 @@ test('eski sitenin her adresi tohumlanmış veriyle açılır; sondaki eğik çi
     expect($failures)->toBe([]);
 })->group('TG-APP-24');
 
-test('tohumlanmış verinin site haritası Dalga D dışında eski sitenin bütün adreslerini içerir ve her adresi açılır', function (): void {
+test('tohumlanmış verinin site haritası eski sitenin bütün adreslerini içerir ve her adresi açılır', function (): void {
     config(['app.url' => 'https://aykuttosun.org']);
     $xml = simplexml_load_string((string) $this->get('/sitemap.xml')->assertOk()->getContent());
     $paths = array_map(static fn (SimpleXMLElement $url): string => (string) parse_url((string) $url->loc, PHP_URL_PATH), iterator_to_array($xml->url, false));
-    $legacy = array_values(array_diff(legacyIndexPaths(), WAVE_D_PATHS));
+    $legacy = legacyIndexPaths();
 
     expect(array_values(array_diff($legacy, $paths)))->toBe([])
         ->and(array_values(array_filter($paths, static fn (string $path): bool => legacyRequest($path)->getStatusCode() !== 200)))->toBe([]);

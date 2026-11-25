@@ -266,6 +266,9 @@ test('bin/test test seçmeyen argümanlarla (--compact, --coverage) da üç sür
         ->toContain('runs=(Unit Arch Feature)')
         ->toContain('bin/test --compact')
         ->not->toContain('if [ "$#" -gt 0 ]; then')
+        // Mimari testler bütün kaynağı ayrıştırır; yalnızca onlar statik çözümleme sınırıyla koşar (K-DE-01).
+        ->toContain('ARCH_MEMORY_LIMIT=1G')
+        ->toContain('if [ "$suite" = "Arch" ]; then')
         ->and($check)->toContain("expect_plan \"\$(default_runs '--compact')\" --compact")
         ->toContain("expect_plan \"\$(default_runs '--coverage')\" --coverage")
         ->and(repoFile('Makefile'))->toContain("\tbin/test --testsuite=Unit --coverage-clover=coverage/unit.xml\n\tbin/test --testsuite=Arch\n")

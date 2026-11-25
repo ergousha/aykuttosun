@@ -10,6 +10,9 @@
 #     Unit ile aynı süreçte kapsam raporunu 256M'nin üstüne çıkarıyordu, K-D0-09);
 #   - argüman test SEÇİYORSA (--filter…, --testsuite…, --group…, --dirty, var olan bir dosya/dizin yolu) tek süreç koşar.
 #   Örnekler: bin/test · bin/test --compact · bin/test --filter=Arch · bin/test tests/Unit · bin/test --group=TG-APP-07
+# Mimari testler (tests/Arch) PHPStan gibi bütün app/ kaynağını ayrıştırır; uygulama kodu çalıştırmazlar. Bu yüzden
+#   üretim sınırı (256M) yerine statik çözümleme araçlarının sınırıyla (ARCH_MEMORY_LIMIT) koşarlar (K-DE-01). Unit ve
+#   Feature üretim sınırında kalır.
 # BIN_TEST_PLAN=1 ile hiçbir şey koşmadan çalıştırılacak Pest komutlarını yazar (bin/test-plan-check).
 source "$(dirname "$0")/_lib.sh"
 
@@ -52,6 +55,8 @@ docker exec -i "$AT_DB_CONTAINER" sh -c '
 
 AT_EXTRA_ENV=(-e "APP_ENV=testing" -e "DB_DATABASE=$db_name")
 
+ARCH_MEMORY_LIMIT=1G
+
 pest_args=()
 for arg in "$@"; do
     case "$arg" in
@@ -59,15 +64,35 @@ for arg in "$@"; do
     esac
 done
 
+# Seçilen tek süreç yalnızca mimari testleri koşuyorsa (--testsuite=Arch, tests/Arch…) ARCH_MEMORY_LIMIT uygulanır.
+targets_arch() {
+    local arg previous=""
+    for arg in "$@"; do
+        case "$arg" in
+            --testsuite=Arch | tests/Arch | tests/Arch/*) return 0 ;;
+            Arch) [ "$previous" = "--testsuite" ] && return 0 ;;
+        esac
+        previous="$arg"
+    done
+    return 1
+}
+
 echo "Test veritabanı: $db_name" >&2
 
 if [ "${runs[0]}" = "" ]; then
+    if targets_arch "$@"; then
+        pest_args+=(-d "memory_limit=$ARCH_MEMORY_LIMIT")
+    fi
     at_php_run runtime php ${pest_args[@]+"${pest_args[@]}"} vendor/bin/pest "$@"
 fi
 
 status=0
 for suite in "${runs[@]}"; do
     echo "Takım: $suite" >&2
-    (at_php_run runtime php ${pest_args[@]+"${pest_args[@]}"} vendor/bin/pest --testsuite="$suite" "$@") || status=$?
+    suite_args=(${pest_args[@]+"${pest_args[@]}"})
+    if [ "$suite" = "Arch" ]; then
+        suite_args+=(-d "memory_limit=$ARCH_MEMORY_LIMIT")
+    fi
+    (at_php_run runtime php ${suite_args[@]+"${suite_args[@]}"} vendor/bin/pest --testsuite="$suite" "$@") || status=$?
 done
 exit "$status"

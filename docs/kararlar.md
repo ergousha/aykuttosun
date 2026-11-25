@@ -3094,3 +3094,19 @@ Migration bloğu `2026_11_25_090000`–`090030` (plan §5).
   `bin/senaryo` (taklit konteyneri), `docs/uygulama-plani.md` §3, `tests/senaryolar/README.md` (data-test adları, tohum).
 - composer/npm bağımlılığı, `bootstrap/*`, `AdminPanelProvider`, `NavigationGroup` değişmedi (kaynak ve sayfalar keşifle
   kaydolur; dinleyici olay keşfiyle).
+
+## D-E – Dalga D entegrasyonu (25-11-2026)
+
+D1 (etkinlik ve başvuru), D2 (WhatsApp), D3 (operasyon) ve D4 (veri aktarımı) dallarının `feat/yeni-yapi`'ye
+birleştirilmesi ve paketler arası bağlantılar.
+
+### K-DE-01 · Mimari testler statik çözümleme bellek sınırıyla koşar (K-CE-02, K-D0-09'un devamı)
+- **Bağlam:** D1 ve D2 birleşince `bin/test --testsuite=Arch` 256M'yi aştı (`ArchTest.php` tek başına ~271 MB; yalnızca
+  Pest'in `preset()->laravel()` kuralı ~250 MB). Pest'in mimari eklentisi bütün `App` ağacını ayrıştırıp sınıfları
+  yükler; tüketim kaynak büyüdükçe doğrusal artar, kural kural ayrı süreçlere bölmek de yalnızca birkaç dalga erteler.
+- **Karar:** Mimari testler (yalnızca `tests/Arch`) PHPStan/Rector gibi statik çözümlemedir, uygulama kodunu
+  çalıştırmaz; `bin/test` onları `memory_limit=1G` (`ARCH_MEMORY_LIMIT`) ile koşar. Unit ve Feature süreçleri üretimdeki
+  256M sınırında kalır (K-CE-02'nin amacı: üretimde çalışan kodun bellek davranışı). `disable_functions` ve diğer üretim
+  ayarları Arch için de aynıdır. `make test-unit` ve CI (`bin/test --testsuite=Arch`) değişmeden bunu alır.
+- Dosyalar: `bin/test`, `tests/Unit/Repo/WorkflowsTest.php`, `README.md`.
+

@@ -12,7 +12,12 @@
     @include('site.partials.page-head', [
         'title' => 'Katılım Talebi',
         'subtitle' => $event->title,
-        'crumbs' => [['Ana Sayfa', '/'], ['Etkinlikler', '/etkinlikler'], [$event->title, $event->path], ['Katılım Talebi', null]],
+        'crumbs' => [
+            ['Ana Sayfa', '/'],
+            ['Etkinlikler', '/etkinlikler'],
+            [$event->title, $event->path],
+            ['Katılım Talebi', null],
+        ],
     ])
     <section class="section">
         <div class="wrap narrow">

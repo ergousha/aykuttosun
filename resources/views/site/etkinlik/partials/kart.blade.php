@@ -10,9 +10,15 @@
     use App\Domain\Events\RegistrationClosure;
 
     $showStatus = $event->status !== EventStatus::Planned;
-    $closedMessage = $event->closure !== null && ! in_array($event->closure, [RegistrationClosure::NotRequired, RegistrationClosure::Cancelled, RegistrationClosure::Completed], true)
-        ? $event->closure->message()
-        : null;
+    $closedMessage =
+        $event->closure !== null &&
+        !in_array(
+            $event->closure,
+            [RegistrationClosure::NotRequired, RegistrationClosure::Cancelled, RegistrationClosure::Completed],
+            true,
+        )
+            ? $event->closure->message()
+            : null;
     $watchUrl = $event->cancelled ? null : $event->publicUrl;
 @endphp
 <article class="card event-row etkinlik-karti" data-test="etkinlik-karti" data-durum="{{ $event->status->value }}">
@@ -20,7 +26,8 @@
         <b>{{ $event->time->day() }}</b><small>{{ $event->time->monthYear() }}</small>
     </div>
     <div class="etkinlik-govde">
-        <h3><a class="etkinlik-baglanti" href="{{ $event->path }}" data-test="etkinlik-baglanti">{{ $event->title }}</a></h3>
+        <h3><a class="etkinlik-baglanti" href="{{ $event->path }}" data-test="etkinlik-baglanti">{{ $event->title }}</a>
+        </h3>
         <small>{{ $event->time->summary($event->place) }}</small>
         @if ($showStatus || $event->registrationOpen || $closedMessage !== null || $watchUrl !== null)
             <div class="etkinlik-eylemler">
@@ -28,12 +35,14 @@
                     <span class="tag etkinlik-durum" data-test="etkinlik-durumu">{{ $event->status->getLabel() }}</span>
                 @endif
                 @if ($event->registrationOpen)
-                    <a class="btn btn-gold sm" href="{{ $event->path }}/katilim" data-test="katilim-talebi-olustur">Katılım Talebi Oluştur</a>
+                    <a class="btn btn-gold sm" href="{{ $event->path }}/katilim"
+                        data-test="katilim-talebi-olustur">Katılım Talebi Oluştur</a>
                 @elseif ($closedMessage !== null)
                     <span class="etkinlik-kapali" data-test="basvuru-kapali">{{ $closedMessage }}</span>
                 @endif
                 @if ($watchUrl !== null)
-                    <a class="btn sm" href="{{ $watchUrl }}" target="_blank" rel="noopener" data-test="etkinlik-izle">{{ $event->medium === EventMedium::YouTube ? 'YouTube’da izle' : 'Yayını izle' }}</a>
+                    <a class="btn sm" href="{{ $watchUrl }}" target="_blank" rel="noopener"
+                        data-test="etkinlik-izle">{{ $event->medium === EventMedium::YouTube ? 'YouTube’da izle' : 'Yayını izle' }}</a>
                 @endif
             </div>
         @endif

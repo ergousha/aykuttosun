@@ -47,6 +47,10 @@ class RegistrationsRelationManager extends RelationManager
     #[\Override]
     protected static ?string $recordTitleAttribute = 'full_name';
 
+    /** Başvurular etkinlik sayfasının asıl içeriğidir: sayfa kaydırılmadan da yüklenir. */
+    #[\Override]
+    protected static bool $isLazy = false;
+
     public static function getBadge(Model $ownerRecord, string $pageClass): ?string
     {
         if (! $ownerRecord instanceof Event) {

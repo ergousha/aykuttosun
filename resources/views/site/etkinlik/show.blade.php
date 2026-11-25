@@ -11,9 +11,11 @@
     use App\Domain\Events\RegistrationClosure;
     use App\Domain\Site\SiteIcon;
 
-    $closedMessage = $event->closure !== null && ! in_array($event->closure, [RegistrationClosure::NotRequired, RegistrationClosure::Cancelled], true)
-        ? $event->closure->message()
-        : null;
+    $closedMessage =
+        $event->closure !== null &&
+        !in_array($event->closure, [RegistrationClosure::NotRequired, RegistrationClosure::Cancelled], true)
+            ? $event->closure->message()
+            : null;
     $watchUrl = $event->cancelled ? null : $event->publicUrl;
 @endphp
 @extends('site.layouts.app', ['meta' => $meta])
@@ -42,7 +44,9 @@
                     <dl class="etkinlik-ozellikler">
                         <div>
                             <dt>Tarih</dt>
-                            <dd><time datetime="{{ $event->startsAt->toIso8601String() }}">{{ $event->time->longDate() }}</time></dd>
+                            <dd><time
+                                    datetime="{{ $event->startsAt->toIso8601String() }}">{{ $event->time->longDate() }}</time>
+                            </dd>
                         </div>
                         <div>
                             <dt>Saat</dt>
@@ -61,13 +65,15 @@
                         @if ($event->status !== EventStatus::Planned)
                             <div>
                                 <dt>Durum</dt>
-                                <dd><span class="tag etkinlik-durum" data-test="etkinlik-durumu">{{ $event->status->getLabel() }}</span></dd>
+                                <dd><span class="tag etkinlik-durum"
+                                        data-test="etkinlik-durumu">{{ $event->status->getLabel() }}</span></dd>
                             </div>
                         @endif
                         @if ($event->registrationOpen && $event->registrationClosesAt !== null)
                             <div>
                                 <dt>Son başvuru</dt>
-                                <dd>{{ $event->registrationClosesAt->setTimezone($event->time->startsAt->getTimezone())->format('d.m.Y H:i') }}</dd>
+                                <dd>{{ $event->registrationClosesAt->setTimezone($event->time->startsAt->getTimezone())->format('d.m.Y H:i') }}
+                                </dd>
                             </div>
                         @endif
                     </dl>
@@ -75,17 +81,25 @@
                 @if ($event->registrationOpen || $closedMessage !== null || $watchUrl !== null)
                     <div class="listen">
                         @if ($event->registrationOpen)
-                            <a class="btn btn-gold" href="{{ $event->path }}/katilim" data-test="katilim-talebi-olustur">@include('site.partials.icon', ['icon' => SiteIcon::Pen])Katılım Talebi Oluştur</a>
+                            <a class="btn btn-gold" href="{{ $event->path }}/katilim"
+                                data-test="katilim-talebi-olustur">@include('site.partials.icon', ['icon' => SiteIcon::Pen])Katılım Talebi Oluştur</a>
                         @elseif ($closedMessage !== null)
                             <p class="etkinlik-kapali" data-test="basvuru-kapali">{{ $closedMessage }}</p>
                         @endif
                         @if ($watchUrl !== null)
-                            <a class="btn" href="{{ $watchUrl }}" target="_blank" rel="noopener" data-test="etkinlik-izle">@include('site.partials.icon', ['icon' => $event->medium === EventMedium::YouTube ? SiteIcon::YouTube : SiteIcon::External]){{ $event->medium === EventMedium::YouTube ? 'YouTube’da izle' : 'Yayını izle' }}</a>
+                            <a class="btn" href="{{ $watchUrl }}" target="_blank" rel="noopener"
+                                data-test="etkinlik-izle">@include('site.partials.icon', [
+                                    'icon' =>
+                                        $event->medium === EventMedium::YouTube
+                                            ? SiteIcon::YouTube
+                                            : SiteIcon::External,
+                                ]){{ $event->medium === EventMedium::YouTube ? 'YouTube’da izle' : 'Yayını izle' }}</a>
                         @endif
                     </div>
                 @endif
                 @if ($event->registrationOpen && $event->medium === EventMedium::Zoom)
-                    <p class="muted etkinlik-not">Zoom bağlantısı sitede yayımlanmaz; talebiniz onaylanınca etkinlik öncesinde WhatsApp üzerinden size iletilir.</p>
+                    <p class="muted etkinlik-not">Zoom bağlantısı sitede yayımlanmaz; talebiniz onaylanınca etkinlik
+                        öncesinde WhatsApp üzerinden size iletilir.</p>
                 @endif
             </div>
             @if ($event->cover !== null)

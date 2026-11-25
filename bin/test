@@ -44,10 +44,13 @@ db_name="$(at_test_db_name)"
 at_ensure_network
 at_ensure_db
 
+# <ad>_geri: yedekten geri yükleme testinin boş hedef veritabanı (tests/Feature/Backups, TG-DB-11, K-D3-04).
 docker exec -i "$AT_DB_CONTAINER" sh -c '
     mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "
         CREATE DATABASE IF NOT EXISTS \`$1\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
         GRANT ALL PRIVILEGES ON \`$1\`.* TO \`$MARIADB_USER\`@\`%\`;
+        CREATE DATABASE IF NOT EXISTS \`$1_geri\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+        GRANT ALL PRIVILEGES ON \`$1_geri\`.* TO \`$MARIADB_USER\`@\`%\`;
     "' sh "$db_name"
 
 AT_EXTRA_ENV=(-e "APP_ENV=testing" -e "DB_DATABASE=$db_name")

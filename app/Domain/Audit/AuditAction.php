@@ -22,6 +22,7 @@ enum AuditAction: string implements HasColor, HasLabel
     case Logout = 'logout';
     case LoginFailed = 'login_failed';
     case UserRoleChange = 'user_role_change';
+    case Download = 'download';
 
     public function getLabel(): string
     {
@@ -36,6 +37,7 @@ enum AuditAction: string implements HasColor, HasLabel
             self::Logout => 'Çıkış',
             self::LoginFailed => 'Başarısız giriş',
             self::UserRoleChange => 'Kullanıcı yetkisi değişikliği',
+            self::Download => 'İndirme',
         };
     }
 
@@ -44,7 +46,7 @@ enum AuditAction: string implements HasColor, HasLabel
         return match ($this) {
             self::Create, self::Login => 'success',
             self::Update, self::Logout => 'gray',
-            self::StatusChange, self::UserRoleChange => 'info',
+            self::StatusChange, self::UserRoleChange, self::Download => 'info',
             self::Restore => 'warning',
             self::Delete, self::ForceDelete, self::LoginFailed => 'danger',
         };

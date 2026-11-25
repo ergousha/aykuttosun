@@ -40,6 +40,7 @@ test('site haritası eski sıralamayla sabit sayfaları ve her modülün görün
     $essay = ContentFixtures::make(ContentType::Deneme, 'Naz ve Niyaz');
     $poem = ContentFixtures::make(ContentType::Siir, 'Edeb Yâ Hû');
     $page = ContentFixtures::make(ContentType::Sayfa, 'Sıkça Sorulan Sorular');
+    $event = ContentFixtures::make(ContentType::Etkinlik, 'İrfan Sohbetleri');
     foreach ([ContentType::Ayet, ContentType::Hadis, ContentType::Soz, ContentType::KulliyatSerisi] as $type) {
         ContentFixtures::make($type, 'Sayfası olmayan '.$type->label());
     }
@@ -56,6 +57,8 @@ test('site haritası eski sıralamayla sabit sayfaları ve her modülün görün
         $base.'/sohbetler',
         $base.'/sohbet/'.$talk->slug,
         $base.'/podcastler',
+        $base.'/etkinlikler',
+        $base.'/etkinlik/'.$event->slug,
         $base.'/kitaplar',
         $base.'/risale/'.$book->slug,
         $base.'/yazilar',

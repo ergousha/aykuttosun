@@ -1,0 +1,279 @@
+/*
+ * Etkinlikler ve katılım talebi (Dalga D1, K-C0-05 modül yuvası; docs/kararlar.md K-D1-02). Eski sitenin
+ * a.card.event-row satırı (site-extra.css) kart içinde eylem düğmeleriyle; form alanları sitenin belirteçleriyle
+ * (--card, --line, --gold, --ink, --muted). Katı CSP: style özniteliği yok.
+ */
+
+/* Kart: başlık bağlantısı tüm kartı kaplar (eski satır gibi tıklanır); düğmeler onun üstündedir. */
+.card.event-row.etkinlik-karti {
+    position: relative;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.etkinlik-karti .etkinlik-baglanti {
+    color: inherit;
+}
+
+.etkinlik-karti .etkinlik-baglanti::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.etkinlik-karti .etkinlik-baglanti:focus-visible {
+    outline: none;
+}
+
+.etkinlik-karti:has(.etkinlik-baglanti:focus-visible) {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.etkinlik-govde {
+    min-width: 0;
+}
+
+.etkinlik-eylemler {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.etkinlik-durum {
+    color: var(--gold-text);
+}
+
+.etkinlik-kapali {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+/* Ayrıntı sayfası */
+.etkinlik-iptal {
+    border-color: #b54a3c;
+    margin-bottom: 16px;
+}
+
+.etkinlik-iptal h3 {
+    margin: 0 0 6px;
+}
+
+.etkinlik-ust {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.etkinlik-ozellikler {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+}
+
+.etkinlik-ozellikler div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+}
+
+.etkinlik-ozellikler dt {
+    min-width: 92px;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.etkinlik-ozellikler dd {
+    margin: 0;
+}
+
+.etkinlik-not {
+    margin: 14px 0 0;
+    font-size: 0.9rem;
+}
+
+.etkinlik-kapak {
+    margin: 22px 0 0;
+}
+
+.etkinlik-kapak img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+}
+
+/* Katılım talebi formu */
+.etkinlik-ozet {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 0 0 16px;
+    color: var(--muted);
+}
+
+.etkinlik-ozet svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+}
+
+.etkinlik-uyari {
+    border-color: var(--gold);
+    margin-bottom: 16px;
+}
+
+.etkinlik-form .alan {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 16px;
+}
+
+.etkinlik-form fieldset.alan {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.etkinlik-form legend,
+.etkinlik-form label {
+    font-weight: 600;
+}
+
+.etkinlik-form legend {
+    padding: 0;
+    margin-bottom: 6px;
+}
+
+.etkinlik-form input[type='text'],
+.etkinlik-form input[type='email'],
+.etkinlik-form input[type='tel'],
+.etkinlik-form select,
+.etkinlik-form textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+}
+
+.etkinlik-form input:focus-visible,
+.etkinlik-form select:focus-visible,
+.etkinlik-form textarea:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 1px;
+}
+
+.etkinlik-form [aria-invalid='true'] {
+    border-color: #b54a3c;
+}
+
+.telefon-satiri {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 8px;
+}
+
+.alan-cift {
+    display: grid;
+    gap: 0 16px;
+}
+
+@media (width >= 640px) {
+    .alan-cift {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (width <= 420px) {
+    .telefon-satiri {
+        grid-template-columns: 1fr;
+    }
+}
+
+.etkinlik-form .alan-kutu {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.etkinlik-form .alan-kutu input {
+    width: 20px;
+    height: 20px;
+    margin: 2px 0 0;
+    flex: none;
+    accent-color: var(--gold);
+}
+
+.etkinlik-form .alan-kutu label {
+    font-weight: 400;
+}
+
+.etkinlik-form .alan-onay a {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.alan-ipucu,
+.etkinlik-zorunlu {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
+.alan-hata {
+    margin: 0;
+    color: #b54a3c;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+[data-theme='dark'] .alan-hata,
+[data-theme='dark'] .etkinlik-hatalar {
+    color: #f0a397;
+}
+
+.etkinlik-hatalar {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    border: 1px solid #b54a3c;
+    border-radius: 12px;
+    color: #9c3a2e;
+}
+
+.etkinlik-hatalar ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+}
+
+/* Görsel olarak gizli, ekran okuyucuya açık (telefon satırındaki etiketler). */
+.etkinlik-form .gizli {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Bal küpü: ekran dışında (display:none bazı botlarca atlanır). */
+.bal-kupu {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.bot-dogrulama:empty {
+    display: none;
+}

@@ -44,6 +44,7 @@ class SiteShellSeeder extends Seeder
         '/aykut-tosun' => 'site.biyografi',
         '/sohbetler' => 'site.sohbetler',
         '/podcastler' => 'site.podcastler',
+        '/etkinlikler' => 'site.etkinlikler',
         '/kitaplar' => 'site.kitaplar',
         '/yazilar' => 'site.yazilar',
         '/makaleler' => 'site.makaleler',
@@ -99,7 +100,7 @@ class SiteShellSeeder extends Seeder
                     ['label' => 'Kelâm-ı Kadîm', 'url' => '/sohbet/kelam-i-kadim'],
                 ]],
                 ['label' => 'Podcastler', 'url' => '/podcastler'],
-                ['label' => 'Etkinlikler', 'url' => '/etkinlikler'],
+                ['label' => 'Etkinlikler', 'url' => '/etkinlikler', 'match_paths' => ['/etkinlik']],
                 ['label' => 'Kitaplar · İrfan Risaleleri', 'url' => '/kitaplar'],
                 ['label' => 'Yazılar', 'link_type' => MenuLinkType::Group, 'children' => [
                     ['label' => 'Makaleler', 'url' => '/makaleler'],

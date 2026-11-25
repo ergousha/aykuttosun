@@ -12,6 +12,7 @@ use App\Models\Essay;
 use App\Models\Page;
 use App\Models\Poem;
 use App\Models\TalkSeries;
+use App\Support\Events\EventCatalog;
 use App\Support\PageCache\PageCache;
 use DateTimeInterface;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
@@ -32,6 +33,7 @@ final readonly class Sitemap
         private SiteShell $shell,
         private PageCache $pageCache,
         private CacheRepository $cache,
+        private EventCatalog $events,
     ) {}
 
     public function xml(): string
@@ -59,6 +61,14 @@ final readonly class Sitemap
         $entries[] = $this->entry('/sohbetler');
         array_push($entries, ...$this->details(TalkSeries::query()->visible()->scopes(['ordered']), ['id', 'slug', 'updated_at']));
         $entries[] = $this->entry('/podcastler');
+        // Etkinlikler (D1, K-D1-01): liste ve yaklaşan etkinliklerin sayfaları; biten etkinlik haritadan düşer
+        // (bitiş anı PageCache::bumpAt ile sürümü artırır). Yalnızca adres ve tarih: Zoom bilgisi yok (TG-APP-14).
+        $entries[] = $this->entry('/etkinlikler');
+
+        foreach ($this->events->sitemapEntries() as $event) {
+            $entries[] = $this->entry($event['path'], '0.6', $event['updated_at']);
+        }
+
         $entries[] = $this->entry('/kitaplar');
         array_push($entries, ...$this->details(Book::query()->visible()->scopes(['inReadingOrder']), ['id', 'slug', 'series_id', 'updated_at']));
         $entries[] = $this->entry('/yazilar');

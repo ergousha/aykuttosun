@@ -2829,6 +2829,12 @@ yazılan ortak parçalar. Ekran, rota ve görünüm yoktur; paketler bunları **
   indirme uyarısı, çöp kutusu, anonimleştirme), `UpcomingEvents` (onaylı/kontenjan, bekleyen), `UpcomingScheduled`,
   `TopContentLastWeek`, `TodayWisdom` (C1'in `DailyWisdom`'u). Özet'e "Hızlı ekle" menüsü (kullanıcının oluşturabildiği
   türler). Panel CSS'inde yardımcı sınıf yok; bileşenler yalnızca Filament bileşenleriyle kuruldu.
+- **Bileşenler tembel yüklenmez** (`$isLazyLoaded = false`; Özet ve İstatistikler): sayılar önbellekte olduğundan
+  sayfayla birlikte çizilir. Tembel yüklemede her bileşen ayrı, eşzamanlı Livewire isteği açıyordu; yerel Docker'ın
+  dosya paylaşımında (virtiofs) Filament bildirim kutusunun yeni dosya kilidi dizinleri eşzamanlı istekte ara sıra
+  açılamayıp 500 veriyordu (gerçek Chrome denemesinde görüldü; testlerde ve senaryolarda değil). Telefonda Çöp Kutusu
+  ve Yedekler tablolarında ikincil kolonlar `visibleFrom('md'|'lg')` ile gizlenir, bilgileri satır açıklamasına geçer,
+  satır işlemleri simge düğmesi olur (`labeledFrom('md')`).
 - **Zamanlanmış işlerin son çalışması:** `scheduled_task_runs` tablosu (`2026_11_25_100010`), Laravel'in
   `ScheduledTaskStarting/Finished/Failed` olaylarından `App\Listeners\RecordScheduledTaskRun` (olay keşfi) yazar; adı
   olan her iş kaydedilir. **Anonimleştirme D1'indir:** Özet, adında `anonim`/`anonymi` geçen işin son başarılı

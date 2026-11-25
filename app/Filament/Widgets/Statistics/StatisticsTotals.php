@@ -16,6 +16,10 @@ class StatisticsTotals extends StatsOverviewWidget
 {
     use ReadsStatsPeriod;
 
+    /** Sayılar önbellekte; sayfayla birlikte çizilir (ayrı, eşzamanlı Livewire istekleri yok; K-D3-06). */
+    #[\Override]
+    protected static ?bool $isLazyLoaded = false;
+
     #[\Override]
     protected static bool $isDiscovered = false;
 

@@ -19,6 +19,10 @@ use Illuminate\Support\Facades\Auth;
  */
 class UpcomingEvents extends TableWidget
 {
+    /** Sayılar önbellekte; sayfayla birlikte çizilir (ayrı, eşzamanlı Livewire istekleri yok; K-D3-06). */
+    #[\Override]
+    protected static ?bool $isLazyLoaded = false;
+
     #[\Override]
     protected static ?int $sort = 3;
 

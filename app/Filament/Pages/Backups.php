@@ -159,13 +159,16 @@ class Backups extends Page implements HasTable
                 TextColumn::make('created_at')
                     ->label('Alınma')
                     ->dateTime('d.m.Y H:i')
-                    ->description(fn (array $record): string => $record['trigger'].' · '.$record['size'])
+                    ->wrap()
+                    // Dar ekranda boyut ve son indirme de burada; ayrı kolonlar geniş ekranda.
+                    ->description(fn (array $record): string => $record['trigger'].' · '.$record['size'].' · '.($record['downloaded'] === null ? 'İndirilmedi' : 'İndirildi: '.$record['downloaded']))
                     ->extraAttributes(['data-test' => 'yedek-satiri']),
                 TextColumn::make('size')->label('Boyut')->visibleFrom('lg'),
                 TextColumn::make('contents')->label('İçerik')->wrap()->visibleFrom('md'),
                 TextColumn::make('downloaded')
                     ->label('Son indirme')
                     ->placeholder('İndirilmedi')
+                    ->visibleFrom('md')
                     ->extraAttributes(['data-test' => 'yedek-son-indirme']),
             ])
             ->recordActions([

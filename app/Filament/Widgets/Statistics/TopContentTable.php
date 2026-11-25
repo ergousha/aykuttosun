@@ -19,6 +19,10 @@ class TopContentTable extends TableWidget
 {
     use ReadsStatsPeriod;
 
+    /** Sayılar önbellekte; sayfayla birlikte çizilir (ayrı, eşzamanlı Livewire istekleri yok; K-D3-06). */
+    #[\Override]
+    protected static ?bool $isLazyLoaded = false;
+
     public const int LIMIT = 10;
 
     #[\Override]

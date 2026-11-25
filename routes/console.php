@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Support\Deployment\PostDeploy;
+use App\Support\Events\ParticipantAnonymizer;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -29,3 +31,15 @@ Schedule::call(static function (): void {
         '--tries' => 3,
     ]);
 })->name('queue-work')->everyMinute()->withoutOverlapping(5);
+
+// Katılımcı verisinin anonimleştirilmesi (TG-SEC-15, docs/kararlar.md K-D1-09): son etkinliğinden
+// participants.anonymize_after_months ay (varsayılan 12) geçen kişilerin adı, telefonu ve e-postası silinir; sayısal
+// özet kalır. Her gece İstanbul saatiyle 03:15; tekrar çalışması zararsızdır (anonim kişi atlanır). Günlüğe yalnızca
+// sayı yazılır (kişisel veri yok).
+Schedule::call(static function (ParticipantAnonymizer $anonymizer): void {
+    $count = $anonymizer->anonymizeDue();
+
+    if ($count > 0) {
+        Log::info('Katılımcı verisi anonimleştirildi (saklama süresi doldu).', ['count' => $count]);
+    }
+})->name('participant-anonymization')->dailyAt('03:15')->timezone('Europe/Istanbul')->withoutOverlapping(30);

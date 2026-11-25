@@ -26,6 +26,8 @@ enum AuditAction: string implements HasColor, HasLabel
     // katılımcı verisinin silinmesi (anonimleştirme). Özette yalnızca sayı ve biçim vardır.
     case Export = 'export';
     case Anonymize = 'anonymize';
+    // Yedek indirme (D3, TG-DB-11).
+    case Download = 'download';
 
     public function getLabel(): string
     {
@@ -42,6 +44,7 @@ enum AuditAction: string implements HasColor, HasLabel
             self::UserRoleChange => 'Kullanıcı yetkisi değişikliği',
             self::Export => 'Kişisel veri dışa aktarma',
             self::Anonymize => 'Kişisel veri silme (anonimleştirme)',
+            self::Download => 'İndirme',
         };
     }
 
@@ -50,7 +53,7 @@ enum AuditAction: string implements HasColor, HasLabel
         return match ($this) {
             self::Create, self::Login => 'success',
             self::Update, self::Logout => 'gray',
-            self::StatusChange, self::UserRoleChange, self::Export => 'info',
+            self::StatusChange, self::UserRoleChange, self::Export, self::Download => 'info',
             self::Restore => 'warning',
             self::Delete, self::ForceDelete, self::LoginFailed, self::Anonymize => 'danger',
         };

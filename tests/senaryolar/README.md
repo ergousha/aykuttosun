@@ -89,8 +89,9 @@ kullanıcısı), `sohbet-serileri` (C6), `sabit-sayfalar` (C7: sistem sayfaları
 `yeni_kanal`), `etkinlik` (D1: etkinlik modülünün temeli — ayarlar, yayında aydınlatma metni, onay metni v1 — ve
 `etkinlikler` listesindeki Zoom/YouTube/yüz yüze etkinlikler, onaylı ve bekleyen başvurular; `kullanicilar` editor/admin),
 `whatsapp` (D2: Zoom etkinliği, Zoom bağlantısı şablonu, gönderim açık, editör;
-`katilimcilar`: ad, telefon 0–9, onayli, riza, gonderildi). WhatsApp senaryoları `bin/senaryo`'nun başlattığı
-taklide gider; adresi Cypress'te `Cypress.env('WHATSAPP_TAKLIT')`.
+`katilimcilar`: ad, telefon 0–9, onayli, riza, gonderildi), `operasyon` (D3: yayında/çöp kutusundaki makaleler ve bu
+haftaki okunma sayıları — `yazilar` listesi `{baslik, okunma?, silinmis?}` —, `kullanici` ile panel hesabı).
+WhatsApp senaryoları `bin/senaryo`'nun başlattığı taklide gider; adresi Cypress'te `Cypress.env('WHATSAPP_TAKLIT')`.
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
@@ -217,6 +218,17 @@ yazılır.
 | `whatsapp-zamanlananlar`, `whatsapp-zamanlanmis-iptal`, `whatsapp-yenile`, `whatsapp-gonderim-ac` | Zamanlanmış gönderim listesi ve iptali, "Yenile", etkinlik sayfasından ekrana geçiş | D2 |
 | `sablon-adi`, `sablon-amaci`, `sablon-meta-adi`, `sablon-metni`, `sablon-onizleme`, `sablon-yeni` | Panel › Mesaj Şablonları formu ve "Yeni şablon" | D2 |
 | `whatsapp-gonderim-acik`, `whatsapp-ayar-kaydet`, `whatsapp-baglanti-sina` | Site › WhatsApp Ayarları: gönderim anahtarı, Kaydet, "Bağlantıyı sına" | D2 |
+| `yedekler`, `yedek-al`, `yedek-surdur` | Panel › Yönetim › Yedekler: sayfa kapsayıcısı, "Şimdi yedek al", "Sürdür" | D3 |
+| `yedek-listesi`, `yedek-satiri`, `yedek-son-indirme`, `yedek-indir` | Yedek listesi, satırın "Alınma" hücresi, "Son indirme" hücresi, "İndir" bağlantısı (imzalı adres) | D3 |
+| `yedek-indirme-uyarisi`, `yedek-suruyor`, `yedek-hatasi` | Yedekler: 7 gün indirme uyarısı, süren yedek, son yedek hatası | D3 |
+| `cop-kutusu-sayfasi`, `cop-kutusu`, `cop-kutusu-kaydi`, `cop-kutusu-suresi` | Panel › Yönetim › Çöp Kutusu: sayfa, tablo, satırın ad hücresi, saklama süresi metni | D3 |
+| `cop-kutusu-geri-yukle`, `cop-kutusu-kalici-sil`, `cop-kutusu-gun` | Çöp Kutusu: satır "Geri yükle" / "Kalıcı sil" (yalnızca Admin), saklama süresi penceresinin gün alanı | D3 |
+| `istatistikler`, `istatistik-donem`, `istatistik-okunma`, `istatistik-dinleme` | Panel › Yönetim › İstatistikler: sayfa, dönem seçimi, toplam okunma/dinleme kutuları | D3 |
+| `istatistik-yazilar`, `istatistik-siirler`, `istatistik-risaleler`, `istatistik-dinlenenler`, `istatistik-diger` | İstatistikler: en çok okunan yazılar, şiirler, risaleler, en çok dinlenenler, diğer sayfalar tabloları | D3 |
+| `ozet-icerik-<tür>`, `ozet-bekleyen-basvuru`, `ozet-hizli-ekle` | Özet: tür başına içerik sayısı kutusu (`eser`, `makale` …), onay bekleyen başvuru, "Hızlı ekle" menüsü | D3 |
+| `ozet-son-yedek`, `ozet-yedek-uyarisi`, `ozet-yedek-indirme`, `ozet-cop-kutusu`, `ozet-anonimlestirme` | Özet › Bakım (Admin): son yedek, indirme uyarısı (veya güncel), çöp kutusu, anonimleştirme | D3 |
+| `ozet-yaklasan-etkinlikler`, `ozet-zamanlanmis`, `ozet-en-cok-okunanlar`, `ozet-gunun-ayeti`, `ozet-gunun-hadisi`, `ozet-gunun-sozu` | Özet: yaklaşan etkinlikler, zamanlanmış yayınlar, son 7 günün en çok okunanları, bugünün hikmeti | D3 |
+| `ayar-sayfa-onbellegi`, `onbellegi-temizle` | Site › Ayarlar: tam sayfa önbelleği anahtarı, "Önbelleği temizle" | D3 |
 
 ## Başlangıç senaryoları
 
@@ -237,3 +249,4 @@ yazılır.
 | `etkinlik/katilim-talebi.feature`, `etkinlik/kapali-form.feature` (`@ziyaretci @etkinlik`, TG-APP-14/15/16, TG-DB-07, TG-SEC-14) | Etkin, iki görünümde |
 | `etkinlik/basvuru-yonetimi.feature` (`@panel @etkinlik`, TG-APP-16, TG-SEC-13) | Etkin, iki görünümde (`--mobilde-hepsi`) |
 | `whatsapp/gonderim.feature` (`@panel @whatsapp`, TG-APP-17/18, TG-DB-08, TG-SEC-14) | Etkin; taklide gönderim → imzalı webhook → panelde durum (D2) |
+| `operasyon/yonetim.feature` (`@panel @operasyon`, TG-DB-11/TG-DB-10/TG-APP-25: yedek alma ve indirme, çöp kutusundan geri yükleme, istatistik) | Etkin, iki görünümde geçiyor (D3) |

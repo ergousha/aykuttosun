@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\PageCache;
 
+use App\Domain\Operations\OperationSettings;
+use App\Domain\Settings\Settings;
 use App\Support\Csp\CspNonce;
 use DateTimeInterface;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
@@ -16,6 +18,7 @@ use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * Sürümlü tam sayfa önbelleği (docs/uygulama-plani.md §4.4, TG-APP-24).
@@ -124,14 +127,34 @@ final readonly class PageCache
         return is_numeric($version) ? (int) $version : 1;
     }
 
+    /**
+     * Önbellek açık mı: yapılandırma (PAGE_CACHE_ENABLED, acil durum anahtarı) VE Admin'in panel ayarı
+     * (Site › Ayarlar, OperationSettings::PAGE_CACHE_ENABLED; varsayılan açık; docs/kararlar.md K-D3-05).
+     *
+     * Ayar yalnızca sayfa SAKLANIRKEN (put) okunur, istek başında okunmaz: önbellekten sunum ve hata/JSON yanıtları
+     * veritabanına dokunmaz. Ayar kaydedilince sürüm arttığı için kapalıyken önbellekte sunulacak sayfa kalmaz.
+     */
     public function enabled(): bool
+    {
+        if (! $this->configured()) {
+            return false;
+        }
+
+        try {
+            return app(Settings::class)->bool(OperationSettings::PAGE_CACHE_ENABLED, true);
+        } catch (Throwable) {
+            return false; // ayar okunamıyorsa (veritabanı yok) sayfa saklanmaz
+        }
+    }
+
+    public function configured(): bool
     {
         return (bool) $this->config->get('page-cache.enabled', true);
     }
 
     public function isCacheableRequest(Request $request): bool
     {
-        return $this->enabled()
+        return $this->configured()
             && $request->isMethod('GET')
             && $request->getQueryString() === null
             && ! $request->headers->has('Authorization')
@@ -185,7 +208,7 @@ final readonly class PageCache
      */
     public function put(string $key, Request $request, Response $response, string $nonce): bool
     {
-        if (! $this->isCacheableRequest($request) || ! $this->isCacheableResponse($response)) {
+        if (! $this->isCacheableRequest($request) || ! $this->isCacheableResponse($response) || ! $this->enabled()) {
             return false;
         }
 

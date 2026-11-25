@@ -94,9 +94,15 @@ const accounts = [
             'edit:/panel/sayfalar',
             '/panel/onay-metinleri/create',
             ...contentPanelPages,
+            // D3: yönetim ekranları (grafik dahil).
+            '/panel/yedekler',
+            '/panel/cop-kutusu',
+            '/panel/istatistikler',
         ],
         modals: [
             ...contentPanelModals,
+            ['/panel/cop-kutusu', 'Saklama süresi'],
+            ['/panel/ayarlar', 'Önbelleği temizle'],
             ['/panel/users', 'Devre dışı bırak'],
             // Pencere açıldıktan sonra bir görsel seçilir: FilePond önizlemesi blob: görsel çizer (img-src).
             ['/panel/medya', 'Dosya yükle', { upload: true }],
@@ -114,6 +120,8 @@ const accounts = [
             '/panel/sayfalar',
             '/panel/sayfalar/create',
             ...contentPanelPages,
+            '/panel/cop-kutusu',
+            '/panel/istatistikler',
         ],
         modals: contentPanelModals,
     },

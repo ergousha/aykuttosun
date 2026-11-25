@@ -94,6 +94,19 @@ final class AuditLogPresenter
             }
         }
 
+        // Operasyon kayıtları (D3): ayar anahtarları, yedek adı, sayfa önbelleğinin temizlenmesi.
+        if (is_array($summary['settings'] ?? null)) {
+            $parts[] = 'Ayarlar: '.implode(', ', array_map(strval(...), array_filter($summary['settings'], is_scalar(...))));
+        }
+
+        if (is_string($summary['backup'] ?? null)) {
+            $parts[] = 'Yedek: '.$summary['backup'];
+        }
+
+        if (($summary['page_cache'] ?? null) === 'cleared') {
+            $parts[] = 'Sayfa önbelleği temizlendi';
+        }
+
         $reason = $summary['reason'] ?? null;
 
         if (is_string($reason)) {

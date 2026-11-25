@@ -92,6 +92,7 @@ make package         # deploy paketini derle ve doğrula
 make hooks           # pre-commit kancaları (Pint, ESLint, gitleaks)
 make fresh           # yerel veritabanını sıfırla ve tohumla
 make build           # ön yüz varlıklarını derle (public/build)
+bin/artisan yedek:al # yedeği hemen al (storage/backups; normalde zamanlayıcı 03:00'te alır)
 make down            # servisleri durdur
 ```
 
@@ -107,7 +108,7 @@ Hızlı test koşumu için doğrudan `bin/test` (kapsamsız) kullanılabilir. CI
 | `bin/artisan` | Artisan, üretimdeki kısıtlarla (sunucudaki cron da aynı kısıtla çalışır) |
 | `bin/composer` | Composer (araç ayarlarıyla; `proc_open` gerektirir) |
 | `bin/tool <phpstan\|pint\|rector\|psalm>` | Statik analiz ve biçim araçları (araç ayarlarıyla) |
-| `bin/test [pest argümanları]` | Testleri bu dizine özel `test_<dizin>` veritabanında koşar. Argümansız veya test seçmeyen argümanlarla (`--compact`, `--coverage` …) CI gibi dört süreçte (Unit, Arch, FeatureA, FeatureB — Feature iki yarıda, `phpunit.xml`; argümanlar hepsine geçer, K-D0-09, K-DE-02; Unit ve Feature üretimdeki 256M sınırıyla, bütün kaynağı ayrıştıran Arch 1G ile, K-DE-01); `--filter`, `--testsuite`, `--group` ya da dosya/dizin yolu verilirse tek süreçte |
+| `bin/test [pest argümanları]` | Testleri bu dizine özel `test_<dizin>` veritabanında koşar (yedek geri yükleme testi için boş `test_<dizin>_geri` de kurulur). Argümansız veya test seçmeyen argümanlarla (`--compact`, `--coverage` …) CI gibi dört süreçte (Unit, Arch, FeatureA, FeatureB — Feature iki yarıda, `phpunit.xml`; argümanlar hepsine geçer, K-D0-09, K-DE-02; Unit ve Feature üretimdeki 256M sınırıyla, bütün kaynağı ayrıştıran Arch 1G ile, K-DE-01); `--filter`, `--testsuite`, `--group` ya da dosya/dizin yolu verilirse tek süreçte |
 | `bin/test-plan-check` | `bin/test`'in argümanlara göre süreç planını denetler (`make lint-meta`; test koşmaz) |
 | `bin/pest` | `vendor/bin/pest`'i olduğu gibi çalıştırır (veritabanı hazırlamaz) |
 | `bin/npm`, `bin/npx` | Node 24 |
@@ -117,6 +118,7 @@ Hızlı test koşumu için doğrudan `bin/test` (kapsamsız) kullanılabilir. CI
 | `bin/build-package <dizin> [ref]` | Deploy paketi: kaynak + vendor (dev yok) + `public/build` + `RELEASE` |
 | `bin/workflow-lint` | actionlint ve zizmor ile iş akışı denetimi |
 | `bin/gitleaks`, `bin/sast <semgrep\|psalm\|trivy\|zap>` | Gizli bilgi ve güvenlik taramaları (security.yml ile aynı) |
+| `bin/yedek-dene <yedek.tar>` | Panelden indirilen yedeği geçici bir veritabanına geri yükleyip manifestle doğrular, sonra siler (aylık deneme, TG-DB-11, [docs/gecis.md](docs/gecis.md) §11) |
 
 Araç imajları (Cypress, gitleaks, actionlint, zizmor, Semgrep, Trivy, ZAP) `docker/araclar/Dockerfile`'da sürüm ve
 sha256 özetiyle sabitlenmiştir; Dependabot günceller.

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Aylık yerel geri yükleme denemesi (TG-DB-11 "Geri yükleme ayda bir yerel ortamda denenir"; docs/gecis.md §11).
+#   1. Panelden (Yönetim › Yedekler › İndir) indirilen .tar dosyasını bu çalışma dizinine kopyalar.
+#   2. Paylaşılan db konteynerinde boş bir "geri_yukleme_denemesi" veritabanı oluşturur (root ile).
+#   3. bin/artisan yedek:geri-yukle ile veritabanını ve medyayı geçici dizine açar; satır ve dosya sayıları yedeğin
+#      manifestiyle karşılaştırılır (uyuşmazlıkta çıkış kodu 1).
+#   4. Geçici veritabanını ve dosyaları siler. Geliştirme veritabanına ve public/media'ya dokunulmaz.
+# Kullanım: bin/yedek-dene ~/Downloads/aykuttosun-yedek-2026-11-25-030000.tar
+# Not: Şifreli alanlar (Zoom, WhatsApp anahtarları) yalnızca üretimin APP_KEY'iyle çözülür; denemede okunamamaları
+# beklenen durumdur (anahtar yedekte yoktur, docs/kararlar.md K-D3-04).
+source "$(dirname "$0")/_lib.sh"
+
+if [ $# -ne 1 ] || [ ! -f "$1" ]; then
+    echo "Kullanım: bin/yedek-dene <yedek.tar>" >&2
+    exit 64
+fi
+
+db_name="geri_yukleme_denemesi"
+work="storage/framework/geri-yukleme-denemesi"
+mkdir -p "$AT_TOP/$work/medya"
+cp "$1" "$AT_TOP/$work/yedek.tar"
+
+cleanup() {
+    at_drop_database "$db_name" >/dev/null 2>&1 || true
+    rm -r "${AT_TOP:?}/$work"
+}
+trap cleanup EXIT
+
+at_ensure_network
+at_ensure_db
+at_create_database "$db_name" fresh
+
+status=0
+(cd "$AT_TOP" && bin/artisan yedek:geri-yukle "$work/yedek.tar" --veritabani="$db_name" --medya="$work/medya") || status=$?
+
+if [ "$status" -eq 0 ]; then
+    echo "Geri yükleme denemesi başarılı ($(date +%Y-%m-%d)). Sonucu docs/gecis.md §11'deki deneme günlüğüne yazın."
+else
+    echo "Geri yükleme denemesi BAŞARISIZ (çıkış kodu $status)." >&2
+fi
+
+exit "$status"

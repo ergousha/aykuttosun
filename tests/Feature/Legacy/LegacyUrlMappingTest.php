@@ -62,6 +62,27 @@ test('içerik sayfasında başlık eski veriyle uyuşmazsa ve sayfa açılmazsa 
         ->and($checker->check(new LegacyUrl('/yazilar/', LegacyUrlKind::Page, '/yazilar', ''))->outcome)->toBe('301 → /yazilar → 200');
 })->group('TG-DB-12');
 
+test('eski sayfa dosyalarının kendi yolu (/x/index.html) tek 301 ile yeni adrese, oradan doğru içeriğe gider (K-DD-06)', function (): void {
+    $pages = array_values(array_filter($this->urls, static fn (LegacyUrl $url): bool => $url->kind === LegacyUrlKind::Page));
+
+    expect($pages)->toHaveCount(49);
+
+    foreach ($pages as $url) {
+        $file = rtrim($url->legacyPath, '/').'/index.html';
+
+        $this->get($file)->assertStatus(301)->assertRedirect((string) $url->target);
+        $this->get((string) $url->target)->assertOk();
+    }
+
+    $this->get('/index.html')->assertStatus(301)->assertRedirect('/');
+    $this->get('/makale/kalplerin-anahtari-sukur/index.html?utm_source=eski')->assertStatus(301)
+        ->assertRedirect('/makale/kalplerin-anahtari-sukur?utm_source=eski');
+    $this->get('/makale/olmayan-yazi/index.html')->assertStatus(301)->assertRedirect('/makale/olmayan-yazi');
+    $this->get('/makale/olmayan-yazi')->assertNotFound();
+    $this->get('/makale/../index.html')->assertNotFound();
+    $this->get('/index.htm')->assertNotFound();
+})->group('TG-DB-12', 'TG-TST-10');
+
 test('eski logo adresleri /brand altına kalıcı yönlendirilir; olmayan veya uyumsuz dosya 404', function (): void {
     $this->get('/logo/svg/aykut-tosun-yatay-altin-krem.svg')->assertStatus(301)->assertRedirect('/brand/svg/aykut-tosun-yatay-altin-krem.svg');
     $this->get('/logo/png/aykut-tosun-kare-beyaz.png')->assertStatus(301)->assertRedirect('/brand/png/aykut-tosun-kare-beyaz.png');

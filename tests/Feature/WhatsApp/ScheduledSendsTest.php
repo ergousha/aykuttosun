@@ -9,6 +9,7 @@ use App\Domain\WhatsApp\TemplateType;
 use App\Exceptions\SendingBlocked;
 use App\Models\MessageDelivery;
 use App\Models\WebhookEvent;
+use App\Support\Backups\BackupStore;
 use App\Support\WhatsApp\MessageDispatcher;
 use App\Support\WhatsApp\ScheduledSends;
 use Illuminate\Console\Scheduling\CallbackEvent;
@@ -59,9 +60,15 @@ test('etkinlikten 60 dakika önce: anı gelmeden gitmez, gelince o an onaylı ol
     expect(app(ScheduledSends::class)->dispatchDue())->toBe(0);
     Http::assertNothingSent();
 
+    // İstanbul 20:00: schedule:run günün yedeğini de başlatır; yedek gerçek depoya değil testin geçici dizinine
+    // yazılır (K-DD-03, TG-TST-10).
+    $realBackups = glob(storage_path('backups').'/*') ?: [];
     Carbon::setTestNow(Carbon::parse('2026-12-02 17:00:00', 'UTC'));
     $this->artisan('schedule:run')->assertSuccessful();
 
+    expect(glob(storage_path('backups').'/*') ?: [])->toBe($realBackups)
+        ->and(config('backups.path'))->toStartWith(storage_path('framework/testing/yedekler-'))
+        ->and(app(BackupStore::class)->root())->toBe(config('backups.path'));
     Http::assertSentCount(2);
     expect($send->refresh()->status)->toBe(SendStatus::Dispatched)
         ->and($send->queued_count)->toBe(2)
@@ -71,7 +78,7 @@ test('etkinlikten 60 dakika önce: anı gelmeden gitmez, gelince o an onaylı ol
     Carbon::setTestNow(Carbon::parse('2026-12-02 17:01:00', 'UTC'));
     expect(app(ScheduledSends::class)->dispatchDue())->toBe(0);
     Http::assertSentCount(2);
-})->group('TG-APP-17');
+})->group('TG-APP-17', 'TG-DB-11', 'TG-TST-10');
 
 test('etkinlik saati değişince etkinliğe bağlı gönderim de kayar', function (): void {
     WhatsAppFixtures::approved($this->event, 1);

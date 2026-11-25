@@ -6,6 +6,7 @@ namespace Tests;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -31,6 +32,15 @@ abstract class TestCase extends BaseTestCase
 
         // Testler gerçek dış servise istek atmaz (TG-TST-06); her dış çağrı Http::fake ile taklit edilmelidir.
         Http::preventStrayRequests();
+
+        // Hiçbir test gerçek yedek deposuna (storage/backups) yazmaz: schedule:run çağıran bir test İstanbul 03:00'ten
+        // sonraki bir saatte gerçek "backup" işini de çalıştırır; yedek test başına geçici dizine gider ve silinir
+        // (docs/kararlar.md K-DD-03). BackupTesting kendi dizinini ayrıca kurar.
+        $backups = storage_path('framework/testing/yedekler-'.bin2hex(random_bytes(4)));
+        config(['backups.path' => $backups]);
+        $this->beforeApplicationDestroyed(static function () use ($backups): void {
+            File::deleteDirectory($backups);
+        });
     }
 
     /**

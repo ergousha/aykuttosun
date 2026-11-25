@@ -306,4 +306,3 @@ test('Feature takımının iki yarısı (FeatureA, FeatureB) çakışmadan büt�
         ->and(array_diff($featureA, $dirs))->toBe([])
         ->and(glob(dirname(__DIR__, 3).'/tests/Feature/*.php') ?: [])->toBe([]);
 })->group('TG-CI-08', 'TG-TST-10');
-

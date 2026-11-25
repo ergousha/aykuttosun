@@ -28,7 +28,7 @@ use Tests\Senaryo\ScenarioSeeder;
  *                  bekleyen (Onay Bekliyor başvuru sayısı), son_basvuru_gecti, otomatik, not_zorunlu, devam
  *   kullanicilar  ["editor", "admin"] → editor@ornek.test, admin@ornek.test (PanelUserSeeder parolası)
  * Başvurular sırayla +90 555 000 00 01, 02 … numaralarını alır (önce onaylılar, sonra bekleyenler).
- * Yanıt: veri.etkinlikler.<anahtar> = {id, slug, yol}, veri.parola, veri.zoom (sayfada OLMAMASI gereken değerler).
+ * Yanıt: veri.etkinlikler.<anahtar> = {id, slug, yol, katilimcilar}, veri.parola, veri.zoom (sayfada OLMAMASI gereken değerler).
  */
 final class EtkinlikSeeder extends ScenarioSeeder
 {
@@ -55,7 +55,13 @@ final class EtkinlikSeeder extends ScenarioSeeder
 
             $event = $this->event($item);
             $key = is_string($item['anahtar'] ?? null) ? $item['anahtar'] : 'etkinlik'.$index;
-            $events[$key] = ['id' => $event->id, 'slug' => $event->slug, 'yol' => $event->path()];
+            $events[$key] = [
+                'id' => $event->id,
+                'slug' => $event->slug,
+                'yol' => $event->path(),
+                // Başvuru sırasıyla katılımcı kimlikleri (Katılımcılar ekranı senaryoları, K-DE-06).
+                'katilimcilar' => $event->registrations()->orderBy('created_at')->orderBy('id')->pluck('participant_id')->all(),
+            ];
         }
 
         $this->remember('etkinlikler', $events);

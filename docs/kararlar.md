@@ -3164,6 +3164,15 @@ birleştirilmesi ve paketler arası bağlantılar.
   başlıkla doğrular. `docs/gecis.md` §8a ifadesi güncellendi. Eski sitede tek tek etkinlik sayfası yoktu; yeni
   `/etkinlik/{slug}` sayfaları site haritasında (D1).
 
+### K-DE-06 · Panel akışı olan TG kimliklerine senaryo (TST-03..07)
+- Dalga D'nin TG kimliklerinden panel akışı olup senaryosu olmayan ikisi kapatıldı:
+  `tests/senaryolar/etkinlik/ozet-ve-kisisel-veri.feature` — TG-APP-05 (Özet: bekleyen katılım talebi, yaklaşan
+  etkinlik, Zoom bağlantısı gönderim durumu) ve TG-SEC-15 (Admin "Verisini sil" → "Anonimleştirildi"). İki görünümde.
+- `etkinlik` senaryo tohumu her etkinliğin katılımcı kimliklerini başvuru sırasıyla döner (`katilimcilar`);
+  "Verisini sil" penceresinin onay düğmesine `katilimci-verisini-sil-onay` adı verildi.
+- Senaryosuz kalanlar ekran akışı değildir: TG-SEC-10 (hız sınırı), TG-SEC-16 (webhook imzası, giden adres listesi),
+  TG-SEC-17 (bağımlılık denetimi); Pest testleriyle kapsanır.
+
 ## D3 – Operasyon: istatistik, yedek, çöp kutusu, önbellek ayarı, arama sınırı, özet (25-11-2026)
 
 ### K-D3-01 · Okunma sayacı: önbellekten sunulan sayfada da, yanıt gönderildikten sonra (TG-APP-25, plan §4.7)

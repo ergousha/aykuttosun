@@ -56,6 +56,7 @@ final class ParticipantActions
             ->modalHeading('Katılımcının kişisel verisi silinsin mi?')
             ->modalDescription('Ad, telefon ve e-posta ile bütün başvurularındaki şehir, not ve karar notu kalıcı olarak silinir (anonimleştirme). Başvuru sayıları ve durumları istatistik için kalır. Bu işlem geri alınamaz.')
             ->modalSubmitActionLabel('Kalıcı olarak sil')
+            ->modalSubmitAction(static fn (Action $action): Action => $action->extraAttributes(['data-test' => 'katilimci-verisini-sil-onay']))
             ->extraAttributes(['data-test' => 'katilimci-verisini-sil'])
             ->action(static function (Participant $record): void {
                 abort_unless(Gate::allows('erase', $record), 403);

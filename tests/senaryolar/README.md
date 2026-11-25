@@ -209,6 +209,7 @@ yazılır.
 | `basvurular-disari-aktar`, `disari-aktar-bicim`, `disari-aktar-indir` | Başvuruları dışa aktar: düğme, biçim seçimi (yerel `<select>`), indir | D1 |
 | `etkinlik-yeni`, `etkinlik-kaydet`, `etkinlik-kopyala`, `etkinlik-alan-*` | Panel › Etkinlikler: yeni, kaydet, sonraki haftaya kopyala, form alanları | D1 |
 | `katilimci-disari-aktar`, `katilimci-verisini-sil`, `engel-alan-telefon`, `etkinlik-ayar-*` | Katılımcı verisi (yalnızca Admin), Engellenenler formu, Etkinlik Ayarları | D1 |
+| `katilimci-verisini-sil-onay`, `ozet-whatsapp` | "Verisini sil" penceresinin "Kalıcı olarak sil" düğmesi; Özet › Yaklaşan etkinlikler'de Zoom bağlantısı mesajlarının durumu | D-E |
 | `whatsapp-etkinlik`, `whatsapp-mesaj-turu`, `whatsapp-durum-suzgeci` | Panel › WhatsApp Gönderimi: etkinlik, mesaj amacı ve WhatsApp durumu seçimleri (son ikisi `<select>`) | D2 |
 | `whatsapp-ozet`, `ozet-toplam-basvuru`, `ozet-onayli`, `ozet-iletilen`, `ozet-iletilemeyen`, `ozet-bekleyen`, `ozet-gonderilmeyen` | Etkinlik özeti bölümü ve sayıları | D2 |
 | `whatsapp-tum-onaylilara`, `whatsapp-gonder-onay` | "Tüm Onaylılara Gönder" ve penceresinin "Gönder" düğmesi | D2 |
@@ -250,5 +251,6 @@ yazılır.
 | `sayfalar/*.feature` (`@sayfalar`: biyografi, iletişim, uygulama rehberi, yeni sayfa) | Etkin, iki görünümde geçiyor |
 | `etkinlik/katilim-talebi.feature`, `etkinlik/kapali-form.feature` (`@ziyaretci @etkinlik`, TG-APP-14/15/16, TG-DB-07, TG-SEC-14) | Etkin, iki görünümde |
 | `etkinlik/basvuru-yonetimi.feature` (`@panel @etkinlik`, TG-APP-16, TG-SEC-13) | Etkin, iki görünümde (`--mobilde-hepsi`) |
+| `etkinlik/ozet-ve-kisisel-veri.feature` (`@panel @etkinlik`, TG-APP-05, TG-APP-16, TG-APP-18, TG-SEC-15) | Etkin, iki görünümde (`--mobilde-hepsi`; entegrasyon) |
 | `whatsapp/gonderim.feature` (`@panel @whatsapp`, TG-APP-17/18, TG-DB-08, TG-SEC-14) | Etkin; taklide gönderim → imzalı webhook → panelde durum (D2) |
 | `operasyon/yonetim.feature` (`@panel @operasyon`, TG-DB-11/TG-DB-10/TG-APP-25: yedek alma ve indirme, çöp kutusundan geri yükleme, istatistik) | Etkin, iki görünümde geçiyor (D3) |

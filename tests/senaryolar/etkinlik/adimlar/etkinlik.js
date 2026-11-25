@@ -233,3 +233,27 @@ Then('indirilen dosyada başvuranların adı ve telefonu yer alır', () => {
         });
     });
 });
+
+// Özet ekranı ve katılımcı verisi (ozet-ve-kisisel-veri.feature; K-DE-06). Panel girişi özet ekranında biter.
+Then('özet ekranında {int} onay bekleyen katılım talebi görünür', (sayi) => {
+    cy.dt('ozet-bekleyen-basvuru').should('be.visible').and('contain', String(sayi));
+});
+
+Then('özet ekranının yaklaşan etkinliklerinde {string} yer alır', (baslik) => {
+    cy.dt('ozet-yaklasan-etkinlikler').should('contain', baslik);
+});
+
+Then('özet ekranında etkinliğin WhatsApp durumu {string} olarak görünür', (metin) => {
+    cy.dt('ozet-whatsapp').first().scrollIntoView().should('contain', metin);
+});
+
+When('admin ilk katılımcının verisini silerse', () => {
+    etkinlik().then(({ katilimcilar }) => cy.visit(`/panel/katilimcilar/${katilimcilar[0]}`));
+    cy.dt('katilimci-verisini-sil').filter(':visible').first().click();
+    cy.dt('katilimci-verisini-sil-onay').filter(':visible').click();
+});
+
+Then('katılımcının adı yerine {string} görünür', (metin) => {
+    cy.contains(metin).should('be.visible');
+    cy.contains('Ayşe Yılmaz').should('not.exist');
+});

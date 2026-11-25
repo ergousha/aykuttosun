@@ -147,9 +147,47 @@ Günlük: `app-data/logs/`. Hata olursa site bakım modunda bırakılmaz; ayrın
       (`tests/senaryolar/guvenlik/gizli-yollar.feature`).
 - [ ] İlk yönetici hesabı oluşturuldu (Dalga B1'in komutu/notu).
 
-## 9. Geçiş günü (TG §11 adım 7–9)
+## 8a. Veri aktarımı ve provası (TG §11 adım 4–5, TG-DB-12)
 
-Ayrıntılar veri aktarımı (Dalga D4) ve prova sırasında doldurulur.
+Eski sitenin verisi Artisan komutlarıyla aktarılır ([kararlar.md K-D4-…](kararlar.md)). Komutlar tekrar
+çalıştırılabilir: ikinci çalıştırma kopya üretmez, panelde düzenlenmiş kayda `--force` olmadan dokunmaz. Kaynak,
+depodaki `database/legacy/data.js` ve `risaleler.js`'tir; sunucuda node veya git gerekmez.
+
+**Geliştirme makinesinde (her prova ve geçişten önce):**
+
+- [ ] `bin/legacy-snapshot` — `origin/legacy`'den güncel `data.js`, `risaleler.js`, eski dosya listesi ve sadakat
+      testinin örnek sayfaları. `git diff` gözden geçirilir; `make test` yeşil (sadakat ve adres testleri gerçek
+      veriyle koşar), `bin/artisan aktar:adresler --yaz=docs/eski-adresler.md` raporu yeniler. Commit → `main` → staging.
+- [ ] Medya dosyaları için iki yoldan biri:
+      - **Sunucu indirsin:** hazırlığın `.env`'ine aktarım süresince
+        `OUTBOUND_ALLOWLIST_EXTRA=static.wixstatic.com,www.tefekkurdenizi.com` eklenir, `php artisan config:cache`.
+      - **Çevrimdışı:** geliştirme makinesinde `bin/artisan aktar:medya-indir --medya-dizini=/tmp/aktarim-medya`
+        (yerel `.env`'de aynı izin satırıyla); 11 dosya hPanel Dosya Yöneticisi ile sunucuda
+        `app-data/app/private/aktarim/medya/` dizinine yüklenir (dosya adları değiştirilmez).
+
+**Hazırlıkta (SSH, `cd ~/domains/staging.aykuttosun.org/public_html`):**
+
+- [ ] `php artisan aktar:hepsi --indir --rapor=../app-data/aktarim-raporu.md` (çevrimdışı yolda `--indir` olmadan).
+      Tablodaki her satır **TAMAM**, son satır "Kaynak ve hedef kayıt sayıları tür bazında eşit; içerik ve biçim
+      denetimleri geçti.", çıkış kodu 0. Beklenen sayılar: medya 26, ayar 3, iletişim kanalı 10, sayfa 3, âyet 1,
+      hadis 1, söz 55, takvim 1, sohbet serisi 4, külliyat serisi 2, eser 4, makale 6, deneme 10, şiir 12, etkinlik 9
+      (eski veri değiştiyse rapordaki "Kaynak" sütunu esastır).
+- [ ] HATA varsa: rapordaki hata satırı giderilir (eksik medya dosyası, çöp kutusundaki kayıt → `--force`, kaynakta
+      bozuk satır → legacy dalında düzeltip yeniden eşitleme) ve komut **sayılar eşitlenene kadar** yeniden çalıştırılır.
+      "panelde düzenlenmiş" uyarısı provada beklenmez; görülürse kayıt incelenir.
+- [ ] `php artisan aktar:adresler` — 103 eski adresin hepsi TAMAM (Dalga D1 birleşmeden önce `/etkinlikler`
+      BEKLİYOR). İstenirse `--csv=../app-data/eski-adresler.csv`.
+- [ ] Göz kontrolü (iki görünüm, açık/koyu): ana sayfa, `/aykut-tosun` (portre), `/kitaplar` (kapaklar), bir risale
+      (içindekiler, alıntı kutuları, PDF düğmesi), Arapça ve dipnotlu makale
+      (`/makale/allahin-rahmetinden-umit-kesilir-mi`, PDF düğmesi), bir şiir (imza), `/sozler`, `/iletisim`,
+      `/sohbet/mesnevi` eski sitedeki karşılığıyla yan yana.
+- [ ] İkinci çalıştırma: `php artisan aktar:hepsi --indir` → her türde yalnızca "Değişmeyen" (idempotentlik).
+- [ ] `OUTBOUND_ALLOWLIST_EXTRA` satırı `.env`'den kaldırılır, `php artisan config:cache`. Aktarım dizini
+      (`app-data/app/private/aktarim/medya/`) silinebilir; dosyalar artık medya kütüphanesindedir.
+- [ ] Rapor (`aktarim-raporu.md`) prova kaydı olarak saklanır. Denetim yalnızca okuma ile tekrar edilebilir:
+      `php artisan aktar:rapor`.
+
+## 9. Geçiş günü (TG §11 adım 7–9)
 
 - [ ] 24 saat önce `legacy` dalında içerik dondurma.
 - [ ] `public_html` ve dosyaların tam yedeği indirildi; `public/media` dosya sayısı not edildi (TG-MIG-01).
@@ -157,7 +195,10 @@ Ayrıntılar veri aktarımı (Dalga D4) ve prova sırasında doldurulur.
 - [ ] `public_html` boşaltıldı; hPanel Git ayarı `production` dalına çevrildi.
 - [ ] Cron eklendi (bölüm 7).
 - [ ] deploy.yml üretim onayı verildi; `production` dalı yazıldı, `main` etiketlendi (vYYYY.AA.GG-N).
-- [ ] Veri aktarımı üretimde çalıştırıldı (TG-DB-12) — Dalga D4 adımları.
+- [ ] İçerik dondurulduktan sonra alınan son `bin/legacy-snapshot` üretim sürümündedir (§8a).
+- [ ] Veri aktarımı üretimde çalıştırıldı (TG-DB-12): §8a'daki "Hazırlıkta" adımları üretim dizininde
+      (`~/domains/aykuttosun.org/public_html`); `aktar:hepsi` ve `aktar:adresler` başarılı, rapor saklandı,
+      `OUTBOUND_ALLOWLIST_EXTRA` kaldırıldı.
 - [ ] `/health` ve `@duman` senaryoları canlı sitede geçti.
 - [ ] `PRODUCTION_URL` depo değişkeni tanımlandı (nightly.yml canlı site denetimleri).
 

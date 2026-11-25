@@ -9,13 +9,13 @@ window.TD = {
   "motto": "İlim, kendinden var olana değil, kendini var edene götürür."
  },
  "ayet": {
-  "kaynak": "Bakara Suresi, 110",
-  "metin": "Namazı dosdoğru kılın, zekâtı verin. Kendiniz için her ne iyilik işlemiş olursanız, Allah katında onu bulursunuz. Şüphesiz Allah bütün yaptıklarınızı görür."
+  "kaynak": "Bakara Suresi, 112",
+  "metin": "Hayır, öyle değil! Kim iyi ve yararlı işleri en güzel şekilde yaparak özünü Allah’a teslim ederse, onun mükâfatı Rabbinin katındadır. Artık onlara korku yoktur, onlar üzülmeyeceklerdir"
  },
  "hadis": {
-  "kaynak": "T2649 Tirmizî, İlim, 3; D3658 Ebû Dâvûd, İlim, 9",
-  "giris": "Ebû Hüreyre’den rivayet edildiğine göre, Resûlullah (sav) şöyle buyurmuştur:",
-  "metin": "\"Her kim, bildiği bir konuda kendisine danışılır da onu gizlerse kıyamet günü ağzına ateşten bir gem vurulur.\""
+  "kaynak": "B1409 Buhârî, Zekât, 5; M1896 Müslim, Müsâfirîn, 268",
+  "giris": "",
+  "metin": "İbn Mes’ûd’un (ra) işitip naklettiğine göre, Hz. Peygamber (sav) şöyle\nbuyurmuştur:\n“Ancak iki kişiye haset (gıpta) edilir. Bunlar, Allah’ın kendisine mal verdiği ve onu hak yolunda harcayan kimse ile Allah’ın kendisine (ilim ve) hikmet verdiği ve ona göre karar verip, onu başkalarına da öğreten kimsedir.”"
  },
  "bio": [
   "Aykut Tosun, sanatın inceliğini, ilmin ciddiyetini ve irfanın derinliğini aynı çizgide buluşturan; eğitim, müzik ve tasavvuf alanlarında uzun yıllardır çalışmalarını sürdüren eğitimci, neyzen, müzisyen, araştırmacı ve mutasavvıftır.",
@@ -407,5 +407,5 @@ window.TD = {
   "İnsan öyle yaşamalı ki; attığı her adım, söylediği her söz, aldığı her nefes dua olmalı.",
   "Bazen mahcubiyet mahrumiyetten kurtarır, mahrumiyette mahcubiyetten."
  ],
- "gununSozu": "İnsan, birledikçe hakikate varabilir. Bütün sır, o birden aşikâr olur."
+ "gununSozu": "Dervişler deniz fenerleri gibidir. Karanlık bir deryada yol arayanlara yol gösterirler."
 };

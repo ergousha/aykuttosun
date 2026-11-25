@@ -90,8 +90,10 @@ kullanıcısı), `sohbet-serileri` (C6), `sabit-sayfalar` (C7: sistem sayfaları
 `etkinlikler` listesindeki Zoom/YouTube/yüz yüze etkinlikler, onaylı ve bekleyen başvurular; `kullanicilar` editor/admin),
 `whatsapp` (D2: Zoom etkinliği, Zoom bağlantısı şablonu, gönderim açık, editör;
 `katilimcilar`: ad, telefon 0–9, onayli, riza, gonderildi), `operasyon` (D3: yayında/çöp kutusundaki makaleler ve bu
-haftaki okunma sayıları — `yazilar` listesi `{baslik, okunma?, silinmis?}` —, `kullanici` ile panel hesabı).
-WhatsApp senaryoları `bin/senaryo`'nun başlattığı taklide gider; adresi Cypress'te `Cypress.env('WHATSAPP_TAKLIT')`.
+haftaki okunma sayıları — `yazilar` listesi `{baslik, okunma?, silinmis?}` —, `kullanici` ile panel hesabı), `aktarim`
+(D4: eski sitenin gerçek verisi `aktar:hepsi` akışıyla, medyasız ve telefonu test numarasına çevrilmiş; yanıt
+`veri.sozler`). WhatsApp senaryoları `bin/senaryo`'nun başlattığı taklide gider; adresi Cypress'te
+`Cypress.env('WHATSAPP_TAKLIT')`.
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.

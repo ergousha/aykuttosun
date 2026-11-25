@@ -3269,3 +3269,144 @@ birleştirilmesi ve paketler arası bağlantılar.
   yedekler Git'e girmez), `docs/uygulama-plani.md` §3, `docs/gecis.md` §7 ve §11, `README.md`, `tests/senaryolar/README.md`.
 - composer/npm bağımlılığı, `NavigationGroup`, `AdminPanelProvider`, `config/*` değişmedi (`config('backups.path')`
   yalnızca testlerin geçici dizinidir, dosyası yok).
+## D4 – İlk veri aktarımı ve eski adres eşlemesi (25-11-2026)
+
+TG-DB-12, İG §8 "Mevcut Külliyatın Eksiksiz Aktarımı", TG §11 adım 4–5, plan §4.12. Kod `app/Domain/Legacy` (saf),
+`app/Support/Legacy` (aktarıcılar, aktarım kayıtları, adres denetimi), komutlar `app/Console/Commands`
+(`aktar:hepsi`, `aktar:rapor`, `aktar:medya-indir`, `aktar:adresler`); migration bloğu `2026_11_25_110000`. Hazırlık
+provası ve geçiş günü adımları `docs/gecis.md` §8a.
+
+### K-D4-01 · Kaynak: eski dosyalar saf PHP ile okunur (anlık JSON kopyası yok)
+- **Karar:** `App\Domain\Legacy\JsLiteral` `window.TD = {…};` ve `window.TD_RISALE = {…};` atamalarını saf PHP ile
+  çözer; `LegacyDataset` türlere göre erişim verir. Sunucuda node ve `exec` olmadığı için (TG-ARC-01) dosya PHP'de
+  okunur. Ayrıştırıcı JSON'un tamamını ve elle düzenlemede görülen JavaScript eklerini (yorum, tek/ters tırnak,
+  tırnaksız anahtar, sondaki virgül, `\u{…}`/vekil çiftleri, onaltılık sayı, `undefined`) kabul eder; değişken,
+  fonksiyon çağrısı ve `${}` gibi veri olmayan her şeyi satır/sütunlu Türkçe iletiyle reddeder.
+- **Gerekçe:** Dosyalar bugün `tools/sync-tefekkur.js`'in `JSON.stringify` çıktısıdır, ama data.js'in başı "içerik
+  eklemek için bu dosyayı düzenleyin" der; geçişe kadar elle düzeltme yapılabilir. Geliştirme anında üretilen bir JSON
+  kopyası ikinci bir kaynak (ve node adımı) getirir, eskiyebilirdi. Testler gerçek iki dosyanın `json_decode` ile
+  birebir aynı çözüldüğünü kanıtlar.
+- **Eşitleme:** `bin/legacy-snapshot` (yalnızca geliştirme makinesinde, git ile) `origin/legacy`'den `data.js`,
+  `risaleler.js`, dalın dosya listesini (`database/legacy/eski-dosyalar.txt`) ve sadakat testinin örnek sayfalarını
+  (`tests/Support/Legacy/sayfalar`) depoya kopyalar. Bu pakette data.js yeniden eşitlendi (K-A1-18 notu): günün
+  âyeti, hadisi ve sözü değişmişti; risaleler.js aynıydı. Modüllerin var olan okuyucuları (`LegacyRisaleler::parse`,
+  `LegacyPoemConverter::fromDataJs`) değişmedi; aktarım onlara `LegacyDataset::dataJs()` kanonik metnini verir.
+
+### K-D4-02 · Eşleme: ayrı `legacy_imports` tablosu (içerik tablolarına kolon eklenmedi)
+- **Karar:** `legacy_imports(type, legacy_key, target_type, target_id, source_hash, target_hash, meta, imported_at)`,
+  `unique(type, legacy_key)`. Kalıcı anahtarlar: makale/deneme/şiir/eser/seri kısa adı (slug), sistem sayfasında
+  şablon, ayarda anahtar, kanalda "okul.telefon" biçimi, âyet/hadis/sözde metnin SHA-256'sı, etkinlikte "tarih saat
+  başlık", takvimde günün üçlüsünün özeti, medyada "risale:3:kapak" biçimi (`LegacyMediaCatalog`).
+- **Gerekçe:** On dört hedef tablo başka modüllerindir; her birine `legacy_key` kolonu migration çakışması ve
+  modellere aktarım ayrıntısı getirirdi. Ayarlar ve medya bağları da aynı tabloda izlenir; özetler panel düzenlemesini
+  tespit eder (K-D4-03). Yabancı anahtar yoktur: hedef kalıcı silinirse kayıt "hedefte yok" sayılır ve yeniden aktarılır.
+
+### K-D4-03 · Tekrar çalıştırma ve panelde düzenlenen içerik
+- **İçerik alanları ve yalnızca oluştururken yazılanlar:** Her türün içerik alanları (başlık, gövde, imza, alt başlık,
+  bağlantılar, etkinlik zamanı …) her çalıştırmada kaynakla eşitlenir; yayın durumu, yayın tarihi ve sıra YALNIZCA kayıt
+  oluşturulurken yazılır. Editör bir içeriği yayından kaldırır veya sıralarsa sonraki aktarım bunu geri almaz ve kayıt
+  "düzenlenmiş" sayılmaz.
+- **Panel düzenlemesi:** Aktarılan kaydın içerik alanlarının özeti (`ContentHash`: tarih UTC, enum değeri, anahtar
+  sıralı) kayıttaki `target_hash`'ten farklıysa kayda panelden dokunulmuştur: `--force` olmadan üzerine yazılmaz
+  (rapor: "Atlanan" + uyarı; denetimde içerik karşılaştırması atlanır, uyarı verilir). Ayarlar aynı kuralla.
+- **Sahiplenme:** Aktarım kaydı olmayan öğe için aynı doğal anahtarlı kayıt (çöp kutusu dahil) aranır: tohumların her
+  ortamda kurduğu sohbet serileri, sistem sayfaları, iletişim kanalları ve ayarlar ile yerel tohumların eski içerikleri
+  kopya üretmeden sahiplenilir. Sahiplenilen kayıtta yalnızca BOŞ alanlar doldurulur; dolu ve farklı alan varsa (tohum
+  veya editör kararı) `--force` olmadan dokunulmaz.
+- **Çöp kutusu:** Çöp kutusundaki kayda dokunulmaz ve rapor başarısız olur (hedef sayısı eksik); `--force` geri yükler.
+- **Medya bağları:** Rol boşsa, önceki aktarımın bağladığı dosyadaysa veya `--force` verildiyse eski dosyaya bağlanır;
+  editörün seçtiği başka dosyaya dokunulmaz (uyarı).
+- **Denetim kaydı:** Aktarım `AuditLogger::withoutLogging` ile çalışır (K-A2-05); sürüm geçmişi, slug, arama metni ve
+  tam sayfa önbelleği yenilemesi model olaylarıyla olağan biçimde oluşur.
+
+### K-D4-04 · Medya: önce yerel dizin, indirme isteğe bağlı; kalıcı izin listesi değişmedi
+- **Kaynaklar (26 dosya):** data.js'teki 11 uzak dosya (portre, eski Wix logosu, dört risale kapağı ve PDF'i, makale
+  PDF'i; `static.wixstatic.com`, `www.tefekkurdenizi.com`) ve depodaki kurumsal logolar (`public/brand/png/*.png` 13,
+  `public/icons/tefekkur-denizi-*.png` 2). SVG logolar kütüphaneye alınamaz (FileInspector SVG'yi reddeder,
+  TG-SEC-11); depoda `/brand/svg` altında kalır. Logolar yalnızca kütüphaneye girer; site ayarlarının logo seçimi
+  (`BrandAssets`, K-BE-08) değişmedi.
+- **Çevrimdışı çalışma:** Uzak dosya önce aktarım dizininde (varsayılan `storage/app/private/aktarim/medya`; Hostinger'da
+  `app-data/app/private/aktarim/medya`; `--medya-dizini`) katalogdaki adla ("risale-1-kapak.png") aranır. Yoksa yalnızca
+  `--indir` ile Laravel Http istemcisiyle indirilir; yoksa o dosya raporda hata olur. `aktar:medya-indir` dosyaları
+  aktarmadan dizine indirir (geliştirme makinesinde indirip sunucuya yüklemek için). Testler ağa çıkmaz (Http::fake).
+- **İzin listesi:** Eski sitenin alan adları `config/services.php`'ye EKLENMEDİ (aktarım bir kerelik; kalıcı liste dar
+  kalır). İndirme gerekiyorsa aktarım süresince `.env` `OUTBOUND_ALLOWLIST_EXTRA=static.wixstatic.com,www.tefekkurdenizi.com`
+  (+ `config:cache`) ile açılır, sonra kaldırılır; engellenirse komut bunu Türkçe söyler.
+- **Yükleme:** B2'nin `MediaUploader::upload()`'u (içerik denetimi, WebP varyantları); kuyruğa düşen büyük dosya aynı
+  süreçte işlenir. Aynı SHA-256 özetli hazır dosya kütüphanede varsa yeniden yüklenmez. Kaynak adresi değişirse dosya
+  yeniden aktarılır ve önceki aktarımın bağladığı kayıtlar yeni dosyaya geçer.
+
+### K-D4-05 · Rapor ve biçim denetimi (TG-DB-12, TG §12)
+- **Rapor:** tür başına kaynak, hedef, eklenen, güncellenen, değişmeyen, atlanan, biçim denetiminden geçen öğe ve durum;
+  altında hatalar ve uyarılar. Kaynak = hedef ve hata yoksa çıkış kodu 0, aksi hâlde 1. `--rapor=<dosya>` Markdown
+  olarak da yazar (prova kanıtı). `aktar:rapor` aynı denetimi hiçbir şey yazmadan yapar.
+- **İçerik denetimi:** her hedef kaydın içerik alanları kaynaktan üretilen değerle aynı mı (Eloquent dönüşümleriyle
+  karşılaştırma; ör. gövde JSON'u, tarih, enum).
+- **Biçim denetimi (`FormatProfile`):** eski kaynaktan ve kayıtlı içerikten AYRI ayrı çıkarılan özetler: makale/denemede
+  "## / ###" başlıklar, Arapça paragraflar, paragraflar, "[n]" dipnot göndermeleri; risalede bölüm başlıkları,
+  alıntılar ve kaynakları, beyitler, liste maddeleri, Arapça paragraflar; şiirde kıta ve mısra; hepsinde kelime sayısı
+  ve boşlukları sadeleştirilmiş metnin SHA-256'sı. Gerçek eski verinin bütün öğelerinde eşittir (unit test); bir
+  başlığın, kaynağın, mısranın veya kelimenin kaybı farkıyla raporlanır.
+- **Medya denetimi:** her dosya kütüphanede, hazır, diskte, türü ve özeti aktarılanla aynı; sahibine bağlı.
+
+### K-D4-06 · Ne aktarılır (gerçek veride sayılar)
+| Tür (`--tur`) | Kaynak | Hedef | Sayı |
+|---|---|---|---|
+| `ayar` | data.js `site.name`, `site.desc`, `site.motto` | `site.name`, `site.description`, `site.motto` | 3 |
+| `iletisim-kanali` | data.js `iletisim` | `contact_channels` (`LegacyContactChannels`; SiteShellSeeder ile aynı satırlar) | 10 |
+| `sayfa` | data.js `bio`, `bioAyet`; eski iletişim ve uygulama sayfası metni | biyografi (+ portre), iletişim, uygulama rehberi (`LegacyPages`) | 3 |
+| `ayet`, `hadis` | data.js `ayet`, `hadis` (eskinin "bugün"ü) | `verses`, `hadiths` (K-C1-08) | 1 + 1 |
+| `soz` | data.js `sozler[]` + `gununSozu` (havuzda yoksa sona) | `sayings` | 55 |
+| `gunluk-takvim` | eskinin bugünkü âyet/hadis/sözü | aktarım gününün (İstanbul) takvim satırı | 1 |
+| `sohbet-serisi` | data.js `sohbetler` | `talk_series` (`LegacyTalkSeries`) | 4 |
+| `kulliyat-serisi` | "İrfan Risaleleri" + /kitaplar'daki "İlmî ve Tasavvufî Eserler — Yakında" kartı | `book_series` | 2 |
+| `eser` | data.js `risaleler` + risaleler.js tam metin (+ kapak, PDF) | `books` (`LegacyRisaleler`) | 4 |
+| `makale`, `deneme` | data.js `makaleler`, `denemeler` (+ PDF) | `articles`, `essays` (`LegacyTextConverter::fromBody`) | 6 + 10 |
+| `siir` | data.js `siirler` | `poems` (`LegacyPoemConverter`) | 12 |
+| `etkinlik` | data.js `etkinlikler` (geçmiş tarihliler dahil) | `events` (`LegacyEvent`; seri kısa adı → `talk_series_id`) | 9 |
+| `medya` | K-D4-04 | `media` | 26 |
+- Yayın tarihleri tohumlarla aynı sabit anlardır (`LegacyPublication`): makale `tarih` 09:00, deneme 2026-06-01 09:00,
+  şiir imzadaki tarih 12:00, eser 2026-01-01 + numara gün, seri/sayfa 2026-01-01 09:00; âyet/hadis/söz/etkinlik aktarım anı.
+- **Aktarılmayan:** eski sitenin git geçmişindeki önceki âyet/hadisler (eski site yalnızca güncelini gösterirdi; yerel
+  tohum `GunlukHikmetSeeder` onları örnek olarak kullanır); tefekkurdenizi.com eşitlemesi (plan §9, açık).
+- `--tur` seçilen türü bağlı olduğu türlerle aktarır (`LegacyType::requires`: eser → medya + külliyat serisi, etkinlik →
+  sohbet serisi, takvim → âyet/hadis/söz, sayfa/makale → medya). Tür başına ayrı komut yerine tek komut + seçenek
+  seçildi (bağımlılık sırası tek yerde).
+
+### K-D4-07 · Eski adres eşlemesi (plan §4.12, TG §11 adım 5)
+- `App\Domain\Legacy\LegacyUrlMap` `origin/legacy`'nin HER dosyasını sınıflar (103): 49 sayfa (eğik çizgili eski adres
+  301 → eğik çizgisiz 200), 26 logo (`/logo/{png|svg}/…` → 301 `/brand/…`; yeni rota `site.eski-logo`,
+  `routes/site/eski-adresler.php`: kardeş site, e-posta imzası veya paylaşımlar logoyu eski adresle isteyebilir),
+  9 simge (aynı adreste statik), 4 rota (`/manifest.webmanifest`, `/sw.js`, `/robots.txt`, `/sitemap.xml`) ve 15
+  kaldırılan dosya (`/assets/*` eski derleme dosyaları, `/404.html`, `/tools/*`, nokta dosyaları, betikler: 403/404).
+  Yeni bir eski dosya kuralsız kalırsa "eşlenmedi" olur ve test başarısız olur.
+- `App\Support\Legacy\LegacyUrlChecker` adresleri uygulamanın HTTP çekirdeğine sorar (ağ yok): yönlendirme zinciri,
+  son durum ve içerik sayfasında eski verideki başlık (h1). `/etkinlikler` D1'in rotası (`site.etkinlikler`) kaydedilene
+  kadar "bekliyor" sayılır, sonra olağan denetime girer.
+- `aktar:adresler` aynı denetimi sunucuda yapar; `--yaz` eşleme raporunu (`docs/eski-adresler.md`, ortamdan bağımsız
+  beklentiler), `--csv` sonuçları yazar. Unit test raporun güncel olduğunu, Feature test gerçek veri aktarılmış
+  veritabanında her adresin beklendiği gibi açıldığını denetler.
+- Eski `/#/…` bağlantıları K-B3-11'deki betikle taşınır (senaryo). Eski risale okuyucusunun `#bolum-N` çapaları
+  eşlenmedi: içindekiler düğmeydi, çapa adresi hiç paylaşılmadı.
+
+### K-D4-08 · Sadakat denetimi
+- `tests/Feature/Legacy/LegacyFidelityTest`: her türden örnek sayfalarda (iki makale — biri Arapça ve dipnotlu —, iki
+  deneme, iki şiir, iki risale, bir sohbet serisi, biyografi, sözler) eski sitenin HTML'indeki görünen metin (başlık,
+  alt başlık, gövde, etiketler, âyet kutusu) ile aktarımdan sonra yeni sitenin metni boşluklar sadeleştirilerek
+  birebir aynı. Sözler sayfası eski 54 sözü aynı sırayla, günün sözünü sonda gösterir.
+- Gerçek Chrome'da eski site (origin/legacy, yerel statik sunucu) ile aktarılmış geliştirme veritabanı yan yana ekran
+  görüntüsüyle karşılaştırıldı (iki görünüm); sonuç teslim raporunda.
+
+### K-D4-09 · Testlerde gerçek telefon yok (TG-TST-06)
+- Testler ve `aktarim` senaryo tohumu gerçek eski veriyi kullanır, yalnızca `iletisim.tel/telHref/whatsapp` test
+  numarasına (+90 555 000 00 01) çevrilir (`Tests\Support\Legacy\LegacyFixture::safeDataset()`); komut testleri bu
+  veriyi geçici bir `--kaynak` dizinine yazar.
+
+### K-D4-10 · Ortak dosya değişiklikleri
+- `database/legacy/data.js` (yeniden eşitleme, K-D4-01); `tests/Feature/DailyWisdom/LegacyImportTest.php` (C1: âyet
+  ve hadis beklentileri sabit değer yerine eşitlenen veriden okunur; eşitlemeyle "Bakara 110" → "Bakara 112" ve boş
+  hadis girişi geldi); `.prettierignore` (eski HTML örnekleri birebir korunur); `tests/senaryolar/README.md` (`aktarim` tohumu);
+  `docs/uygulama-plani.md` §3 (iki satır), `docs/gecis.md` (§8a ve §9). Yeni: `routes/site/eski-adresler.php`,
+  `app/Http/Controllers/Site/LegacyLogoController.php`, `bin/legacy-snapshot`, `docs/eski-adresler.md`.
+- composer/npm, `config/*` (izin listesi dahil), `bootstrap/*`, panel sağlayıcısı, `NavigationGroup`, `routes/console.php`
+  değişmedi. Panel ekranı yoktur (aktarım SSH ile komut satırından çalışır).

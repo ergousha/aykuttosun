@@ -48,8 +48,9 @@ lint-meta: ## composer validate, public/media denetimi (TG-CI-09), actionlint, z
 
 test: test-unit test-component kapsam ## CI ile aynı: unit + komponent testleri, migration gidiş-dönüşü, kapsam eşiği
 
-test-unit: ## Unit ve mimari testler (kapsam: coverage/unit.xml)
-	bin/test --testsuite=Unit,Arch --coverage-clover=coverage/unit.xml
+test-unit: ## Unit (kapsam: coverage/unit.xml) ve mimari testler, ayrı süreçlerde (K-D0-09)
+	bin/test --testsuite=Unit --coverage-clover=coverage/unit.xml
+	bin/test --testsuite=Arch
 
 test-component: ## Komponent (feature) testleri, gerçek MariaDB ile (kapsam: coverage/feature.xml) + migration gidiş-dönüşü
 	bin/test --testsuite=Feature --coverage-clover=coverage/feature.xml

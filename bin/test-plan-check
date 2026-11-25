@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # bin/test'in argümanlara göre kaç Pest süreci koşacağını denetler (lint-meta; docs/kararlar.md K-CD-08).
-# Test seçmeyen argümanlar (--compact, --coverage …) tek süreçte tüm takımı koşup 256M'yi aşmamalı: iki süreç
-# (Unit+Arch, Feature) beklenir. Hiçbir test koşmaz, veritabanına dokunmaz (BIN_TEST_PLAN=1).
+# Test seçmeyen argümanlar (--compact, --coverage …) tek süreçte tüm takımı koşup 256M'yi aşmamalı: üç süreç
+# (Unit, Arch, Feature; K-D0-09) beklenir. Hiçbir test koşmaz, veritabanına dokunmaz (BIN_TEST_PLAN=1).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,14 +21,14 @@ expect_plan() {
     fi
 }
 
-two_runs() {
-    printf 'pest --testsuite=Unit,Arch%s\npest --testsuite=Feature%s' "${1:+ $1}" "${1:+ $1}"
+default_runs() {
+    printf 'pest --testsuite=Unit%s\npest --testsuite=Arch%s\npest --testsuite=Feature%s' "${1:+ $1}" "${1:+ $1}" "${1:+ $1}"
 }
 
-expect_plan "$(two_runs '')"
-expect_plan "$(two_runs '--compact')" --compact
-expect_plan "$(two_runs '--coverage')" --coverage
-expect_plan "$(two_runs '--exclude-group yavas')" --exclude-group yavas
+expect_plan "$(default_runs '')"
+expect_plan "$(default_runs '--compact')" --compact
+expect_plan "$(default_runs '--coverage')" --coverage
+expect_plan "$(default_runs '--exclude-group yavas')" --exclude-group yavas
 expect_plan "pest --filter=Arch" --filter=Arch
 expect_plan "pest --filter Arch --compact" --filter Arch --compact
 expect_plan "pest --group=TG-APP-07" --group=TG-APP-07

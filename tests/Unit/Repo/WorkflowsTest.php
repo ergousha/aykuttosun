@@ -258,16 +258,17 @@ test('paket taze paket listesini (packages.php) taşır; diğer önbellek dosyal
         ->toContain('paket listesinde geliştirme paketi var');
 })->group('TG-CFG-04', 'TG-TST-10');
 
-test('bin/test test seçmeyen argümanlarla (--compact, --coverage) da iki süreç koşar; plan lint-meta\'da denetlenir', function (): void {
+test('bin/test test seçmeyen argümanlarla (--compact, --coverage) da üç süreç (Unit, Arch, Feature; K-D0-09) koşar; plan lint-meta\'da denetlenir', function (): void {
     $script = repoFile('bin/test');
     $check = repoFile('bin/test-plan-check');
 
     expect($script)->toContain('--filter* | --testsuite* | --group* | --dirty')
-        ->toContain('runs=(Unit,Arch Feature)')
+        ->toContain('runs=(Unit Arch Feature)')
         ->toContain('bin/test --compact')
         ->not->toContain('if [ "$#" -gt 0 ]; then')
-        ->and($check)->toContain("expect_plan \"\$(two_runs '--compact')\" --compact")
-        ->toContain("expect_plan \"\$(two_runs '--coverage')\" --coverage")
+        ->and($check)->toContain("expect_plan \"\$(default_runs '--compact')\" --compact")
+        ->toContain("expect_plan \"\$(default_runs '--coverage')\" --coverage")
+        ->and(repoFile('Makefile'))->toContain("\tbin/test --testsuite=Unit --coverage-clover=coverage/unit.xml\n\tbin/test --testsuite=Arch\n")
         ->and(repoFile('Makefile'))->toMatch('/^lint-meta:.*(?:\n\t.*)*\n\tbin\/test-plan-check$/m')
         ->and(repoFile('README.md'))->toContain('`bin/test-plan-check`');
 })->group('TG-CI-08', 'TG-TST-10');

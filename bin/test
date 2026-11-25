@@ -6,7 +6,8 @@
 # Ek argümanlar Pest'e aynen geçer. --coverage… ile çağrılırsa pcov açılır.
 # Süreçler (docs/kararlar.md K-CE-02, K-CD-08): tüm takım tek PHP sürecinde 256M'ye sığmaz, bu yüzden
 #   - argüman test SEÇMİYORSA (argümansız, --compact, --coverage, --parallel, --stop-on-failure …) CI ve make test'teki
-#     gibi iki ayrı süreç koşar: önce Unit+Arch, sonra Feature; argümanlar ikisine de eklenir;
+#     gibi üç ayrı süreç koşar: Unit, Arch, Feature; argümanlar hepsine eklenir (Arch'ın kaynak ağacı çözümlemesi
+#     Unit ile aynı süreçte kapsam raporunu 256M'nin üstüne çıkarıyordu, K-D0-09);
 #   - argüman test SEÇİYORSA (--filter…, --testsuite…, --group…, --dirty, var olan bir dosya/dizin yolu) tek süreç koşar.
 #   Örnekler: bin/test · bin/test --compact · bin/test --filter=Arch · bin/test tests/Unit · bin/test --group=TG-APP-07
 # BIN_TEST_PLAN=1 ile hiçbir şey koşmadan çalıştırılacak Pest komutlarını yazar (bin/test-plan-check).
@@ -28,7 +29,7 @@ selects_tests() {
 if selects_tests "$@"; then
     runs=("")
 else
-    runs=(Unit,Arch Feature)
+    runs=(Unit Arch Feature)
 fi
 
 if [ "${BIN_TEST_PLAN:-}" = "1" ]; then

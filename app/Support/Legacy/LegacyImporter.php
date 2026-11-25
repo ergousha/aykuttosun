@@ -17,6 +17,7 @@ use App\Support\Legacy\Importers\DailyWisdomImporter;
 use App\Support\Legacy\Importers\EssayImporter;
 use App\Support\Legacy\Importers\EventImporter;
 use App\Support\Legacy\Importers\HadithImporter;
+use App\Support\Legacy\Importers\HomeShowcaseImporter;
 use App\Support\Legacy\Importers\MediaImporter;
 use App\Support\Legacy\Importers\PageImporter;
 use App\Support\Legacy\Importers\PoemImporter;
@@ -55,6 +56,7 @@ final readonly class LegacyImporter
         'deneme' => EssayImporter::class,
         'siir' => PoemImporter::class,
         'etkinlik' => EventImporter::class,
+        'vitrin' => HomeShowcaseImporter::class,
     ];
 
     public function __construct(private Container $container) {}

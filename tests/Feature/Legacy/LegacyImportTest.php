@@ -9,17 +9,22 @@ use App\Models\Article;
 use App\Models\AuditLog;
 use App\Models\Book;
 use App\Models\BookSeries;
+use App\Models\ConsentText;
 use App\Models\ContactChannel;
 use App\Models\DailyWisdomEntry;
 use App\Models\Essay;
 use App\Models\Event;
 use App\Models\Hadith;
 use App\Models\LegacyImport;
+use App\Models\Menu;
+use App\Models\MenuItem;
+use App\Models\MessageTemplate;
 use App\Models\Page;
 use App\Models\Poem;
 use App\Models\Revision;
 use App\Models\Saying;
 use App\Models\TalkSeries;
+use App\Models\User;
 use App\Models\Verse;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +40,7 @@ use Tests\Support\Legacy\LegacyImports;
 const LEGACY_SOURCE_COUNTS = [
     'medya' => 0, 'ayar' => 3, 'iletisim-kanali' => 10, 'sayfa' => 3, 'ayet' => 1, 'hadis' => 1, 'soz' => 55,
     'gunluk-takvim' => 1, 'sohbet-serisi' => 4, 'kulliyat-serisi' => 2, 'eser' => 4, 'makale' => 6, 'deneme' => 10,
-    'siir' => 12, 'etkinlik' => 9,
+    'siir' => 12, 'etkinlik' => 9, 'vitrin' => 3,
 ];
 
 test('gerçek eski veri tür bazında eksiksiz aktarılır; kaynak ve hedef sayıları eşit, biçim denetimleri geçer', function (): void {
@@ -175,6 +180,45 @@ test('tohumla kurulmuş kayıtlar sahiplenilir; kopya oluşmaz, yalnızca boş a
         ->and(LegacyImports::summary($report)['eser'][2])->toBe(0)
         ->and(LegacyImport::query()->count())->toBe(array_sum(LEGACY_SOURCE_COUNTS));
 })->group('TG-DB-12');
+
+test('üretim yolu (docs/gecis.md §8a/§9): db:seed --force menüleri, rıza metnini ve taslak aydınlatma sayfasını kurar, örnek içerik kurmaz; aktarım sonra TAMAM (K-DD-07)', function (): void {
+    app()->detectEnvironment(static fn (): string => 'production');
+
+    $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
+
+    expect(Menu::query()->count())->toBeGreaterThan(0)
+        ->and(MenuItem::query()->count())->toBeGreaterThan(0)
+        ->and(ConsentText::query()->count())->toBeGreaterThan(0)
+        ->and(Page::query()->where('slug', 'aydinlatma-metni')->value('status'))->toBe(ContentStatus::Draft)
+        // WhatsApp şablonları üretimde tohumlanmaz; Admin Meta'da onaylı adla girer (K-D2-10).
+        ->and(MessageTemplate::query()->count())->toBe(0)
+        ->and(Article::query()->count())->toBe(0)
+        ->and(Essay::query()->count())->toBe(0)
+        ->and(Poem::query()->count())->toBe(0)
+        ->and(User::query()->count())->toBe(0)
+        ->and(ContactChannel::query()->count())->toBeGreaterThan(0);
+
+    // Üretimde tohum, kanalları sitenin gerçek numarasıyla kurar ve aktarım (aynı numarayla) sahiplenir. Test yalnızca
+    // test numarasıyla çalışır (TG-TST-06, LegacyFixture::safeDataset): kanallar aktarımdan gelsin.
+    ContactChannel::query()->delete();
+    $report = LegacyImports::run();
+
+    expect($report->ok())->toBeTrue(implode("\n", $report->messages()['failures']))
+        ->and(Article::query()->count())->toBe(6)
+        ->and(Poem::query()->count())->toBe(12);
+
+    $html = (string) $this->get('/')->assertOk()->getContent();
+
+    expect($html)->toContain('href="/sohbetler"')->toContain('href="/makaleler"');
+
+    // Tohum ikinci kez çalışsa da aktarılan içerik değişmez.
+    $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
+    $again = LegacyImports::run();
+
+    foreach (LegacyImports::summary($again) as $type => [$source, $target, $created, $updated, $unchanged, $skipped]) {
+        expect([$created, $updated, $skipped])->toBe([0, 0, 0], $type);
+    }
+})->group('TG-DB-12', 'TG-TST-10');
 
 test('aktarım denetim kaydı yazmaz; sürüm geçmişi oluşur; sohbet serisi yoksa etkinlik serisiz aktarılır', function (): void {
     $dataset = LegacyFixture::safeDataset()->with('sohbetler', []);

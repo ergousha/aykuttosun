@@ -7,7 +7,8 @@ namespace App\Domain\Legacy;
 /**
  * Aktarılan kayıt türleri (TG-DB-12 raporunun satırları). Sıra aktarım sırasıdır: önce medya (kapak, PDF, portre ve
  * logolar), sonra ayarlar, kanallar, sayfalar ve içerikler; etkinlik sohbet serisine, eser seriye, takvim âyet/hadis/
- * söze bağlanır. Değer `aktar:hepsi --tur=` seçeneğinde ve aktarım kayıtlarında (legacy_imports.type) kullanılır.
+ * söze bağlanır; ana sayfa Okuma Köşesi (vitrin) en sonda, eski ana sayfanın üç yazısına bağlanır (K-DD-05).
+ * Değer `aktar:hepsi --tur=` seçeneğinde ve aktarım kayıtlarında (legacy_imports.type) kullanılır.
  */
 enum LegacyType: string
 {
@@ -26,6 +27,7 @@ enum LegacyType: string
     case Essay = 'deneme';
     case Poem = 'siir';
     case Event = 'etkinlik';
+    case HomeShowcase = 'vitrin';
 
     public function label(): string
     {
@@ -45,6 +47,7 @@ enum LegacyType: string
             self::Essay => 'Denemeler',
             self::Poem => 'Şiirler',
             self::Event => 'Etkinlikler',
+            self::HomeShowcase => 'Ana sayfa Okuma Köşesi',
         };
     }
 
@@ -60,6 +63,7 @@ enum LegacyType: string
             self::DailyWisdom => [self::Verse, self::Hadith, self::Saying],
             self::Book => [self::Media, self::BookSeries],
             self::Event => [self::TalkSeries],
+            self::HomeShowcase => [self::Article, self::Essay, self::Poem],
             default => [],
         };
     }

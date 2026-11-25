@@ -100,6 +100,7 @@ at_php_run() {
         -v "$AT_TOP/docker/php/app.ini:/usr/local/etc/php/conf.d/zz-app.ini:ro"
         -v "$AT_TOP/docker/php/tools.ini:/usr/local/etc/php/conf.d-tools/zz-tools.ini:ro"
         -v "${AT_COMPOSER_CACHE:-aykuttosun-composer-cache}:/composer/cache"
+        -v "aykuttosun-rector-cache:/rector-cache"
         -e "GIT_CONFIG_COUNT=1" -e "GIT_CONFIG_KEY_0=safe.directory" -e "GIT_CONFIG_VALUE_0=*"
     )
     if [ "$mode" = "tools" ]; then

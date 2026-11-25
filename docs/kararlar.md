@@ -3572,3 +3572,11 @@ uyumsuzluğu); her düzeltmenin bir regresyon testi var (TG-TST-10).
 - **Test:** `LegacyImportTest` "üretim yolu": `APP_ENV=production`, `db:seed --force` → menüler, rıza metni ve taslak
   Aydınlatma Metni var; makale, deneme, şiir, kullanıcı ve WhatsApp şablonu yok → aktarım TAMAM → ana sayfa menüsü
   dolu → tohum ve aktarım ikinci kez çalışınca hiçbir şey değişmez.
+
+### K-DE-07 · Rector önbelleği Docker biriminde
+- **Sorun:** Dalga D doğrulamasında `make lint` ve :8080 aynı anda dondu; konteynerlerde CPU sıfırdı, bağlamadaki
+  basit bir `ls` saniyeler sürüyordu. Neden K-CD2-03'te kayıtlı: Docker Desktop'ın virtiofs sunucusu depo içindeki
+  `.rector-cache` dosyalarında kilitleniyor ve bu, bağlamanın tamamını (Apache dahil) etkiliyor.
+- **Karar:** `bin/_lib.sh` PHP konteynerlerine `aykuttosun-rector-cache` adlı Docker birimini `/rector-cache` olarak
+  bağlar; `rector.php` bu dizin varsa önbelleği orada, git kökünün özetiyle ayrılmış alt dizinde tutar (worktree'ler
+  birbirinin önbelleğine yazmaz). Birim yoksa (ör. Docker dışı çalıştırma) eski `.rector-cache` yolu kullanılır.

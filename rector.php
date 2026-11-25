@@ -16,7 +16,9 @@ return RectorConfig::configure()
     ->withSkip([
         __DIR__.'/database/legacy',
     ])
-    ->withCache(__DIR__.'/.rector-cache')
+    // Önbellek, bin/_lib.sh'nin bağladığı Docker birimindedir (/rector-cache). Depo içinde tutulduğunda Docker
+    // Desktop'ın virtiofs paylaşımı bu dosyalarda kilitleniyor ve :8080 dahil tüm bağlamayı donduruyordu (K-DE-07).
+    ->withCache(is_dir('/rector-cache') ? '/rector-cache/'.md5(__DIR__) : __DIR__.'/.rector-cache')
     ->withPhpSets()
     ->withComposerBased(laravel: true)
     ->withPreparedSets(

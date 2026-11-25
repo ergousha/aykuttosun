@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domain\WhatsApp\WhatsAppSettings;
+
 return [
 
     /*
@@ -38,6 +40,20 @@ return [
     ],
 
     /*
+    | WhatsApp Business (Cloud API) ortam değişkeni yedekleri (TG §4 gizli bilgi tablosu: "sunucudaki .env"). Panelde
+    | Site › WhatsApp Ayarları'ndan girilen değer (settings tablosu, şifreli; TG-CFG-09) her zaman önceliklidir;
+    | ayar boşsa buradaki değer kullanılır (App\Support\WhatsApp\WhatsAppConfig, docs/kararlar.md K-D2-02).
+    */
+    'whatsapp' => [
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'business_account_id' => env('WHATSAPP_BUSINESS_ACCOUNT_ID'),
+        'access_token' => env('WHATSAPP_ACCESS_TOKEN'),
+        'app_secret' => env('WHATSAPP_APP_SECRET'),
+        'webhook_verify_token' => env('WHATSAPP_WEBHOOK_VERIFY_TOKEN'),
+        'graph_base_url' => env('WHATSAPP_GRAPH_BASE_URL'),
+    ],
+
+    /*
     | Giden HTTP istekleri yalnızca bu adreslere yapılabilir (TG-SEC-16, docs/uygulama-plani.md §4.10).
     | App\Support\Http\OutboundAllowlist uygular; biçimler o sınıfın açıklamasındadır. Yeni bir dış servis
     | ekleyen modül adresini buraya gerekçesiyle ekler. OUTBOUND_ALLOWLIST_EXTRA (virgülle ayrılmış) yalnızca
@@ -46,6 +62,9 @@ return [
     'outbound_allowlist' => array_values(array_filter([
         // Parola sızıntı denetimi (TG-SEC-01): Password::uncompromised(), k-anonimlik aralık sorgusu.
         'api.pwnedpasswords.com',
+        // WhatsApp Cloud API (TG-APP-17): üretimde yalnızca graph.facebook.com; yerelde ve testte yalnızca taklit;
+        // hazırlık ortamında hiçbiri (TG-CFG-10, docs/kararlar.md K-D2-03).
+        ...WhatsAppSettings::outboundHostsFor((string) env('APP_ENV', 'production')),
         ...explode(',', (string) env('OUTBOUND_ALLOWLIST_EXTRA', '')),
     ])),
 

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Support\Deployment\PostDeploy;
+use App\Support\WhatsApp\ScheduledSends;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -19,6 +20,17 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::call(static function (PostDeploy $postDeploy): void {
     $postDeploy->run();
 })->name('post-deploy')->everyMinute()->withoutOverlapping(PostDeploy::LOCK_SECONDS / 60)->evenInMaintenanceMode();
+
+// Zamanlanmış WhatsApp gönderimleri (TG-APP-17, İG §4.7.4): anı gelen emirler alıcı başına kuyruğa verilir; kuyruk
+// hemen ardından aynı çalışmada boşaltılır. Gönderim kapalıyken emirler bekler (App\Support\WhatsApp\ScheduledSends).
+Schedule::call(static function (ScheduledSends $sends): void {
+    $sends->dispatchDue();
+})->name('whatsapp-scheduled-sends')->everyMinute()->withoutOverlapping(5);
+
+// WhatsApp webhook kayıtlarının saklama süresi (90 gün; kişisel veri içermez).
+Schedule::call(static function (ScheduledSends $sends): void {
+    $sends->pruneWebhookEvents();
+})->name('whatsapp-prune-webhooks')->dailyAt('03:40');
 
 // Kuyruk (TG-ARC-02): sürekli çalışan işçi yoktur. Her dakika aynı süreç içinde kuyruk boşalana kadar
 // (en çok 50 saniye) işlenir. Artisan::call yeni süreç başlatmaz; Schedule::command başlatırdı.

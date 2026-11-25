@@ -60,7 +60,7 @@ test('yedek tek dosyada veritabanı dökümü, medya dosyaları ve manifesti iç
     ['media' => $media] = backupFixture();
 
     $run = app(BackupRunner::class)->runToCompletion();
-    $backup = app(BackupStore::class)->find($run->name);
+    $backup = app(BackupStore::class)->named($run->name);
 
     expect($run->phase)->toBe(BackupRun::PHASE_DONE)
         ->and($backup)->not->toBeNull()
@@ -142,7 +142,7 @@ test('yedek adım adım ilerler ve yarıda kalan yazma son tam dosyadan sürdür
         }
     } while ($run !== null && $run->isActive() && $steps < 50);
 
-    $backup = app(BackupStore::class)->find($run->name);
+    $backup = app(BackupStore::class)->named($run->name);
 
     expect($run->phase)->toBe(BackupRun::PHASE_DONE)
         ->and($steps)->toBeGreaterThan(4)

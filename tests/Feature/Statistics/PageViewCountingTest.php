@@ -35,7 +35,10 @@ test('içerik sayfası önbellekten sunulsa da (HIT) her açılışta sayılır'
 
     $this->withHeader('User-Agent', BROWSER)->get('/makale/'.$article->slug)->assertOk()->assertHeader('X-Page-Cache', 'MISS');
     $this->withHeader('User-Agent', BROWSER)->get('/makale/'.$article->slug)->assertOk()->assertHeader('X-Page-Cache', 'HIT');
-    $this->withHeader('User-Agent', BROWSER)->get('/makale/'.$article->slug)->assertOk()->assertHeader('X-Page-Cache', 'HIT');
+    $hit = $this->withHeader('User-Agent', BROWSER)->get('/makale/'.$article->slug)->assertOk()->assertHeader('X-Page-Cache', 'HIT');
+
+    // Gövde uzunluğu bildirilir: sayma bağlantıyı açık tutan sunucuda da ziyaretçi son baytta tamamlar.
+    expect($hit->headers->get('Content-Length'))->toBe((string) strlen((string) $hit->getContent()));
 
     $row = ContentStat::query()->sole();
 

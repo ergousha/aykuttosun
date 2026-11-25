@@ -91,7 +91,7 @@ final readonly class BackupStore
         return $backups;
     }
 
-    public function find(string $name): ?BackupInfo
+    public function named(string $name): ?BackupInfo
     {
         return BackupPolicy::isValidName($name) ? $this->load($name) : null;
     }

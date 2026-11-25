@@ -17,30 +17,18 @@ final readonly class RecordScheduledTaskRun
 {
     public function __construct(private ScheduledTaskRuns $runs) {}
 
-    public function handleStarting(ScheduledTaskStarting $event): void
+    public function handle(ScheduledTaskStarting|ScheduledTaskFinished|ScheduledTaskFailed $event): void
     {
         $name = $event->task->description;
 
-        if (is_string($name) && $name !== '') {
-            $this->runs->started($name);
+        if (! is_string($name) || $name === '') {
+            return;
         }
-    }
 
-    public function handleFinished(ScheduledTaskFinished $event): void
-    {
-        $name = $event->task->description;
-
-        if (is_string($name) && $name !== '') {
-            $this->runs->succeeded($name, $event->runtime);
-        }
-    }
-
-    public function handleFailed(ScheduledTaskFailed $event): void
-    {
-        $name = $event->task->description;
-
-        if (is_string($name) && $name !== '') {
-            $this->runs->failed($name, $event->exception);
-        }
+        match (true) {
+            $event instanceof ScheduledTaskStarting => $this->runs->started($name),
+            $event instanceof ScheduledTaskFinished => $this->runs->succeeded($name, $event->runtime),
+            $event instanceof ScheduledTaskFailed => $this->runs->failed($name, $event->exception),
+        };
     }
 }

@@ -8,9 +8,9 @@ use App\Domain\Audit\AuditAction;
 use App\Domain\Audit\AuditLogger;
 use App\Domain\Operations\OperationSettings;
 use App\Domain\Settings\Settings;
+use App\Exceptions\TrashActionFailed;
 use App\Filament\NavigationGroup;
 use App\Models\User;
-use App\Support\Trash\TrashActionFailed;
 use App\Support\Trash\TrashBin;
 use App\Support\Trash\TrashItem;
 use BackedEnum;
@@ -144,10 +144,13 @@ class Trash extends Page implements HasTable
             ->emptyStateDescription('Silinen içerik ve medya burada görünür.')
             ->extraAttributes(['data-test' => 'cop-kutusu'])
             ->columns([
-                TextColumn::make('type_label')->label('Tür')->badge()->color('gray'),
-                TextColumn::make('title')->label('Ad')->wrap()->extraAttributes(['data-test' => 'cop-kutusu-kaydi']),
-                TextColumn::make('deleted_at')->label('Silinme')->dateTime('d.m.Y H:i'),
-                TextColumn::make('purge_at')->label('Kalıcı silinecek')->date('d.m.Y'),
+                // Dar ekranda (telefon) tür ve tarihler adın altında; ayrı kolonlar md'den itibaren.
+                TextColumn::make('type_label')->label('Tür')->badge()->color('gray')->visibleFrom('md'),
+                TextColumn::make('title')->label('Ad')->wrap()
+                    ->description(fn (array $record): string => $record['type_label'].' · '.$record['deleted_at']->setTimezone($this->timezone())->format('d.m.Y H:i'))
+                    ->extraAttributes(['data-test' => 'cop-kutusu-kaydi']),
+                TextColumn::make('deleted_at')->label('Silinme')->dateTime('d.m.Y H:i')->visibleFrom('md'),
+                TextColumn::make('purge_at')->label('Kalıcı silinecek')->date('d.m.Y')->visibleFrom('lg'),
             ])
             ->filters([
                 SelectFilter::make('type')
@@ -158,12 +161,16 @@ class Trash extends Page implements HasTable
                 Action::make('open')
                     ->label('Aç')
                     ->icon(Heroicon::OutlinedEye)
+                    ->iconButton()
+                    ->labeledFrom('md')
                     ->color('gray')
                     ->url(fn (array $record): ?string => $this->editUrl((string) $record['key']))
                     ->visible(fn (array $record): bool => $this->editUrl((string) $record['key']) !== null),
                 Action::make('restore')
                     ->label('Geri yükle')
                     ->icon(Heroicon::OutlinedArrowUturnLeft)
+                    ->iconButton()
+                    ->labeledFrom('md')
                     ->color('warning')
                     ->extraAttributes(['data-test' => 'cop-kutusu-geri-yukle'])
                     ->visible(fn (array $record): bool => $this->can('restore', (string) $record['key']))
@@ -173,6 +180,8 @@ class Trash extends Page implements HasTable
                 Action::make('forceDelete')
                     ->label('Kalıcı sil')
                     ->icon(Heroicon::OutlinedTrash)
+                    ->iconButton()
+                    ->labeledFrom('md')
                     ->color('danger')
                     ->requiresConfirmation()
                     ->modalHeading(fn (array $record): string => '"'.$record['title'].'" kalıcı olarak silinsin mi?')
@@ -314,6 +323,13 @@ class Trash extends Page implements HasTable
         }
 
         return $resource::getUrl('edit', ['record' => $record]);
+    }
+
+    private function timezone(): string
+    {
+        $timezone = config('app.display_timezone');
+
+        return is_string($timezone) ? $timezone : 'Europe/Istanbul';
     }
 
     private function user(): User

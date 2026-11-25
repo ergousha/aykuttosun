@@ -28,7 +28,7 @@ final class BackupDownloadController extends Controller
 
         abort_unless($user instanceof User && $user->isActiveAdmin(), 403);
 
-        $backup = $store->find($yedek);
+        $backup = $store->named($yedek);
 
         abort_if(! $backup instanceof BackupInfo, 404);
 

@@ -10,6 +10,7 @@ use App\Domain\Operations\OperationSettings;
 use App\Domain\Pages\SystemPageProtected;
 use App\Domain\Settings\Settings;
 use App\Domain\Text\TurkishNormalizer;
+use App\Exceptions\TrashActionFailed;
 use App\Models\Media;
 use App\Models\User;
 use App\Support\Content\ContentModels;

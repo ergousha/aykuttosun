@@ -30,8 +30,18 @@ final readonly class CountPageView
 
     public function handle(Request $request, Closure $next): Response
     {
-        /** @var Response */
-        return $next($request);
+        /** @var Response $response */
+        $response = $next($request);
+
+        // Gövde uzunluğu bilinirse istemci yanıtı son baytta tamamlanmış sayar; sayma (terminate) bağlantıyı açık
+        // tuttuğu sunucularda da (Apache mod_php; PHP-FPM ve LiteSpeed bağlantıyı zaten önce kapatır) ziyaretçi beklemez.
+        $content = $response->getContent();
+
+        if ($this->countable($request, $response) && is_string($content) && ! $response->headers->has('Content-Encoding')) {
+            $response->headers->set('Content-Length', (string) strlen($content));
+        }
+
+        return $response;
     }
 
     public function terminate(Request $request, Response $response): void

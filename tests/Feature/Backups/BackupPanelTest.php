@@ -57,7 +57,7 @@ test('Admin panelden yedek alır; hiç indirilmediyse uyarı görünür', functi
 test('indirme imzalı adresle, yalnızca Admin; son indirme kaydedilir ve uyarı kalkar', function (): void {
     $admin = User::factory()->admin()->create();
     $run = app(BackupRunner::class)->runToCompletion();
-    $backup = app(BackupStore::class)->find($run->name);
+    $backup = app(BackupStore::class)->named($run->name);
     $url = BackupDownloads::url($backup);
 
     $this->get($url)->assertForbidden();
@@ -70,7 +70,7 @@ test('indirme imzalı adresle, yalnızca Admin; son indirme kaydedilir ve uyarı
         ->assertDownload($backup->fileName());
 
     expect($response->baseResponse->getFile()->getPathname())->toBe($backup->path)
-        ->and(app(BackupStore::class)->find($run->name)->downloadedBy)->toBe($admin->name)
+        ->and(app(BackupStore::class)->named($run->name)->downloadedBy)->toBe($admin->name)
         ->and(app(BackupStore::class)->lastDownloadedAt())->not->toBeNull()
         ->and(AuditLog::query()->where('action', AuditAction::Download)->sole()->summary)->toBe(['backup' => $backup->name]);
 
@@ -84,7 +84,7 @@ test('indirme imzalı adresle, yalnızca Admin; son indirme kaydedilir ve uyarı
 test('süresi dolan imza ve bilinmeyen yedek reddedilir', function (): void {
     $admin = User::factory()->admin()->create();
     $run = app(BackupRunner::class)->runToCompletion();
-    $url = BackupDownloads::url(app(BackupStore::class)->find($run->name));
+    $url = BackupDownloads::url(app(BackupStore::class)->named($run->name));
 
     $this->travel(BackupDownloads::EXPIRES_MINUTES + 1)->minutes();
     $this->actingAs($admin)->get($url)->assertForbidden();

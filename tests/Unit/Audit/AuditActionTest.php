@@ -8,7 +8,7 @@ use App\Filament\NavigationGroup;
 
 test('denetim işlemleri Türkçe etiket ve renk taşır', function (): void {
     expect(array_map(fn (AuditAction $action): string => $action->value, AuditAction::cases()))->toBe([
-        'create', 'update', 'status_change', 'delete', 'restore', 'force_delete', 'login', 'logout', 'login_failed', 'user_role_change',
+        'create', 'update', 'status_change', 'delete', 'restore', 'force_delete', 'login', 'logout', 'login_failed', 'user_role_change', 'download',
     ]);
 
     foreach (AuditAction::cases() as $action) {

@@ -41,16 +41,12 @@ final readonly class BackupRestorer
 
         $this->prepareTarget($db, $wipe);
 
-        $temporary = tempnam(sys_get_temp_dir(), 'yedek-sql-');
-
-        if ($temporary === false) {
-            throw new RuntimeException('Geçici dosya oluşturulamadı.');
-        }
+        $temporary = sys_get_temp_dir().'/yedek-sql-'.bin2hex(random_bytes(8)).'.gz';
 
         try {
             TarReader::each($archive, function (string $name, int $size, \Closure $copy) use ($temporary, $mediaDirectory, $report): void {
                 if ($name === BackupRunner::DUMP_FILE) {
-                    $target = fopen($temporary, 'wb');
+                    $target = fopen($temporary, 'xb');
 
                     if ($target === false) {
                         throw new RuntimeException('Geçici dosya yazılamadı.');

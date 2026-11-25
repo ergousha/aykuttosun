@@ -37,7 +37,7 @@ final class BackupCreateCommand extends Command
             return self::FAILURE;
         }
 
-        $backup = $store->find($run->name);
+        $backup = $store->named($run->name);
         $this->components->info(sprintf(
             'Yedek alındı: %s (%s; %d tablo, %d medya dosyası).',
             $store->archivePath($run->name),

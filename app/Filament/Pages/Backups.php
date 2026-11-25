@@ -159,10 +159,10 @@ class Backups extends Page implements HasTable
                 TextColumn::make('created_at')
                     ->label('Alınma')
                     ->dateTime('d.m.Y H:i')
-                    ->description(fn (array $record): string => $record['trigger'])
+                    ->description(fn (array $record): string => $record['trigger'].' · '.$record['size'])
                     ->extraAttributes(['data-test' => 'yedek-satiri']),
-                TextColumn::make('size')->label('Boyut'),
-                TextColumn::make('contents')->label('İçerik')->wrap(),
+                TextColumn::make('size')->label('Boyut')->visibleFrom('lg'),
+                TextColumn::make('contents')->label('İçerik')->wrap()->visibleFrom('md'),
                 TextColumn::make('downloaded')
                     ->label('Son indirme')
                     ->placeholder('İndirilmedi')
@@ -172,11 +172,15 @@ class Backups extends Page implements HasTable
                 Action::make('download')
                     ->label('İndir')
                     ->icon(Heroicon::OutlinedArrowDownTray)
+                    ->iconButton()
+                    ->labeledFrom('md')
                     ->url(fn (array $record): string => (string) $record['download_url'])
                     ->extraAttributes(['data-test' => 'yedek-indir', 'download' => '']),
                 Action::make('delete')
                     ->label('Sil')
                     ->icon(Heroicon::OutlinedTrash)
+                    ->iconButton()
+                    ->labeledFrom('md')
                     ->color('danger')
                     ->requiresConfirmation()
                     ->modalHeading('Yedek silinsin mi?')

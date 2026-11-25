@@ -49,8 +49,9 @@ test('ayar kapalıyken sayfalar önbelleğe alınmaz; açılınca yeniden alın�
 
     settings()->set(OperationSettings::PAGE_CACHE_ENABLED, false);
 
-    $this->get('/makaleler')->assertOk()->assertHeaderMissing('X-Page-Cache');
-    $this->get('/makaleler')->assertOk()->assertHeaderMissing('X-Page-Cache');
+    // Kapalıyken her istek üretilir (hiç HIT yok); ayar yalnızca saklarken okunur.
+    $this->get('/makaleler')->assertOk()->assertHeader('X-Page-Cache', 'MISS');
+    $this->get('/makaleler')->assertOk()->assertHeader('X-Page-Cache', 'MISS');
     expect(app(PageCache::class)->enabled())->toBeFalse();
 
     settings()->set(OperationSettings::PAGE_CACHE_ENABLED, true);

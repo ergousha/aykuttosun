@@ -22,6 +22,9 @@ class UpcomingEvents extends TableWidget
     #[\Override]
     protected static ?int $sort = 3;
 
+    #[\Override]
+    protected int|string|array $columnSpan = 'full';
+
     public static function canView(): bool
     {
         $user = Auth::user();

@@ -86,7 +86,8 @@ Mevcut tohumlar: `empty`, `panel-user`, `gunluk-hikmet` (âyet/hadis/söz ve tak
 hesabı; C1/C4), `makale` (C2: makale/deneme, isteğe bağlı panel hesabı ve kütüphanede PDF), `siir` (bir şiir;
 `status`, `audio`, `title`, `body`, `other` parametreleriyle), `kulliyat` (C5; seri, eserler, isteğe bağlı panel
 kullanıcısı), `sohbet-serileri` (C6), `sabit-sayfalar` (C7: sistem sayfaları, sahte iletişim kanalları; `kullanici`,
-`yeni_kanal`).
+`yeni_kanal`), `etkinlik` (D1: etkinlik modülünün temeli — ayarlar, yayında aydınlatma metni, onay metni v1 — ve
+`etkinlikler` listesindeki Zoom/YouTube/yüz yüze etkinlikler, onaylı ve bekleyen başvurular; `kullanicilar` editor/admin).
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
@@ -192,6 +193,16 @@ yazılır.
 | `biyografi-giris-alani`, `uygulama-adim-ios`, `uygulama-adim-android`, `uygulama-adim-bilgisayar` | Panel sayfa formu: biyografinin giriş paragrafı, rehberin platform adımları (`<input>`) | C7 |
 | `arama-formu`, `arama-kutusu`, `arama-gonder` | /arama: arama formu, sorgu kutusu (`name="q"`), "Ara" düğmesi | C-E |
 | `arama-ozeti`, `arama-grubu` (`data-tur` = ContentType), `arama-sonucu` | /arama: "… için N sonuç", tür grubu, sonuç satırı (sayfası olan türde bağlantı) | C-E |
+| `etkinlik-listesi`, `etkinlik-karti`, `etkinlik-baglanti`, `etkinlik-yok`, `etkinlik-bilgi-karti` | /etkinlikler: liste, kart, karttaki başlık bağlantısı, etkinlik yokken bilgi, alttaki bilgilendirme kartı | D1 |
+| `etkinlik-durumu`, `basvuru-kapali`, `etkinlik-izle`, `etkinlik-bilgileri`, `etkinlik-iptal`, `etkinlik-aciklama`, `etkinlik-yeri` | Kart/etkinlik sayfası: durum rozeti, form kapalıysa nedeni, herkese açık yayın bağlantısı, bilgi kutusu, iptal bildirimi, açıklama, yer | D1 |
+| `katilim-talebi-olustur` | "Katılım Talebi Oluştur" (kart ve etkinlik sayfası; forma gider) | D1 |
+| `katilim-formu`, `katilim-ad`, `katilim-ulke`, `katilim-telefon`, `katilim-eposta`, `katilim-sehir`, `katilim-not`, `katilim-devam`, `katilim-onay`, `katilim-gonder` | Katılım talebi formu ve alanları | D1 |
+| `bot-dogrulama`, `aydinlatma-metni-baglantisi`, `katilim-hatalari`, `katilim-telefon-hatasi`, `katilim-uyari`, `katilim-etkinlik`, `katilim-alindi` | Bot doğrulama alanı (testte gizli belirteç), onay metnindeki bağlantı, hata özeti, telefon hatası, mükerrer başvuru bilgisi, etkinlik özeti, başarı kutusu | D1 |
+| `basvuru-durumu`, `basvuru-ad`, `basvuru-onayla`, `basvuru-reddet`, `basvuru-yedege-al`, `basvuru-iptal-et`, `basvuru-beklemeye-al` | Panel başvuru tablosu: durum ve ad hücreleri, satır işlemleri | D1 |
+| `bekleyenleri-onayla`, `bekleyenleri-onayla-onay`, `secilenleri-onayla`, `toplu-islemler`, `basvuru-elle-ekle`, `onceki-haftadan-aktar` | Panel başvurular: toplu onay kısayolu ve onayı, toplu işlem menüsü, elle kayıt, önceki haftadan aktar | D1 |
+| `basvurular-disari-aktar`, `disari-aktar-bicim`, `disari-aktar-indir` | Başvuruları dışa aktar: düğme, biçim seçimi (yerel `<select>`), indir | D1 |
+| `etkinlik-yeni`, `etkinlik-kaydet`, `etkinlik-kopyala`, `etkinlik-alan-*` | Panel › Etkinlikler: yeni, kaydet, sonraki haftaya kopyala, form alanları | D1 |
+| `katilimci-disari-aktar`, `katilimci-verisini-sil`, `engel-alan-telefon`, `etkinlik-ayar-*` | Katılımcı verisi (yalnızca Admin), Engellenenler formu, Etkinlik Ayarları | D1 |
 
 ## Başlangıç senaryoları
 
@@ -209,3 +220,5 @@ yazılır.
 | `siir/panel.feature` (`@panel @siir`, TG-APP-10) | Etkin, iki görünümde geçiyor |
 | `sohbet/sohbet-sayfasi.feature`, `sohbet/podcastler.feature` (`@sohbet`) | Etkin, iki görünümde geçiyor; YouTube istekleri sahte yanıtla karşılanır |
 | `sayfalar/*.feature` (`@sayfalar`: biyografi, iletişim, uygulama rehberi, yeni sayfa) | Etkin, iki görünümde geçiyor |
+| `etkinlik/katilim-talebi.feature`, `etkinlik/kapali-form.feature` (`@ziyaretci @etkinlik`, TG-APP-14/15/16, TG-DB-07, TG-SEC-14) | Etkin, iki görünümde |
+| `etkinlik/basvuru-yonetimi.feature` (`@panel @etkinlik`, TG-APP-16, TG-SEC-13) | Etkin, iki görünümde (`--mobilde-hepsi`) |

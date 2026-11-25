@@ -6,21 +6,21 @@ namespace App\Support\Content;
 
 use App\Domain\Content\ContentType;
 use App\Domain\Media\MediaRole;
+use App\Support\Statistics\ContentStatsRecorder;
 use Carbon\CarbonInterface;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Carbon;
 
 /**
  * Sesli dinleme sayacı (TG-APP-25, plan §4.7, K-C0-03). Oynatıcı (<x-site.sesli-dinle>) sayfa başına ilk
  * oynatmada GET /i/dinle/{tür}/{id} gönderir; burada gün (İstanbul) toplamı tek bir
  * INSERT … ON DUPLICATE KEY UPDATE ile atomik olarak artırılır. IP, çerez veya kullanıcı saklanmaz.
+ * Toplam, okunma sayısıyla aynı satırda (content_stats_daily.listens) tutulur (D3, docs/kararlar.md K-D3-02).
  */
 final readonly class ListenCounter
 {
     public function __construct(
         private ContentModels $models,
-        private ConnectionInterface $db,
+        private ContentStatsRecorder $stats,
     ) {}
 
     /**
@@ -47,13 +47,6 @@ final readonly class ListenCounter
 
     public function increment(ContentType $type, int $id, ?CarbonInterface $at = null): void
     {
-        $timezone = config('app.display_timezone');
-        $day = ($at ?? Carbon::now())->copy()->setTimezone(is_string($timezone) ? $timezone : 'Europe/Istanbul')->toDateString();
-
-        $this->db->table('listen_counts')->upsert(
-            [['content_type' => $type->value, 'content_id' => $id, 'day' => $day, 'count' => 1]],
-            ['content_type', 'content_id', 'day'],
-            ['count' => $this->db->raw('count + 1')],
-        );
+        $this->stats->recordListen($type, $id, $at);
     }
 }

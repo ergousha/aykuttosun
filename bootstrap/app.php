@@ -3,6 +3,7 @@
 use App\Foundation\Application;
 use App\Http\Middleware\ApplyTestingState;
 use App\Http\Middleware\CachePublicPage;
+use App\Http\Middleware\CountPageView;
 use App\Http\Middleware\ForceHttps;
 use App\Http\Middleware\RedirectTrailingSlash;
 use App\Http\Middleware\SecurityHeaders;
@@ -42,6 +43,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->group('site', [
             // Eski adresler sonda eğik çizgiliydi: /makaleler/ → 301 /makaleler (plan §4.12).
             RedirectTrailingSlash::class,
+            // İçerik okunma sayacı CachePublicPage'in önünde: önbellekten sunulan sayfalar da sayılır (TG-APP-25,
+            // docs/kararlar.md K-D3-01). Sayma, yanıt gönderildikten sonra (terminate) yapılır.
+            CountPageView::class,
             CachePublicPage::class,
             SubstituteBindings::class,
         ]);

@@ -11,18 +11,20 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Günlük sesli dinleme toplamı (TG-APP-25, K-C0-03). Yazma yalnızca App\Support\Content\ListenCounter ile
- * (atomik artırma); istatistik ekranı (D3) bu modeli okur.
+ * Günlük içerik istatistiği (TG-APP-25, plan §4.7): içerik + gün (İstanbul) başına okunma ve sesli dinleme
+ * toplamı. Yazma yalnızca App\Support\Statistics\ContentStatsRecorder ile (atomik artırma); okuma
+ * App\Support\Statistics\ContentStatsReport ile. Dinleme sayacı (K-C0-03) da buraya yazar (K-D3-02).
  *
  * @property int $id
  * @property ContentType $content_type
  * @property int $content_id
  * @property Carbon $day
- * @property int $count
+ * @property int $views
+ * @property int $listens
  */
-#[Table(name: 'listen_counts')]
+#[Table(name: 'content_stats_daily')]
 #[WithoutTimestamps]
-class ListenCount extends Model
+class ContentStat extends Model
 {
     /**
      * @return array<string, string>
@@ -33,7 +35,8 @@ class ListenCount extends Model
             'content_type' => ContentType::class,
             'content_id' => 'integer',
             'day' => 'date',
-            'count' => 'integer',
+            'views' => 'integer',
+            'listens' => 'integer',
         ];
     }
 }

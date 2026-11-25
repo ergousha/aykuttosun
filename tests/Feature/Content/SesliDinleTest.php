@@ -7,7 +7,7 @@ use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaStatus;
 use App\Domain\Media\MediaType;
 use App\Domain\Publishing\ContentStatus;
-use App\Models\ListenCount;
+use App\Models\ContentStat;
 use App\Providers\SecurityServiceProvider;
 use App\Support\Content\ContentModels;
 use App\Support\Content\ListenCounter;
@@ -41,7 +41,7 @@ function listenableArticle(array $attributes = [], ?MediaStatus $audio = MediaSt
 
 function listenTotal(TestArticle $article): int
 {
-    return (int) ListenCount::query()->where('content_type', 'makale')->where('content_id', $article->id)->sum('count');
+    return (int) ContentStat::query()->where('content_type', 'makale')->where('content_id', $article->id)->sum('listens');
 }
 
 test('dinleme isteği gün toplamını artırır; yanıt gövdesiz 204, no-store ve önbelleğe girmez', function (): void {
@@ -58,11 +58,13 @@ test('dinleme isteği gün toplamını artırır; yanıt gövdesiz 204, no-store
         expect(listenTotal($article))->toBe($expected);
     }
 
-    $row = ListenCount::query()->sole();
+    $row = ContentStat::query()->sole();
 
+    // Okunma sayısıyla aynı satırda (content_stats_daily, K-D3-02); IP, çerez, kullanıcı aracısı kolonu yok.
     expect($row->content_type)->toBe(ContentType::Makale)
         ->and($row->day->toDateString())->toBe(Carbon::now('Europe/Istanbul')->toDateString())
-        ->and(array_keys($row->getAttributes()))->toBe(['id', 'content_type', 'content_id', 'day', 'count']);
+        ->and($row->views)->toBe(0)
+        ->and(array_keys($row->getAttributes()))->toBe(['id', 'content_type', 'content_id', 'day', 'views', 'listens']);
 })->group('TG-APP-25', 'TG-APP-21');
 
 test('gün İstanbul saatine göre ayrılır; artırma tek satırda toplanır', function (): void {
@@ -73,7 +75,7 @@ test('gün İstanbul saatine göre ayrılır; artırma tek satırda toplanır', 
     $counter->increment(ContentType::Makale, $article->id, Carbon::parse('2026-11-24 21:01:00', 'UTC'));
     $counter->increment(ContentType::Makale, $article->id, Carbon::parse('2026-11-25 10:00:00', 'UTC'));
 
-    expect(ListenCount::query()->orderBy('day')->get()->map(fn (ListenCount $row): array => [$row->day->toDateString(), $row->count])->all())
+    expect(ContentStat::query()->orderBy('day')->get()->map(fn (ContentStat $row): array => [$row->day->toDateString(), $row->listens])->all())
         ->toBe([['2026-11-24', 1], ['2026-11-25', 2]]);
 })->group('TG-APP-25');
 
@@ -93,7 +95,7 @@ test('bilinmeyen veya dinlenemeyen tür, olmayan, görünmeyen ya da sesi olmaya
 
     $this->get($url)->assertNotFound();
 
-    expect(ListenCount::query()->count())->toBe(0);
+    expect(ContentStat::query()->count())->toBe(0);
 })->with(['tür', 'dinlenemeyen tür', 'model yok', 'kimlik', 'olmayan', 'taslak', 'zamanlanmış', 'çöp kutusu', 'sessiz', 'işleniyor'])
     ->group('TG-APP-25');
 

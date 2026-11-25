@@ -87,7 +87,10 @@ hesabı; C1/C4), `makale` (C2: makale/deneme, isteğe bağlı panel hesabı ve k
 `status`, `audio`, `title`, `body`, `other` parametreleriyle), `kulliyat` (C5; seri, eserler, isteğe bağlı panel
 kullanıcısı), `sohbet-serileri` (C6), `sabit-sayfalar` (C7: sistem sayfaları, sahte iletişim kanalları; `kullanici`,
 `yeni_kanal`), `etkinlik` (D1: etkinlik modülünün temeli — ayarlar, yayında aydınlatma metni, onay metni v1 — ve
-`etkinlikler` listesindeki Zoom/YouTube/yüz yüze etkinlikler, onaylı ve bekleyen başvurular; `kullanicilar` editor/admin).
+`etkinlikler` listesindeki Zoom/YouTube/yüz yüze etkinlikler, onaylı ve bekleyen başvurular; `kullanicilar` editor/admin),
+`whatsapp` (D2: Zoom etkinliği, Zoom bağlantısı şablonu, gönderim açık, editör;
+`katilimcilar`: ad, telefon 0–9, onayli, riza, gonderildi). WhatsApp senaryoları `bin/senaryo`'nun başlattığı
+taklide gider; adresi Cypress'te `Cypress.env('WHATSAPP_TAKLIT')`.
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.
@@ -203,6 +206,17 @@ yazılır.
 | `basvurular-disari-aktar`, `disari-aktar-bicim`, `disari-aktar-indir` | Başvuruları dışa aktar: düğme, biçim seçimi (yerel `<select>`), indir | D1 |
 | `etkinlik-yeni`, `etkinlik-kaydet`, `etkinlik-kopyala`, `etkinlik-alan-*` | Panel › Etkinlikler: yeni, kaydet, sonraki haftaya kopyala, form alanları | D1 |
 | `katilimci-disari-aktar`, `katilimci-verisini-sil`, `engel-alan-telefon`, `etkinlik-ayar-*` | Katılımcı verisi (yalnızca Admin), Engellenenler formu, Etkinlik Ayarları | D1 |
+| `whatsapp-etkinlik`, `whatsapp-mesaj-turu`, `whatsapp-durum-suzgeci` | Panel › WhatsApp Gönderimi: etkinlik, mesaj amacı ve WhatsApp durumu seçimleri (son ikisi `<select>`) | D2 |
+| `whatsapp-ozet`, `ozet-toplam-basvuru`, `ozet-onayli`, `ozet-iletilen`, `ozet-iletilemeyen`, `ozet-bekleyen`, `ozet-gonderilmeyen` | Etkinlik özeti bölümü ve sayıları | D2 |
+| `whatsapp-tum-onaylilara`, `whatsapp-gonder-onay` | "Tüm Onaylılara Gönder" ve penceresinin "Gönder" düğmesi | D2 |
+| `whatsapp-gonderilmeyenlere`, `whatsapp-gonderilmeyenlere-onay`, `whatsapp-iletilemeyenlere`, `whatsapp-iletilemeyenlere-onay` | "Gönderilmeyenlere Gönder" / "İletilemeyenlere Yeniden Gönder" ve onay düğmeleri | D2 |
+| `whatsapp-sablon`, `whatsapp-zaman`, `whatsapp-dakika`, `whatsapp-onizleme` | Gönderim penceresi: şablon `<select>`, zaman seçimi, "kaç dakika önce", kişiye özel önizleme | D2 |
+| `whatsapp-alici` | Listede katılımcı hücresi: ad + "WhatsApp: <durum> — <neden>" | D2 |
+| `whatsapp-durumu`, `whatsapp-neden` | Listede WhatsApp durum rozeti ve neden (D1'in başvuru tablosunda da) | D2 |
+| `whatsapp-onizle`, `whatsapp-yeniden-gonder`, `whatsapp-numara-duzelt`, `whatsapp-numara`, `whatsapp-secilenlere` | Satır işlemleri, numara alanı, toplu "Seçilenlere Gönder" | D2 |
+| `whatsapp-zamanlananlar`, `whatsapp-zamanlanmis-iptal`, `whatsapp-yenile`, `whatsapp-gonderim-ac` | Zamanlanmış gönderim listesi ve iptali, "Yenile", etkinlik sayfasından ekrana geçiş | D2 |
+| `sablon-adi`, `sablon-amaci`, `sablon-meta-adi`, `sablon-metni`, `sablon-onizleme`, `sablon-yeni` | Panel › Mesaj Şablonları formu ve "Yeni şablon" | D2 |
+| `whatsapp-gonderim-acik`, `whatsapp-ayar-kaydet`, `whatsapp-baglanti-sina` | Site › WhatsApp Ayarları: gönderim anahtarı, Kaydet, "Bağlantıyı sına" | D2 |
 
 ## Başlangıç senaryoları
 
@@ -222,3 +236,4 @@ yazılır.
 | `sayfalar/*.feature` (`@sayfalar`: biyografi, iletişim, uygulama rehberi, yeni sayfa) | Etkin, iki görünümde geçiyor |
 | `etkinlik/katilim-talebi.feature`, `etkinlik/kapali-form.feature` (`@ziyaretci @etkinlik`, TG-APP-14/15/16, TG-DB-07, TG-SEC-14) | Etkin, iki görünümde |
 | `etkinlik/basvuru-yonetimi.feature` (`@panel @etkinlik`, TG-APP-16, TG-SEC-13) | Etkin, iki görünümde (`--mobilde-hepsi`) |
+| `whatsapp/gonderim.feature` (`@panel @whatsapp`, TG-APP-17/18, TG-DB-08, TG-SEC-14) | Etkin; taklide gönderim → imzalı webhook → panelde durum (D2) |

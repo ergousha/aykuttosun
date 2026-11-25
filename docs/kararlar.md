@@ -2912,3 +2912,185 @@ tabloları yetti; 080100–080999 bloğu boş kaldı). Mesaj gönderimi D2'nindi
 - `tests/Browser/csp-probe.mjs` tarayıcıyı `protocolTimeout: PROBE_TIMEOUT × 2` ile açar: yük altındaki Docker'da
   `Page.navigate` Puppeteer'ın 180 sn'lik varsayılanını aşıp betiği düşürüyordu. `tests/Feature/Site/SiteShellSeederTest.php`
   `/etkinlikler` öğesinin artık rotaya çevrildiğini bekler.
+## D2 – WhatsApp Business mesajlaşma (25-11-2026)
+
+Şablonlar, alıcı başına kuyruklu gönderim, zamanlanmış gönderim, imzalı webhook ile iletim takibi, panel ekranları ve
+uçtan uca çalışan taklit (TG-APP-17, TG-APP-18, TG-SEC-13/14/16, TG-DB-08, TG-CFG-09/10; İG §4.7.4–4.7.5, §6).
+Migration bloğu `2026_11_25_090000`–`090030` (plan §5).
+
+### K-D2-01 · Tablolar
+- **`message_templates`** (`…090000`): `label` (panel adı), `name` + `language` (Meta'daki onaylı şablon; birlikte
+  benzersiz), `category` (UTILITY/MARKETING/AUTHENTICATION), `type` (amaç: `approval` Başvuru Onayı, `zoom_link` Zoom
+  Bağlantısı, `reminder` Hatırlatma, `schedule_change` Saat Değişikliği, `cancellation` İptal Bildirimi — İG §4.7.4'teki
+  üç durum, hatırlatma/saat değişikliği/iptal ayrıştırıldı), `variables` ({{1}}, {{2}} … sırasıyla
+  `App\Domain\WhatsApp\TemplateVariable`: ad soyad, etkinlik adı, tarih, saat, yer, Zoom bağlantısı/kimliği/şifresi,
+  katılım notu, iptal açıklaması), `body` (onaylı metnin kopyası; yalnızca önizleme, Meta'ya gitmez), `is_active`.
+  Model kayıtta Meta kurallarını uygular (ad küçük harf/rakam/alt çizgi, dil kodu, yer tutucu sayısı = değişken sayısı).
+- **`message_sends`** (`…090010`): gönderim emri — hemen veya zamanlanmış; `audience` (`approved`, `unsent`, `failed`,
+  `selected` + `registration_ids`), `resend`, `offset_minutes` (etkinlikten N dk önce) veya `scheduled_for`, durum
+  (`scheduled`/`dispatched`/`cancelled`), kuyruğa alınan/atlanan sayıları ve atlanma nedenleri. Kişisel veri yok.
+- **`message_deliveries`** (`…090020`): kişi başına deneme. **UNIQUE (`event_registration_id`, `template_type`,
+  `attempt_group`)** (TG-DB-08). Durumlar `pending` Bekliyor, `queued` Sırada, `sent` Gönderildi, `delivered` İletildi,
+  `read` Okundu, `failed` İletilemedi (TG-APP-18 "hata"; İG'deki "İletilemedi / Hata" etiketi) ve her geçişin zamanı,
+  `error_code`/`error_title`/`error_detail`, `wamid` (benzersiz), `attempts`, `claimed_at`, `next_attempt_at`. Mesaj metni
+  ve şablon değerleri (Zoom bağlantısı dahil) SAKLANMAZ; alıcı yalnızca maskeli (`+90********01`).
+- **`webhook_events`** (`…090030`): işlenen durum bildirimleri; `event_key` = sha256(wamid, durum, hata kodu) benzersiz.
+  Ham gövde ve numara saklanmaz; 90 gün sonra zamanlayıcıyla silinir.
+- Etkinlik/başvuru modellerine (D0) ilişki eklenmedi: sorgular `App\Support\WhatsApp\EventMessaging`'de, ilişki
+  yöneticisi ilişkiyi kendisi kurar (D1 ile çakışma olmasın).
+
+### K-D2-02 · Ayarlar ve gizli bilgiler (TG-CFG-09, İG §6)
+- Okuyucu tek: `App\Support\WhatsApp\WhatsAppConfig`. Öncelik: panelde girilen ayar (D0'ın `whatsapp.*` anahtarları;
+  erişim anahtarı, uygulama sırrı, webhook doğrulama anahtarı şifreli satır) → ortam değişkeni yedeği
+  (`config/services.php` `whatsapp`: `WHATSAPP_PHONE_NUMBER_ID`, `…_BUSINESS_ACCOUNT_ID`, `…_ACCESS_TOKEN`,
+  `…_APP_SECRET`, `…_WEBHOOK_VERIFY_TOKEN`, `…_GRAPH_BASE_URL`; TG §4 tablosu "sunucudaki .env") → ortama göre varsayılan.
+  `.env.example` sahte değerleri taklidin sırrıyla aynıdır (gitleaks izin listesindeki `sahte-` biçimi).
+- **Site › WhatsApp Ayarları** (`App\Filament\Pages\WhatsAppSettingsPage`, `/panel/whatsapp-ayarlari`): yalnızca etkin
+  Admin (ayar ekranları gibi, plan §4.9). Gizli alanlar hiçbir zaman geri gösterilmez: boş bırakılırsa korunur, yalnızca
+  son 4 karakter ve kaynağı (panel/ortam) görünür. Gönderim anahtarı (varsayılan kapalı, TG §12 ücret notu), hız ve
+  geri çekilme ayarları, Meta'ya girilecek webhook adresi, "Bağlantıyı sına" (Graph API'den numara bilgisi; mesaj
+  göndermez, ücretsiz). Denetim kaydına yalnızca değişen anahtar adları yazılır.
+
+### K-D2-03 · Dış adresler ortama göre (TG-SEC-16, TG-CFG-10)
+- `outbound_allowlist`'e `WhatsAppSettings::outboundHostsFor(APP_ENV)` eklenir: **production** yalnızca
+  `graph.facebook.com`; **local/testing** yalnızca taklit `http://whatsapp-mock:8090`; **staging ve diğerleri hiçbiri**.
+  Böylece hazırlık ortamı ayar yanlışlıkla Meta'yı gösterse bile gerçek numaraya mesaj gönderemez (istek
+  `OutboundRequestBlocked` ile hiç çıkmaz; teslimat "Dış istek engellendi" ile İletilemedi olur). Hazırlıkta bir taklit
+  kullanılacaksa adresi `OUTBOUND_ALLOWLIST_EXTRA` ile verilir. İstemci (`WhatsAppClient`) yalnızca `Http` facade'ını
+  kullanır (mimari test `tests/Arch/WhatsAppPrivacyTest.php`).
+
+### K-D2-04 · Gönderim emri, alıcılar ve mükerrerlik (TG-APP-17, TG-DB-08, İG §4.7.4)
+- `App\Support\WhatsApp\MessageDispatcher`: `sendNow()`, `schedule()`, `cancel()`, `dispatch()`. Başlatılamayan gönderim
+  `App\Exceptions\SendingBlocked` (Türkçe neden; Laravel ön ayarı istisnaları `App\Exceptions`'ta ister). Alıcılar gönderim
+  ANINDA etkinliğin onaylı başvurularıdır (zamanlanmışta o an onaylı olanlar). Her alıcı `MessagingGate::reasonsFor()`'tan
+  geçer (D0; rıza yok/geri alınmış, engelli, anonim, numara yok → atlanır, neden emrin özetinde ve panel bildiriminde).
+- Mükerrerlik: bu türden mesajı almış kişi atlanır ("daha önce gönderilmiş"); son denemesi "İletilemedi" olan kişi
+  "Gönderilmeyenlere"de atlanır ve "İletilemeyenlere Yeniden Gönder" ile yeni deneme grubu alır. Bilinçli "Yeniden
+  Gönder" (satır, seçilenler veya "daha önce alanlara da" seçeneği) bir sonraki grubu açar. Satır benzersiz indeksle
+  açılır; yarışta (çift tıklama, zamanlanmış + elle) ikinci satır `UniqueConstraintViolationException` ile düşer ve
+  atlanır. Gönderim kapalıyken "Bekliyor"a dönen satır yeni satır açılmadan yeniden kuyruğa alınır.
+- Her alıcı ayrı kuyruk işidir (`App\Jobs\SendWhatsAppMessage`). Emir "Zamanlandı"dan atomik olarak alınır: aynı emir
+  iki kez kuyruğa verilemez. Anı geldiğinde etkinlik iptal edilmiş (iptal bildirimi hariç), sona ermiş, Zoom bağlantısı
+  kaldırılmış veya şablon kullanımdan kalkmışsa emir gerekçesiyle iptal olur.
+- **Zamanlama:** "etkinlikten N dakika önce" emri anını her seferinde etkinliğin GÜNCEL başlangıcından hesaplar
+  (`MessageSend::due` kapsamı `DATE_SUB(events.starts_at, …)`): editör saati değiştirirse gönderim de kayar; D0'ın
+  modeline kanca eklenmedi. Zamanlayıcı (`routes/console.php`) her dakika `ScheduledSends::dispatchDue()` (kuyruk
+  işinden ÖNCE tanımlı; aynı çalışmada boşalır) ve günde bir webhook kayıtlarını budar; ikisi de `Schedule::call`.
+  Gönderim kapalıyken anı gelen emirler bekler, kaybolmaz.
+
+### K-D2-05 · Gönderim işi: en çok bir kez, hız sınırı, geri çekilme (TG-APP-17)
+- `App\Support\WhatsApp\DeliverySender::send()` gönderimden HEMEN önce yeniden denetler: genel anahtar (kapalıysa
+  satır "Bekliyor" olur ve Meta'ya gidilmez), ayarlar, `MessagingGate::reason()`, başvurunun hâlâ onaylı olması,
+  etkinlik (silinmemiş, iptal kuralı, Zoom bağlantısı — yalnızca `Event::zoomAccess()`), şablon.
+- **Hız sınırı:** `whatsapp.rate_per_minute` (telefon kimliği başına, `RateLimiter`); aşılınca iş deneme sayılmadan
+  kuyruğa geri bırakılır.
+- **En çok bir kez:** satır "Sırada" değilse iş hiçbir şey yapmaz (yinelenen iş). İstekten hemen önce `claimed_at`
+  atomik yazılır; sahiplenilmiş ama sonuçlanmamış satır (süreç istek sırasında çöktü) yeniden GÖNDERİLMEZ, "Yanıt
+  alınamadı; mesaj gitmiş olabilir" ile İletilemedi olur (editör isterse "Yeniden Gönder"). Aynı ilke bağlantı
+  zaman aşımında: bağlantı kurulamadıysa (cURL 6/7, "Connection timed out") yeniden denenir; istek gittikten sonra
+  yanıt beklenirken zaman aşımı yeniden denenmez. Gerekçe: iki kez gitmesi, gitmemesinden kötüdür; Meta'nın
+  idempotentlik anahtarı yoktur. Meta'ya `biz_opaque_callback_data` = `delivery:{id}` gönderilir; böyle bir durumda da
+  sonraki webhook satırı bulur ve durumu düzeltir.
+- **Yeniden deneme:** yalnızca hız sınırı (130429, 131056, 80007, 4, 17, 131048; HTTP 429) ve geçici hatalar (1, 2,
+  131000, 5xx, bağlantı kurulamadı). Bekleme `whatsapp.backoff_seconds` dizisi (60, 300, 900, 3600; son değer tekrar),
+  Meta `Retry-After` verdiyse ve uzunsa o, 131056'da en az 60 sn, en çok 1 gün; `whatsapp.max_attempts` (5) dolunca
+  İletilemedi. Kalıcı hatalar (131026, 132xxx, 190 …) hemen İletilemedi, Türkçe neden + kod + maskeli Meta ayrıntısı.
+  Ayar hataları (190, 10, 200, 401 …) numarasız uyarı günlüğü yazar.
+- **Kuyruk ve 50 saniye:** iş asla uyumaz; bekleme `release($saniye)` ile yapılır, zamanlayıcının 50 saniyelik kuyruk
+  bütçesi (K-AD-01) tükenmez. Deneme sayısı kuyruğun değil satırın işidir: iş `$tries = 0` + `retryUntil()` (1 gün),
+  beklenmedik istisna en çok 3 (`maxExceptions`); iş tükenirse `failed()` satırı İletilemedi yapar. HTTP zaman aşımı
+  15 sn, bağlantı 5 sn; iş zaman aşımı 40 sn.
+
+### K-D2-06 · Webhook (TG-APP-18, TG-SEC-16, TG-SEC-07)
+- `GET /whatsapp/webhook`: `hub.mode=subscribe` + `hub.verify_token` (ayardaki anahtarla `hash_equals`) → `hub.challenge`
+  düz metin; aksi 403. PHP sorgu dizesindeki noktayı alt çizgiye çevirdiği için `hub_mode` okunur.
+- `POST /whatsapp/webhook`: `site` grubunda (oturum, çerez, CSRF yok; K-B1-11'deki gibi CSRF istisna listesi BOŞ kalır),
+  rota ara katmanı `App\Http\Middleware\VerifyWhatsAppSignature` gövde işlenmeden önce `X-Hub-Signature-256`'yı HAM
+  gövde üzerinden uygulama sırrıyla doğrular (`hash_equals`); sır yoksa her istek 403; 1 MB üstü gövde imzasız 413.
+  Denetleyici yalnızca doğrulanmış ham gövdeyi çözer (Laravel'in giriş temizleyicilerinin değiştirdiği JSON çantasını
+  değil). Yanıtlar `no-store`; GET sorgu dizesi, POST yöntem nedeniyle tam sayfa önbelleğine girmez. Hız sınırı
+  `whatsapp-webhook` IP başına 600/dk (`SecurityServiceProvider::RATE_LIMITS`).
+- `App\Support\WhatsApp\WebhookProcessor`: her durum bildirimi `webhook_events`'e benzersiz anahtarla yazılır; tekrar
+  gelen bildirim hiçbir şey değiştirmez. Eşleştirme wamid, yoksa `biz_opaque_callback_data` ile (webhook gönderim
+  yanıtından önce gelebilir); hiçbiri tutmazsa "eşleşmedi" saklanır ve wamid kaydedilince `reconcile()` ile uygulanır.
+  Satır `FOR UPDATE` ile kilitlenir. **Sıra:** `DeliveryStatus::afterWebhook()` — durum hiçbir zaman geri gitmez
+  (okundu ← gecikmiş iletildi yok sayılır, eksik zaman damgası doldurulur); "failed" yalnızca iletim kanıtı yokken
+  uygulanır, sonradan gelen "delivered/read" kanıtı kazanır. Gelen kullanıcı mesajları (`messages`) işlenmez,
+  saklanmaz; bilinmeyen durumlar `ignored` kaydedilir; bilinmeyen gövde de 200 alır (Meta yeniden göndermesin).
+
+### K-D2-07 · Yetkiler (TG-APP-01; plan §4.9)
+- **Mesaj Şablonları:** etkin Editör görür (gönderirken seçer, önizler); ekleme/düzenleme/silme yalnızca etkin Admin
+  (`MessageTemplatePolicy`). Gerekçe: şablon Meta'daki onaylı adla birebir eşleşmeli, her mesaj ücretlidir; TG §12
+  "Meta şablon onayları Admin'in sorumluluğunda", İG §6 "varsayılan WhatsApp bildirim şablonları genel ayarlardan".
+- **Gönderim** (`MessageSendPolicy`): etkin Editör ve Admin gönderir, zamanlar, zamanlanmışı iptal eder (başvuru
+  yönetiminin parçası). **İletim kayıtları** (`MessageDeliveryPolicy`): görüntüleme Editör+Admin; panelden yazma yok.
+  Numarayı düzeltme ayrıca D0'ın `EventRegistrationPolicy::update`'ini ister.
+- **WhatsApp Ayarları:** yalnızca etkin Admin.
+
+### K-D2-08 · Kişisel veri ve Zoom gizliliği (TG-APP-14, TG-SEC-13, TG-SEC-15)
+- Zoom bilgisi yalnızca WhatsApp mesajında ve yalnızca `Event::zoomAccess()` ile okunur (`TemplateValues`); mimari test
+  WhatsApp kodunda Zoom kolonlarına doğrudan erişimi yasaklar. Değerler veritabanına ve günlüğe yazılmaz; panel önizlemesi
+  yalnızca yetkili kullanıcıya.
+- `App\Listeners\ScrubMessageDeliveries` (`ParticipantAnonymized`, olay keşfiyle bağlı): kişinin gönderim satırlarındaki
+  maskeli numara ve Meta hata ayrıntısı silinir; durumlar ve özet sayıları kalır.
+- Meta hata metinleri `PhoneMasker::maskText` ile maskelenir; webhook'ta `recipient_id` hiç saklanmaz.
+
+### K-D2-09 · Panel ekranları ve D1'e bağlanacak parçalar (İG §4.7.4–4.7.5)
+- **Etkinlikler › WhatsApp Gönderimi** (`App\Filament\Pages\EventMessagesPage`, `/panel/whatsapp-gonderimi?etkinlik={id}&tur=zoom_link&durum=failed`):
+  plan §6 menüsünde yoktu; D1'in ekranlarını görmeden uçtan uca çalışabilmek ve etkinlik seçerek tek yerden izlemek
+  için Etkinlikler grubuna eklendi. Etkinlik + mesaj amacı + WhatsApp durumu seçimi; **Etkinlik özeti** (toplam başvuru,
+  onaylanan, iletilen, iletilemeyen, sonucu beklenen, henüz gönderilmeyen — kişi başına son deneme); "Tüm Onaylılara
+  Gönder" (şimdi / etkinlikten N dk önce / belirli an; ilk onaylı için önizleme), "Gönderilmeyenlere Gönder",
+  "İletilemeyenlere Yeniden Gönder", "Zamanlanmışı İptal Et"; katılımcı listesinde son durum ve neden, satırda önizleme,
+  "Yeniden Gönder", "Numarayı düzelt ve gönder" (yalnızca son denemesi İletilemedi olana), toplu "Seçilenlere Gönder".
+- **Canlıya yakın izleme:** sonucu beklenen (sırada/gönderildi) mesaj varken liste 5 sn'de bir yenilenir, ama yalnızca
+  son kullanıcı işleminden sonraki 3 dakika içinde. Gerekçe: K-B1-05/K-C0-07 — açık bırakılan sekme oturumu canlı
+  tutmamalı; sınırsız yoklama 30 dakikalık hareketsizlik kuralını delerdi. "Yenile" düğmesi pencereyi yeniler.
+- **D1 entegrasyonu (entegrasyon ajanı bağlar; D2 D1'in koduna dokunmadı):**
+  1. `EventResource::getRelations()`: `App\Filament\WhatsApp\RelationManagers\MessageDeliveriesRelationManager::class`
+     (etkinliğin bütün mesaj denemeleri; Event modelinde ilişki yöntemi gerekmez).
+  2. `EditEvent::getHeaderActions()`: `App\Filament\WhatsApp\WhatsAppActions::openEventMessages()` (gönderim ekranına
+     `?etkinlik={id}` ile gider).
+  3. Başvuru tablosu (D1'in registrations ekranı/ilişki yöneticisi):
+     `->modifyQueryUsing(fn ($q) => EventMessaging::withLatestDelivery($q, TemplateType::ZoomLink))`, kolonlar
+     `WhatsAppColumns::status()`, `WhatsAppColumns::reason()`, isteğe `updatedAt()`; süzgeç
+     `WhatsAppColumns::filter(TemplateType::ZoomLink)` ("İletilemedi" tek tıkla); satır işlemleri
+     `WhatsAppActions::preview()`, `::resend()`, `::fixPhone()`; toplu işlem `WhatsAppActions::sendSelected()`.
+  4. Başvuru otomatik/elle onaylandığında "Başvuru Onayı" şablonunun kendiliğinden gönderilmesi YAPILMADI (İG "isteğe
+     bağlı"); editör onay şablonunu seçilenlere/gönderilmeyenlere gönderir. İstenirse D1 onaydan sonra
+     `MessageDispatcher::sendNow($event, $template, SendAudience::Selected, [$id])` çağırabilir.
+- **D3 özet kartı** ("yaklaşan Zoom dersinin WhatsApp bağlantı gönderim durumu", İG §3):
+  `app(EventMessaging::class)->summary($event, TemplateType::ZoomLink)` → `delivered()`, `failed()`, `notSent()`,
+  `inProgress()`, `deliveryRate()`.
+
+### K-D2-10 · WhatsApp taklidi uçtan uca (TG-TST-06, TG-CFG-10)
+- `docker/whatsapp-mock/server.mjs` (bağımlılıksız): şablon gönderimini kabul eder, Graph biçiminde wamid döner, sonra
+  `WEBHOOK_URL`'e `APP_SECRET` ile imzalı `sent → delivered → read` bildirimleri yollar (`biz_opaque_callback_data`
+  geri gelir). Hata benzetimi alıcının son rakamına göre: …7 ilk denemede 131056 (HTTP 400), …8 ilk denemede 130429
+  (HTTP 429 + Retry-After), …9 kabul + "failed" 131026. `GET /{sürüm}/{telefon}` "Bağlantıyı sına"; `/_mock/messages`,
+  `/_mock/webhooks`, `POST /_mock/ayarlar` (adres/sır/gecikme çalışırken değiştirilebilir).
+- `docker-compose.yml`: taklit `http://app/whatsapp/webhook`'a, `.env`'deki `WHATSAPP_APP_SECRET` (varsayılan sahte sır)
+  ile imzalar. **Geliştirme ortamı notu:** çalışan taklit konteyneri eski sürümü çalıştırır; `docker compose up -d
+  whatsapp-mock` ile yenilenir ve uygulamanın `.env`'ine `.env.example`'daki `WHATSAPP_*` satırları eklenmelidir.
+- `Database\Seeders\Modules\WhatsAppSeeder`: YALNIZCA yerelde dört örnek şablon (`zoom_baglantisi`, `basvuru_onayi`,
+  `etkinlik_hatirlatma`, `etkinlik_iptal`; idempotent). Gönderim anahtarı açılmaz. Üretimde/hazırlıkta şablonu Admin,
+  Meta'da onaylanan adla girer (uydurma ad Meta'da 132001 ile düşer).
+- **Geliştirme ortamında gerçek tarayıcı denemesi (:8082)** sırasında görüldü: aynı worktree'yi bağlayan çalışan bir
+  Apache konteyneri varken yeni PHP konteynerleri (kuyruk işçisi, artisan) Docker Desktop dosya paylaşımında
+  takılabiliyor (`request_wait_answer`); kuyruğu aynı konteynerde (`docker exec … php artisan queue:work`) boşaltmak
+  sorunu aşar. Uygulamayla ilgisi yoktur; senaryo koşumları etkilenmedi.
+- `bin/senaryo` artık her koşumda bu worktree'nin taklidini ayrı konteynerde (`aykuttosun-senaryo-mock-<dizin>`)
+  çalıştırır; uygulamaya adresini (`WHATSAPP_GRAPH_BASE_URL`, `OUTBOUND_ALLOWLIST_EXTRA`) ve sırrını, Cypress'e
+  `CYPRESS_WHATSAPP_TAKLIT`'i verir. Paylaşılan geliştirme taklidi kullanılmaz (paralel worktree'ler birbirini bozmaz).
+- Senaryolar: `tests/senaryolar/whatsapp/gonderim.feature` (`@panel @whatsapp`; tohum `whatsapp`) — kişiye özel mesaj ve
+  "Okundu"nun panelde görünmesi, sonradan onaylanana tekil gönderim, "İletilemedi" süzgeci ve neden, rızasız kişiye
+  gönderilmemesi. Zamanlanmış gönderim ve geri çekilme Pest'te (`tests/Feature/WhatsApp/*`).
+
+### K-D2-11 · Ortak dosya değişiklikleri
+- `config/services.php` (`whatsapp` ortam yedekleri, izin listesine `outboundHostsFor`), `.env.example` (`WHATSAPP_*`),
+  `routes/console.php` (iki `Schedule::call`), `app/Providers/SecurityServiceProvider.php` (`whatsapp-webhook` hız
+  sınırı), `app/Domain/WhatsApp/WhatsAppSettings.php` (D0; `META_GRAPH_HOST`, `outboundHostsFor()`),
+  `app/Filament/Resources/AuditLogs/AuditLogPresenter.php` (Mesaj şablonu), `app/Exceptions/SendingBlocked.php` (yeni), `docker-compose.yml` (taklit ortamı),
+  `bin/senaryo` (taklit konteyneri), `docs/uygulama-plani.md` §3, `tests/senaryolar/README.md` (data-test adları, tohum).
+- composer/npm bağımlılığı, `bootstrap/*`, `AdminPanelProvider`, `NavigationGroup` değişmedi (kaynak ve sayfalar keşifle
+  kaydolur; dinleyici olay keşfiyle).

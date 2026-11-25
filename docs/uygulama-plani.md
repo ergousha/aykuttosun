@@ -106,6 +106,9 @@ Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır. Ayrınt
 | Telefon ve günlük maskeleme | `App\Domain\Events\{PhoneNumber,PhoneMasker}`, `App\Support\Logging\MaskPhoneNumbers` (config/logging.php tap) | E.164, cep denetimi, test numarası; günlükte numara maskeli (TG-APP-15, TG-SEC-13, K-D0-06) |
 | Anonimleştirme | `App\Support\Events\ParticipantAnonymizer`, `Participant::dueForAnonymization()`, `App\Events\ParticipantAnonymized` | son etkinlikten N ay sonra (ayar) veya Admin isteğiyle kişisel veri silinir, sayısal özet kalır; olay diğer tabloları temizletir (TG-SEC-15, K-D0-03) |
 | Etkinlik/WhatsApp ayar anahtarları | `App\Domain\Events\EventSettings`, `App\Domain\WhatsApp\WhatsAppSettings` | `events.*`, `participants.anonymize_after_months`, `whatsapp.*` (şifreli anahtarlar dahil); varsayılanlar `EtkinlikSeeder` (K-D0-07) |
+| WhatsApp gönderimi | `App\Support\WhatsApp\{MessageDispatcher,ScheduledSends,DeliverySender,WhatsAppClient,WhatsAppConfig}`, `App\Jobs\SendWhatsAppMessage`, `app/Domain/WhatsApp` | şablonlar (`MessageTemplate`), gönderim emri (`MessageSend`), kişi başına deneme (`MessageDelivery`, (başvuru, tür, deneme grubu) benzersiz); alıcı başına kuyruk işi, rıza/engel kapısı, en çok bir kez, geri çekilme; ayar okuyucu panel → .env → ortam (TG-APP-17, TG-DB-08, K-D2-01..05) |
+| WhatsApp webhook ve iletim takibi | `routes/site/whatsapp.php`, `App\Http\Middleware\VerifyWhatsAppSignature`, `App\Support\WhatsApp\{WebhookProcessor,EventMessaging}` | imza doğrulamalı, idempotent, sıra dışı bildirimde geri gitmeyen durumlar; etkinlik özeti ve başvuru sorgusuna son durum (TG-APP-18, TG-SEC-16, K-D2-06) |
+| WhatsApp panel parçaları | `App\Filament\WhatsApp\{WhatsAppActions,WhatsAppColumns}`, `…\RelationManagers\MessageDeliveriesRelationManager`, `App\Filament\Pages\{EventMessagesPage,WhatsAppSettingsPage}` | D1'in etkinlik/başvuru ekranlarına eklenecek işlemler, kolonlar, süzgeç ve sekme (K-D2-09) |
 
 İçerik tablolarının ortak kolonları (TG-DB-04): `id`, `slug` (unique), `status`, `published_at`, `sort_order`, `search_text` (+FULLTEXT), `created_by`, `updated_by`, zaman damgaları, `deleted_at`.
 
@@ -143,13 +146,13 @@ Paralel çalışan dalların çakışmaması için her modül yalnızca kendi bl
 | `2026_11_24_070000`… | Sabit sayfalar, biyografi |
 | `2026_11_25_080000`–`080099` | Etkinlik ve başvuru temeli (D0: events, participants, consent_texts, event_registrations, blocked_numbers) |
 | `2026_11_25_080100`–`080999` | Etkinlik ve başvuru ekleri (D1) |
-| `2026_11_25_090000`… | WhatsApp mesajlaşma (D2) |
+| `2026_11_25_090000`… | WhatsApp mesajlaşma (D2: message_templates, message_sends, message_deliveries, webhook_events) |
 | `2026_11_25_100000`… | İstatistik, yedek, arama, çöp kutusu (D3) |
 | `2026_11_25_110000`… | Veri aktarımı (D4; gerekiyorsa aktarım kayıtları) |
 
 ## 6. Panel menüsü (Türkçe)
 
-`Özet` (dashboard) · `Günlük Hikmet` (Âyetler, Hadisler, Günün Sözü takvimi, Ana Sayfa Vitrini) · `Yazılar` (Makaleler, Denemeler, Şiirler, Sözler) · `Külliyat` (Seriler, Eserler) · `Sohbetler` (Seriler) · `Etkinlikler` (Etkinlikler, Başvurular, Engellenenler, Mesaj Şablonları) · `Medya` · `Site` (Sayfalar, Menüler, İletişim Kanalları, Ayarlar) · `Yönetim` (Kullanıcılar, Denetim Kaydı, Yedekler, Çöp Kutusu, İstatistikler).
+`Özet` (dashboard) · `Günlük Hikmet` (Âyetler, Hadisler, Günün Sözü takvimi, Ana Sayfa Vitrini) · `Yazılar` (Makaleler, Denemeler, Şiirler, Sözler) · `Külliyat` (Seriler, Eserler) · `Sohbetler` (Seriler) · `Etkinlikler` (Etkinlikler, Başvurular, Engellenenler, Mesaj Şablonları, WhatsApp Gönderimi) · `Medya` · `Site` (Sayfalar, Menüler, İletişim Kanalları, Ayarlar, WhatsApp Ayarları) · `Yönetim` (Kullanıcılar, Denetim Kaydı, Yedekler, Çöp Kutusu, İstatistikler).
 
 ## 7. Dalgalar ve ajan orkestrasyonu
 

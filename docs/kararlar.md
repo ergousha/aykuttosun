@@ -3095,84 +3095,6 @@ Migration bloğu `2026_11_25_090000`–`090030` (plan §5).
 - composer/npm bağımlılığı, `bootstrap/*`, `AdminPanelProvider`, `NavigationGroup` değişmedi (kaynak ve sayfalar keşifle
   kaydolur; dinleyici olay keşfiyle).
 
-## D-E – Dalga D entegrasyonu (25-11-2026)
-
-D1 (etkinlik ve başvuru), D2 (WhatsApp), D3 (operasyon) ve D4 (veri aktarımı) dallarının `feat/yeni-yapi`'ye
-birleştirilmesi ve paketler arası bağlantılar.
-
-### K-DE-01 · Mimari testler statik çözümleme bellek sınırıyla koşar (K-CE-02, K-D0-09'un devamı)
-- **Bağlam:** D1 ve D2 birleşince `bin/test --testsuite=Arch` 256M'yi aştı (`ArchTest.php` tek başına ~271 MB; yalnızca
-  Pest'in `preset()->laravel()` kuralı ~250 MB). Pest'in mimari eklentisi bütün `App` ağacını ayrıştırıp sınıfları
-  yükler; tüketim kaynak büyüdükçe doğrusal artar, kural kural ayrı süreçlere bölmek de yalnızca birkaç dalga erteler.
-- **Karar:** Mimari testler (yalnızca `tests/Arch`) PHPStan/Rector gibi statik çözümlemedir, uygulama kodunu
-  çalıştırmaz; `bin/test` onları `memory_limit=1G` (`ARCH_MEMORY_LIMIT`) ile koşar. Unit ve Feature süreçleri üretimdeki
-  256M sınırında kalır (K-CE-02'nin amacı: üretimde çalışan kodun bellek davranışı). `disable_functions` ve diğer üretim
-  ayarları Arch için de aynıdır. `make test-unit` ve CI (`bin/test --testsuite=Arch`) değişmeden bunu alır.
-- Dosyalar: `bin/test`, `tests/Unit/Repo/WorkflowsTest.php`, `README.md`.
-
-### K-DE-02 · Feature takımı iki süreçte (FeatureA, FeatureB)
-- **Bağlam:** D1+D2 sonrası Feature takımı tek süreçte 945 testle kapsamsız ~201 MB, pcov kapsamıyla ~257 MB'a çıktı ve
-  256M sınırında düştü (Laravel/Filament/Livewire'ın testler arası biriken durumu + test başına kapsam verisi). D3 ve D4
-  ~250 test daha ekliyor. Pest'in `--shard` seçeneği test listesini `proc_open` ile alt süreçte çıkarır; bu
-  `disable_functions` altında kapalıdır.
-- **Karar:** `phpunit.xml`'de `FeatureA` (Events, WhatsApp, Security, Site, Media, Altyapi, Integration, Deploy, Access,
-  Audit, Settings, Senaryo) ve `FeatureB` (`tests/Feature` eksi bu dizinler; yeni dizinler kendiliğinden B'ye düşer)
-  takımları. `bin/test` argümansız dört süreç (Unit, Arch, FeatureA, FeatureB), `make test-component` iki kapsam dosyası
-  (`coverage/feature-a.xml`, `feature-b.xml`) yazar; `make kapsam` ve CI üçünü birleştirir. Her süreç 256M'de kalır.
-  `Feature` takımı tek süreçlik seçimler için durur (`bin/test --testsuite=Feature`). `WorkflowsTest` iki yarının
-  çakışmadan bütün `tests/Feature`'ı kapsadığını denetler; bir yarı büyüyüp sınıra yaklaşırsa dizin öteki yarıya taşınır.
-- Dosyalar: `phpunit.xml`, `bin/test`, `bin/test-plan-check`, `Makefile`, `.github/workflows/ci.yml`, `tests/kapsam.php`,
-  `tests/Unit/Repo/WorkflowsTest.php`, `README.md`, `docs/uygulama-plani.md` §8.
-
-### K-DE-03 · WhatsApp parçaları etkinlik ve başvuru ekranlarına bağlandı (K-D1-10, K-D2-09)
-- `App\Filament\WhatsApp\WhatsAppEventPanel::register()` D1'in `EventPanelExtensions` noktalarına kaydeder;
-  `AppServiceProvider::boot()` çağırır (yalnızca kapanışlar; nesneler ekran çizilirken üretilir). Etkinlik düzenleme
-  sayfası: "WhatsApp Gönderimi" (gönderim ekranına `?etkinlik={id}`) ve "WhatsApp mesajları" sekmesi
-  (`MessageDeliveriesRelationManager`). Başvuru tablosu (etkinliğin "Başvurular" sekmesi ve genel Başvurular listesi):
-  kişi başına son **Zoom bağlantısı** mesajının durumu ve nedeni, "WhatsApp durumu" süzgeci, satırda "Mesajı önizle",
-  "Yeniden Gönder", "Numarayı düzelt ve gönder", toplu "Seçilenlere WhatsApp Gönder". Diğer amaçlar (onay,
-  hatırlatma, değişiklik, iptal) WhatsApp Gönderimi ekranında amaç seçilerek izlenir.
-- `EventPanelExtensions`'a `registrationQuery()` eklendi (D2'nin `EventMessaging::withLatestDelivery` alt sorguları;
-  N+1 yok). Mevcut yuvaların hiçbiri sorguyu değiştiremiyordu.
-- **Bulunan hata:** başvuru tablosu etkinliği yalnızca liste kolonlarıyla önceden yüklüyor (`id, title, starts_at,
-  ends_at`); WhatsApp satır/toplu işlemleri ve önizleme `$registration->event`'i kullandığı için mecra `null` geliyor,
-  gönderim hata veriyor, önizlemede Zoom bağlantısı boş kalıyordu. `WhatsAppActions::eventOf()` etkinliği bütün
-  kolonlarıyla yükler (test: `tests/Feature/WhatsApp/EventPanelWiringTest.php`).
-- D1'in `EventPanelTest`'indeki genişletme testi WhatsApp kaydıyla çakışmasın diye kendi anahtarını (`deneme`) kullanır;
-  bir sırası testlerin sırasına bağlı fabrika adına dayanıyordu, kaydın kendi adına çevrildi.
-
-### K-DE-04 · Özet, istatistik ve çöp kutusu D1/D2 verisiyle (K-D3-01/03/06)
-- **Özet › Yaklaşan etkinlikler:** Zoom etkinliğinde "WhatsApp (Zoom bağlantısı)" kolonu: onaylılara giden Zoom
-  bağlantısı mesajlarının kişi başına son durumu (`EventMessaging::summary()`: İletildi · Bekleyen · İletilemedi ·
-  Gönderilmedi); iletilemeyen varsa kırmızı, gönderilmeyen/bekleyen varsa sarı (`data-test="ozet-whatsapp"`). YouTube,
-  yüz yüze ve iptal edilen etkinlikte boş. 60 sn önbellek (`DashboardData`) korunur; en çok 5 etkinlik × 4 sorgu.
-  Bekleyen başvuru ve anonimleştirmenin son çalışması D3'te zaten vardı.
-- **Zamanlanmış işler:** `ScheduledTaskRuns::LABELS`'a `participant-anonymization`, `whatsapp-scheduled-sends`,
-  `whatsapp-prune-webhooks` eklendi; test `routes/console.php`'deki her adlı işin Türkçe adı olduğunu denetler.
-- **İstatistik:** `/etkinlik/{slug}` okunması `PageViewCountingTest` veri kümesine eklendi (`site.etkinlik` D3'te
-  eşlenmişti). Form ve başarı sayfası `web` grubunda olduğundan sayılmaz.
-- **Çöp kutusu:** etkinlik `ContentType::Etkinlik` olarak zaten listede. Başvurular çöp kutusuna girmez (K-D0-05:
-  yumuşak silme yok); etkinlik geri yüklenince başvuruları durur, kalıcı silinince başvuruları da silinir (FK cascade;
-  kişisel veri kalmaz). Test: `TrashBinTest`.
-
-### K-DE-05 · Veri aktarımı ve adres eşlemesi son etkinlik modeliyle (K-D4-*, K-D1-01)
-- D4'ün `EventImporter`'ı D0'ın `LegacyEvent::toAttributes()` ve `Event` modelini kullanıyordu; D1 modele yeni kolon
-  eklemediği için değişiklik gerekmedi. 9 eski etkinlik (geçmişler dahil) aktarılır; site yalnızca yaklaşanları
-  listeler, geçmişler panelin "Geçmiş (arşiv)" sekmesindedir.
-- `/etkinlikler` artık D1'in rotasıyla olağan sayfa denetiminde: `LegacyUrlChecker::PENDING_ROUTES`, "BEKLİYOR" durumu ve
-  `LegacyUrlCheck::pending()` kaldırıldı (bekleyen modül kalmadı); `LegacyUrlMappingTest` 49 sayfanın hepsini 200 ve
-  başlıkla doğrular. `docs/gecis.md` §8a ifadesi güncellendi. Eski sitede tek tek etkinlik sayfası yoktu; yeni
-  `/etkinlik/{slug}` sayfaları site haritasında (D1).
-
-### K-DE-06 · Panel akışı olan TG kimliklerine senaryo (TST-03..07)
-- Dalga D'nin TG kimliklerinden panel akışı olup senaryosu olmayan ikisi kapatıldı:
-  `tests/senaryolar/etkinlik/ozet-ve-kisisel-veri.feature` — TG-APP-05 (Özet: bekleyen katılım talebi, yaklaşan
-  etkinlik, Zoom bağlantısı gönderim durumu) ve TG-SEC-15 (Admin "Verisini sil" → "Anonimleştirildi"). İki görünümde.
-- `etkinlik` senaryo tohumu her etkinliğin katılımcı kimliklerini başvuru sırasıyla döner (`katilimcilar`);
-  "Verisini sil" penceresinin onay düğmesine `katilimci-verisini-sil-onay` adı verildi.
-- Senaryosuz kalanlar ekran akışı değildir: TG-SEC-10 (hız sınırı), TG-SEC-16 (webhook imzası, giden adres listesi),
-  TG-SEC-17 (bağımlılık denetimi); Pest testleriyle kapsanır.
-
 ## D3 – Operasyon: istatistik, yedek, çöp kutusu, önbellek ayarı, arama sınırı, özet (25-11-2026)
 
 ### K-D3-01 · Okunma sayacı: önbellekten sunulan sayfada da, yanıt gönderildikten sonra (TG-APP-25, plan §4.7)
@@ -3459,3 +3381,81 @@ provası ve geçiş günü adımları `docs/gecis.md` §8a.
   `app/Http/Controllers/Site/LegacyLogoController.php`, `bin/legacy-snapshot`, `docs/eski-adresler.md`.
 - composer/npm, `config/*` (izin listesi dahil), `bootstrap/*`, panel sağlayıcısı, `NavigationGroup`, `routes/console.php`
   değişmedi. Panel ekranı yoktur (aktarım SSH ile komut satırından çalışır).
+
+## D-E – Dalga D entegrasyonu (25-11-2026)
+
+D1 (etkinlik ve başvuru), D2 (WhatsApp), D3 (operasyon) ve D4 (veri aktarımı) dallarının `feat/yeni-yapi`'ye
+birleştirilmesi ve paketler arası bağlantılar.
+
+### K-DE-01 · Mimari testler statik çözümleme bellek sınırıyla koşar (K-CE-02, K-D0-09'un devamı)
+- **Bağlam:** D1 ve D2 birleşince `bin/test --testsuite=Arch` 256M'yi aştı (`ArchTest.php` tek başına ~271 MB; yalnızca
+  Pest'in `preset()->laravel()` kuralı ~250 MB). Pest'in mimari eklentisi bütün `App` ağacını ayrıştırıp sınıfları
+  yükler; tüketim kaynak büyüdükçe doğrusal artar, kural kural ayrı süreçlere bölmek de yalnızca birkaç dalga erteler.
+- **Karar:** Mimari testler (yalnızca `tests/Arch`) PHPStan/Rector gibi statik çözümlemedir, uygulama kodunu
+  çalıştırmaz; `bin/test` onları `memory_limit=1G` (`ARCH_MEMORY_LIMIT`) ile koşar. Unit ve Feature süreçleri üretimdeki
+  256M sınırında kalır (K-CE-02'nin amacı: üretimde çalışan kodun bellek davranışı). `disable_functions` ve diğer üretim
+  ayarları Arch için de aynıdır. `make test-unit` ve CI (`bin/test --testsuite=Arch`) değişmeden bunu alır.
+- Dosyalar: `bin/test`, `tests/Unit/Repo/WorkflowsTest.php`, `README.md`.
+
+### K-DE-02 · Feature takımı iki süreçte (FeatureA, FeatureB)
+- **Bağlam:** D1+D2 sonrası Feature takımı tek süreçte 945 testle kapsamsız ~201 MB, pcov kapsamıyla ~257 MB'a çıktı ve
+  256M sınırında düştü (Laravel/Filament/Livewire'ın testler arası biriken durumu + test başına kapsam verisi). D3 ve D4
+  ~250 test daha ekliyor. Pest'in `--shard` seçeneği test listesini `proc_open` ile alt süreçte çıkarır; bu
+  `disable_functions` altında kapalıdır.
+- **Karar:** `phpunit.xml`'de `FeatureA` (Events, WhatsApp, Security, Site, Media, Altyapi, Integration, Deploy, Access,
+  Audit, Settings, Senaryo) ve `FeatureB` (`tests/Feature` eksi bu dizinler; yeni dizinler kendiliğinden B'ye düşer)
+  takımları. `bin/test` argümansız dört süreç (Unit, Arch, FeatureA, FeatureB), `make test-component` iki kapsam dosyası
+  (`coverage/feature-a.xml`, `feature-b.xml`) yazar; `make kapsam` ve CI üçünü birleştirir. Her süreç 256M'de kalır.
+  `Feature` takımı tek süreçlik seçimler için durur (`bin/test --testsuite=Feature`). `WorkflowsTest` iki yarının
+  çakışmadan bütün `tests/Feature`'ı kapsadığını denetler; bir yarı büyüyüp sınıra yaklaşırsa dizin öteki yarıya taşınır.
+- Dosyalar: `phpunit.xml`, `bin/test`, `bin/test-plan-check`, `Makefile`, `.github/workflows/ci.yml`, `tests/kapsam.php`,
+  `tests/Unit/Repo/WorkflowsTest.php`, `README.md`, `docs/uygulama-plani.md` §8.
+
+### K-DE-03 · WhatsApp parçaları etkinlik ve başvuru ekranlarına bağlandı (K-D1-10, K-D2-09)
+- `App\Filament\WhatsApp\WhatsAppEventPanel::register()` D1'in `EventPanelExtensions` noktalarına kaydeder;
+  `AppServiceProvider::boot()` çağırır (yalnızca kapanışlar; nesneler ekran çizilirken üretilir). Etkinlik düzenleme
+  sayfası: "WhatsApp Gönderimi" (gönderim ekranına `?etkinlik={id}`) ve "WhatsApp mesajları" sekmesi
+  (`MessageDeliveriesRelationManager`). Başvuru tablosu (etkinliğin "Başvurular" sekmesi ve genel Başvurular listesi):
+  kişi başına son **Zoom bağlantısı** mesajının durumu ve nedeni, "WhatsApp durumu" süzgeci, satırda "Mesajı önizle",
+  "Yeniden Gönder", "Numarayı düzelt ve gönder", toplu "Seçilenlere WhatsApp Gönder". Diğer amaçlar (onay,
+  hatırlatma, değişiklik, iptal) WhatsApp Gönderimi ekranında amaç seçilerek izlenir.
+- `EventPanelExtensions`'a `registrationQuery()` eklendi (D2'nin `EventMessaging::withLatestDelivery` alt sorguları;
+  N+1 yok). Mevcut yuvaların hiçbiri sorguyu değiştiremiyordu.
+- **Bulunan hata:** başvuru tablosu etkinliği yalnızca liste kolonlarıyla önceden yüklüyor (`id, title, starts_at,
+  ends_at`); WhatsApp satır/toplu işlemleri ve önizleme `$registration->event`'i kullandığı için mecra `null` geliyor,
+  gönderim hata veriyor, önizlemede Zoom bağlantısı boş kalıyordu. `WhatsAppActions::eventOf()` etkinliği bütün
+  kolonlarıyla yükler (test: `tests/Feature/WhatsApp/EventPanelWiringTest.php`).
+- D1'in `EventPanelTest`'indeki genişletme testi WhatsApp kaydıyla çakışmasın diye kendi anahtarını (`deneme`) kullanır;
+  bir sırası testlerin sırasına bağlı fabrika adına dayanıyordu, kaydın kendi adına çevrildi.
+
+### K-DE-04 · Özet, istatistik ve çöp kutusu D1/D2 verisiyle (K-D3-01/03/06)
+- **Özet › Yaklaşan etkinlikler:** Zoom etkinliğinde "WhatsApp (Zoom bağlantısı)" kolonu: onaylılara giden Zoom
+  bağlantısı mesajlarının kişi başına son durumu (`EventMessaging::summary()`: İletildi · Bekleyen · İletilemedi ·
+  Gönderilmedi); iletilemeyen varsa kırmızı, gönderilmeyen/bekleyen varsa sarı (`data-test="ozet-whatsapp"`). YouTube,
+  yüz yüze ve iptal edilen etkinlikte boş. 60 sn önbellek (`DashboardData`) korunur; en çok 5 etkinlik × 4 sorgu.
+  Bekleyen başvuru ve anonimleştirmenin son çalışması D3'te zaten vardı.
+- **Zamanlanmış işler:** `ScheduledTaskRuns::LABELS`'a `participant-anonymization`, `whatsapp-scheduled-sends`,
+  `whatsapp-prune-webhooks` eklendi; test `routes/console.php`'deki her adlı işin Türkçe adı olduğunu denetler.
+- **İstatistik:** `/etkinlik/{slug}` okunması `PageViewCountingTest` veri kümesine eklendi (`site.etkinlik` D3'te
+  eşlenmişti). Form ve başarı sayfası `web` grubunda olduğundan sayılmaz.
+- **Çöp kutusu:** etkinlik `ContentType::Etkinlik` olarak zaten listede. Başvurular çöp kutusuna girmez (K-D0-05:
+  yumuşak silme yok); etkinlik geri yüklenince başvuruları durur, kalıcı silinince başvuruları da silinir (FK cascade;
+  kişisel veri kalmaz). Test: `TrashBinTest`.
+
+### K-DE-05 · Veri aktarımı ve adres eşlemesi son etkinlik modeliyle (K-D4-*, K-D1-01)
+- D4'ün `EventImporter`'ı D0'ın `LegacyEvent::toAttributes()` ve `Event` modelini kullanıyordu; D1 modele yeni kolon
+  eklemediği için değişiklik gerekmedi. 9 eski etkinlik (geçmişler dahil) aktarılır; site yalnızca yaklaşanları
+  listeler, geçmişler panelin "Geçmiş (arşiv)" sekmesindedir.
+- `/etkinlikler` artık D1'in rotasıyla olağan sayfa denetiminde: `LegacyUrlChecker::PENDING_ROUTES`, "BEKLİYOR" durumu ve
+  `LegacyUrlCheck::pending()` kaldırıldı (bekleyen modül kalmadı); `LegacyUrlMappingTest` 49 sayfanın hepsini 200 ve
+  başlıkla doğrular. `docs/gecis.md` §8a ifadesi güncellendi. Eski sitede tek tek etkinlik sayfası yoktu; yeni
+  `/etkinlik/{slug}` sayfaları site haritasında (D1).
+
+### K-DE-06 · Panel akışı olan TG kimliklerine senaryo (TST-03..07)
+- Dalga D'nin TG kimliklerinden panel akışı olup senaryosu olmayan ikisi kapatıldı:
+  `tests/senaryolar/etkinlik/ozet-ve-kisisel-veri.feature` — TG-APP-05 (Özet: bekleyen katılım talebi, yaklaşan
+  etkinlik, Zoom bağlantısı gönderim durumu) ve TG-SEC-15 (Admin "Verisini sil" → "Anonimleştirildi"). İki görünümde.
+- `etkinlik` senaryo tohumu her etkinliğin katılımcı kimliklerini başvuru sırasıyla döner (`katilimcilar`);
+  "Verisini sil" penceresinin onay düğmesine `katilimci-verisini-sil-onay` adı verildi.
+- Senaryosuz kalanlar ekran akışı değildir: TG-SEC-10 (hız sınırı), TG-SEC-16 (webhook imzası, giden adres listesi),
+  TG-SEC-17 (bağımlılık denetimi); Pest testleriyle kapsanır.

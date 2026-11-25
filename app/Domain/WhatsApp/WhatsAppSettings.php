@@ -82,11 +82,34 @@ final class WhatsAppSettings
         self::DEFAULT_SEND_OFFSET_MINUTES => 60,
     ];
 
+    /** Meta Graph API ana makinesi (dış HTTP izin listesi biçimi: yalnızca https:443). */
+    public const string META_GRAPH_HOST = 'graph.facebook.com';
+
     /**
      * Varsayılan grafik adresi: yalnızca üretim Meta'ya gider; diğer her ortam (local, testing, staging) taklide.
      */
     public static function graphBaseUrlFor(string $environment): string
     {
         return $environment === 'production' ? self::META_GRAPH_BASE_URL : self::MOCK_GRAPH_BASE_URL;
+    }
+
+    /**
+     * Dış HTTP izin listesine (config/services.php outbound_allowlist) ortama göre eklenen WhatsApp adresleri
+     * (TG-SEC-16, TG-CFG-10; docs/kararlar.md K-D2-03):
+     *   - production: yalnızca graph.facebook.com
+     *   - local, testing: yalnızca taklit (http://whatsapp-mock:8090)
+     *   - staging ve diğerleri: hiçbiri — hazırlık ortamı gerçek numaralara mesaj gönderemez; ayar yanlışlıkla Meta'yı
+     *     gösterse bile istek gönderilmeden reddedilir. Hazırlıkta bir taklit kullanılacaksa adresi
+     *     OUTBOUND_ALLOWLIST_EXTRA ile verilir.
+     *
+     * @return list<string>
+     */
+    public static function outboundHostsFor(string $environment): array
+    {
+        return match ($environment) {
+            'production' => [self::META_GRAPH_HOST],
+            'local', 'testing' => [self::MOCK_GRAPH_BASE_URL],
+            default => [],
+        };
     }
 }

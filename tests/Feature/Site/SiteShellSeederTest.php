@@ -54,7 +54,8 @@ test('tohum modül sayfalarının eski url öğelerini aynı adrese giden rotaya
     }
     $before = $header->items()->count();
 
-    expect(SiteShellSeeder::convertModuleUrls())->toBe(count(SiteShellSeeder::ROUTE_ITEMS) + 1)
+    // +2: "/sozler/" (sondaki eğik çizgi) ve "/etkinlikler" (D1'den beri rota, K-D1-01).
+    expect(SiteShellSeeder::convertModuleUrls())->toBe(count(SiteShellSeeder::ROUTE_ITEMS) + 2)
         ->and(SiteShellSeeder::convertModuleUrls())->toBe(0);
 
     $this->seed(SiteShellSeeder::class);
@@ -65,7 +66,7 @@ test('tohum modül sayfalarının eski url öğelerini aynı adrese giden rotaya
             'match_paths' => ['/soz'], 'is_active' => false, 'icon' => SiteIcon::Quote,
         ])
         ->and($series->refresh()->link_type)->toBe(MenuLinkType::Url)
-        ->and($events->refresh()->url)->toBe('/etkinlikler')
+        ->and($events->refresh()->route_name)->toBe('site.etkinlikler')
         ->and($custom->refresh()->url)->toBe('/sozler?q=sabir')
         ->and($external->refresh()->url)->toBe('https://www.tefekkurdenizi.com/sozler')
         ->and($route->refresh()->route_name)->toBe('home');
@@ -80,8 +81,8 @@ test('yeni veritabanında modül öğeleri rota olarak kurulur ve site menüleri
     $this->seed(SiteShellSeeder::class);
 
     expect(MenuItem::query()->where('link_type', MenuLinkType::Url->value)->orderBy('id')->pluck('url')->all())
-        ->toBe(['/sohbet/mesnevi', '/sohbet/irfan', '/sohbet/nutuklar', '/sohbet/kelam-i-kadim', '/etkinlikler'])
-        ->and(MenuItem::query()->where('link_type', MenuLinkType::Route->value)->count())->toBe(24);
+        ->toBe(['/sohbet/mesnevi', '/sohbet/irfan', '/sohbet/nutuklar', '/sohbet/kelam-i-kadim'])
+        ->and(MenuItem::query()->where('link_type', MenuLinkType::Route->value)->count())->toBe(25);
 
     $html = (string) $this->get('/sozler')->assertOk()->getContent();
 

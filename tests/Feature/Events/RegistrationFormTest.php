@@ -49,14 +49,14 @@ test('form ayrı adreste, web grubunda: CSRF belirteci, no-store, önbelleğe gi
     config(['page-cache.enabled' => true]);
 
     $form = $this->get($this->formUrl)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertHeaderMissing('X-Page-Cache');
-    $html = (string) $form->getContent();
+    $html = (string) preg_replace('/\s+/', ' ', (string) $form->getContent());
 
     expect($html)->toContain('name="_token"')
         ->toContain('data-test="katilim-formu"')
         ->toContain('name="onay_surumu" value="v1"')
         ->toContain('<a href="/sayfa/aydinlatma-metni" target="_blank" rel="noopener" data-test="aydinlatma-metni-baglantisi">Aydınlatma Metni</a>')
-        ->toContain('<option value="TR" selected>Türkiye (+90)</option>')
-        ->toMatch('/<option value="DE"\s*>Almanya \(\+49\)<\/option>/')
+        ->toMatch('/<option value="TR"\s*selected\s*>\s*Türkiye \(\+90\)<\/option>/')
+        ->toMatch('/<option value="DE"\s*>\s*Almanya \(\+49\)<\/option>/')
         ->toContain('name="web_sitesi"')
         ->toContain('value="'.Turnstile::FAKE_PASSING_TOKEN.'"')
         ->toContain('noindex')
@@ -103,7 +103,8 @@ test('geçerli başvuru: Onay Bekliyor, E.164 telefon, katılımcı, rıza sür�
 test('devamlılık tercihi sunulan etkinlikte kaydedilir; yabancı numara seçilen ülkeye göre okunur', function (): void {
     $event = Event::factory()->published()->create(['title' => 'Haftalık Ders', 'offers_continuation' => true]);
 
-    $this->get($event->path().'/katilim')->assertSee('Bu ders serisinin sonraki haftalardaki oturumlarına da katılmak istiyorum.');
+    expect((string) preg_replace('/\s+/', ' ', (string) $this->get($event->path().'/katilim')->getContent()))
+        ->toContain('Bu ders serisinin sonraki haftalardaki oturumlarına da katılmak istiyorum.');
     $this->post($event->path().'/katilim', EventFixtures::form(1, ['ulke' => 'DE', 'telefon' => '0151 23456789', 'devam' => '1']))->assertSessionHasNoErrors();
 
     $registration = EventRegistration::query()->sole();

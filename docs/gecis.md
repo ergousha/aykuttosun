@@ -40,7 +40,8 @@ Uygulama kodu `public_html`'dedir; gizli bilgiler ve kalıcı veriler onun **dı
       `staging` ortamının `TEMEL_KIMLIK` gizli bilgisi olarak saklanır (`kullanıcı:parola`).
 - [ ] Arama motorlarına kapalı: `.env`'de `APP_ENV=staging`; uygulama `X-Robots-Tag: noindex` gönderir
       (Dalga B1/B3).
-- [ ] Gerçek katılımcı verisi yok; WhatsApp yalnızca mock (TG-CFG-10).
+- [ ] Gerçek katılımcı verisi yok; WhatsApp yalnızca mock (TG-CFG-10). Hazırlıkta giden adres listesinde Meta yoktur
+      (K-D2-03): ayar yanlışlıkla Meta'yı gösterse bile mesaj çıkmaz.
 
 ## 3. Veritabanları (TG-CFG-07)
 
@@ -70,7 +71,16 @@ SESSION_DRIVER=database
 CACHE_STORE=file
 QUEUE_CONNECTION=database
 MAIL_MAILER=smtp
-# WhatsApp, Turnstile, SMTP anahtarları ilgili dalgaların notlarına göre (Dalga D).
+# Bot doğrulaması (bölüm 12): Cloudflare Turnstile anahtarları; boşsa form doğrulamayı geçemez (kapalı başarısız).
+TURNSTILE_SITE_KEY=...
+TURNSTILE_SECRET_KEY=...
+# WhatsApp (bölüm 12): tercihen panelden (Site › WhatsApp Ayarları, veritabanında şifreli) girilir; buradakiler yalnızca
+# panel boşsa kullanılır. WHATSAPP_GRAPH_BASE_URL üretimde boş bırakılır (https://graph.facebook.com).
+WHATSAPP_PHONE_NUMBER_ID=
+WHATSAPP_BUSINESS_ACCOUNT_ID=
+WHATSAPP_ACCESS_TOKEN=
+WHATSAPP_APP_SECRET=
+WHATSAPP_WEBHOOK_VERIFY_TOKEN=
 ```
 
 - [ ] `chmod 600 /home/<kullanıcı>/domains/<alan>/.env`
@@ -128,8 +138,13 @@ Başka cron işi eklenmez. Zamanlayıcı her dakika:
    sürecinde; `exec` gerekmez. Uygulanan sürüm `app-data/app/private/deploy/release-state.json`'dadır.
 2. **Kuyruk** (`queue-work`): en çok 50 sn, kuyruk boşalana kadar.
 3. **Yedek** (`backup`, her dakika): süren yedeği ilerletir; İstanbul 03:00'ten sonra günün yedeğini başlatır
-   (bölüm 11). **Çöp kutusu temizliği** (`trash-purge`, saatte bir). Diğer modüllerin işleri (anonimleştirme,
-   zamanlanmış WhatsApp; Dalga D).
+   (bölüm 11). **Çöp kutusu temizliği** (`trash-purge`, saatte bir).
+4. **WhatsApp:** zamanlanmış gönderimler (`whatsapp-scheduled-sends`, her dakika, kuyruktan önce) ve eski webhook
+   kayıtlarının temizliği (`whatsapp-prune-webhooks`, günde bir).
+5. **Katılımcı anonimleştirme** (`participant-anonymization`, İstanbul 03:15): son etkinliğinden
+   `participants.anonymize_after_months` ay (varsayılan 12) geçen kişilerin adı, telefonu, e-postası silinir.
+
+Her adlı işin son çalışması Özet ekranındaki "Bakım" kutusunda ve `scheduled_task_runs` tablosundadır.
 
 Elle tetikleme veya hata sonrası (SSH): `php public_html/artisan app:post-deploy` (zorlamak için `--force`).
 Günlük: `app-data/logs/`. Hata olursa site bakım modunda bırakılmaz; ayrıntı için
@@ -243,3 +258,49 @@ yerelde okunamaması beklenir.
        `… --medya=../app-data/geri-medya`, ardından `public_html/public/media` ile değiştirilir; dosya sayısı
        manifestteki `media.count` ile karşılaştırılır.
 5. [ ] `php public_html/artisan up`; `/health` ve `@duman` senaryoları.
+
+## 12. Etkinlik formu, bot doğrulaması ve WhatsApp (Dalga D; [kararlar.md K-D1-04, K-D2-01..11](kararlar.md))
+
+**Katılım talebi formunun açılması** (her ortamda):
+
+- [ ] Site › Sayfalar → "Aydınlatma Metni" (`/sayfa/aydinlatma-metni`) hukuki metinle tamamlandı ve **yayınlandı**.
+      Yayında değilken bütün etkinlik formları kapalıdır (K-D1-04); tohum bu sayfayı yerel dışında taslak oluşturur.
+- [ ] Etkinlikler › Onay Metinleri: `v1` onay kutusu metni gözden geçirildi; değişecekse Admin yeni sürüm yayınlar
+      (eski sürümle verilmiş rızalar kayıtta kalır).
+- [ ] Etkinlikler › Etkinlik Ayarları: varsayılan kontenjan, onay biçimi, boş liste mesajı, saklama süresi (ay).
+
+**Cloudflare Turnstile** (form sayfasındaki bot doğrulaması):
+
+- [ ] Cloudflare panelinde Turnstile → "Add widget": alan adları `aykuttosun.org` (ve hazırlık için
+      `staging.aykuttosun.org`), mod "Managed". Site anahtarı ve gizli anahtar `.env`'e (`TURNSTILE_SITE_KEY`,
+      `TURNSTILE_SECRET_KEY`; bölüm 4). Üretimde `TURNSTILE_DRIVER=fake` yok sayılır (her zaman Cloudflare); anahtar
+      yoksa doğrulama başarısız olur. Üretim dışında anahtar verilmezse Cloudflare'in her zaman geçen deneme
+      anahtarları kullanılır.
+- [ ] CSP'ye `https://challenges.cloudflare.com` yalnızca `/etkinlik/{kısa-ad}/katilim` sayfasında eklenir; giden
+      istek listesinde `challenges.cloudflare.com` vardır (`config/services.php`).
+- [ ] **Hazırlıkta bir kez gerçek tarayıcıyla denendi:** form sayfasında doğrulama kutusu görünür, konsolda CSP
+      ihlali yok, gönderim "Katılım talebiniz alınmıştır" ile biter (testler Cloudflare'i çağırmaz; bu adım yalnızca
+      elle yapılır).
+
+**WhatsApp Business (Meta) — yalnızca üretim:**
+
+- [ ] Meta Business hesabı doğrulandı; developers.facebook.com'da "Business" türünde uygulama, WhatsApp ürünü eklendi;
+      gönderici telefon numarası kayıtlı ve doğrulandı.
+- [ ] Kalıcı erişim anahtarı: Business ayarları → Sistem kullanıcıları → yönetici sistem kullanıcısı →
+      `whatsapp_business_messaging` ve `whatsapp_business_management` izinleriyle süresiz anahtar.
+- [ ] Panel → Site › WhatsApp Ayarları (yalnızca Admin): telefon numarası kimliği (Phone number ID), işletme hesabı
+      kimliği (WABA ID), erişim anahtarı, uygulama gizli anahtarı (App secret), webhook doğrulama anahtarı (rastgele,
+      en az 32 karakter), API sürümü. Anahtarlar veritabanında şifrelidir (APP_KEY ile; bölüm 11). "Bağlantıyı sına"
+      başarılı.
+- [ ] Meta uygulaması → WhatsApp → Yapılandırma → Webhook: geri çağırma adresi
+      `https://aykuttosun.org/whatsapp/webhook`, doğrulama anahtarı paneldekiyle aynı; "Doğrula ve kaydet" (uygulama
+      `hub.challenge`'ı döner). Alan aboneliği: **messages**. Bildirimler `X-Hub-Signature-256` ile imzalıdır;
+      imzasız veya yanlış imzalı istek 403 alır.
+- [ ] WhatsApp Manager → Mesaj şablonları: paneldeki Etkinlikler › Mesaj Şablonları'ndaki her şablon aynı **Meta
+      adıyla**, dil `tr`, aynı değişken sırasıyla oluşturuldu ve Meta onayından geçti (Zoom bağlantısı, hatırlatma,
+      başvuru onayı, değişiklik, iptal). Onaysız şablonla gönderim Meta hatasıyla "İletilemedi" olur.
+- [ ] Panelde "WhatsApp gönderimi açık" anahtarı açıldı (varsayılan kapalı; ücretli gönderim, TG §12). İlk gönderim
+      kendi numaramıza (test etkinliği, onaylı tek başvuru) yapıldı; Etkinlikler › WhatsApp Gönderimi'nde durum
+      "Okundu"ya ulaştı.
+- [ ] Hazırlık ortamında Meta ayarı girilmez; gerekirse taklit adresi `OUTBOUND_ALLOWLIST_EXTRA` ile verilir (K-D2-03).
+

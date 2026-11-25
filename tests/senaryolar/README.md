@@ -86,7 +86,8 @@ Mevcut tohumlar: `empty`, `panel-user`, `gunluk-hikmet` (âyet/hadis/söz ve tak
 hesabı; C1/C4), `makale` (C2: makale/deneme, isteğe bağlı panel hesabı ve kütüphanede PDF), `siir` (bir şiir;
 `status`, `audio`, `title`, `body`, `other` parametreleriyle), `kulliyat` (C5; seri, eserler, isteğe bağlı panel
 kullanıcısı), `sohbet-serileri` (C6), `sabit-sayfalar` (C7: sistem sayfaları, sahte iletişim kanalları; `kullanici`,
-`yeni_kanal`).
+`yeni_kanal`), `aktarim` (D4: eski sitenin gerçek verisi `aktar:hepsi` akışıyla, medyasız ve telefonu test
+numarasına çevrilmiş; yanıt `veri.sozler`).
 
 **Gerçek dış servis yok (TG-TST-06):** WhatsApp yalnızca mock'a, e-posta `array` sürücüsüne gider; Zoom ve bot
 doğrulaması (Turnstile) çağrılmaz. Telefon numaraları yalnızca `+90 555 000 00 0X` aralığından.

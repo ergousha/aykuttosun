@@ -25,6 +25,7 @@ use App\Support\Legacy\Importers\SettingImporter;
 use App\Support\Legacy\Importers\TalkSeriesImporter;
 use App\Support\Legacy\Importers\VerseImporter;
 use Illuminate\Contracts\Container\Container;
+use LogicException;
 
 /**
  * Eski site verisinin ilk aktarımı (TG-DB-12, İG §8; docs/kararlar.md K-D4-…). Giriş noktası `aktar:hepsi` ve
@@ -112,7 +113,9 @@ final readonly class LegacyImporter
     {
         $importer = $this->container->make(self::IMPORTERS[$type->value]);
 
-        assert($importer instanceof TypeImporter);
+        if (! $importer instanceof TypeImporter) {
+            throw new LogicException(self::IMPORTERS[$type->value].' bir TypeImporter değil.');
+        }
 
         return $importer;
     }

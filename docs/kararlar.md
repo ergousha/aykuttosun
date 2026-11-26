@@ -3708,3 +3708,26 @@ yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
   etti (`td-shell-8c6afc225535`). Çevrimiçi ziyaret edilen `/risale/ihsan` ve `/sozler` Chrome çevrimdışı modunda (`setOfflineMode(true)`) `td-pages` önbelleğinden
   tam metinle açıldı; `/etkinlik/ornek-zoom-dersi-basvuruya-acik/katilim` ve `/arama?q=irfan` önbelleğe alınmayıp `/cevrimdisi` yedek sayfasını gösterdi; `/panel`
   ise Service Worker tarafından tamamen atlanıp ağ hatası verdi.
+
+## E4 – Geçiş provası (26-11-2026)
+
+### K-E4-01 · Üretimde ilk yönetici komutu (`yonetici:olustur`) ve ilk giriş TOTP adımı
+- **Sorun:** Üretim paketi `composer install --no-dev` ile derlendiği için `laravel/tinker` içermez; Filament'in
+  `make:filament-user` komutu da `role_id` ve `is_active` alanlarını doldurmaz. Ayrıca `K-B1-07` gereği ilk
+  yönetici hesabının girişte TOTP kurması `docs/gecis.md` §8'de adım olarak yer almıyordu.
+- **Karar:** `App\Console\Commands\CreateAdminCommand` (`php artisan yonetici:olustur`, seçenekler `--ad=`,
+  `--eposta=`, `--parola=` ve etkileşimli sorular) eklendi. Komut `Password::default()` ile parola politikasını
+  uygular, yinelenen e-postayı reddeder, `RoleName::Admin` rolünü, `is_active = true` ve `email_verified_at`
+  değerlerini atar (`User` modeli `Auditable` olduğundan oluşturma `audit_logs`'a düşer) ve TOTP kurulumunu
+  hatırlatır. `docs/gecis.md` §8 bu komut ve `K-B1-07` adımıyla güncellendi.
+- **Test:** `tests/Feature/Access/CreateAdminCommandTest.php` seçenekli ve etkileşimli oluşturmayı, parola
+  politikasını (kısa / HIBP), geçersiz / yinelenen e-posta reddini ve denetim kaydını sınar; üretim `--no-dev`
+  paketinde doğrudan `schedule:run` ve `db:seed --force` sonrasında doğrulandı.
+
+### K-E4-02 · Geçiş provası bulguları (Hostinger düzeni, aktarım, yedek, geri dönüş)
+- **Prova:** `/tmp/dalga-e-hostinger` altında `.env` (`chmod 600`), boş `app-data/`, `bin/build-package` paketi,
+  `aykuttosun-e4-hostinger` (PHP 8.5.13 + Apache `:8084`) ve `prova_e4` / `prova_e4_geri` veritabanlarıyla
+  [gecis.md](gecis.md) §1–§11 uçtan uca denendi (ayrıntılar: [gecis-provasi.md](gecis-provasi.md)).
+- **Karar:** `public/media/.htaccess` dosyası `app:prepare-directories` tarafından üretildiği için `public/media`
+  dosya sayımında `+1` fark oluşturuyordu; `docs/gecis.md` §1 ve §11'de medya dosya sayımı `.htaccess` hariç
+  tutulacak şekilde (`! -name .htaccess`) netleştirildi ki yedek manifestindeki `media.count` ile birebir eşleşsin.

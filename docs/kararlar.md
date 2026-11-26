@@ -3765,3 +3765,11 @@ yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
   tablosu) olarak güncellendi; böylece `public/media/.htaccess` bulunan dosyalarda tek `nosniff` korunur,
   `/icons/*` ve `/build/*` gibi statik varlıklarda da tek `nosniff` eklenir. `MediaApacheTest` statik varlık kontrolüyle
   genişletildi (`TG-TST-10`, `TG-SEC-09`).
+
+### K-ED-02 · Sözler anlık arama senaryosunda ilk yükleme yazı tipi yarışı (`TG-TST-09`, `TG-APP-22`)
+- **Sorun:** `bin/senaryo --mobilde-hepsi` koşumunda `sozler/sozler.feature` ilk örneğinde `cy.intercept('**', ...)`
+  sayfanın ilk yüklenişinden hemen sonra gelen gecikmeli `latin-ext.woff2` yazı tipi isteğini yakalayarak 122 senaryo
+  içinde tek başarısızlığa yol açtı (sonraki örneklerde yazı tipi tarayıcı önbelleğinde olduğu için geçiyordu).
+- **Karar:** `tests/senaryolar/sozler/adimlar/sozler.js` içinde ağ dinleyici (`cy.intercept('**', ...)`) kurulmadan
+  önce `cy.document().its('fonts.ready')` beklenir. Dinleyici hâlâ tüm istekleri (`**`) yakalar; eşik veya denetim
+  gevşetilmedi.

@@ -13,6 +13,8 @@ When('ziyaretçi sözler sayfasını açarsa', () => {
 
 When('ziyaretçi sözler sayfasında {string} kelimesini ararsa', (sorgu) => {
     sozlerSayfasi();
+    // İlk yüklemedeki gecikmeli yazı tipi (latin-ext .woff2) istekleri bittikten sonra ağ dinlenir (TG-TST-09, K-ED-02).
+    cy.document().its('fonts.ready');
     // Sayfa yüklendikten sonraki her istek sayılır; yazarken hiç istek gitmemeli (TG-APP-22).
     cy.intercept('**', cy.spy().as('istek'));
     cy.dt('soz-arama').type(sorgu);

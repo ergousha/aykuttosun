@@ -21,17 +21,22 @@ test('eski listen_counts tablosu kaldırılmıştır ve dinleme sayacı content_
 
     $row = ContentStat::query()->sole();
 
-    expect($row->content_type)->toBe(ContentType::Makale->value)
+    expect($row->content_type)->toBe(ContentType::Makale)
         ->and($row->content_id)->toBe($article->id)
         ->and($row->listens)->toBe(1);
 })->group('TG-APP-25', 'TG-DB-02');
 
 test('listen_counts kaldırma migrationı tek adımda geri alınabilir ve yeniden uygulanabilir', function (): void {
+    $path = 'database/migrations/2026_11_26_120000_drop_listen_counts_table.php';
+
     expect(Schema::hasTable('listen_counts'))->toBeFalse();
 
-    Artisan::call('migrate:rollback', ['--step' => 1, '--force' => true]);
-    expect(Schema::hasTable('listen_counts'))->toBeTrue();
+    try {
+        Artisan::call('migrate:rollback', ['--path' => $path, '--force' => true]);
+        expect(Schema::hasTable('listen_counts'))->toBeTrue();
+    } finally {
+        Artisan::call('migrate', ['--path' => $path, '--force' => true]);
+    }
 
-    Artisan::call('migrate', ['--force' => true]);
     expect(Schema::hasTable('listen_counts'))->toBeFalse();
 })->group('TG-DB-03', 'TG-APP-25');

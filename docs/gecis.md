@@ -29,8 +29,9 @@ Uygulama kodu `public_html`'dedir; gizli bilgiler ve kalıcı veriler onun **dı
 - [ ] `app-data/` dizini oluşturuldu (boş olması yeterli; uygulama açılışta iskeleti kurar, K-AD-03).
 - [ ] `.env` dosyası oluşturuldu, izinleri `600` (bölüm 4).
 - [ ] `public_html/public/media/` sunucuda kalıcıdır; Git'te izlenmez (TG-CI-09). Dal değiştirmeden önce ve
-      sonra dosya sayısı karşılaştırılır (TG-MIG-01):
-      `find public_html/public/media -type f | wc -l`
+      sonra medya dosya sayısı karşılaştırılır (TG-MIG-01; `.htaccess` hariç tutularak manifestteki
+      `media.count` ile birebir eşleşir):
+      `find public_html/public/media -type f ! -name .htaccess | wc -l`
 
 ## 2. Hazırlık ortamı: staging.aykuttosun.org (TG §11 adım 3)
 
@@ -270,7 +271,8 @@ yerelde okunamaması beklenir.
        (tablolar silinip yedektekiyle kurulur; sonunda manifest doğrulaması; uygulama önbelleği temizlenir).
 4. [ ] Medya gerekiyorsa önce geçici dizine açılır ve karşılaştırılarak taşınır:
        `… --medya=../app-data/geri-medya`, ardından `public_html/public/media` ile değiştirilir; dosya sayısı
-       manifestteki `media.count` ile karşılaştırılır.
+       manifestteki `media.count` ile karşılaştırılır (`public/media/.htaccess` bu sayıya dahil değildir;
+       eksikse `php public_html/artisan app:prepare-directories` yeniden yazar).
 5. [ ] `php public_html/artisan up`; `/health` ve `@duman` senaryoları.
 
 ## 12. Etkinlik formu, bot doğrulaması ve WhatsApp (Dalga D; [kararlar.md K-D1-04, K-D2-01..11](kararlar.md))

@@ -26,7 +26,7 @@
                     @foreach ($series as $item)
                         <div class="card" data-test="podcast-karti">
                             <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Mic])</div>
-                            <h3>{{ $item->title }}</h3>
+                            <h2>{{ $item->title }}</h2>
                             <p>Aykut Tosun</p>
                             <div class="listen">
                                 @if ($item->spotify_url !== null)

@@ -161,20 +161,21 @@ final readonly class DashboardData
                 ->limit($limit)
                 ->get(['id', 'title', 'slug', 'status', 'published_at', 'starts_at', 'ends_at', 'medium', 'capacity', 'registration_required', 'cancelled_at']);
 
+            $zoomEventIds = array_values(array_map(
+                static fn (Event $event): int => $event->id,
+                array_filter($events->all(), static fn (Event $event): bool => $event->medium === EventMedium::Zoom && $event->cancelled_at === null),
+            ));
+            $summaries = $messaging->summaries($zoomEventIds, TemplateType::ZoomLink);
             $rows = [];
 
             foreach ($events as $event) {
-                $whatsapp = null;
-
-                if ($event->medium === EventMedium::Zoom && $event->cancelled_at === null) {
-                    $summary = $messaging->summary($event, TemplateType::ZoomLink);
-                    $whatsapp = [
-                        'delivered' => $summary->delivered(),
-                        'failed' => $summary->failed(),
-                        'in_progress' => $summary->inProgress(),
-                        'not_sent' => $summary->notSent(),
-                    ];
-                }
+                $summary = $summaries[$event->id] ?? null;
+                $whatsapp = $summary === null ? null : [
+                    'delivered' => $summary->delivered(),
+                    'failed' => $summary->failed(),
+                    'in_progress' => $summary->inProgress(),
+                    'not_sent' => $summary->notSent(),
+                ];
 
                 $rows[] = [
                     'key' => 'etkinlik:'.$event->id,

@@ -29,22 +29,55 @@ final class EventMessaging
 
     public function summary(Event $event, TemplateType $type): MessagingSummary
     {
-        $registrations = EventRegistration::query()->where('event_id', $event->id);
-        $total = (clone $registrations)->count();
-        $approved = (clone $registrations)->approved()->count();
+        return $this->summaries([$event->id], $type)[$event->id];
+    }
 
-        /** @var array<string, int> $counts */
-        $counts = MessageDelivery::query()
-            ->where('event_id', $event->id)
+    /**
+     * Birden çok etkinliğin mesaj durum özetini sabit sorgu sayısıyla (3 toplu sorgu) döndürür (N+1 yok).
+     *
+     * @param  list<int>  $eventIds
+     * @return array<int, MessagingSummary>
+     */
+    public function summaries(array $eventIds, TemplateType $type): array
+    {
+        $eventIds = array_values(array_unique($eventIds));
+
+        if ($eventIds === []) {
+            return [];
+        }
+
+        $totals = [];
+        $approved = [];
+
+        foreach (EventRegistration::query()
+            ->toBase()
+            ->whereIn('event_id', $eventIds)
+            ->selectRaw('event_id, COUNT(*) as total_count, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as approved_count', [RegistrationStatus::Approved->value])
+            ->groupBy('event_id')
+            ->get() as $row) {
+            /** @var object{event_id: int|string, total_count: int|string, approved_count: int|string|null} $row */
+            $id = (int) $row->event_id;
+            $totals[$id] = (int) $row->total_count;
+            $approved[$id] = (int) ($row->approved_count ?? 0);
+        }
+
+        $counts = [];
+
+        foreach (MessageDelivery::query()
+            ->whereIn('event_id', $eventIds)
             ->latestPerRegistration($type)
-            ->selectRaw('status, COUNT(*) as aggregate')
-            ->groupBy('status')
-            ->pluck('aggregate', 'status')
-            ->map(static fn (mixed $count): int => (int) $count)
-            ->all();
+            ->toBase()
+            ->selectRaw('event_id, status, COUNT(*) as aggregate')
+            ->groupBy('event_id', 'status')
+            ->get() as $row) {
+            /** @var object{event_id: int|string, status: string, aggregate: int|string} $row */
+            $counts[(int) $row->event_id][(string) $row->status] = (int) $row->aggregate;
+        }
 
-        $withoutMessage = EventRegistration::query()
-            ->where('event_id', $event->id)
+        $withoutMessage = [];
+
+        foreach (EventRegistration::query()
+            ->whereIn('event_id', $eventIds)
             ->approved()
             ->whereNotExists(static function (QueryBuilder $delivery) use ($type): void {
                 $delivery->selectRaw('1')
@@ -52,9 +85,26 @@ final class EventMessaging
                     ->whereColumn('message_deliveries.event_registration_id', 'event_registrations.id')
                     ->where('message_deliveries.template_type', $type->value);
             })
-            ->count();
+            ->toBase()
+            ->selectRaw('event_id, COUNT(*) as aggregate')
+            ->groupBy('event_id')
+            ->get() as $row) {
+            /** @var object{event_id: int|string, aggregate: int|string} $row */
+            $withoutMessage[(int) $row->event_id] = (int) $row->aggregate;
+        }
 
-        return new MessagingSummary($total, $approved, $counts, $withoutMessage);
+        $summaries = [];
+
+        foreach ($eventIds as $id) {
+            $summaries[$id] = new MessagingSummary(
+                $totals[$id] ?? 0,
+                $approved[$id] ?? 0,
+                $counts[$id] ?? [],
+                $withoutMessage[$id] ?? 0,
+            );
+        }
+
+        return $summaries;
     }
 
     /**

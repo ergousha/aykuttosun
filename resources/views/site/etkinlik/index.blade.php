@@ -21,11 +21,11 @@
         <div class="wrap narrow">
             @if ($events === [])
                 <div class="card center" data-test="etkinlik-yok">
-                    <h3>Yaklaşan etkinlikler</h3>
+                    <h2>Yaklaşan etkinlikler</h2>
                     <p>{{ $emptyMessage }}</p>
                 </div>
             @else
-                <h3>Yaklaşan etkinlikler</h3>
+                <h2 class="etkinlik-bolum-baslik">Yaklaşan etkinlikler</h2>
                 <div data-test="etkinlik-listesi">
                     @foreach ($events as $event)
                         @include('site.etkinlik.partials.kart', ['event' => $event])

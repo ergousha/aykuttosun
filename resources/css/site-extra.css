@@ -28,7 +28,7 @@
  * ve koyu zeminli kutular (karşılama, Günün Sözü, kardeş site) eski renkte kalır. Simgeler ve süsler değişmez.
  */
 :root {
-    --gold-text: color-mix(in srgb, var(--gold) 65%, var(--ink));
+    --gold-text: color-mix(in srgb, var(--gold) 55%, var(--ink));
 }
 
 :root[data-theme='dark'] {
@@ -45,8 +45,25 @@
 .row .num,
 .tag,
 .r-sign,
-.drawer-group {
+.drawer-group,
+.tabbar .on {
     color: var(--gold-text);
+}
+
+/* Sayfa açılışındaki opacity: 0 animasyonu LCP boyamasını 300 ms ve yükleme sonrasına geciktiriyordu. */
+.fade {
+    animation: none;
+}
+
+/* /uygulama ilk boyamada yalnızca etkin işletim sistemi sekmesini gösterir (CLS = 0). */
+html[data-os='ios'] [data-os-pane]:not([data-os-pane='ios']),
+html[data-os='android'] [data-os-pane]:not([data-os-pane='android']),
+html[data-os='desktop'] [data-os-pane]:not([data-os-pane='desktop']) {
+    display: none;
+}
+
+.card h2 {
+    font-size: 1.4rem;
 }
 
 .td-link .eyebrow {
@@ -119,7 +136,8 @@
 
 .fn-back {
     color: var(--accent);
-    text-decoration: none;
+    text-decoration: underline;
+    text-underline-offset: 2px;
     margin-left: 4px;
 }
 

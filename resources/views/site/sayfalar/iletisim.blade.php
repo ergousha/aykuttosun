@@ -20,7 +20,7 @@
             <div class="grid g2">
                 @foreach ([ContactGroup::School, ContactGroup::Author] as $group)
                     <div class="card" data-test="iletisim-{{ $group->value }}">
-                        <h3>{{ $contact->heading($group) }}</h3>
+                        <h2>{{ $contact->heading($group) }}</h2>
                         <div class="contact-list">
                             @foreach ($columns[$group->value] as $channel)
                                 <a href="{{ $channel->href() }}"

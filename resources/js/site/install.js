@@ -42,6 +42,7 @@ function install() {
 }
 
 function selectOs(os) {
+    document.documentElement.dataset.os = os;
     document.querySelectorAll('[data-os-tab]').forEach((tab) => {
         const on = tab.dataset.osTab === os;
         tab.classList.toggle('on', on);

@@ -9,7 +9,7 @@
     display: inline-flex;
     gap: 5px;
     align-items: center;
-    color: var(--gold);
+    color: var(--gold-text);
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.04em;

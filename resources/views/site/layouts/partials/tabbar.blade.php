@@ -12,7 +12,8 @@
             @include('site.partials.icon', ['icon' => $item->icon ?? SiteIcon::Document])<span>{{ $item->label }}</span>
         </a>
     @endforeach
-    <button id="tabMenu" type="button" aria-controls="drawer" data-menu-open data-test="tabbar-menu">
+    <button id="tabMenu" type="button" aria-expanded="false" aria-controls="drawer" data-menu-open
+        data-test="tabbar-menu">
         @include('site.partials.icon', ['icon' => SiteIcon::Menu])<span>Menü</span>
     </button>
 </nav>

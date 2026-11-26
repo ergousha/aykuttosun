@@ -43,12 +43,12 @@ test('podcastler yalnızca görünür ve podcast bağlantısı olan serileri lis
     $podcasts = TalkSeries::query()->visible()->withPodcast()->ordered()->pluck('title')->all();
 
     $html = (string) $this->get('/podcastler')->assertOk()->getContent();
-    preg_match_all('#data-test="podcast-karti">.*?<h3>([^<]+)</h3>#s', $html, $cards);
+    preg_match_all('#data-test="podcast-karti">.*?<h2>([^<]+)</h2>#s', $html, $cards);
 
     expect($podcasts)->not->toBe([])
         ->and(array_map(static fn (string $title): string => html_entity_decode($title, ENT_QUOTES), $cards[1]))->toBe($podcasts);
 
     TalkSeries::query()->where('title', $podcasts[0])->firstOrFail()->update(['status' => ContentStatus::Draft, 'published_at' => null]);
 
-    $this->get('/podcastler')->assertOk()->assertDontSee('<h3>'.e($podcasts[0]).'</h3>', false);
+    $this->get('/podcastler')->assertOk()->assertDontSee('<h2>'.e($podcasts[0]).'</h2>', false);
 })->group('TG-APP-13', 'TG-APP-24');

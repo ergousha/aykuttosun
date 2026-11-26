@@ -33,8 +33,8 @@ final class WhatsAppColumns
         return TextColumn::make('whatsapp_status')
             ->label('WhatsApp')
             ->badge()
-            ->getStateUsing(static fn (EventRegistration $record): ?DeliveryStatus => self::statusOf($record))
-            ->placeholder(self::NOT_SENT_LABEL)
+            ->getStateUsing(static fn (EventRegistration $record): DeliveryStatus|string => self::statusOf($record) ?? self::NOT_SENT_LABEL)
+            ->color(static fn (DeliveryStatus|string $state): string => $state instanceof DeliveryStatus ? $state->getColor() : 'gray')
             ->extraAttributes(['data-test' => 'whatsapp-durumu']);
     }
 

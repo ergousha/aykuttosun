@@ -229,7 +229,7 @@ test('iletişim sayfasında yalnızca başlıklar düzenlenir; zorunlu alanlar b
         ->call('save')
         ->assertHasNoFormErrors();
 
-    $this->get('/iletisim')->assertOk()->assertSee('<h1>Bize Ulaşın</h1>', false)->assertSee('<h3>Okul</h3>', false);
+    $this->get('/iletisim')->assertOk()->assertSee('<h1>Bize Ulaşın</h1>', false)->assertSee('<h2>Okul</h2>', false);
 });
 
 test('sürüm geçmişinden önceki biyografi sürümüne dönülür', function (): void {

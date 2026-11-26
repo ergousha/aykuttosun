@@ -38,6 +38,13 @@
         if (t) {
             d.dataset.theme = t;
         }
+        var ua = navigator.userAgent;
+        d.dataset.os =
+            /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ?
+            'ios' :
+            /Android/i.test(ua) ?
+            'android' :
+            'desktop';
     })(document.documentElement);
 </script>
 <title>{{ $title }}</title>

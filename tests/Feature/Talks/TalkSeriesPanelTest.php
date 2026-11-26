@@ -145,7 +145,7 @@ test('podcast bağlantıları panelden kaldırılınca seri Podcastler sayfasın
     ]);
 
     auth()->logout();
-    $this->get('/podcastler')->assertSee('<h3>İrfan Sohbetleri</h3>', false);
+    $this->get('/podcastler')->assertSee('<h2>İrfan Sohbetleri</h2>', false);
     $this->actingAs($this->editor);
 
     Livewire::test(EditTalkSeries::class, ['record' => $series->getRouteKey()])
@@ -157,7 +157,7 @@ test('podcast bağlantıları panelden kaldırılınca seri Podcastler sayfasın
         ->and($series->apple_podcasts_url)->toBeNull();
 
     auth()->logout();
-    $this->get('/podcastler')->assertDontSee('<h3>İrfan Sohbetleri</h3>', false);
+    $this->get('/podcastler')->assertDontSee('<h2>İrfan Sohbetleri</h2>', false);
 })->group('TG-APP-13', 'TG-APP-24');
 
 test('tablo elle sıralanır; sıralama denetim kaydı yazar ve önbelleği yeniler', function (): void {

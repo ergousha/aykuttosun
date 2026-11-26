@@ -26,7 +26,7 @@
                     @foreach ($series as $item)
                         <a class="card" href="{{ $item->path() }}" data-test="sohbet-karti">
                             <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::PlayTriangle])</div>
-                            <h3>{{ $item->title }}</h3>
+                            <h2>{{ $item->title }}</h2>
                             <p>{{ $item->excerpt() }}</p>
                             <span class="more">Sohbet sayfasına git @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
                         </a>

@@ -3786,7 +3786,9 @@ yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
      önceden yüklenmiyordu.
 - **Karar:**
   - `install-toast.blade.php` görseline `loading="lazy" decoding="async"` eklendi.
-  - `public/.htaccess` içine `<IfModule mod_deflate.c> AddOutputFilterByType DEFLATE image/svg+xml </IfModule>` eklendi.
+  - `public/.htaccess` içine `<IfModule mod_deflate.c>` bloğuyla `image/svg+xml` yanında Apache'nin varsayılan `text/html`,
+    `text/css`, `application/javascript`, `application/json`, `application/rss+xml`, `text/xml` ve `application/xml`
+    MIME türleri de eklendi (`.htaccess` içindeki `AddOutputFilterByType` sunucu düzeyindeki `deflate.conf` listesini geçersiz kıldığı için).
   - `risale.blade.php` kapak görseline `:priority="true"` (`loading="eager"`, `fetchpriority="high"`) yanında
     `@push('head')` ile `<link rel="preload" as="image" ... fetchpriority="high">` eklendi.
   - `head.blade.php` içinde `@vite` ve `@stack('head')` sırasının **ardından** yalnızca 2 `latin` alt kümesi yazı tipi

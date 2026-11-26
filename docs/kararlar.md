@@ -3731,3 +3731,24 @@ yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
 - **Karar:** `public/media/.htaccess` dosyası `app:prepare-directories` tarafından üretildiği için `public/media`
   dosya sayımında `+1` fark oluşturuyordu; `docs/gecis.md` §1 ve §11'de medya dosya sayımı `.htaccess` hariç
   tutulacak şekilde (`! -name .htaccess`) netleştirildi ki yedek manifestindeki `media.count` ile birebir eşleşsin.
+
+
+## E-E – Dalga E entegrasyonu (26-11-2026)
+
+### K-EE-01 · Eski `listen_counts` tablosunun kaldırılması (`K-DD-04`, `TG-DB-02`)
+- **Bağlam:** Dalga D3/D-D1 sonrasında dinleme sayıları `content_stats_daily.listens` kolonuna taşındı ve çalışma zamanı
+  kodunda (`app/`, `routes/`, `config/`) `listen_counts` tablosuna hiçbir okuma/yazma kalmadı (`K-DD-04`).
+- **Karar:** `database/migrations/2026_11_26_120000_drop_listen_counts_table.php` eklendi; `up()` eski `listen_counts`
+  tablosunu kaldırır, `down()` ise `TG-DB-03` gidiş-dönüş denetimi için eski şemayı yeniden kurar. `docs/uygulama-plani.md`
+  §3 ve §5 güncellendi. `tests/Feature/Statistics/ListenCountsRemovedTest.php` tablonun kaldırıldığını,
+  `ListenCounter` üzerinden `content_stats_daily.listens` artışını ve tek adımlı geri alma/ileri alma döngüsünü doğrular.
+
+### K-EE-02 · E2 ve E4 sonrası izlenebilirlik matrisinin güncellenmesi
+- **Karar:** E2 (`K-E2-01`) ile `TG-CFG-05` (`APP_DEBUG=true` iken üretimde `/health` 500 yanıtı) düzeltilip `HealthTest`
+  ile test edildiğinden ve E4 ile `yonetici:olustur` (`CreateAdminCommand`) ile `docs/gecis-provasi.md` eklendiğinden,
+  `tests/gereksinim-matrisi.php` güncellenerek `docs/gereksinim-matrisi.md` yeniden üretildi (`TG-CFG-05`: `kısmen` →
+  `karşılandı`; toplam `karşılandı`: 102, `elle doğrulanacak`: 7, `kapsam dışı`: 2, `kısmen`: 0).
+
+### K-EE-03 · Kabul raporu ve sahibine kalan işler (`E5`)
+- **Karar:** TG §12 kabul kriterlerinin, yalnızca depo sahibinin yapabileceği dış ortam adımlarının ve `kararlar.md` ile
+  plan §9'daki açık konuların güncel durumu [kabul-raporu.md](kabul-raporu.md) belgesinde toplandı.

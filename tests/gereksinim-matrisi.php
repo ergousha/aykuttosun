@@ -201,7 +201,7 @@ function scanTests(string $root): array
 function curatedCodeMap(): array
 {
     return [
-        'TG-APP-01' => ['app/Domain/Access/RoleName.php', 'app/Policies/ContentPolicy.php', 'app/Filament/Resources/Users/UserResource.php'],
+        'TG-APP-01' => ['app/Domain/Access/RoleName.php', 'app/Policies/ContentPolicy.php', 'app/Filament/Resources/Users/UserResource.php', 'app/Console/Commands/CreateAdminCommand.php'],
         'TG-APP-02' => ['app/Domain/Publishing/PublicationStateMachine.php', 'app/Models/Concerns/HasPublication.php'],
         'TG-APP-03' => ['app/Domain/Publishing/PreviewUrl.php', 'app/Http/Middleware/VerifyPreviewSignature.php', 'app/Filament/Actions/PreviewAction.php'],
         'TG-APP-04' => ['app/Models/Revision.php', 'app/Models/Concerns/HasRevisions.php'],
@@ -233,7 +233,7 @@ function curatedCodeMap(): array
         'TG-CFG-02' => ['app/Foundation/Application.php'],
         'TG-CFG-03' => ['config/app.php', 'config/security.php'],
         'TG-CFG-04' => ['app/Foundation/Application.php', 'app/Console/Commands/PrepareDirectoriesCommand.php'],
-        'TG-CFG-05' => ['app/Providers/SecurityServiceProvider.php', 'app/Support/Health/HealthCheck.php'],
+        'TG-CFG-05' => ['app/Providers/SecurityServiceProvider.php', 'app/Http/Controllers/HealthController.php', 'app/Support/Health/HealthCheck.php'],
         'TG-CFG-06' => ['.githooks/pre-commit', '.gitleaks.toml', '.github/workflows/security.yml'],
         'TG-CFG-09' => ['app/Models/Setting.php', 'app/Models/Event.php', 'app/Models/User.php'],
         'TG-CFG-10' => ['app/Domain/WhatsApp/WhatsAppSettings.php', 'config/services.php'],
@@ -277,7 +277,7 @@ function curatedCodeMap(): array
         'TG-GIT-09' => ['.github/scripts/etiketle.sh', '.github/rulesets/surum-etiketleri.json'],
         'TG-GIT-10' => ['.github/rulesets'],
         'TG-GIT-12' => ['.githooks/pre-commit', 'Makefile'],
-        'TG-MIG-02' => ['docs/gecis.md'],
+        'TG-MIG-02' => ['docs/gecis.md', 'docs/gecis-provasi.md'],
         'TG-SEC-01' => ['config/hashing.php', 'app/Providers/SecurityServiceProvider.php'],
         'TG-SEC-02' => ['app/Domain/Security/LockoutSchedule.php', 'app/Support/Auth/LoginThrottle.php', 'app/Filament/Auth/Login.php'],
         'TG-SEC-03' => ['app/Filament/Auth/RequestPasswordReset.php', 'app/Filament/Auth/ResetPassword.php', 'app/Support/Auth/SessionTerminator.php'],
@@ -319,10 +319,6 @@ function nonTestStatuses(): array
             'status' => 'elle doğrulanacak',
             'reason' => '.env.example ve .gitignore depoda bulunur; canlı .env dosyalarının sunucudaki boşluk/izin durumu kurulumda doğrulanır.',
         ],
-        'TG-CFG-05' => [
-            'status' => 'kısmen',
-            'reason' => 'SecurityServiceProvider üretimde app.debug=false zorlar; /health uç noktası ise APP_DEBUG=true ise 500 döndürmez (yalnızca DB/migration denetler), üretim .env değerleri geçişte doğrulanır.',
-        ],
         'TG-CFG-07' => [
             'status' => 'elle doğrulanacak',
             'reason' => 'Hostinger hPanel veritabanı kullanıcı yetkileri ve Remote MySQL kapalı ayarı sunucu panelinde doğrulanır.',
@@ -361,7 +357,7 @@ function nonTestStatuses(): array
         ],
         'TG-MIG-02' => [
             'status' => 'karşılandı',
-            'reason' => 'Geçiş günü kontrol listesi docs/gecis.md içinde tutulur ve Dalga D entegrasyonunda güncellenmiştir.',
+            'reason' => 'Geçiş günü kontrol listesi docs/gecis.md içinde tutulur, Dalga E4 geçiş provasıyla (docs/gecis-provasi.md) denenmiş ve güncellenmiştir.',
         ],
     ];
 }

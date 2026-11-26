@@ -31,6 +31,7 @@ final class ParticipantActions
             ->label('Verisini dışa aktar (JSON)')
             ->icon(Heroicon::OutlinedArrowDownTray)
             ->color('gray')
+            ->authorize(static fn (Participant $record): bool => Gate::allows('exportData', $record))
             ->visible(static fn (Participant $record): bool => Gate::allows('exportData', $record))
             ->extraAttributes(['data-test' => 'katilimci-disari-aktar'])
             ->action(static function (Participant $record): StreamedResponse {
@@ -51,6 +52,7 @@ final class ParticipantActions
             ->label('Verisini sil')
             ->icon(Heroicon::OutlinedTrash)
             ->color('danger')
+            ->authorize(static fn (Participant $record): bool => Gate::allows('erase', $record))
             ->visible(static fn (Participant $record): bool => Gate::allows('erase', $record))
             ->requiresConfirmation()
             ->modalHeading('Katılımcının kişisel verisi silinsin mi?')

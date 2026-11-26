@@ -55,6 +55,9 @@ const contentPanelPages = [
     '/panel/engellenenler/create',
     '/panel/onay-metinleri',
     '/panel/etkinlik-ayarlari',
+    // WhatsApp (D2): şablonlar ve gönderim ekranı.
+    '/panel/mesaj-sablonlari',
+    '/panel/whatsapp-gonderimi',
 ];
 const contentPanelModals = [
     ['edit:/panel/makaleler', 'Sürüm geçmişi'],
@@ -93,6 +96,9 @@ const accounts = [
             '/panel/sayfalar/create',
             'edit:/panel/sayfalar',
             '/panel/onay-metinleri/create',
+            '/panel/mesaj-sablonlari/create',
+            'edit:/panel/mesaj-sablonlari',
+            '/panel/whatsapp-ayarlari',
             ...contentPanelPages,
             // D3: yönetim ekranları (grafik dahil).
             '/panel/yedekler',

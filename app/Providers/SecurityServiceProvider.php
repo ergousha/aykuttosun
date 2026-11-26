@@ -91,7 +91,9 @@ class SecurityServiceProvider extends ServiceProvider
     public function boot(Config $config): void
     {
         // Üretimde hata ayıklama modu hiçbir koşulda açılmaz: hata sayfaları yığın izi, dosya yolu veya sürüm
-        // göstermez (TG-SEC-18).
+        // göstermez (TG-SEC-18). Açılışta APP_DEBUG=true idiyse /health (TG-CFG-05) bunu 500 ile bildirir.
+        $config->set('security.debug_enabled', $config->get('app.debug') === true);
+
         if ($this->app->isProduction()) {
             $config->set('app.debug', false);
         }

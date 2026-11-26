@@ -36,3 +36,7 @@
     Header unset X-Powered-By
     Header setifempty X-Content-Type-Options "nosniff"
 </IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>

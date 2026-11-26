@@ -276,13 +276,14 @@ test('okuyucu ve liste sabit sayıda sorguyla çizilir (N+1 yok); uzun risale h�
         ->and($elapsedMs)->toBeLessThan(1500);
 });
 
-test('risale okuyucusunda kapak görseli LCP için öncelikli yüklenir', function (): void {
+test('risale okuyucusunda kapak görseli LCP için öncelikli ve head ön yüklemeli yüklenir', function (): void {
     KulliyatFixtures::withMedia(KulliyatFixtures::book());
 
     $html = kulliyatPage('/risale/ihsan');
 
     expect($html)
+        ->toMatch('/<link rel="preload" as="image"[^>]+fetchpriority="high">/')
         ->toContain('fetchpriority="high"')
         ->toContain('loading="eager"')
-        ->not->toContain('loading="lazy"');
+        ->not->toMatch('/<div class="r-intro">(?:(?!<\/picture>).)*loading="lazy"/s');
 })->group('TG-TST-10', 'TG-APP-24');

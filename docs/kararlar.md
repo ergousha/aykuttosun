@@ -3774,13 +3774,22 @@ yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
   önce `cy.document().its('fonts.ready')` beklenir. Dinleyici hâlâ tüm istekleri (`**`) yakalar; eşik veya denetim
   gevşetilmedi.
 
-### K-ED-03 · Yazı tipi ön yüklemesinin kaldırılması ve risale kapak LCP önceliği (`TG-APP-24`)
-- **Sorun:** Son commit üzerindeki Lighthouse mobil ölçümünde 20 URL'den 19'u tüm eşikleri geçerken `/risale/insan`
-  sayfasında LCP `2635 ms` (`< 2500 ms` eşiğinin üzerinde) ölçüldü; `lcp-breakdown-insight` ve `network-requests`
-  incelemesi LCP öğesinin 2,6 KB boyutundaki kapak görseli olduğunu gösterdi. `head.blade.php` içinde `@vite` CSS/JS
-  öncesinde yer alan `<link rel="preload" as="font">` etiketleri 4G simülasyonunda (1,6 Mbps) kritik CSS (`10,8 KB`)
-  ve kapak görseliyle bant genişliğinde yarışarak boyamayı geciktiriyordu (`fonts.css` zaten `font-display: swap`
-  kullanır); `risale.blade.php` kapak görseli de varsayılan `loading="lazy"` ile çiziliyordu.
-- **Karar:** `head.blade.php` içindeki `<link rel="preload" as="font">` bloğu kaldırıldı; `risale.blade.php` kapak
-  görselinde `:priority="true"` (`loading="eager"`, `fetchpriority="high"`) etkinleştirildi. Gerileme testleri
-  `KulliyatSiteTest` ve `SiteLayoutTest` içinde yer alır.
+### K-ED-03 · SVG gzip, tembel toast ikonu, risale kapak ön yüklemesi ve yazı tipi sırası (`TG-APP-24`)
+- **Sorun:** Lighthouse mobil ölçümünde (simüle 4G, 1,6 Mbps) iki etken bütçeyi zorluyordu:
+  1. `head.blade.php` içinde `@vite` öncesinde yer alan yazı tipi ön yüklemeleri kritik CSS ve LCP görseliyle
+     bant genişliğinde yarışıp `/risale/insan` LCP süresini `2561–2635 ms` (`< 2500 ms` üzeri) bandına itiyordu;
+     ancak `latin` yazı tipi ön yüklemesi tamamen kaldırıldığında `/makale/sabrin-kiymeti` geç font değişimi
+     nedeniyle `perf = 0.89` (`>= 0.90` altı) skoruna geriledi.
+  2. Gizli kurulum bildirimindeki (`install-toast.blade.php`) 22,5 KB `icon-192.png` tüm sayfalarda `eager`
+     yükleniyor, `public/.htaccess` içinde `image/svg+xml` için `mod_deflate` olmadığı için 16,9 KB başlık logosu
+     sıkıştırılmadan (~4,5 KB yerine 16,9 KB) taşınıyor ve `risale.blade.php` kapak görseli `<head>` içinde
+     önceden yüklenmiyordu.
+- **Karar:**
+  - `install-toast.blade.php` görseline `loading="lazy" decoding="async"` eklendi.
+  - `public/.htaccess` içine `<IfModule mod_deflate.c> AddOutputFilterByType DEFLATE image/svg+xml </IfModule>` eklendi.
+  - `risale.blade.php` kapak görseline `:priority="true"` (`loading="eager"`, `fetchpriority="high"`) yanında
+    `@push('head')` ile `<link rel="preload" as="image" ... fetchpriority="high">` eklendi.
+  - `head.blade.php` içinde `@vite` ve `@stack('head')` sırasının **ardından** yalnızca 2 `latin` alt kümesi yazı tipi
+    ön yüklemesi (`source-sans-3-normal-latin.woff2`, `cormorant-garamond-normal-latin.woff2`) kondu (`latin-ext`
+    ön yüklemesi eklenmedi).
+- **Gerileme testleri:** `SiteLayoutTest` ve `KulliyatSiteTest` (`TG-TST-10`, `TG-APP-24`).

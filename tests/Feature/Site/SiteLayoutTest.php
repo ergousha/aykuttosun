@@ -272,10 +272,14 @@ test('görünmeyen içeriğe giden menü öğesi gösterilmez: taslağa alınan 
     expect(linkTexts(siteHtml(), 'drawer-link'))->toContain('Mesnevî-i Şerîf Sohbetleri');
 })->group('TG-APP-02', 'TG-APP-20', 'TG-TST-10');
 
-test('üretim manifesti varken kritik CSS/LCP görseliyle yarışan yazı tipi ön yüklemesi üretilmez', function (): void {
+test('üretim manifesti varken yalnızca latin yazı tipleri CSS sonrasında önceden yüklenir ve kurulum toast görseli tembeldir', function (): void {
+    $this->withVite();
     $dir = sys_get_temp_dir().'/td-public-'.bin2hex(random_bytes(4));
     mkdir($dir.'/build', 0755, true);
     file_put_contents($dir.'/build/manifest.json', json_encode([
+        'resources/css/site.css' => ['file' => 'assets/site.css', 'src' => 'resources/css/site.css', 'isEntry' => true],
+        'resources/css/site-extra.css' => ['file' => 'assets/site-extra.css', 'src' => 'resources/css/site-extra.css', 'isEntry' => true],
+        'resources/js/site.js' => ['file' => 'assets/site.js', 'src' => 'resources/js/site.js', 'isEntry' => true],
         'resources/fonts/source-sans-3-normal-latin.woff2' => ['file' => 'assets/sans-latin.woff2'],
         'resources/fonts/source-sans-3-normal-latin-ext.woff2' => ['file' => 'assets/sans-latin-ext.woff2'],
         'resources/fonts/cormorant-garamond-normal-latin.woff2' => ['file' => 'assets/serif-latin.woff2'],
@@ -294,5 +298,16 @@ test('üretim manifesti varken kritik CSS/LCP görseliyle yarışan yazı tipi �
         @rmdir($dir);
     }
 
-    expect($html)->not->toContain('as="font"');
+    $cssPos = strpos($html, '/build/assets/site-extra.css');
+    $fontPos = strpos($html, 'assets/sans-latin.woff2');
+
+    expect($html)
+        ->toContain('href="/build/assets/sans-latin.woff2" as="font" type="font/woff2" crossorigin')
+        ->toContain('href="/build/assets/serif-latin.woff2" as="font" type="font/woff2" crossorigin')
+        ->not->toContain('latin-ext')
+        ->toContain('loading="lazy"')
+        ->toContain('decoding="async"')
+        ->and($cssPos)->toBeInt()
+        ->and($fontPos)->toBeInt()
+        ->and($fontPos)->toBeGreaterThan($cssPos);
 })->group('TG-TST-10', 'TG-APP-24');

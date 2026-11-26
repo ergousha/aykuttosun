@@ -79,3 +79,20 @@
 
 @vite(['resources/css/site.css', 'resources/css/site-extra.css', 'resources/js/site.js'])
 @stack('head')
+@php
+    // Gövde ve başlık yazı tiplerinin latin alt kümesi CSS ve LCP görselinden sonra önceden yüklenir; geliştirme sunucusunda yok.
+    $fontPreloads = \Illuminate\Support\Facades\Vite::isRunningHot()
+        ? []
+        : array_filter(
+            array_map(
+                [\App\Support\Site\BuildManifest::default(), 'url'],
+                [
+                    'resources/fonts/source-sans-3-normal-latin.woff2',
+                    'resources/fonts/cormorant-garamond-normal-latin.woff2',
+                ],
+            ),
+        );
+@endphp
+@foreach ($fontPreloads as $fontUrl)
+    <link rel="preload" href="{{ $fontUrl }}" as="font" type="font/woff2" crossorigin>
+@endforeach

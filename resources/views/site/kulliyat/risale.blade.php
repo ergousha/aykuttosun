@@ -8,8 +8,20 @@
     use App\Domain\Media\MediaRole;
     use App\Models\BookSeries;
     use App\View\Components\Site\RecordMedia;
+    $cover = $book->firstMedia(MediaRole::Cover);
 @endphp
 @extends('site.layouts.app', ['meta' => $meta])
+
+@if ($cover !== null && $cover->isImage() && $cover->isReady())
+    @push('head')
+        @if ($cover->webpSrcset() !== '')
+            <link rel="preload" as="image" type="image/webp" imagesrcset="{{ $cover->webpSrcset() }}" imagesizes="96px"
+                fetchpriority="high">
+        @else
+            <link rel="preload" as="image" href="{{ $cover->url() }}" fetchpriority="high">
+        @endif
+    @endpush
+@endif
 
 @section('main')
     @include('site.partials.page-head', [
@@ -20,7 +32,7 @@
     <article class="reader" data-test="risale-okuyucu">
         <div class="wrap narrow">
             <div class="r-intro">
-                <x-media.picture :media="$book->firstMedia(MediaRole::Cover)" sizes="96px" :priority="true" :alt="$book->title . ' kapak'" />
+                <x-media.picture :media="$cover" sizes="96px" :priority="true" :alt="$book->title . ' kapak'" />
                 <div>
                     <span class="eyebrow">{{ BookSeries::COLLECTION_NAME }} · {{ $book->seriesShortLabel() }}</span>
                     <p class="muted" data-test="okuma-suresi">Aykut Tosun · {{ $book->readingMinutes() }} dk okuma</p>

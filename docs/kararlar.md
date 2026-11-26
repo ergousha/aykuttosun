@@ -3580,3 +3580,41 @@ uyumsuzluğu); her düzeltmenin bir regresyon testi var (TG-TST-10).
 - **Karar:** `bin/_lib.sh` PHP konteynerlerine `aykuttosun-rector-cache` adlı Docker birimini `/rector-cache` olarak
   bağlar; `rector.php` bu dizin varsa önbelleği orada, git kökünün özetiyle ayrılmış alt dizinde tutar (worktree'ler
   birbirinin önbelleğine yazmaz). Birim yoksa (ör. Docker dışı çalıştırma) eski `.rector-cache` yolu kullanılır.
+
+## E2 – Güvenlik incelemesi (26-11-2026)
+
+### K-E2-01 · Üretimde APP_DEBUG açıkken /health'in 500 vermesi
+- **Sorun:** `SecurityServiceProvider::boot()` üretimde (`APP_ENV=production`) `app.debug` değerini koşulsuz `false`
+  yaptığından, `HealthController` `config('app.debug')` değerini her zaman `false` görüyordu; `.env` içinde
+  `APP_DEBUG=true` unutulduğunda `/health` 200 dönüyor ve `TG-CFG-05` gereksinimi ("üretimde debug açıkken 500")
+  sağlanamıyordu.
+- **Karar:** `SecurityServiceProvider::boot()`, `app.debug` değerini `false` yapmadan hemen önce başlangıç değerini
+  `security.debug_enabled` anahtarına kaydeder; `HealthController` `production`/`staging` ortamlarında `app.debug` veya
+  `security.debug_enabled` `true` ise bilgi sızdırmayan (`{"status":"error"}`, `no-store`, `noindex`) 500 yanıtı verir.
+
+### K-E2-02 · Panel aksiyonlarında çift katmanlı yetkilendirme ve Livewire saldırı testi
+- **Sorun:** `Trash` (`retention`, `forceDelete`, `forceDeleteSelected`) ve `ParticipantActions` (`export`, `erase`)
+  eylemlerinin bazıları yalnızca `visible(...)` ile gizlenmiş veya satır policy'si üzerinden kontrol edilmişti; Filament
+  eylem katmanında açık `->authorize(...)` ve doğrudan Livewire çağrılarını sınayan birleştirilmiş bir Admin yetki
+  regresyon paketi yoktu.
+- **Karar:** `Trash` ve `ParticipantActions` eylemlerine açık `->authorize(...)` ve sunucu tarafı `abort_unless(..., 403)`
+  eklendi; `AdminAuthorizationTest` hem URL hem doğrudan Livewire bileşen/eylem çağrılarıyla Editör rolünü tüm
+  yalnızca-Admin uçlarda sınar (`TG-TST-10`, `TG-APP-01`).
+
+### K-E2-03 · Apache statik varlıklarında X-Content-Type-Options: nosniff
+- **Sorun:** OWASP ZAP taramasında `[10021]` uyarısı Apache'nin PHP'ye düşmeden doğrudan sunduğu statik dosyalarda
+  (`/build/assets/*.woff2`, `/icons/*.png`) `X-Content-Type-Options: nosniff` başlığının bulunmadığını gösterdi.
+- **Karar:** `public/.htaccess` içine `<IfModule mod_headers.c>` bloğunda `Header always setifempty X-Content-Type-Options "nosniff"`
+  eklendi; PHP yanıtları Laravel `SecurityHeaders` başlığını korurken Apache statik dosyaları da `nosniff` taşır.
+
+### K-E2-04 · Kabul edilen düşük riskli ve tasarımsal ZAP / bağımlılık bulguları
+- **Karar:** Aşağıdaki bulgular belgelenmiş risk kabulüyle bırakıldı:
+  - ZAP `[10063]` (`Permissions-Policy` yalnızca statik JS varlığında yok): Tüm HTML belgeleri `Permissions-Policy`
+    taşır.
+  - ZAP `[90004]` (`COEP`/`CORP` yok): `Cross-Origin-Opener-Policy: same-origin` etkindir; `COEP: require-corp`,
+    `youtube-nocookie.com` ve Cloudflare Turnstile gömüleriyle uyumsuzluk çıkarabileceğinden uygulanmaz.
+  - ZAP `[10049]` / `[10049-3]` / `[120000]` (önbelleklenebilir içerik ve `td-theme` / `td-rs` `localStorage`):
+    Kamusal `PageCache` + istek başı taze CSP nonce tasarımı (`K-A2-11`, `K-B1-08`) ve istemci tema/kaydırma
+    tercihleridir; hassas veri içermez.
+  - `npm audit` (8 `moderate` uyarı, tümü `glob`/`minimatch` üzerinden geliştirme araçlarında): Üretim konteynerine
+    yalnızca derlenmiş `public/build` varlıkları girer (`npm audit --audit-level=high` temiz).

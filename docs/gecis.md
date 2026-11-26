@@ -161,7 +161,12 @@ Günlük: `app-data/logs/`. Hata olursa site bakım modunda bırakılmaz; ayrın
       yok" bilgisini gösteriyor (TG-ENV-06).
 - [ ] Gizli yollar 403/404 (TG-ENV-07): deploy.yml'deki `@duman` senaryoları geçti
       (`tests/senaryolar/guvenlik/gizli-yollar.feature`).
-- [ ] İlk yönetici hesabı oluşturuldu (Dalga B1'in komutu/notu).
+- [ ] İlk yönetici hesabı oluşturuldu (üretim paketinde `laravel/tinker` yoktur; SSH ile `public_html` içinde):
+      `php artisan yonetici:olustur` (veya `--ad=… --eposta=… --parola=…`). Parola politikası
+      (`Password::default()`), etkin durum ve `admin` rolü otomatik uygulanır.
+- [ ] **İlk girişte iki adımlı doğrulama (K-B1-07):** Yönetici panele giriş yaptıktan sonra
+      `Profil → Doğrulama uygulaması → Kur` ile TOTP kurulumunu yapar ve üretilen 8 kurtarma kodunu parola
+      yöneticisinde saklar.
 
 ## 8a. Veri aktarımı ve provası (TG §11 adım 4–5, TG-DB-12)
 

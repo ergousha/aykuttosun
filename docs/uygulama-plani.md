@@ -87,7 +87,7 @@ Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır. Ayrınt
 | Sürüm (`RELEASE`) ve deploy sonrası adımlar | `App\Support\Deployment\ReleaseState`, `PostDeploy`, `routes/console.php` `post-deploy` | deploy kökteki `RELEASE`'e commit SHA yazar; `/health` ve deploy sonrası adımlar aynı okuyucuyu kullanır; bakım sayfası `errors::503` (TG-ENV-06, TG-ENV-10, K-B4-03, K-B4-04) |
 | `ContentType` enum + `ContentModels` | `app/Domain/Content`, `app/Support/Content` | içerik türü = morph takma adı (`Relation::morphMap`) = önizleme türü = dinleme sayacı türü; tür → model sınıfı (`::class`, K-C0-01, K-CE-01) |
 | "Sesli Dinle", kart göstergesi, "PDF olarak indir" | `<x-site.sesli-dinle>`, `<x-site.sesli-dinle-simge>`, `<x-site.pdf-indir>` (`App\View\Components\Site`), `resources/js/moduller/sesli-dinle.js` | ses/PDF yoksa işaretleme yok; oynatıcı ilk oynatmada `GET /i/dinle/{tür}/{id}` (TG-APP-21, K-C0-02) |
-| Dinleme sayacı | `content_stats_daily.listens` (`App\Support\Statistics\ContentStatsRecorder::recordListen`), `App\Support\Content\ListenCounter`, `routes/site/dinle.php` | gün (İstanbul) toplamı, atomik artırma, 204 + no-store, `throttle:dinle`; botlar ve önceden getirme sayılmaz (`HumanVisit`). Eski `listen_counts` tablosu artık yazılmaz, sonraki sürümde kaldırılır (TG-APP-25, K-C0-03, K-D3-02, K-DD-04) |
+| Dinleme sayacı | `content_stats_daily.listens` (`App\Support\Statistics\ContentStatsRecorder::recordListen`), `App\Support\Content\ListenCounter`, `routes/site/dinle.php` | gün (İstanbul) toplamı, atomik artırma, 204 + no-store, `throttle:dinle`; botlar ve önceden getirme sayılmaz (`HumanVisit`). Eski `listen_counts` tablosu Dalga E'de kaldırıldı (`2026_11_26_120000`, TG-APP-25, K-C0-03, K-D3-02, K-DD-04, K-EE-01) |
 | Panel içerik kiti | `app/Filament/Content` | `PublicationFields`, `Pages\CreateContentRecord`/`EditContentRecord` (yayın hatası alanın altında), `ContentResource`, `ContentTable`, `RevisionHistoryAction` (TG-APP-01..04, K-C0-04) |
 | Modül varlık yuvaları | `resources/css/moduller/<modül>.css`, `resources/js/moduller/<modül>.js` | her modül yalnızca kendi iki dosyasını düzenler (K-C0-05) |
 | Örnek medya (tohumlar) | `Database\Seeders\Support\FixtureMedia` | `audio()`, `pdf()`, `image()`; idempotent, üretimde ve gerçek diskli testte yüklemez (K-C0-06) |
@@ -157,6 +157,7 @@ Paralel çalışan dalların çakışmaması için her modül yalnızca kendi bl
 | `2026_11_25_090000`… | WhatsApp mesajlaşma (D2: message_templates, message_sends, message_deliveries, webhook_events) |
 | `2026_11_25_100000`… | İstatistik, yedek, arama, çöp kutusu (D3: content_stats_daily, scheduled_task_runs) |
 | `2026_11_25_110000`… | Veri aktarımı (D4: legacy_imports) |
+| `2026_11_26_120000`… | Sağlamlaştırma (Dalga E: eski `listen_counts` tablosunun kaldırılması) |
 
 ## 6. Panel menüsü (Türkçe)
 

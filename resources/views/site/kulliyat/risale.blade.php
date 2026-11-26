@@ -20,7 +20,7 @@
     <article class="reader" data-test="risale-okuyucu">
         <div class="wrap narrow">
             <div class="r-intro">
-                <x-media.picture :media="$book->firstMedia(MediaRole::Cover)" sizes="96px" :alt="$book->title . ' kapak'" />
+                <x-media.picture :media="$book->firstMedia(MediaRole::Cover)" sizes="96px" :priority="true" :alt="$book->title . ' kapak'" />
                 <div>
                     <span class="eyebrow">{{ BookSeries::COLLECTION_NAME }} · {{ $book->seriesShortLabel() }}</span>
                     <p class="muted" data-test="okuma-suresi">Aykut Tosun · {{ $book->readingMinutes() }} dk okuma</p>

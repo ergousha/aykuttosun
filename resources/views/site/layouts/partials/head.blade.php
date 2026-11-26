@@ -78,7 +78,7 @@
 <meta name="apple-mobile-web-app-title" content="{{ $siteName }}">
 
 @php
-    // Gövde ve başlık yazı tiplerinin latin alt kümesi önceden yüklenir (LCP); geliştirme sunucusunda yok.
+    // Gövde ve başlık yazı tiplerinin latin ve latin-ext alt kümeleri önceden yüklenir (LCP); geliştirme sunucusunda yok.
     $fontPreloads = \Illuminate\Support\Facades\Vite::isRunningHot()
         ? []
         : array_filter(
@@ -86,7 +86,9 @@
                 [\App\Support\Site\BuildManifest::default(), 'url'],
                 [
                     'resources/fonts/source-sans-3-normal-latin.woff2',
+                    'resources/fonts/source-sans-3-normal-latin-ext.woff2',
                     'resources/fonts/cormorant-garamond-normal-latin.woff2',
+                    'resources/fonts/cormorant-garamond-normal-latin-ext.woff2',
                 ],
             ),
         );

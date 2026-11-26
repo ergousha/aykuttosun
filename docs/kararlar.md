@@ -3773,3 +3773,13 @@ yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
 - **Karar:** `tests/senaryolar/sozler/adimlar/sozler.js` içinde ağ dinleyici (`cy.intercept('**', ...)`) kurulmadan
   önce `cy.document().its('fonts.ready')` beklenir. Dinleyici hâlâ tüm istekleri (`**`) yakalar; eşik veya denetim
   gevşetilmedi.
+
+### K-ED-03 · Türkçe yazı tipi alt kümesi (`latin-ext`) ön yüklemesi ve risale kapak LCP önceliği (`TG-APP-24`)
+- **Sorun:** Son commit üzerindeki Lighthouse mobil ölçümünde 20 URL'den 19'u tüm eşikleri geçerken `/risale/insan`
+  sayfasında LCP `2635 ms` (`< 2500 ms` eşiğinin üzerinde) ölçüldü; Türkçe başlıklı diğer sayfalar da (`2185–2264 ms`)
+  sınıra yakındı. `head.blade.php` yalnızca `latin` yazı tipi alt kümesini ön yüklüyor, Türkçe karakterleri (`İ`, `ş`, `ğ`,
+  `â`, `î`, `û`) taşıyan `latin-ext.woff2` dosyalarını CSS ayrıştırılana kadar bekletiyordu; `risale.blade.php` ise
+  kapak görselini varsayılan `loading="lazy"` ile çiziyordu.
+- **Karar:** `head.blade.php` içindeki `$fontPreloads` listesine `source-sans-3-normal-latin-ext.woff2` ve
+  `cormorant-garamond-normal-latin-ext.woff2` eklendi; `risale.blade.php` kapak görselinde `:priority="true"`
+  (`loading="eager"`, `fetchpriority="high"`) etkinleştirildi.

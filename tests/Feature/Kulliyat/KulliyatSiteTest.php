@@ -275,3 +275,14 @@ test('okuyucu ve liste sabit sayıda sorguyla çizilir (N+1 yok); uzun risale h�
         ->and(Book::query()->where('slug', 'risale-3')->sole()->tableOfContents())->toHaveCount(180)
         ->and($elapsedMs)->toBeLessThan(1500);
 });
+
+test('risale okuyucusunda kapak görseli LCP için öncelikli yüklenir', function (): void {
+    KulliyatFixtures::withMedia(KulliyatFixtures::book());
+
+    $html = kulliyatPage('/risale/ihsan');
+
+    expect($html)
+        ->toContain('fetchpriority="high"')
+        ->toContain('loading="eager"')
+        ->not->toContain('loading="lazy"');
+})->group('TG-TST-10', 'TG-APP-24');

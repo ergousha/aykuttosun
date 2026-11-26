@@ -271,3 +271,32 @@ test('görünmeyen içeriğe giden menü öğesi gösterilmez: taslağa alınan 
 
     expect(linkTexts(siteHtml(), 'drawer-link'))->toContain('Mesnevî-i Şerîf Sohbetleri');
 })->group('TG-APP-02', 'TG-APP-20', 'TG-TST-10');
+
+test('üretim manifesti varken latin ve latin-ext yazı tipleri önceden yüklenir', function (): void {
+    $dir = sys_get_temp_dir().'/td-public-'.bin2hex(random_bytes(4));
+    mkdir($dir.'/build', 0755, true);
+    file_put_contents($dir.'/build/manifest.json', json_encode([
+        'resources/fonts/source-sans-3-normal-latin.woff2' => ['file' => 'assets/sans-latin.woff2'],
+        'resources/fonts/source-sans-3-normal-latin-ext.woff2' => ['file' => 'assets/sans-latin-ext.woff2'],
+        'resources/fonts/cormorant-garamond-normal-latin.woff2' => ['file' => 'assets/serif-latin.woff2'],
+        'resources/fonts/cormorant-garamond-normal-latin-ext.woff2' => ['file' => 'assets/serif-latin-ext.woff2'],
+    ], JSON_THROW_ON_ERROR));
+
+    $original = public_path();
+    app()->usePublicPath($dir);
+
+    try {
+        $html = siteHtml();
+    } finally {
+        app()->usePublicPath($original);
+        @unlink($dir.'/build/manifest.json');
+        @rmdir($dir.'/build');
+        @rmdir($dir);
+    }
+
+    expect($html)
+        ->toContain('<link rel="preload" href="/build/assets/sans-latin.woff2" as="font" type="font/woff2" crossorigin>')
+        ->toContain('<link rel="preload" href="/build/assets/sans-latin-ext.woff2" as="font" type="font/woff2" crossorigin>')
+        ->toContain('<link rel="preload" href="/build/assets/serif-latin.woff2" as="font" type="font/woff2" crossorigin>')
+        ->toContain('<link rel="preload" href="/build/assets/serif-latin-ext.woff2" as="font" type="font/woff2" crossorigin>');
+})->group('TG-TST-10', 'TG-APP-24');

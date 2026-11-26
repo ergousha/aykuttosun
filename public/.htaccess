@@ -34,5 +34,5 @@
 <IfModule mod_headers.c>
     Header always unset X-Powered-By
     Header unset X-Powered-By
-    Header always setifempty X-Content-Type-Options "nosniff"
+    Header setifempty X-Content-Type-Options "nosniff"
 </IfModule>

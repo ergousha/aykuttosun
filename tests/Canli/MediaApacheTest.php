@@ -68,3 +68,10 @@ test('mp3 dosyasında Range isteği 206 ve doğru Content-Range döner', functio
         ->and($full->getHeaderLine('Accept-Ranges'))->toBe('bytes')
         ->and($full->getHeaderLine('X-Content-Type-Options'))->toBe('nosniff');
 })->group('TG-APP-21');
+
+test('statik varlıklarda tek X-Content-Type-Options: nosniff başlığı döner', function (): void {
+    $response = $this->http->get($this->base.'/icons/icon-192.png');
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and($response->getHeaderLine('X-Content-Type-Options'))->toBe('nosniff');
+})->group('TG-TST-10', 'TG-SEC-09');

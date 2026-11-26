@@ -3752,3 +3752,16 @@ yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
 ### K-EE-03 · Kabul raporu ve sahibine kalan işler (`E5`)
 - **Karar:** TG §12 kabul kriterlerinin, yalnızca depo sahibinin yapabileceği dış ortam adımlarının ve `kararlar.md` ile
   plan §9'daki açık konuların güncel durumu [kabul-raporu.md](kabul-raporu.md) belgesinde toplandı.
+
+
+## E-D – Dalga E doğrulama düzeltmeleri (26-11-2026)
+
+### K-ED-01 · Apache `public/.htaccess` içinde yinelenen `X-Content-Type-Options` başlığının önlenmesi (`TG-SEC-09`, `TG-APP-21`)
+- **Sorun:** E2'de `public/.htaccess` içine eklenen `Header always setifempty X-Content-Type-Options "nosniff"` (`always`
+  başlık tablosu), `public/media/.htaccess` (`resources/stubs/media.htaccess`) içindeki `Header set X-Content-Type-Options "nosniff"`
+  (`onsuccess` başlık tablosu) ile çakışıyordu. `Tests\Canli\MediaApacheTest` `/media/...` yanıtlarında iki başlığın
+  birleştiğini (`nosniff, nosniff`) yakaladı.
+- **Karar:** `public/.htaccess` içindeki yönerge `Header setifempty X-Content-Type-Options "nosniff"` (`onsuccess`
+  tablosu) olarak güncellendi; böylece `public/media/.htaccess` bulunan dosyalarda tek `nosniff` korunur,
+  `/icons/*` ve `/build/*` gibi statik varlıklarda da tek `nosniff` eklenir. `MediaApacheTest` statik varlık kontrolüyle
+  genişletildi (`TG-TST-10`, `TG-SEC-09`).

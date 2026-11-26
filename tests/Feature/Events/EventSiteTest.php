@@ -55,7 +55,7 @@ test('/etkinlikler yaklaşan görünür etkinlikleri başlangıç sırasıyla es
         ->toContain('<title>Etkinlikler | Aykut Tosun</title>')
         ->toContain('<h1>Etkinlikler</h1>')
         ->toContain('<p>Seminerler, sohbet meclisleri ve eğitim programları.</p>')
-        ->toContain('<h3>Yaklaşan etkinlikler</h3>')
+        ->toContain('Yaklaşan etkinlikler</h2>')
         ->toContain('<div class="event-date"> <b>26</b><small>Kas 2026</small> </div>')
         ->toContain('<small>Perşembe · 22:00–23:30 · YouTube</small>')
         ->toContain('href="'.$sooner->path().'"')

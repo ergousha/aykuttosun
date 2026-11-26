@@ -53,12 +53,12 @@
 
             @if (!$event->registrationOpen)
                 <div class="card center" data-test="basvuru-kapali">
-                    <h3>{{ $event->closure?->message() ?? 'Bu etkinlik için başvuru alınmıyor.' }}</h3>
+                    <h2>{{ $event->closure?->message() ?? 'Bu etkinlik için başvuru alınmıyor.' }}</h2>
                     <p><a class="btn sm" href="{{ $event->path }}">Etkinlik sayfasına dön</a></p>
                 </div>
             @elseif ($notice === null)
                 <div class="card center" data-test="basvuru-kapali">
-                    <h3>Başvurular şu an alınamıyor.</h3>
+                    <h2>Başvurular şu an alınamıyor.</h2>
                     <p>Lütfen daha sonra tekrar deneyin veya iletişim sayfasındaki kanallardan bize ulaşın.</p>
                 </div>
             @else

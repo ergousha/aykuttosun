@@ -5,7 +5,7 @@
     display: inline-flex;
     margin-top: 4px;
     overflow: visible;
-    color: var(--gold);
+    color: var(--gold-text);
     font-size: 0.78rem;
     white-space: nowrap;
 }

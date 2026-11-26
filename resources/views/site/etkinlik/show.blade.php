@@ -30,7 +30,7 @@
         <div class="wrap narrow">
             @if ($event->cancelled)
                 <div class="card etkinlik-iptal" role="status" data-test="etkinlik-iptal">
-                    <h3>Bu etkinlik iptal edilmiştir.</h3>
+                    <h2>Bu etkinlik iptal edilmiştir.</h2>
                     @if ($event->cancellationNote !== null)
                         <p>{{ $event->cancellationNote }}</p>
                     @endif

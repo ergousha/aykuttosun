@@ -23,7 +23,7 @@
         <div class="wrap narrow">
             <div class="card center" role="status" data-test="katilim-alindi" data-sonuc="{{ $result->value }}">
                 <div class="card-ico centered">@include('site.partials.icon', ['icon' => SiteIcon::Calendar])</div>
-                <h3>{{ $result->title() }}</h3>
+                <h2>{{ $result->title() }}</h2>
                 <p>{{ $message }}</p>
                 <p class="muted">{{ $event->time->longDate() }} · {{ $event->time->timeRange() }} · {{ $event->place }}</p>
                 <div class="listen listen-center">

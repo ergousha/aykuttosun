@@ -166,10 +166,10 @@ test('iletişim sayfası iki sütunu B3\'ün iletişim kanallarından çizer; ye
         ->assertSeeInOrder([
             '<p>Sorularınız, etkinlik ve kayıt bilgileri için bize ulaşın.</p>',
             '<div class="grid g2">',
-            'data-test="iletisim-okul"', '<h3>İrfan Okulu</h3>', '<div class="contact-list">',
+            'data-test="iletisim-okul"', '<h2>İrfan Okulu</h2>', '<div class="contact-list">',
             '<a href="tel:+905550000001"', '<span class="ci ph">', '<b>Telefon</b>', '<small>0555 000 00 01</small>',
             '<a href="https://www.instagram.com/okul/"', 'target="_blank" rel="noopener"', '<span class="ci ig">',
-            'data-test="iletisim-aykut"', '<h3>Aykut Tosun</h3>', '<span class="ci yt">', '<b>YouTube</b>', '<small>@yazar</small>',
+            'data-test="iletisim-aykut"', '<h2>Aykut Tosun</h2>', '<span class="ci yt">', '<b>YouTube</b>', '<small>@yazar</small>',
         ], false)
         ->assertDontSee('@kapali');
 
@@ -193,9 +193,9 @@ test('uygulama rehberi eski işaretlemeyle ve site.js kancalarıyla çizilir', f
             'Ana Sayfa', 'Mobil Uygulama', '<h1>Telefona Uygulama Olarak Ekleyin</h1>',
             '<div class="app-hero">',
             '<p class="note" data-standalone-note hidden><span class="ok">✓ Harika!</span>',
-            '<div class="card install-native" data-install-native hidden>', '<h3>Tek dokunuşla yükle</h3>', 'data-install-button', 'Uygulamayı Yükle',
+            '<div class="card install-native" data-install-native hidden>', '<h2>Tek dokunuşla yükle</h2>', 'data-install-button', 'Uygulamayı Yükle',
             '<div class="tabs" role="tablist">', 'data-os-tab="ios"', 'iPhone / iPad', 'data-os-tab="android"', 'data-os-tab="desktop"', 'Bilgisayar',
-            'data-os-pane="ios"', '<h3>iPhone ve iPad (Safari)</h3>', '<ol class="steps">', '<li>Bu sayfayı <b>Safari</b> ile açın',
+            'data-os-pane="ios"', '<h2>iPhone ve iPad (Safari)</h2>', '<ol class="steps">', '<li>Bu sayfayı <b>Safari</b> ile açın',
             'data-os-pane="android"', '<span class="kbd">Uygulamayı yükle</span>',
             'data-os-pane="desktop"', 'data-test="qr-code"', '<p class="center muted qr-caption">',
             '<div class="note mt"><b>Neden ekleyeyim?</b>', 'data-share-site', 'Bu bağlantıyı paylaş',

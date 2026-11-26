@@ -158,9 +158,9 @@ test('TG-APP-13: Podcastler sayfası Spotify veya Apple bağlantısı olan gör�
         ->toContain('<title>Podcastler | Aykut Tosun</title>')
         ->toContain('<p>Sohbetleri yolda, evde, dilediğiniz yerde dinleyin.</p>')
         ->toContain('<div class="grid g3" data-test="podcast-listesi">')
-        ->toContain('<h3>Spotify Serisi</h3>')
+        ->toContain('<h2>Spotify Serisi</h2>')
         ->toContain('<a class="btn btn-gold sm" target="_blank" rel="noopener" href="https://open.spotify.com/show/a" data-test="podcast-spotify">Spotify</a>')
-        ->toContain('<h3>Apple Serisi</h3>')
+        ->toContain('<h2>Apple Serisi</h2>')
         ->toContain('<a class="btn sm" target="_blank" rel="noopener" href="https://podcasts.apple.com/tr/podcast/a/id1" data-test="podcast-apple-podcasts">Apple Podcasts</a>')
         ->not->toContain('Yalnız YouTube')
         ->not->toContain('Taslak Podcast')
@@ -175,13 +175,13 @@ test('TG-APP-13: Podcastler sayfası Spotify veya Apple bağlantısı olan gör�
 test('sayfalar tam sayfa önbelleğinden sunulur ve yayın değişince anında yenilenir', function (): void {
     $series = publishedSeries();
 
-    $this->get('/sohbetler')->assertOk()->assertSee('<h3>Mesnevî-i Şerîf Sohbetleri</h3>', false);
-    $cached = queryCount(fn () => $this->get('/sohbetler')->assertOk()->assertSee('<h3>Mesnevî-i Şerîf Sohbetleri</h3>', false));
+    $this->get('/sohbetler')->assertOk()->assertSee('<h2>Mesnevî-i Şerîf Sohbetleri</h2>', false);
+    $cached = queryCount(fn () => $this->get('/sohbetler')->assertOk()->assertSee('<h2>Mesnevî-i Şerîf Sohbetleri</h2>', false));
 
     $series->update(['title' => 'Yeni Ad']);
 
     expect($cached)->toBe(0);
-    $this->get('/sohbetler')->assertOk()->assertSee('<h3>Yeni Ad</h3>', false)->assertDontSee('<h3>Mesnevî-i Şerîf Sohbetleri</h3>', false);
+    $this->get('/sohbetler')->assertOk()->assertSee('<h2>Yeni Ad</h2>', false)->assertDontSee('<h2>Mesnevî-i Şerîf Sohbetleri</h2>', false);
 
     $series->unpublish();
     $this->get('/sohbet/mesnevi')->assertNotFound();

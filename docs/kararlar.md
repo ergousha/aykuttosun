@@ -3580,3 +3580,65 @@ uyumsuzluğu); her düzeltmenin bir regresyon testi var (TG-TST-10).
 - **Karar:** `bin/_lib.sh` PHP konteynerlerine `aykuttosun-rector-cache` adlı Docker birimini `/rector-cache` olarak
   bağlar; `rector.php` bu dizin varsa önbelleği orada, git kökünün özetiyle ayrılmış alt dizinde tutar (worktree'ler
   birbirinin önbelleğine yazmaz). Birim yoksa (ör. Docker dışı çalıştırma) eski `.rector-cache` yolu kullanılır.
+
+## E3 – Performans, erişilebilirlik ve PWA (26-11-2026)
+
+Tüm ölçümler `aykuttosun-e3-prod` (`aykuttosun-app:dev`, `APP_ENV=staging`, `APP_DEBUG=false`, `PAGE_CACHE_ENABLED=true`,
+`CACHE_STORE=file`, `PAGE_CACHE_STORE=file`, `docker/php/app.ini`, `:8083`) üretim-benzeri kabı ve `dev_e3` veritabanı üzerinde
+yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
+
+### K-E3-01 · Ziyaretçi JS paketinden kullanılmayan `@alpinejs/csp` kaldırıldı ve ilk boyama `.fade` / `/uygulama` gecikmeleri giderildi
+- **Sorun:** İlk Lighthouse mobil denetiminde iki yapısal gecikme saptandı:
+  1. `resources/js/site.js` ziyaretçi tarafında hiç kullanılmayan `@alpinejs/csp` paketini (`window.Alpine = Alpine; Alpine.start()`)
+     yüklüyor, `site.js` paketini 84,39 kB (27,69 kB gzip) boyutuna şişiriyor ve Lighthouse'ta "unused-javascript (~23 KiB)" uyarısı veriyordu.
+  2. `resources/css/site.css` içindeki `.fade` animasyonu tüm içeriği ilk boyamada 300 ms `opacity: 0` ile gizlediği için LCP boyamasını geciktiriyordu.
+  3. `/uygulama` sayfasında 3 platform sekmesinin tamamı (`ios`, `android`, `desktop`) ilk boyamada görünür olup `install.js` çalıştıktan sonra
+     ikisi gizlendiği için mobilde yüksek düzen kaymasına (`CLS = 0,486`, `perf = 0,79`) yol açıyordu.
+- **Karar:**
+  - `resources/js/site.js`'ten kullanılmayan `@alpinejs/csp` import/başlatma kaldırıldı; paket **84,39 kB → 13,95 kB** (**4,99 kB gzip**) boyutuna indi.
+  - `resources/css/site.css` dokunulmadan `resources/css/site-extra.css`'te `.fade { animation: none; }` eklendi.
+  - `resources/views/site/layouts/partials/head.blade.php` içi engelleyici başlangıç betiği boyamadan önce `documentElement.dataset.os` değerini
+    belirler; `site-extra.css` etkin olmayan `[data-os-pane]` panellerini ilk boyamadan gizler ve `resources/js/site/install.js` `selectOs()`
+    çağrısında `dataset.os` değerini senkronize tutar (`/uygulama` `perf`: `0,79 → 0,95`, `LCP`: `681 ms`).
+- **Kanıt (Lighthouse mobil, 3 koşum ortancası, 24 URL):** Tüm 24 URL `.lighthouserc.json` eşiklerini geçti: `performance = 0,95–1,00` (`>= 0,90`),
+  `accessibility = 1,00` (`>= 0,90`), `LCP = 642–2195 ms` (`< 2500 ms`), `CLS = 0–0,135`. Tam sayfa önbellekli 22 URL'nin tamamı `X-Page-Cache: HIT`
+  döndürdü; 20 URL doğrudan ilk taramada `ttfb = 31–175 ms`, Docker virtiofs geçici I/O sıçraması yaşayan `/uygulama` ve `/sayfa/sikca-sorulan-sorular`
+  URL'leri tekrar 3-koşum ölçümünde sırasıyla `ttfb = 131 ms` ve `42 ms` (`curl`: `32,7–68,5 ms`), önbelleksiz `/etkinlik/.../katilim` `265 ms` ve
+  `/arama?q=irfan` `101 ms` verdi.
+
+### K-E3-02 · Açık tema kontrastı, başlık hiyerarşisi (`h1 → h2`), klavye odağı ve panel WhatsApp rozeti düzeltildi
+- **Sorun:** `axe-core` taramasında 24 ziyaretçi sayfası × 2 tema (`light`/`dark`) × 2 görünüm (`390x844`/`1280x800`) ve 8 panel ekranında şu bulgular çıktı:
+  - Açık temada `--gold-text` (`%65`), `.tabbar .on` ve `.sesli-dinle-simge` simgesi WCAG AA 4,5:1 eşiğinin altında kalıyordu; `.fn-back` bağlantısının
+    alt çizgisi yoktu (`link-in-text-block`).
+  - Birden fazla sayfada (`yazilar/hub`, `sohbet/index`, `sohbet/podcastler`, `etkinlik/*`, `iletisim`, `uygulama`) `h1` ardından `h2` atlanıp `h3` kullanılıyordu.
+  - `#tabMenu` düğmesinde `aria-expanded` başlangıç özniteliği eksikti.
+  - `/panel/whatsapp-gonderimi` tablosunda "Gönderilmedi" sütunu düşük karşıtlıklı `->placeholder(...)` ile çiziliyordu.
+- **Karar:**
+  - `site-extra.css`'te `--gold-text` `%55` koyulaştırıldı, `.tabbar .on` eklendi, `.fn-back` altı çizgili yapıldı, `.card h2 { font-size: 1.4rem; }` eklendi;
+    `sesli-dinle.css` ve `yazilar.css` simgeleri `var(--gold-text)` kullandı; `tabbar.blade.php` `#tabMenu` için `aria-expanded="false"` eklendi;
+    sıralı alt başlıklar `h2` seviyesine alındı; `WhatsAppColumns.php` `->getStateUsing(...)` ile gerçek `BadgeColumn` metin/renk render'ına çevrildi.
+- **Kanıt:** Son `axe-core` doğrulamasında 24 ziyaretçi sayfasının **tamamında (96 tarama)** ihlal **0** oldu (`publicAxePagesWithViolations: 0`).
+  8 panel ekranında (32 tarama) uygulama/özel bileşen kaynaklı kontrast veya biçim hatası kalmadı (yalnızca Filament çekirdek tablosunun
+  `empty-table-header` / `label-content-name-mismatch` ve callout `h4.fi-callout-heading` bulguları sürer). 7 klavye/odak sınamasının tamamı
+  (`skip-link`, tema geçişi, mobil çekmece `inert`/odak dönüşü, yazı boyutu, paylaşım diyalogu, ses oynatıcı, katılım formu) hatasız geçti (`keyboardFailures: 0`).
+  Kalıcı gerileme testleri `tests/Feature/Site/AccessibilityTest.php` (`TG-TST-10`, `TG-APP-20`, `TG-APP-18`) içine eklendi.
+
+### K-E3-03 · Panel özetinde (`DashboardData::upcomingEvents`) N+1 kaldırıldı; 1x → 10x sorgu bütçesi sabitlendi
+- **Sorun:** `DashboardData::upcomingEvents()` her yaklaşan Zoom etkinliği için `EventMessaging::summary()` çağırarak etkinlik başına 4 ek sorgu (N+1) üretiyordu.
+- **Karar:** `App\Support\WhatsApp\EventMessaging::summaries(array $eventIds, TemplateType $type): array` toplu sorgu yöntemi eklendi (tek seferde 3 `WHERE IN`
+  sorgusu); `DashboardData::upcomingEvents()` ve tekil `summary()` bu yöntemi kullanacak şekilde düzenlendi.
+- **Kanıt (`dev_e3` üzerinde önbelleksiz HTTP isteği):** 1x içerik (`9 makale, 4 risale, 55 söz, 16 etkinlik`) ve 10x içerikte (`90 makale, 40 risale, 550 söz, 160 etkinlik`)
+  sorgu sayıları birebir sabit kaldı:
+  - `/`: `24 → 24` sorgu (`34,45 ms → 18,93 ms`)
+  - `/risale/ihsan`: `7 → 7` sorgu (`116,33 ms → 13,56 ms`)
+  - `/sozler`: `5 → 5` sorgu (`59,37 ms → 157,08 ms`)
+  - `/etkinlikler`: `8 → 8` sorgu (`97,25 ms → 52,38 ms`)
+  - `/panel` (önceki `75` sorgudan düşürülerek): `44 → 44` sorgu (`93,79 ms → 52,29 ms`)
+  Kalıcı testler `tests/Feature/Site/QueryBudgetTest.php` (`TG-APP-24`) içine eklendi.
+
+### K-E3-04 · PWA manifest, Service Worker ve çevrimdışı önbellek kuralları gerçek Chrome'da doğrulandı
+- **Kanıt (`http://localhost:8083`):** `/manifest.webmanifest` HTTP 200 (4 simge, `start_url: "/"`, `display: "standalone"`), `/sw.js` etkinleşti ve sayfayı kontrol
+  etti (`td-shell-8c6afc225535`). Çevrimiçi ziyaret edilen `/risale/ihsan` ve `/sozler` Chrome çevrimdışı modunda (`setOfflineMode(true)`) `td-pages` önbelleğinden
+  tam metinle açıldı; `/etkinlik/ornek-zoom-dersi-basvuruya-acik/katilim` ve `/arama?q=irfan` önbelleğe alınmayıp `/cevrimdisi` yedek sayfasını gösterdi; `/panel`
+  ise Service Worker tarafından tamamen atlanıp ağ hatası verdi.
+

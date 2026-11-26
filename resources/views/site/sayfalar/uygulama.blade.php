@@ -28,7 +28,7 @@
                             {{ $guide->standaloneNote }}</p>
                     @endif
                     <div class="card install-native" data-install-native hidden>
-                        <h3>{{ $guide->installTitle }}</h3>
+                        <h2>{{ $guide->installTitle }}</h2>
                         <p>{{ $guide->installText }}</p>
                         <button type="button" class="btn btn-gold mt" data-install-button
                             data-test="uygulama-yukle">@include('site.partials.icon', ['icon' => SiteIcon::Download]){{ $guide->installButton }}</button>
@@ -42,7 +42,7 @@
                     @foreach ($guide->platforms as $platform)
                         <div class="card" role="tabpanel" data-os-pane="{{ $platform->key }}"
                             data-test="uygulama-adimlari-{{ $platform->testSuffix() }}">
-                            <h3>{{ $platform->heading }}</h3>
+                            <h2>{{ $platform->heading }}</h2>
                             <ol class="steps">
                                 @foreach ($platform->steps as $step)
                                     <li>{!! StepMarkup::render($step) !!}</li>

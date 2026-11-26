@@ -20,19 +20,19 @@
             <div class="grid g3" data-test="yazilar-kartlari">
                 <a class="card" href="/makaleler" data-test="yazilar-makaleler">
                     <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Pen])</div>
-                    <h3>Makaleler</h3>
+                    <h2>Makaleler</h2>
                     <p>{{ $articleCount }} makale · {{ WritingMeta::topics(ContentType::Makale) }}</p>
                     <span class="more">Oku @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
                 </a>
                 <a class="card" href="/denemeler" data-test="yazilar-denemeler">
                     <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Feather])</div>
-                    <h3>Denemeler</h3>
+                    <h2>Denemeler</h2>
                     <p>{{ $essayCount }} deneme · {{ WritingMeta::topics(ContentType::Deneme) }}</p>
                     <span class="more">Oku @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
                 </a>
                 <a class="card" href="{{ route('site.siirler', absolute: false) }}" data-test="yazilar-siirler">
                     <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Quote])</div>
-                    <h3>Şiirler</h3>
+                    <h2>Şiirler</h2>
                     <p>{{ $poemCount }} şiir · {{ WritingMeta::topics(ContentType::Siir) }}</p>
                     <span class="more">Oku @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
                 </a>

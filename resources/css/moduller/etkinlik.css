@@ -4,6 +4,10 @@
  * (--card, --line, --gold, --ink, --muted). Katı CSP: style özniteliği yok.
  */
 
+.etkinlik-bolum-baslik {
+    font-size: 1.4rem;
+}
+
 /* Kart: başlık bağlantısı tüm kartı kaplar (eski satır gibi tıklanır); düğmeler onun üstündedir. */
 .card.event-row.etkinlik-karti {
     position: relative;

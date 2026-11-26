@@ -106,6 +106,7 @@ class Trash extends Page implements HasTable
                 ->label('Saklama süresi')
                 ->icon(Heroicon::OutlinedClock)
                 ->color('gray')
+                ->authorize(fn (): bool => $this->user()->isActiveAdmin())
                 ->visible(fn (): bool => $this->user()->isActiveAdmin())
                 ->fillForm(fn (): array => ['days' => app(TrashBin::class)->retentionDays()])
                 ->schema([
@@ -188,6 +189,7 @@ class Trash extends Page implements HasTable
                     ->modalDescription('Bu işlem geri alınamaz. Bağlı medya bağlantıları da kaldırılır.')
                     ->modalSubmitActionLabel('Kalıcı sil')
                     ->extraAttributes(['data-test' => 'cop-kutusu-kalici-sil'])
+                    ->authorize(fn (array $record): bool => $this->can('forceDelete', (string) $record['key']))
                     ->visible(fn (array $record): bool => $this->can('forceDelete', (string) $record['key']))
                     ->action(function (array $record): void {
                         $this->forceDeleteKeys([(string) $record['key']]);
@@ -208,6 +210,7 @@ class Trash extends Page implements HasTable
                     ->color('danger')
                     ->requiresConfirmation()
                     ->modalDescription('Seçilen kayıtlar kalıcı olarak silinir. Bu işlem geri alınamaz.')
+                    ->authorize(fn (): bool => $this->user()->isActiveAdmin())
                     ->visible(fn (): bool => $this->user()->isActiveAdmin())
                     ->action(function (Collection $records): void {
                         $this->forceDeleteKeys(array_values($records->map(static fn (array $record): string => (string) $record['key'])->all()));
@@ -251,6 +254,8 @@ class Trash extends Page implements HasTable
      */
     private function forceDeleteKeys(array $keys): void
     {
+        abort_unless($this->user()->isActiveAdmin(), 403);
+
         $this->apply($keys, static fn (TrashBin $bin, User $user, Model $record) => $bin->forceDelete($user, $record), 'kalıcı olarak silindi');
     }
 

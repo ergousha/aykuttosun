@@ -272,7 +272,7 @@ test('görünmeyen içeriğe giden menü öğesi gösterilmez: taslağa alınan 
     expect(linkTexts(siteHtml(), 'drawer-link'))->toContain('Mesnevî-i Şerîf Sohbetleri');
 })->group('TG-APP-02', 'TG-APP-20', 'TG-TST-10');
 
-test('üretim manifesti varken latin ve latin-ext yazı tipleri önceden yüklenir', function (): void {
+test('üretim manifesti varken kritik CSS/LCP görseliyle yarışan yazı tipi ön yüklemesi üretilmez', function (): void {
     $dir = sys_get_temp_dir().'/td-public-'.bin2hex(random_bytes(4));
     mkdir($dir.'/build', 0755, true);
     file_put_contents($dir.'/build/manifest.json', json_encode([
@@ -294,9 +294,5 @@ test('üretim manifesti varken latin ve latin-ext yazı tipleri önceden yüklen
         @rmdir($dir);
     }
 
-    expect($html)
-        ->toContain('<link rel="preload" href="/build/assets/sans-latin.woff2" as="font" type="font/woff2" crossorigin>')
-        ->toContain('<link rel="preload" href="/build/assets/sans-latin-ext.woff2" as="font" type="font/woff2" crossorigin>')
-        ->toContain('<link rel="preload" href="/build/assets/serif-latin.woff2" as="font" type="font/woff2" crossorigin>')
-        ->toContain('<link rel="preload" href="/build/assets/serif-latin-ext.woff2" as="font" type="font/woff2" crossorigin>');
+    expect($html)->not->toContain('as="font"');
 })->group('TG-TST-10', 'TG-APP-24');

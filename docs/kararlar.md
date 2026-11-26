@@ -3774,12 +3774,13 @@ yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
   önce `cy.document().its('fonts.ready')` beklenir. Dinleyici hâlâ tüm istekleri (`**`) yakalar; eşik veya denetim
   gevşetilmedi.
 
-### K-ED-03 · Türkçe yazı tipi alt kümesi (`latin-ext`) ön yüklemesi ve risale kapak LCP önceliği (`TG-APP-24`)
+### K-ED-03 · Yazı tipi ön yüklemesinin kaldırılması ve risale kapak LCP önceliği (`TG-APP-24`)
 - **Sorun:** Son commit üzerindeki Lighthouse mobil ölçümünde 20 URL'den 19'u tüm eşikleri geçerken `/risale/insan`
-  sayfasında LCP `2635 ms` (`< 2500 ms` eşiğinin üzerinde) ölçüldü; Türkçe başlıklı diğer sayfalar da (`2185–2264 ms`)
-  sınıra yakındı. `head.blade.php` yalnızca `latin` yazı tipi alt kümesini ön yüklüyor, Türkçe karakterleri (`İ`, `ş`, `ğ`,
-  `â`, `î`, `û`) taşıyan `latin-ext.woff2` dosyalarını CSS ayrıştırılana kadar bekletiyordu; `risale.blade.php` ise
-  kapak görselini varsayılan `loading="lazy"` ile çiziyordu.
-- **Karar:** `head.blade.php` içindeki `$fontPreloads` listesine `source-sans-3-normal-latin-ext.woff2` ve
-  `cormorant-garamond-normal-latin-ext.woff2` eklendi; `risale.blade.php` kapak görselinde `:priority="true"`
-  (`loading="eager"`, `fetchpriority="high"`) etkinleştirildi.
+  sayfasında LCP `2635 ms` (`< 2500 ms` eşiğinin üzerinde) ölçüldü; `lcp-breakdown-insight` ve `network-requests`
+  incelemesi LCP öğesinin 2,6 KB boyutundaki kapak görseli olduğunu gösterdi. `head.blade.php` içinde `@vite` CSS/JS
+  öncesinde yer alan `<link rel="preload" as="font">` etiketleri 4G simülasyonunda (1,6 Mbps) kritik CSS (`10,8 KB`)
+  ve kapak görseliyle bant genişliğinde yarışarak boyamayı geciktiriyordu (`fonts.css` zaten `font-display: swap`
+  kullanır); `risale.blade.php` kapak görseli de varsayılan `loading="lazy"` ile çiziliyordu.
+- **Karar:** `head.blade.php` içindeki `<link rel="preload" as="font">` bloğu kaldırıldı; `risale.blade.php` kapak
+  görselinde `:priority="true"` (`loading="eager"`, `fetchpriority="high"`) etkinleştirildi. Gerileme testleri
+  `KulliyatSiteTest` ve `SiteLayoutTest` içinde yer alır.

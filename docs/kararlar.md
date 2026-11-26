@@ -3580,3 +3580,33 @@ uyumsuzluğu); her düzeltmenin bir regresyon testi var (TG-TST-10).
 - **Karar:** `bin/_lib.sh` PHP konteynerlerine `aykuttosun-rector-cache` adlı Docker birimini `/rector-cache` olarak
   bağlar; `rector.php` bu dizin varsa önbelleği orada, git kökünün özetiyle ayrılmış alt dizinde tutar (worktree'ler
   birbirinin önbelleğine yazmaz). Birim yoksa (ör. Docker dışı çalıştırma) eski `.rector-cache` yolu kullanılır.
+
+## E1 – Gereksinim kapsam denetimi (26-11-2026)
+
+### K-E1-01 · Gereksinim izlenebilirlik matrisi ve kalıcı TG-TST-01 denetimi
+- **Karar:** `tests/gereksinim-matrisi.php` betiği [teknik-gereksinimler.md](gereksinimler/teknik-gereksinimler.md) içindeki
+  tüm `TG-*` kimliklerini çıkarır, uygulama dizinlerini ve testleri (Pest `->group()` çağrıları ile `.feature` `@TG-*`
+  etiketleri) tarayarak [gereksinim-matrisi.md](gereksinim-matrisi.md) belgesini deterministik olarak üretir.
+- Kalıcı izlenebilirlik kapısı `tests/Unit/Altyapi/RequirementTraceabilityTest.php` (`TG-TST-01`) her `TG-APP-*` ve
+  `TG-SEC-*` kimliğinin gerçek savlar (`expect`/`assert`/`O zaman`) içeren, atlanmamış en az bir otomatik test veya
+  senaryo ile eşleştiğini zorlar.
+
+### K-E1-02 · TG-CFG-05 (/health ve APP_DEBUG) ile ortam/süreç gereksinimlerinin durumu
+- **Bulgu:** `SecurityServiceProvider::boot()` üretimde `APP_DEBUG=true` olsa bile `app.debug` değerini `false` yapar;
+  ancak `/health` uç noktası (`HealthCheck`) yalnızca veritabanı ve migration durumunu denetler, `APP_DEBUG=true`
+  durumunda 500 döndürmez. Bu nedenle `TG-CFG-05` matriste `kısmen` olarak işaretlendi; tam davranış E2 güvenlik
+  sertleştirme denetiminde ele alınacaktır.
+- Ortam ve geçiş prosedürü gereksinimleri (`TG-CFG-01/07/08`, `TG-DB-02`, `TG-ENV-01/04/05/09`, `TG-MIG-01`) matriste
+  `elle doğrulanacak` veya `kapsam dışı` olarak gerekçelendirildi; `TG-APP-01..25` ve `TG-SEC-01..18` kimliklerinin
+  tamamı (43/43) otomatik testlerle `karşılandı`.
+
+### K-E1-03 · §9.2 ve §9.3 kapsam boşluklarının kapatılması
+- **Karar:** `tests/senaryolar/kimlik/giris.feature` dosyasına §9.2 örneğindeki beş hatalı deneme sonrası 1 dakika
+  bekleme ve süre dolunca girişin açılması senaryoları (`@TG-SEC-02`) eklendi; adımlar her Livewire isteğini
+  bekler ve süre dolumunda yalnızca ileri zaman kaydırması (`/_test/saat`) kullanır (geçmişe sarmak oturum çerezini
+  419'a düşürdüğü için gerçek başlangıç saati korunur).
+- §9.3 "Okuyucu deneyimi" satırı için `resources/js/site/share.js` içindeki paylaşım bağlantısı kurucusu
+  (`buildShareTargets`) dışa aktarılıp `tests/Feature/Site/ReaderExperienceTest.php` ve
+  `tests/senaryolar/kabuk/okuyucu-deneyimi.feature` ile yazı boyutu, okuma ilerleme çubuğu, paylaşım menüsü, sesli
+  dinleme duraklatma/sarma ve önceki/sonraki geçişi doğrulandı.
+

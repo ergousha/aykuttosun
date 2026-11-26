@@ -38,16 +38,24 @@ export function copy(text) {
     }
 }
 
-function shareSheet(title, text, url) {
+export function buildShareTargets(title, text, url) {
     const message = (text ? text + '\n\n' : '') + url;
     const e = encodeURIComponent;
-    const targets = [
-        ['WhatsApp', 'wa', 'whatsapp', 'https://api.whatsapp.com/send?text=' + e(message)],
-        ['Telegram', 'tg', 'telegram', 'https://t.me/share/url?url=' + e(url) + '&text=' + e(text || title)],
-        ['X (Twitter)', 'x', 'x', 'https://twitter.com/intent/tweet?text=' + e(text || title) + '&url=' + e(url)],
-        ['Facebook', 'fb', 'facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + e(url)],
-        ['E-posta', 'ml', 'email', 'mailto:?subject=' + e(title) + '&body=' + e(message)],
-    ];
+
+    return {
+        message,
+        targets: [
+            ['WhatsApp', 'wa', 'whatsapp', 'https://api.whatsapp.com/send?text=' + e(message)],
+            ['Telegram', 'tg', 'telegram', 'https://t.me/share/url?url=' + e(url) + '&text=' + e(text || title)],
+            ['X (Twitter)', 'x', 'x', 'https://twitter.com/intent/tweet?text=' + e(text || title) + '&url=' + e(url)],
+            ['Facebook', 'fb', 'facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + e(url)],
+            ['E-posta', 'ml', 'email', 'mailto:?subject=' + e(title) + '&body=' + e(message)],
+        ],
+    };
+}
+
+function shareSheet(title, text, url) {
+    const { message, targets } = buildShareTargets(title, text, url);
 
     const old = document.getElementById('shareSheet');
     if (old) old.remove();

@@ -26,6 +26,34 @@ When(/^(?:editör|yönetici) yanlış parolayla giriş yaparsa$/, () => {
     cy.get('@hesap').then((hesap) => girisYap(hesap.email, `${hesap.password}-yanlis`));
 });
 
+function hataliGirisDene(hesap, adet) {
+    cy.intercept('POST', '**/livewire*/update').as('girisIstegi');
+
+    for (let i = 0; i < adet; i += 1) {
+        girisYap(hesap.email, `${hesap.password}-yanlis`);
+        cy.wait('@girisIstegi');
+        cy.contains(
+            i + 1 < 5
+                ? 'Bu kimlik bilgileri kayıtlarımızla eşleşmiyor.'
+                : 'Çok fazla hatalı deneme. 1 dakika sonra tekrar deneyin.',
+        ).should('be.visible');
+    }
+}
+
+When('editör {int} kez yanlış parola girerse', (adet) => {
+    cy.get('@hesap').then((hesap) => hataliGirisDene(hesap, adet));
+});
+
+Given('editör {int} hatalı deneme nedeniyle beklemeye alınmış', (adet) => {
+    cy.get('@hesap').then((hesap) => hataliGirisDene(hesap, adet));
+});
+
+Then('bekleme süresi dolmadan doğru parolayla da giriş yapamaz', () => {
+    cy.get('@hesap').then((hesap) => girisYap(hesap.email, hesap.password));
+    cy.contains('Çok fazla hatalı deneme. 1 dakika sonra tekrar deneyin.').should('be.visible');
+    cy.location('pathname').should('eq', '/panel/login');
+});
+
 When('{string} e-postasıyla giriş denenirse', (eposta) => {
     girisYap(eposta, 'Herhangi-Bir-Parola-123');
 });

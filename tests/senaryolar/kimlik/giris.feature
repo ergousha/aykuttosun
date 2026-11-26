@@ -22,3 +22,16 @@
     Eğer ki "kimse@ornek.test" e-postasıyla giriş denenirse
     O zaman "Bu kimlik bilgileri kayıtlarımızla eşleşmiyor." uyarısını görür
     Ve giriş ekranında kalır
+
+  @TG-SEC-02
+  Senaryo: Beş hatalı denemeden sonra bekleme süresi başlar
+    Eğer ki editör 5 kez yanlış parola girerse
+    O zaman "Çok fazla hatalı deneme. 1 dakika sonra tekrar deneyin." uyarısını görür
+    Ve bekleme süresi dolmadan doğru parolayla da giriş yapamaz
+
+  @TG-SEC-02
+  Senaryo: Bekleme süresi dolunca giriş açılır
+    Diyelim ki editör 5 hatalı deneme nedeniyle beklemeye alınmış
+    Eğer ki 1 dakika geçerse
+    Ve editör doğru parolasıyla giriş yaparsa
+    O zaman özet kontrol ekranını görür

@@ -26,11 +26,16 @@ final readonly class EventCatalog
     /**
      * @return list<EventPublicView>
      */
-    public function upcoming(?DateTimeInterface $now = null): array
+    public function upcoming(?DateTimeInterface $now = null, ?int $limit = null): array
     {
         $now ??= Carbon::now();
+        $query = Event::query()->visible()->upcoming($now)->ordered()->withApprovedCount()->with(self::WITH);
 
-        return array_values(Event::query()->visible()->upcoming($now)->ordered()->withApprovedCount()->with(self::WITH)->get()
+        if ($limit !== null) {
+            $query->limit($limit);
+        }
+
+        return array_values($query->get()
             ->map(static fn (Event $event): EventPublicView => EventPublicView::fromModel($event, $now))
             ->all());
     }

@@ -3795,3 +3795,12 @@ yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
     ön yüklemesi (`source-sans-3-normal-latin.woff2`, `cormorant-garamond-normal-latin.woff2`) kondu (`latin-ext`
     ön yüklemesi eklenmedi).
 - **Gerileme testleri:** `SiteLayoutTest` ve `KulliyatSiteTest` (`TG-TST-10`, `TG-APP-24`).
+
+### K-ED-04 · Etkinliklerin masaüstü menüde, sayfa altında ve ana sayfada görünürlüğü (`TG-APP-14`, `TG-APP-20`)
+- **Sorun:** `/etkinlikler` ve `/etkinlik/{slug}/katilim` çalışır durumda olmasına karşın `SiteShellSeeder` eski statik sitenin menüsünü birebir taşıdığı için `Etkinlikler` yalnızca mobil yan çekmecede (`drawer`) yer alıyordu. `1080px` ve üzerindeki masaüstü ekranlarda çekmece düğmesi ve alt çubuk gizli olduğundan (`site.css`), masaüstü ziyaretçisinin `/etkinlikler` sayfasına ulaşabileceği hiçbir bağlantı yoktu; ana sayfada da yaklaşan etkinlik bölümü bulunmuyordu.
+- **Karar:**
+  - `SiteShellSeeder::menus()` içinde masaüstü üst menüsüne (`header`, `Sohbetler`'den sonra) ve sayfa altına (`footer`) `Etkinlikler` (`site.etkinlikler`, `match_paths: ['/etkinlik']`) eklendi.
+  - Var olan veritabanlarının veri kaybı olmadan güncellenmesi için idempotent `2026_11_27_090000_add_etkinlikler_to_header_and_footer_menus.php` migration'ı eklendi.
+  - `site.css` değiştirilmeden `resources/css/site-extra.css` içine `1080px–1240px` kırılımı için dar üst menü boşluk ayarı eklendi (9 öğe taşmadan tek satıra sığar).
+  - `HomeController` `EventCatalog::upcoming(limit: 3)` ile yaklaşan ilk 3 görünür etkinliği (`EventPublicView`; Zoom bilgisi sızmaz) ana sayfaya taşır; `resources/views/site/gunluk-hikmet/home.blade.php` içinde `İrfan Meclisleri` sonrasında "Yaklaşan Etkinlikler" bölümü (`Tümü → /etkinlikler` ve kartlarda "Katılım Talebi Oluştur") çizilir (yaklaşan etkinlik yoksa hiç çizilmez).
+- **Testler:** `SiteLayoutTest`, `SiteShellSeederTest`, `HomePageTest`, `QueryBudgetTest` ve `tests/senaryolar/etkinlik/katilim-talebi.feature`.

@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Support\DailyWisdom\DailyWisdom;
 use App\Support\DailyWisdom\HomeShowcase;
 use App\Support\DailyWisdom\ShowcaseItems;
+use App\Support\Events\EventCatalog;
 use App\Support\Pages\PageRenderer;
 use Illuminate\Contracts\View\View;
 
@@ -19,12 +20,14 @@ use Illuminate\Contracts\View\View;
  */
 final class HomeController extends Controller
 {
-    /** Ana sayfada gösterilen sohbet serisi ve risale sayısı (eski site: 4 + 4). */
+    /** Ana sayfada gösterilen sohbet serisi, yaklaşan etkinlik ve risale sayısı. */
     public const int TALKS = 4;
+
+    public const int EVENTS = 3;
 
     public const int BOOKS = 4;
 
-    public function __invoke(DailyWisdom $wisdom, ShowcaseItems $items, HomeShowcase $showcase, KulliyatCatalog $kulliyat, PageRenderer $pages): View
+    public function __invoke(DailyWisdom $wisdom, ShowcaseItems $items, HomeShowcase $showcase, KulliyatCatalog $kulliyat, EventCatalog $events, PageRenderer $pages): View
     {
         $wisdom->rememberMidnight();
 
@@ -33,6 +36,7 @@ final class HomeController extends Controller
             'showcase' => $showcase,
             'reading' => $items->readingCorner(),
             'talks' => $items->listOf(ContentType::Sohbet, self::TALKS, 300),
+            'events' => $events->upcoming(limit: self::EVENTS),
             'books' => $kulliyat->featuredBooks(self::BOOKS),
             'person' => $pages->person(),
         ]);

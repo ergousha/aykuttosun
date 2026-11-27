@@ -257,3 +257,34 @@ Then('katılımcının adı yerine {string} görünür', (metin) => {
     cy.contains(metin).should('be.visible');
     cy.contains('Ayşe Yılmaz').should('not.exist');
 });
+
+Then('ana sayfadaki yaklaşan etkinliklerde {string} etkinliğini görür', (baslik) => {
+    cy.dt('yaklasan-etkinlikler').scrollIntoView().should('be.visible').and('contain', baslik);
+    cy.dt('yaklasan-etkinlikler').find('[data-test="katilim-talebi-olustur"]').should('be.visible');
+});
+
+When('ziyaretçi ana sayfadaki etkinlikten katılım talebi formunu açarsa', () => {
+    cy.dt('yaklasan-etkinlikler').find('[data-test="katilim-talebi-olustur"]').first().click();
+});
+
+Then('katılım talebi formu görünür', () => {
+    cy.dt('katilim-formu').should('be.visible');
+});
+
+When('ziyaretçi menüden etkinlikler sayfasına giderse', () => {
+    cy.dt('footer-link').contains('Etkinlikler').should('exist');
+
+    cy.window().then((win) => {
+        if (win.innerWidth >= 1080) {
+            cy.dt('nav-header-link').contains('Etkinlikler').should('be.visible').click();
+        } else {
+            cy.dt('menu-open').click();
+            cy.dt('drawer-link').contains('Etkinlikler').should('be.visible').click();
+        }
+    });
+});
+
+Then('etkinlikler listesinde {string} etkinliği görünür', (baslik) => {
+    cy.location('pathname').should('eq', '/etkinlikler');
+    cy.dt('etkinlik-listesi').should('be.visible').and('contain', baslik);
+});

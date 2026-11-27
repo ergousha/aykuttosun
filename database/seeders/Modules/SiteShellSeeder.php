@@ -84,6 +84,7 @@ class SiteShellSeeder extends Seeder
                 ['label' => 'Ana Sayfa', 'link_type' => MenuLinkType::Route, 'route_name' => 'home'],
                 ['label' => 'Aykut Tosun', 'url' => '/aykut-tosun'],
                 ['label' => 'Sohbetler', 'url' => '/sohbetler', 'match_paths' => ['/sohbet']],
+                ['label' => 'Etkinlikler', 'url' => '/etkinlikler', 'match_paths' => ['/etkinlik']],
                 ['label' => 'Kitaplar', 'url' => '/kitaplar', 'match_paths' => ['/risale']],
                 ['label' => 'Yazılar', 'url' => '/yazilar', 'match_paths' => $writings],
                 ['label' => 'Şiirler', 'url' => '/siirler', 'match_paths' => ['/siir']],
@@ -117,6 +118,7 @@ class SiteShellSeeder extends Seeder
                 ['label' => 'Sözler', 'url' => '/sozler', 'icon' => SiteIcon::Quote],
             ]],
             MenuLocation::Footer->value => ['Sayfa altı', [
+                ['label' => 'Etkinlikler', 'url' => '/etkinlikler', 'match_paths' => ['/etkinlik']],
                 ['label' => 'İletişim', 'url' => '/iletisim'],
                 ['label' => 'Mobil Uygulama', 'url' => '/uygulama'],
                 // Eski sitede genel arama yoktu; yeni veritabanlarında sayfa altına eklenir (K-CE-05).

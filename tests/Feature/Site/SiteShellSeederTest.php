@@ -82,7 +82,7 @@ test('yeni veritabanında modül öğeleri rota olarak kurulur ve site menüleri
 
     expect(MenuItem::query()->where('link_type', MenuLinkType::Url->value)->orderBy('id')->pluck('url')->all())
         ->toBe(['/sohbet/mesnevi', '/sohbet/irfan', '/sohbet/nutuklar', '/sohbet/kelam-i-kadim'])
-        ->and(MenuItem::query()->where('link_type', MenuLinkType::Route->value)->count())->toBe(25);
+        ->and(MenuItem::query()->where('link_type', MenuLinkType::Route->value)->count())->toBe(27);
 
     $html = (string) $this->get('/sozler')->assertOk()->getContent();
 

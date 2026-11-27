@@ -50,6 +50,20 @@
       | +90 212 abc |
       | 0000000000  |
 
+  @TG-APP-14 @TG-APP-20
+  Senaryo: Ziyaretçi ana sayfadan yaklaşan etkinliği görüp katılım formuna ulaşır
+    Diyelim ki ziyaretçi ana sayfayı açar
+    O zaman ana sayfadaki yaklaşan etkinliklerde "Kelâm-ı Kadîm Dersi" etkinliğini görür
+    Ve sayfanın hiçbir yerinde Zoom bağlantısı veya toplantı şifresi yer almaz
+    Eğer ki ziyaretçi ana sayfadaki etkinlikten katılım talebi formunu açarsa
+    O zaman katılım talebi formu görünür
+
+  @TG-APP-20
+  Senaryo: Ziyaretçi site menüsünden etkinlikler sayfasına ulaşır
+    Diyelim ki ziyaretçi ana sayfayı açar
+    Eğer ki ziyaretçi menüden etkinlikler sayfasına giderse
+    O zaman etkinlikler listesinde "Kelâm-ı Kadîm Dersi" etkinliği görünür
+
   Senaryo: Katılım talebi formunda ciddi erişilebilirlik sorunu yoktur
     Eğer ki ziyaretçi katılım talebi formunu açarsa
     O zaman sayfada ciddi bir erişilebilirlik sorunu bulunmaz

@@ -16,6 +16,7 @@ use App\Models\Page;
 use App\Support\Events\CapacityGuard;
 use App\Support\Events\ConsentRecorder;
 use Database\Seeders\Modules\EtkinlikSeeder as ModuleSeeder;
+use Database\Seeders\Modules\SiteShellSeeder;
 use Illuminate\Support\Carbon;
 use Tests\Senaryo\ScenarioSeeder;
 
@@ -42,6 +43,7 @@ final class EtkinlikSeeder extends ScenarioSeeder
 
     public function run(): void
     {
+        app(SiteShellSeeder::class)->run(app(Settings::class));
         app(ModuleSeeder::class)->run(app(Settings::class), app(ConsentRecorder::class));
         Page::query()->where('slug', 'aydinlatma-metni')->update(['status' => ContentStatus::Published->value, 'published_at' => Carbon::now()->subDay()]);
 

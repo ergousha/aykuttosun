@@ -39,8 +39,8 @@ function linkTexts(string $html, string $dataTest): array
 test('düzen eski sitenin kabuğunu çizer: üst menü, yan menü, alt çubuk, sayfa altı', function (): void {
     $html = siteHtml();
 
-    expect(linkTexts($html, 'nav-header-link'))->toBe(['Ana Sayfa', 'Aykut Tosun', 'Sohbetler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
-        ->and(linkTexts($html, 'footer-link'))->toBe(['İletişim', 'Mobil Uygulama', 'Sitede Ara'])
+    expect(linkTexts($html, 'nav-header-link'))->toBe(['Ana Sayfa', 'Aykut Tosun', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
+        ->and(linkTexts($html, 'footer-link'))->toBe(['Etkinlikler', 'İletişim', 'Mobil Uygulama', 'Sitede Ara'])
         ->and(linkTexts($html, 'drawer-link'))->toContain('Mesnevî-i Şerîf Sohbetleri', 'Makaleler', 'Podcastler');
 
     expect($html)
@@ -83,7 +83,7 @@ test('kapalı, güvensiz adresli ve rotası olmayan öğeler gösterilmez', func
 
     $html = siteHtml();
 
-    expect(linkTexts($html, 'footer-link'))->toBe(['İletişim', 'Mobil Uygulama', 'Sitede Ara', 'Dış'])
+    expect(linkTexts($html, 'footer-link'))->toBe(['Etkinlikler', 'İletişim', 'Mobil Uygulama', 'Sitede Ara', 'Dış'])
         ->and($html)->not->toContain('javascript:')
         ->and($html)->toMatch('#href="https://www.tefekkurdenizi.com/"\s+target="_blank" rel="noopener"#');
 })->group('TG-APP-20', 'TG-SEC-08');
@@ -311,3 +311,27 @@ test('üretim manifesti varken yalnızca latin yazı tipleri CSS sonrasında ön
         ->and($fontPos)->toBeInt()
         ->and($fontPos)->toBeGreaterThan($cssPos);
 })->group('TG-TST-10', 'TG-APP-24');
+
+test('masaüstü üst menüsü ve sayfa altında Etkinlikler görünür; /etkinlikler yolunda etkin işaretlenir', function (): void {
+    $html = siteHtml('/etkinlikler');
+
+    expect($html)
+        ->toMatch('/<a href="\/etkinlikler" class="on"\s+aria-current="page"\s+data-test="nav-header-link">Etkinlikler<\/a>/')
+        ->toMatch('/<a href="\/etkinlikler"\s+aria-current="page"\s+data-test="footer-link">Etkinlikler<\/a>/');
+})->group('TG-APP-20', 'TG-TST-10');
+
+test('var olan veritabanında eksik olan Etkinlikler üst ve alt menü öğeleri migration ile idempotent eklenir', function (): void {
+    MenuItem::query()->where('route_name', 'site.etkinlikler')->whereHas('menu', static fn ($q) => $q->whereIn('location', ['header', 'footer']))->delete();
+
+    expect(linkTexts(siteHtml(), 'nav-header-link'))->not->toContain('Etkinlikler')
+        ->and(linkTexts(siteHtml(), 'footer-link'))->not->toContain('Etkinlikler');
+
+    $migration = require database_path('migrations/2026_11_27_090000_add_etkinlikler_to_header_and_footer_menus.php');
+    $migration->up();
+    $migration->up();
+
+    expect(linkTexts(siteHtml(), 'nav-header-link'))
+        ->toBe(['Ana Sayfa', 'Aykut Tosun', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
+        ->and(linkTexts(siteHtml(), 'footer-link'))
+        ->toBe(['Etkinlikler', 'İletişim', 'Mobil Uygulama', 'Sitede Ara']);
+})->group('TG-APP-20', 'TG-TST-10');

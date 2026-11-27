@@ -200,6 +200,7 @@ yazılır.
 | `arama-formu`, `arama-kutusu`, `arama-gonder` | /arama: arama formu, sorgu kutusu (`name="q"`), "Ara" düğmesi | C-E |
 | `arama-ozeti`, `arama-grubu` (`data-tur` = ContentType), `arama-sonucu` | /arama: "… için N sonuç", tür grubu, sonuç satırı (sayfası olan türde bağlantı) | C-E |
 | `etkinlik-listesi`, `etkinlik-karti`, `etkinlik-baglanti`, `etkinlik-yok`, `etkinlik-bilgi-karti` | /etkinlikler: liste, kart, karttaki başlık bağlantısı, etkinlik yokken bilgi, alttaki bilgilendirme kartı | D1 |
+| `yaklasan-etkinlikler`, `yaklasan-etkinlikler-tumu`, `yaklasan-etkinlikler-listesi` | Ana sayfa (/): yaklaşan etkinlikler bölümü, "Tümü →" bağlantısı, kart listesi | E-D |
 | `etkinlik-durumu`, `basvuru-kapali`, `etkinlik-izle`, `etkinlik-bilgileri`, `etkinlik-iptal`, `etkinlik-aciklama`, `etkinlik-yeri` | Kart/etkinlik sayfası: durum rozeti, form kapalıysa nedeni, herkese açık yayın bağlantısı, bilgi kutusu, iptal bildirimi, açıklama, yer | D1 |
 | `katilim-talebi-olustur` | "Katılım Talebi Oluştur" (kart ve etkinlik sayfası; forma gider) | D1 |
 | `katilim-formu`, `katilim-ad`, `katilim-ulke`, `katilim-telefon`, `katilim-eposta`, `katilim-sehir`, `katilim-not`, `katilim-devam`, `katilim-onay`, `katilim-gonder` | Katılım talebi formu ve alanları | D1 |

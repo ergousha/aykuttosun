@@ -77,6 +77,24 @@
         </section>
     @endif
 
+    {{-- Yaklaşan Etkinlikler: bitmemiş görünür etkinlikler (D1, EventCatalog::upcoming — yalnızca EventPublicView). --}}
+    @if ($events !== [])
+        <section class="section" data-test="yaklasan-etkinlikler">
+            <div class="wrap">
+                <div class="sec-head">
+                    <div><span class="eyebrow">Etkinlikler</span>
+                        <h2>Yaklaşan Etkinlikler</h2>
+                    </div><a href="/etkinlikler" data-test="yaklasan-etkinlikler-tumu">Tümü →</a>
+                </div>
+                <div data-test="yaklasan-etkinlikler-listesi">
+                    @foreach ($events as $event)
+                        @include('site.etkinlik.partials.kart', ['event' => $event])
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     @if ($wisdom->saying)
         <section class="section">
             <div class="wrap">

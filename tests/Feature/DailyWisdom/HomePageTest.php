@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Domain\DailyWisdom\DailySayingPicker;
 use App\Domain\DailyWisdom\WisdomKind;
+use App\Domain\Events\EventMedium;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
 use App\Domain\Publishing\ContentStatus;
+use App\Models\Event;
 use App\Models\Saying;
 use App\Support\DailyWisdom\WisdomCalendar;
 use App\Support\PageCache\PageCache;
@@ -85,6 +87,7 @@ test('içerik yoksa günlük hikmet bölümleri hiç çizilmez; kabuk bölümler
         ->not->toContain('Günün Sözü')
         ->not->toContain('data-test="okuma-kosesi"')
         ->not->toContain('data-test="sohbet-kartlari"')
+        ->not->toContain('data-test="yaklasan-etkinlikler"')
         ->not->toContain('data-test="risale-kartlari"')
         ->toContain('data-test="vitrin-ozdeyis"')
         ->toContain('Aykut Tosun cebinizde')
@@ -160,5 +163,43 @@ test('ana sayfa sorgu sayısı içerik sayısından bağımsızdır', function (
     $queries = count(DB::getQueryLog());
     DB::disableQueryLog();
 
-    expect($queries)->toBeLessThan(25);
+    // Sabit sorgu sayısı: kabuk + günlük hikmet + vitrin + sohbetler + yaklaşan etkinlikler + risaleler.
+    expect($queries)->toBeLessThanOrEqual(25);
 });
+
+test('ana sayfada yaklaşan ilk 3 görünür etkinlik gösterilir; geçmiş, taslak ve Zoom bilgileri çıkmaz', function (): void {
+    Event::factory()->published()->startingAt(Carbon::now()->subDay())->create(['title' => 'Geçmiş Etkinlik']);
+    Event::factory()->startingAt(Carbon::now()->addDays(2))->create([
+        'title' => 'Taslak Etkinlik',
+        'status' => ContentStatus::Draft,
+        'published_at' => null,
+    ]);
+
+    $first = Event::factory()->published()->startingAt(Carbon::now()->addDays(1))->create([
+        'title' => 'Birinci Zoom Dersi',
+        'medium' => EventMedium::Zoom,
+        'zoom_url' => 'https://zoom.us/j/999888777',
+        'zoom_meeting_id' => '999 888 777',
+        'zoom_passcode' => 'GIZLI-SIFRE',
+    ]);
+    Event::factory()->published()->startingAt(Carbon::now()->addDays(2))->create(['title' => 'İkinci Ders']);
+    Event::factory()->published()->startingAt(Carbon::now()->addDays(3))->create(['title' => 'Üçüncü Ders']);
+    Event::factory()->published()->startingAt(Carbon::now()->addDays(4))->create(['title' => 'Dördüncü Ders']);
+
+    $html = homePage();
+
+    expect($html)
+        ->toContain('data-test="yaklasan-etkinlikler"')
+        ->toContain('data-test="yaklasan-etkinlikler-tumu">Tümü →</a>')
+        ->toContain('Birinci Zoom Dersi')
+        ->toContain('href="'.$first->path().'/katilim"')
+        ->toContain('Katılım Talebi Oluştur')
+        ->toContain('İkinci Ders')
+        ->toContain('Üçüncü Ders')
+        ->not->toContain('Dördüncü Ders')
+        ->not->toContain('Geçmiş Etkinlik')
+        ->not->toContain('Taslak Etkinlik')
+        ->not->toContain('zoom.us/j/999888777')
+        ->not->toContain('GIZLI-SIFRE')
+        ->and(substr_count($html, 'data-test="etkinlik-karti"'))->toBe(3);
+})->group('TG-APP-14', 'TG-TST-10');

@@ -9,13 +9,13 @@ window.TD = {
   "motto": "İlim, kendinden var olana değil, kendini var edene götürür."
  },
  "ayet": {
-  "kaynak": "Bakara Suresi, 115",
-  "metin": "Doğu da, Batı da (tüm yeryüzü) Allah’ındır. Nereye dönerseniz Allah’ın yüzü işte oradadır. Şüphesiz Allah, lütfu geniş olandır, hakkıyla bilendir."
+  "kaynak": "Bakara Suresi, 116",
+  "metin": "\"Allah, çocuk edindi” dediler. O, bundan uzaktır. Hayır! Göklerdeki ve yerdeki her şey Allah’ındır. Hepsi O’na boyun eğmiştir."
  },
  "hadis": {
-  "kaynak": "T2033 Tirmizî, Birr, 86; EM565 Buhârî, el-Edebü’l-müfred, 199",
+  "kaynak": "B6502 Buhârî, Rikâk, 38",
   "giris": "",
-  "metin": "Ebû Saîd’den nakledildiğine göre, Resûlullah (sav) şöyle\nbuyurmuştur:\n“Tökezlemeyen, halîm (akıllı) olmaz, tecrübe edinmeyen hakîm olmaz.”"
+  "metin": "Ebû Hüreyre’den nakledildiğine göre, Resûlullah (sav) şöyle\nbuyurmuştur:\n“Allah Teâlâ şöyle buyurmuştur: ‘Her kim benim velî bir kuluma düşmanlık ederse ona harp ilân ederim. Kulum bana, kendisine farz kıldığım şeylerden daha hoş olan bir şeyle yaklaşamaz. Kulum bana nafile ibadetlerle de yaklaşmaya devam eder. Sonunda onu severim. İşte o zaman onun işiten kulağı, gören gözü, sımsıkı tutan eli, yürüyen ayağı mesabesinde olurum. Benden bir şey isterse bunu ona mutlaka veririm. Bana sığınırsa onu mutlaka korurum...’”"
  },
  "bio": [
   "Aykut Tosun, sanatın inceliğini, ilmin ciddiyetini ve irfanın derinliğini aynı çizgide buluşturan; eğitim, müzik ve tasavvuf alanlarında uzun yıllardır çalışmalarını sürdüren eğitimci, neyzen, müzisyen, araştırmacı ve mutasavvıftır.",
@@ -334,5 +334,5 @@ window.TD = {
   "İnsan öyle yaşamalı ki; attığı her adım, söylediği her söz, aldığı her nefes dua olmalı.",
   "Bazen mahcubiyet mahrumiyetten kurtarır, mahrumiyette mahcubiyetten."
  ],
- "gununSozu": "Berzah, can ile tenin, dünya ile ahiretin, cennet ile cehennemin birleştiği noktadır."
+ "gununSozu": "Dünya hayatında insanın şahit olmadığı bir şeye ahirette kavuşabilmesi mümkün değildir."
 };

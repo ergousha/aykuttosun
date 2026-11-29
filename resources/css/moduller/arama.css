@@ -1,0 +1,31 @@
+/* Site geneli arama (Dalga C entegrasyonu, K-CE-05): eski sitenin .search-row ve .list > .row parçaları. */
+.arama-ozet {
+    margin: 18px 0 0;
+}
+
+.arama-grubu {
+    margin-top: 28px;
+}
+
+.arama-grup-baslik {
+    margin: 0 0 12px;
+    font-size: 1.5rem;
+}
+
+.arama-daha {
+    margin: 10px 0 0;
+    font-size: 0.88rem;
+}
+
+/* Âyet, hadis: sayfası yok, metin tam görünür ve satır tıklanabilir görünmez. */
+.row.arama-alinti .t span {
+    white-space: normal;
+}
+
+.row.arama-alinti:hover {
+    border-color: var(--line);
+}
+
+.row.arama-alinti:active {
+    transform: none;
+}

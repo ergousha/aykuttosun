@@ -1,0 +1,337 @@
+/*
+ * Site kabuğu ek kuralları (Dalga B3). resources/css/site.css eski siteyle birebir aynıdır ve değiştirilmez;
+ * yeni sınıflar burada tanımlanır:
+ *   1. Kendi sunucumuzdan yazı tipleri (Google Fonts yerine).
+ *   2. BlockRenderer'ın yeni işaretlemesi (liste, dipnot, imza tarihi).
+ *   3. Eski sitedeki satır içi stillerin sınıf karşılıkları (katı CSP: style özniteliği kullanılmaz).
+ *   4. Kabuğa eklenen küçük parçalar (hata kodu, QR, yeni iletişim kanalı renkleri).
+ *   5. Altın yazı karşıtlığı (Dalga C entegrasyonu, K-CE-07).
+ */
+@import url('./fonts.css');
+
+/* İçerik modüllerinin stilleri (Dalga C, K-C0-05): her modül yalnızca kendi dosyasını düzenler. */
+@import url('./moduller/sesli-dinle.css');
+@import url('./moduller/gunluk-hikmet.css');
+@import url('./moduller/yazilar.css');
+@import url('./moduller/siir.css');
+@import url('./moduller/sozler.css');
+@import url('./moduller/kulliyat.css');
+@import url('./moduller/sohbet.css');
+@import url('./moduller/sayfalar.css');
+@import url('./moduller/arama.css');
+@import url('./moduller/etkinlik.css');
+
+/*
+ * 5. Altın yazı karşıtlığı (docs/kararlar.md K-CE-07; K-C1-10, K-C3-11 ve C5'in modül içi düzeltmelerinin yerine).
+ * site.css'in açık temadaki altını (#b98d3e) krem kart zemininde küçük yazı için 2,7–3:1 karşıtlık verir (WCAG AA
+ * 4,5:1, axe "color-contrast"). Açık temada küçük altın yazılar metin rengiyle %35 koyulaştırılır (~5:1); koyu tema
+ * ve koyu zeminli kutular (karşılama, Günün Sözü, kardeş site) eski renkte kalır. Simgeler ve süsler değişmez.
+ */
+:root {
+    --gold-text: color-mix(in srgb, var(--gold) 55%, var(--ink));
+}
+
+:root[data-theme='dark'] {
+    --gold-text: var(--gold);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+        --gold-text: var(--gold);
+    }
+}
+
+.eyebrow,
+.row .num,
+.tag,
+.r-sign,
+.drawer-group,
+.tabbar .on {
+    color: var(--gold-text);
+}
+
+/* Sayfa açılışındaki opacity: 0 animasyonu LCP boyamasını 300 ms ve yükleme sonrasına geciktiriyordu. */
+.fade {
+    animation: none;
+}
+
+/* /uygulama ilk boyamada yalnızca etkin işletim sistemi sekmesini gösterir (CLS = 0). */
+html[data-os='ios'] [data-os-pane]:not([data-os-pane='ios']),
+html[data-os='android'] [data-os-pane]:not([data-os-pane='android']),
+html[data-os='desktop'] [data-os-pane]:not([data-os-pane='desktop']) {
+    display: none;
+}
+
+.card h2 {
+    font-size: 1.4rem;
+}
+
+.td-link .eyebrow {
+    color: var(--gold);
+}
+
+/* 2. İçerik blokları (App\Domain\Blocks\BlockRenderer) */
+.footnotes {
+    margin-top: 2.4em;
+    padding-top: 1em;
+    border-top: 1px solid var(--line);
+    font-size: 0.9em;
+    color: var(--muted);
+}
+
+.footnotes ol {
+    margin: 0;
+    padding-left: 1.6em;
+}
+
+.footnotes li {
+    margin: 0 0 0.6em;
+    scroll-margin-top: 130px;
+}
+
+.footnotes li::marker {
+    color: var(--gold);
+}
+
+.prose ul.r-list {
+    list-style: none;
+    padding-left: 0;
+    margin: 0 0 1.15em;
+}
+
+.prose ol.r-list-ol {
+    list-style: decimal;
+    padding-left: 1.6em;
+    margin: 0 0 1.15em;
+}
+
+.prose ol.r-list-ol > li {
+    margin: 0 0 0.35em;
+    padding-left: 0.2em;
+}
+
+.prose ol.r-list-ol > li::marker {
+    color: var(--gold);
+    font-weight: 600;
+}
+
+.fn-ref {
+    font-size: 0.7em;
+    line-height: 0;
+    margin-left: 1px;
+}
+
+.fn-ref a {
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 700;
+    padding: 0 2px;
+    scroll-margin-top: 130px;
+}
+
+.fn-ref a:hover,
+.fn-ref a:focus-visible {
+    text-decoration: underline;
+}
+
+.fn-back {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    margin-left: 4px;
+}
+
+.fn-back:hover {
+    text-decoration: underline;
+}
+
+.r-sign-date {
+    display: block;
+    margin-top: 0.2em;
+    font-size: 0.75em;
+    font-style: normal;
+    color: var(--muted);
+}
+
+.prose h2[id],
+.prose h3[id] {
+    scroll-margin-top: 130px;
+}
+
+/* 3. Eski satır içi stillerin sınıf karşılıkları */
+
+/* Ana sayfa karşılama: "— Aykut Tosun" */
+.hero .lead-sign {
+    font-style: normal;
+    font-size: 0.75em;
+    color: #d4af6a;
+}
+
+/* "Aykut Tosun cebinizde" kartı */
+.app-card {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.app-card > img {
+    border-radius: 18px;
+}
+
+.app-card-text {
+    flex: 1;
+    min-width: 220px;
+}
+
+.app-card-text h3 {
+    margin: 0;
+}
+
+/* Günün hadisi metni */
+.verse blockquote.pre-line {
+    font-size: 1.15rem;
+    white-space: pre-line;
+}
+
+/* Günün sözü başlığı (koyu zemin) */
+.quote-big .eyebrow {
+    color: #d4af6a;
+}
+
+/* Biyografi giriş paragrafı */
+.prose.bio-lead {
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    line-height: 1.5;
+}
+
+/* Ortalanmış kart simgesi ve buton satırı */
+.card-ico.centered {
+    margin: 0 auto 12px;
+}
+
+.listen.listen-center {
+    justify-content: center;
+}
+
+/* Sözler: arama satırı ve "Rastgele" ile vurgulanan söz */
+.search-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: start;
+}
+
+.search-row .search {
+    flex: 1;
+    min-width: 220px;
+}
+
+.soz.is-highlighted {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgb(212 175 106 / 35%);
+}
+
+/* Etkinlik satırı (tarih kutusu + başlık) */
+a.card.event-row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.event-row .event-date {
+    text-align: center;
+    min-width: 56px;
+}
+
+.event-row .event-date b {
+    font-size: 1.6em;
+    display: block;
+}
+
+.event-row h3 {
+    margin: 0;
+}
+
+.card.mt-sm {
+    margin-top: 16px;
+}
+
+/* İndirme bağlantısı paragrafı (PDF olarak indir) */
+.download-row {
+    margin-top: 24px;
+}
+
+/* Uygulama sayfası: yükleme kartı ve QR */
+.card.install-native {
+    margin-bottom: 16px;
+}
+
+.qr svg {
+    width: 100%;
+    height: 100%;
+}
+
+/*
+ * QR modülleri yalnızca dolguyla çizilir: site.css'teki genel "svg { stroke: currentColor; stroke-width: 1.8 }" kuralı
+ * modülleri kalın çizgiyle örtüp kodu okunmaz yapıyordu (K-C7-05; ortak parçanın yanına taşındı, K-CE-07).
+ */
+.qr svg path {
+    fill: #0b2338;
+    stroke: none;
+}
+
+.qr-caption {
+    font-size: 0.85rem;
+    word-break: break-all;
+    margin-top: 8px;
+}
+
+/* 4. Kabuk parçaları */
+.f-note {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.error-code {
+    font-family: var(--serif);
+    font-size: clamp(3rem, 12vw, 5rem);
+    line-height: 1;
+    color: var(--gold);
+    margin: 0 0 18px;
+}
+
+.ci.tg {
+    background: #229ed9;
+}
+
+.ci.x {
+    background: #111;
+}
+
+.ci.web {
+    background: var(--navy2);
+}
+
+/* 9 öğeli masaüstü üst menüsü 1080–1240 px aralığında taşmadan sığsın (site.css değiştirilmez). */
+@media (1080px <= width <= 1240px) {
+    .topbar-in {
+        gap: 8px;
+    }
+
+    .brand .brand-logo {
+        height: 46px;
+    }
+
+    .desk-nav a {
+        padding: 8px;
+        font-size: 0.88rem;
+    }
+
+    .install-top {
+        padding: 9px 14px;
+        font-size: 0.88rem;
+    }
+}

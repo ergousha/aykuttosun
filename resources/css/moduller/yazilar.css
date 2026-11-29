@@ -1,0 +1,16 @@
+/* Makale ve deneme (C2) için ziyaretçi stilleri. */
+
+/* Liste satırındaki "Sesli Dinle" göstergesi: .row .t span kuralı (blok, tek satır, soluk) burada geçersizdir. */
+.row .t .sesli-dinle-simge {
+    display: inline-flex;
+    margin-top: 4px;
+    overflow: visible;
+    color: var(--gold-text);
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+/* Okuma sayfası: "Sesli Dinle" ve içindekiler okuma araçlarının altında eski aralıkla. */
+.reader .r-toc {
+    margin-top: 10px;
+}

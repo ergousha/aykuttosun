@@ -1,0 +1,44 @@
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # TG-ENV-08 (ikinci savunma hattı): public/media altında betik dosyaları istenemez.
+    # Asıl kural, `php artisan app:prepare-directories` ile oluşturulan public/media/.htaccess'tir.
+    RewriteRule ^media/.*\.(php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|sh)$ - [F,L,NC]
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Handle X-XSRF-Token Header
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    # Kök .htaccess istekleri public/ altına ilettiği için REQUEST_URI "/public" ile başlayabilir;
+    # yönlendirme adresine bu önek eklenmez.
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} ^(?:/public(?=/))?(.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# expose_php kapatılamazsa sürüm bilgisi başlıkta görünmesin (TG §3.2); statik dosyalar için nosniff (ZAP).
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+    Header setifempty X-Content-Type-Options "nosniff"
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript
+    AddOutputFilterByType DEFLATE application/javascript application/x-javascript application/json application/rss+xml application/xml
+    AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>

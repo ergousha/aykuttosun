@@ -1,0 +1,57 @@
+# Ortam dosyaları (TG-CFG-01): yalnızca .env.example izlenir.
+.env
+.env.*
+!.env.example
+
+# Bağımlılıklar ve derleme çıktıları (CI üretir, TG-ARC-03)
+/vendor
+/node_modules
+/public/build
+/public/hot
+# Deploy paketinde commit kimliği (Dalga B4 yazar; /health okur, TG-ENV-06)
+/RELEASE
+
+# Filament'in `filament:upgrade` ile yayımladığı varlıklar (composer install sırasında üretilir)
+/public/css/filament
+/public/js/filament
+/public/fonts/filament
+
+# Yüklenen medya: Git'te izlenmez (TG-CI-09). Dizin ve .htaccess `artisan app:prepare-directories` ile oluşur.
+/public/media
+
+# storage:link kullanılmaz; yine de yanlışlıkla oluşursa izlenmesin.
+/public/storage
+
+# Üretimde public_html'in üstünde duran dizinlerin yerel denemeleri
+/app-data
+
+# Çalışma zamanı ve araç önbellekleri
+*.log
+/storage/*.key
+/storage/pail
+/.phpunit.cache
+.phpunit.result.cache
+/.phpstan-cache
+/.rector-cache
+.eslintcache
+.stylelintcache
+/coverage
+
+# RELEASE yalnızca deploy paketinde bulunur (bin/build-package); CI araç çıktıları ve senaryo sonuçları
+/RELEASE
+/sast
+/.lighthouseci
+/tests/senaryolar/sonuclar
+
+# Editör / işletim sistemi
+.DS_Store
+Thumbs.db
+/.idea
+/.vscode
+/.zed
+/.cursor/
+/.codex
+/.nova
+.phpactor.json
+_ide_helper.php
+/auth.json

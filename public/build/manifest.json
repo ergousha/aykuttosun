@@ -1,0 +1,113 @@
+{
+  "resources/css/panel-editor.css": {
+    "file": "assets/panel-editor-unHBbBwD.css",
+    "name": "panel-editor",
+    "names": [
+      "panel-editor.css"
+    ],
+    "src": "resources/css/panel-editor.css",
+    "isEntry": true
+  },
+  "resources/css/site-extra.css": {
+    "file": "assets/site-extra-Cwq-80R8.css",
+    "name": "site-extra",
+    "names": [
+      "site-extra.css"
+    ],
+    "src": "resources/css/site-extra.css",
+    "isEntry": true,
+    "assets": [
+      "assets/amiri-normal-arabic-kMS-xlas.woff2",
+      "assets/amiri-normal-latin-ext-l9Bt6jXw.woff2",
+      "assets/amiri-normal-latin-HBuqNEo7.woff2",
+      "assets/amiri-normal-arabic-700-4SbpoeqZ.woff2",
+      "assets/amiri-normal-latin-ext-700-Duee7JCR.woff2",
+      "assets/amiri-normal-latin-700-BvdUfpTI.woff2",
+      "assets/cinzel-normal-latin-ext-C_yqxIr0.woff2",
+      "assets/cinzel-normal-latin-BOqWLKHx.woff2",
+      "assets/cormorant-garamond-italic-latin-ext-BtGmjh83.woff2",
+      "assets/cormorant-garamond-italic-latin-HsFx-x_a.woff2",
+      "assets/cormorant-garamond-normal-latin-ext-DkewdGEa.woff2",
+      "assets/cormorant-garamond-normal-latin-vTYAbwjx.woff2",
+      "assets/source-sans-3-normal-latin-ext-HjV1MJGe.woff2",
+      "assets/source-sans-3-normal-latin-CN-6p9QN.woff2"
+    ]
+  },
+  "resources/css/site.css": {
+    "file": "assets/site-1CopS-_w.css",
+    "name": "site",
+    "names": [
+      "site.css"
+    ],
+    "src": "resources/css/site.css",
+    "isEntry": true
+  },
+  "resources/fonts/amiri-normal-arabic-700.woff2": {
+    "file": "assets/amiri-normal-arabic-700-4SbpoeqZ.woff2",
+    "src": "resources/fonts/amiri-normal-arabic-700.woff2"
+  },
+  "resources/fonts/amiri-normal-arabic.woff2": {
+    "file": "assets/amiri-normal-arabic-kMS-xlas.woff2",
+    "src": "resources/fonts/amiri-normal-arabic.woff2"
+  },
+  "resources/fonts/amiri-normal-latin-700.woff2": {
+    "file": "assets/amiri-normal-latin-700-BvdUfpTI.woff2",
+    "src": "resources/fonts/amiri-normal-latin-700.woff2"
+  },
+  "resources/fonts/amiri-normal-latin-ext-700.woff2": {
+    "file": "assets/amiri-normal-latin-ext-700-Duee7JCR.woff2",
+    "src": "resources/fonts/amiri-normal-latin-ext-700.woff2"
+  },
+  "resources/fonts/amiri-normal-latin-ext.woff2": {
+    "file": "assets/amiri-normal-latin-ext-l9Bt6jXw.woff2",
+    "src": "resources/fonts/amiri-normal-latin-ext.woff2"
+  },
+  "resources/fonts/amiri-normal-latin.woff2": {
+    "file": "assets/amiri-normal-latin-HBuqNEo7.woff2",
+    "src": "resources/fonts/amiri-normal-latin.woff2"
+  },
+  "resources/fonts/cinzel-normal-latin-ext.woff2": {
+    "file": "assets/cinzel-normal-latin-ext-C_yqxIr0.woff2",
+    "src": "resources/fonts/cinzel-normal-latin-ext.woff2"
+  },
+  "resources/fonts/cinzel-normal-latin.woff2": {
+    "file": "assets/cinzel-normal-latin-BOqWLKHx.woff2",
+    "src": "resources/fonts/cinzel-normal-latin.woff2"
+  },
+  "resources/fonts/cormorant-garamond-italic-latin-ext.woff2": {
+    "file": "assets/cormorant-garamond-italic-latin-ext-BtGmjh83.woff2",
+    "src": "resources/fonts/cormorant-garamond-italic-latin-ext.woff2"
+  },
+  "resources/fonts/cormorant-garamond-italic-latin.woff2": {
+    "file": "assets/cormorant-garamond-italic-latin-HsFx-x_a.woff2",
+    "src": "resources/fonts/cormorant-garamond-italic-latin.woff2"
+  },
+  "resources/fonts/cormorant-garamond-normal-latin-ext.woff2": {
+    "file": "assets/cormorant-garamond-normal-latin-ext-DkewdGEa.woff2",
+    "src": "resources/fonts/cormorant-garamond-normal-latin-ext.woff2"
+  },
+  "resources/fonts/cormorant-garamond-normal-latin.woff2": {
+    "file": "assets/cormorant-garamond-normal-latin-vTYAbwjx.woff2",
+    "src": "resources/fonts/cormorant-garamond-normal-latin.woff2"
+  },
+  "resources/fonts/source-sans-3-normal-latin-ext.woff2": {
+    "file": "assets/source-sans-3-normal-latin-ext-HjV1MJGe.woff2",
+    "src": "resources/fonts/source-sans-3-normal-latin-ext.woff2"
+  },
+  "resources/fonts/source-sans-3-normal-latin.woff2": {
+    "file": "assets/source-sans-3-normal-latin-CN-6p9QN.woff2",
+    "src": "resources/fonts/source-sans-3-normal-latin.woff2"
+  },
+  "resources/js/panel/rich-editor-blocks.js": {
+    "file": "assets/rich-editor-blocks-Izb5z_iX.js",
+    "name": "rich-editor-blocks",
+    "src": "resources/js/panel/rich-editor-blocks.js",
+    "isEntry": true
+  },
+  "resources/js/site.js": {
+    "file": "assets/site-D4ZR9zDq.js",
+    "name": "site",
+    "src": "resources/js/site.js",
+    "isEntry": true
+  }
+}

@@ -1,0 +1,42 @@
+{{--
+    /yazilar (eski assets/app.js P.yazilar): makale ve deneme kartları, sayılarıyla. Değişkenler: $meta,
+    $articleCount, $essayCount, $poemCount (görünür şiirler, C3).
+--}}
+@php
+    use App\Domain\Content\ContentType;
+    use App\Domain\Site\SiteIcon;
+    use App\Support\Writings\WritingMeta;
+@endphp
+@extends('site.layouts.app')
+
+@section('main')
+    @include('site.partials.page-head', [
+        'title' => 'Yazılar',
+        'subtitle' => 'Makaleler ve denemeler: kalbe, ahlâka ve tefekküre dair.',
+        'crumbs' => [['Ana Sayfa', '/'], ['Yazılar', null]],
+    ])
+    <section class="section">
+        <div class="wrap">
+            <div class="grid g3" data-test="yazilar-kartlari">
+                <a class="card" href="/makaleler" data-test="yazilar-makaleler">
+                    <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Pen])</div>
+                    <h2>Makaleler</h2>
+                    <p>{{ $articleCount }} makale · {{ WritingMeta::topics(ContentType::Makale) }}</p>
+                    <span class="more">Oku @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
+                </a>
+                <a class="card" href="/denemeler" data-test="yazilar-denemeler">
+                    <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Feather])</div>
+                    <h2>Denemeler</h2>
+                    <p>{{ $essayCount }} deneme · {{ WritingMeta::topics(ContentType::Deneme) }}</p>
+                    <span class="more">Oku @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
+                </a>
+                <a class="card" href="{{ route('site.siirler', absolute: false) }}" data-test="yazilar-siirler">
+                    <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Quote])</div>
+                    <h2>Şiirler</h2>
+                    <p>{{ $poemCount }} şiir · {{ WritingMeta::topics(ContentType::Siir) }}</p>
+                    <span class="more">Oku @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
+                </a>
+            </div>
+        </div>
+    </section>
+@endsection

@@ -1,0 +1,34 @@
+# Depo kökü (Hostinger'da public_html) – TG-ENV-07
+# Web'den yalnızca public/ içeriğine erişilebilir. Kaynak kod, .env, vendor/, storage/,
+# bootstrap/cache/, .git/ ve composer.* dosyaları 403 döner. Bu kurallar her deploy sonrası
+# duman testiyle ve yerelde Docker'daki Apache ile (DocumentRoot = depo kökü) doğrulanır.
+
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Gizli dosya ve dizinler (.env, .git, .htaccess ...). .well-known (SSL doğrulaması) hariç.
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteRule (^|/)\. - [F,L]
+
+    # Uygulama dizinleri ve araç dosyaları doğrudan istenemez.
+    RewriteRule ^(app|bin|bootstrap|config|database|docker|docs|lang|node_modules|resources|routes|storage|tests|vendor)(/|$) - [F,L,NC]
+    RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|phpstan\.neon|rector\.php|pint\.json|vite\.config\.js|Makefile|RELEASE)$ - [F,L,NC]
+    RewriteRule \.(md|lock|ya?ml|neon|ini|log|sh|sql|dist|example)$ - [F,L,NC]
+
+    # Geri kalan her istek public/ altına iletilir (Laravel'in public/.htaccess dosyası devralır).
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# mod_rewrite yoksa hiçbir şey sunulmaz.
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

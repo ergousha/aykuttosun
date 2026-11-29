@@ -1,0 +1,180 @@
+/*
+ * "Sesli Dinle" oynatıcısı ve kart göstergesi (C0, K-C0-02). Eski sitede ses oynatıcı yoktu; görünüm site.css
+ * belirteçleriyle (--gold, --card, --line, --muted, .card, .eyebrow, .btn) kurulur, açık ve koyu temada aynı
+ * kurallar geçerlidir. İlerleme --sesli-dinle-ilerleme özelliğiyle (CSSOM) çizilir; style özniteliği yoktur.
+ */
+
+/* Liste kartı göstergesi: <x-site.sesli-dinle-simge> */
+.sesli-dinle-simge {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    color: var(--gold-text);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.sesli-dinle-simge svg {
+    width: 15px;
+    height: 15px;
+}
+
+/* Oynatıcı: <x-site.sesli-dinle> */
+.sesli-dinle {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin: 20px 0;
+    padding: 16px 18px;
+}
+
+.sesli-dinle-oynat {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    color: #1b1406;
+    box-shadow: 0 6px 16px rgb(185 141 62 / 35%);
+    cursor: pointer;
+    transition: transform 0.15s;
+}
+
+.sesli-dinle-oynat:active {
+    transform: scale(0.95);
+}
+
+.sesli-dinle-oynat svg {
+    width: 24px;
+    height: 24px;
+    fill: currentcolor;
+    stroke: none;
+}
+
+.sesli-dinle-i-oynat {
+    margin-left: 3px;
+}
+
+.sesli-dinle-i-duraklat,
+.sesli-dinle.is-playing .sesli-dinle-i-oynat {
+    display: none;
+}
+
+.sesli-dinle.is-playing .sesli-dinle-i-duraklat {
+    display: block;
+}
+
+.sesli-dinle.is-loading .sesli-dinle-oynat {
+    animation: sesli-dinle-nabiz 1s ease-in-out infinite alternate;
+}
+
+@keyframes sesli-dinle-nabiz {
+    to {
+        box-shadow: 0 0 0 6px rgb(185 141 62 / 20%);
+    }
+}
+
+.sesli-dinle-govde {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.sesli-dinle-ust {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.sesli-dinle-ust .eyebrow {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    margin: 0;
+}
+
+.sesli-dinle-ust .eyebrow svg {
+    width: 16px;
+    height: 16px;
+}
+
+.sesli-dinle-sure {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.sesli-dinle-cubuk {
+    --sesli-dinle-ilerleme: 0%;
+
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    margin: 8px 0;
+    border-radius: 999px;
+    background: linear-gradient(
+        to right,
+        var(--gold) var(--sesli-dinle-ilerleme),
+        var(--line) var(--sesli-dinle-ilerleme)
+    );
+    cursor: pointer;
+}
+
+.sesli-dinle-cubuk::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 3px solid var(--card);
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 1px 4px rgb(11 35 56 / 30%);
+}
+
+.sesli-dinle-cubuk::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 3px solid var(--card);
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 1px 4px rgb(11 35 56 / 30%);
+}
+
+.sesli-dinle-atla {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sesli-dinle-atla .btn {
+    font-variant-numeric: tabular-nums;
+}
+
+.sesli-dinle-atla .btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.sesli-dinle-yerel {
+    width: 100%;
+}
+
+@media (width <= 420px) {
+    .sesli-dinle {
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .sesli-dinle-oynat {
+        width: 48px;
+        height: 48px;
+    }
+}

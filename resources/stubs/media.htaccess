@@ -1,0 +1,46 @@
+# Bu dosya `php artisan app:prepare-directories` tarafından üretilir; elle düzenlemeyin.
+# Kaynak: resources/stubs/media.htaccess
+# TG-ENV-08: Yüklenen medya dizininde PHP ve diğer betikler çalıştırılamaz.
+# TG-SEC-11: Yalnızca izinli medya uzantıları sunulur; dosyalar Apache tarafından statik sunulur ve
+# HTTP Range istekleri (206) yerleşik olarak desteklenir (TG-APP-21).
+
+Options -Indexes -ExecCGI
+
+# Önce her şey reddedilir; ardından yalnızca tek uzantılı medya dosyalarına (ab/cd/<ad>[-genişlik].uzantı)
+# izin verilir. "x.php.jpg" gibi çift uzantılı adlar da reddedilir.
+<FilesMatch ".">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "(?i)^[^.]+\.(jpe?g|png|webp|avif|pdf|mp3|m4a)$">
+    Require all granted
+</FilesMatch>
+
+<FilesMatch "(?i)\.(php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|sh|shtml|htaccess)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+
+<IfModule mod_mime.c>
+    RemoveHandler .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht .cgi .pl .py
+    RemoveType .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht
+    AddType image/webp .webp
+    AddType image/avif .avif
+    AddType audio/mpeg .mp3
+    AddType audio/mp4 .m4a
+    AddType application/pdf .pdf
+</IfModule>
+
+# Ses ve PDF sıkıştırılmaz; Range istekleri bayt aralığıyla çalışır.
+<IfModule mod_deflate.c>
+    SetEnv no-gzip 1
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    # Dosya adları rastgeledir ve içerik değişmez; yeni dosya yeni adla yüklenir.
+    Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>

@@ -1,0 +1,8 @@
+/* Sabit sayfalar, biyografi, iletişim ve uygulama rehberi (C7) için ziyaretçi stilleri. */
+
+/* Biyografi: portre yüklenmemişse giriş paragrafı tam genişlikte (site.css .bio-top iki sütunludur). */
+@media (width >= 760px) {
+    .bio-top.bio-top-solo {
+        grid-template-columns: 1fr;
+    }
+}

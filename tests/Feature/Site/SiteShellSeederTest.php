@@ -35,7 +35,7 @@ test('testlerde gerçek iletişim bilgileri tohumlanmaz', function (): void {
 })->group('TG-TST-06');
 
 test('tohumdaki marka varsayılanları depoda vardır', function (): void {
-    foreach ([SiteShell::LOGO_HEADER, SiteShell::OG_IMAGE, SiteShell::APP_ICON, SiteShell::PARTNER_LOGO] as $key) {
+    foreach ([SiteShell::LOGO_HEADER, SiteShell::OG_IMAGE, SiteShell::APP_ICON] as $key) {
         expect(public_path(ltrim(SiteShell::DEFAULTS[$key], '/')))->toBeFile();
     }
 });

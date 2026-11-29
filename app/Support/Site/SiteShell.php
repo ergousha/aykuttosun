@@ -45,8 +45,6 @@ final class SiteShell
 
     public const string APP_ICON = 'brand.app_icon';
 
-    public const string PARTNER_LOGO = 'brand.partner_logo';
-
     public const string APP_DESCRIPTION = 'pwa.description';
 
     /** Ayar yoksa (veya veritabanı yoksa) kullanılan değerler: eski sitenin metinleri ve marka dosyaları. */
@@ -61,7 +59,6 @@ final class SiteShell
         self::LOGO_HEADER => '/brand/svg/aykut-tosun-yatay-altin-krem.svg',
         self::OG_IMAGE => '/icons/og-image.png',
         self::APP_ICON => '/icons/icon-192.png',
-        self::PARTNER_LOGO => '/icons/tefekkur-denizi-yatay.png',
         self::APP_DESCRIPTION => 'Aykut Tosun rehberliğinde sohbetler, makaleler, denemeler, şiirler ve sözler.',
     ];
 

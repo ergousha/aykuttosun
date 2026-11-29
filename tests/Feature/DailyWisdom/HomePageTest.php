@@ -91,7 +91,8 @@ test('içerik yoksa günlük hikmet bölümleri hiç çizilmez; kabuk bölümler
         ->not->toContain('data-test="risale-kartlari"')
         ->toContain('data-test="vitrin-ozdeyis"')
         ->toContain('Aykut Tosun cebinizde')
-        ->toContain('data-test="kardes-site"');
+        ->not->toContain('data-test="kardes-site"')
+        ->not->toContain('Kardeş Site');
 })->group('TG-APP-06');
 
 test('günün sözünün sesi varsa kartında "Sesli Dinle" oynatıcısı vardır', function (): void {

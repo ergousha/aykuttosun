@@ -216,6 +216,7 @@ test('ayarlar kaydedilir, önbellekli ayarlar ve tam sayfa önbelleği yenilenir
 
     Livewire::test(SiteSettings::class)
         ->assertSet('data.site_name', 'Aykut Tosun')
+        ->assertDontSee('Tefekkür Denizi logosu')
         ->set('data.motto', 'Panelden gelen özdeyiş')
         ->set('data.default_theme', 'dark')
         ->set('data.logo_header', '/brand/svg/aykut-tosun-yatay-beyaz.svg')

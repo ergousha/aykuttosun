@@ -71,10 +71,9 @@ Then('paylaşılan metin {string} olur', (metin) => {
     cy.get('@paylas').should('have.been.calledWithMatch', { text: metin });
 });
 
-When('editör vitrinde özdeyişi {string} ve kardeş site başlığını {string} yapıp kaydederse', (ozdeyis, baslik) => {
+When('editör vitrinde özdeyişi {string} yapıp kaydederse', (ozdeyis) => {
     cy.visit('/panel/ana-sayfa-vitrini');
     cy.dt('vitrin-ozdeyis-alani').clear().type(ozdeyis);
-    cy.dt('vitrin-kardes-baslik').clear().type(baslik);
     cy.dt('vitrin-kaydet').click();
     cy.contains('Ana sayfa vitrini kaydedildi').should('exist');
 });
@@ -82,9 +81,4 @@ When('editör vitrinde özdeyişi {string} ve kardeş site başlığını {strin
 Then('ziyaretçi ana sayfada {string} özdeyişini görür', (ozdeyis) => {
     cy.visit('/');
     cy.dt('vitrin-ozdeyis').should('contain', ozdeyis);
-});
-
-Then('ziyaretçi ana sayfada {string} başlıklı kardeş site kutusunu görür', (baslik) => {
-    cy.visit('/');
-    cy.dt('kardes-site').should('contain', baslik);
 });

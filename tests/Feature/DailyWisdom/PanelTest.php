@@ -227,13 +227,14 @@ test('takvim satırı kaydedilince önbellek yenilenir; ileri gün için o gün�
         ->and($entry->isEmpty())->toBeTrue();
 })->group('TG-APP-24');
 
-test('ana sayfa vitrini: özdeyiş, düğmeler, öne çıkarmalar ve kardeş site kutusu kaydedilir ve ana sayfada görünür', function (): void {
+test('ana sayfa vitrini: özdeyiş, düğmeler ve öne çıkarmalar kaydedilir ve ana sayfada görünür', function (): void {
     app(ContentModels::class)->use(ContentType::Makale, TestArticle::class);
     $article = TestArticle::query()->create(['title' => 'Tevbe ve Rahmet', 'summary' => 'İlâhî rahmet üzerine.', 'status' => ContentStatus::Published]);
     $this->actingAs($this->editor);
 
     Livewire::test(HomeShowcaseSettings::class)
         ->assertSet('data.motto', SiteShell::DEFAULTS[SiteShell::MOTTO])
+        ->assertDontSee('Kardeş site')
         ->set('data.motto', 'Vitrinden gelen özdeyiş.')
         ->set('data.ctas', [
             ['label' => 'Sözler', 'url' => '/sozler', 'icon' => 'quote', 'style' => 'gold'],
@@ -246,7 +247,6 @@ test('ana sayfa vitrini: özdeyiş, düğmeler, öne çıkarmalar ve kardeş sit
         ->set('data.motto', 'Vitrinden gelen özdeyiş.')
         ->set('data.ctas', [['label' => 'Sözler', 'url' => '/sozler', 'icon' => 'quote', 'style' => 'gold']])
         ->set('data.featured', [['type' => 'makale', 'item' => 'makale:'.$article->id]])
-        ->set('data.partner.title', 'Tefekkür Denizi')
         ->call('save')
         ->assertHasNoFormErrors()
         ->assertNotified('Ana sayfa vitrini kaydedildi');
@@ -264,24 +264,34 @@ test('ana sayfa vitrini: özdeyiş, düğmeler, öne çıkarmalar ve kardeş sit
         ->assertSee('Tevbe ve Rahmet')
         ->assertSee('href="/makale/'.$article->slug.'"', false)
         ->assertSee('İlâhî rahmet üzerine.')
-        ->assertSee('<h3>Tefekkür Denizi</h3>', false)
+        ->assertDontSee('data-test="kardes-site"', false)
         ->assertDontSee('Sohbetleri İzle');
 })->group('TG-APP-06', 'TG-APP-24');
 
-test('vitrin: kardeş site kutusu gizlenebilir; güvensiz adres ziyaretçiye çizilmez', function (): void {
-    app(Settings::class)->set(HomeShowcase::PARTNER, ['visible' => false] + HomeShowcase::DEFAULT_PARTNER);
-    $this->get('/')->assertDontSee('data-test="kardes-site"', false);
-
-    app(Settings::class)->set(HomeShowcase::PARTNER, ['url' => 'javascript:alert(1)'] + HomeShowcase::DEFAULT_PARTNER);
-    app(Settings::class)->set(HomeShowcase::CTAS, [['label' => 'X', 'url' => '//kotu.example', 'style' => 'gold'], ['label' => 'Dış', 'url' => 'https://www.tefekkurdenizi.com/', 'style' => 'plain']]);
+test('vitrin: güvensiz düğme adresi ziyaretçiye çizilmez', function (): void {
+    app(Settings::class)->set(HomeShowcase::CTAS, [['label' => 'X', 'url' => '//kotu.example', 'style' => 'gold'], ['label' => 'Dış', 'url' => 'https://example.org/', 'style' => 'plain']]);
 
     $html = (string) $this->get('/')->getContent();
 
     expect($html)->not->toContain('javascript:')
         ->not->toContain('//kotu.example')
         ->not->toContain('data-test="kardes-site"')
-        ->toMatch('#href="https://www.tefekkurdenizi.com/"\s+target="_blank" rel="noopener"\s+data-test="vitrin-dugmesi"#');
+        ->toMatch('#href="https://example.org/"\s+target="_blank" rel="noopener"\s+data-test="vitrin-dugmesi"#');
 })->group('TG-APP-06');
+
+test('kardeş site ayar temizleme migrationı eski anahtarları siler ve idempotent çalışır', function (): void {
+    $settings = app(Settings::class);
+    $settings->set('home.partner', ['visible' => true, 'title' => 'Tefekkür Denizi']);
+    $settings->set('brand.partner_logo', '/icons/tefekkur-denizi-yatay.png');
+
+    $migration = require database_path('migrations/2026_11_29_190000_remove_partner_settings.php');
+    $migration->up();
+    $migration->up();
+    $settings->flush();
+
+    expect($settings->has('home.partner'))->toBeFalse()
+        ->and($settings->has('brand.partner_logo'))->toBeFalse();
+})->group('TG-APP-06', 'TG-DB-03');
 
 test('okuma köşesi: silinen, görünmeyen ve modülü olmayan başvurular sessizce atlanır; türler tek sorguyla yüklenir', function (): void {
     app(ContentModels::class)->use(ContentType::Makale, TestArticle::class);

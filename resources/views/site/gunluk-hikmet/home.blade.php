@@ -11,7 +11,6 @@
     use App\Support\Site\LinkUrl;
     use App\Support\Site\PageMeta;
     use App\Support\Site\SiteShell;
-    $partner = $showcase->partner();
 @endphp
 @extends('site.layouts.app', [
     'meta' => new PageMeta(title: 'Aykut Tosun | Tasavvuf, İrfan ve Mesnevî Sohbetleri', description: 'Aykut Tosun’un Mesnevî-i Şerîf ve İrfan sohbetleri, İrfan Risaleleri, makaleler, denemeler, şiirler ve hikmetli sözler. Kur’ân-ı Kerîm ve sahih sünnet ekseninde tasavvuf ve irfan.', titleIsFull: true, jsonLd: [$schema->website(), $person]),
@@ -155,28 +154,4 @@
             </div>
         </div>
     </section>
-
-    @if ($partner['visible'])
-        <section class="section">
-            <div class="wrap">
-                <a class="td-link" href="{{ $partner['url'] }}"
-                    @if (!LinkUrl::isInternal($partner['url'])) target="_blank" rel="noopener" @endif data-test="kardes-site">
-                    <img src="{{ $shell->setting(SiteShell::PARTNER_LOGO) }}" alt="{{ $partner['title'] }}" width="600"
-                        height="157" loading="lazy">
-                    <div class="td-text">
-                        @if ($partner['eyebrow'] !== '')
-                            <span class="eyebrow">{{ $partner['eyebrow'] }}</span>
-                        @endif
-                        <h3>{{ $partner['title'] }}</h3>
-                        @if ($partner['text'] !== '')
-                            <p>{{ $partner['text'] }}</p>
-                        @endif
-                        @if ($partner['button'] !== '')
-                            <span class="btn btn-gold">@include('site.partials.icon', ['icon' => SiteIcon::External]){{ $partner['button'] }}</span>
-                        @endif
-                    </div>
-                </a>
-            </div>
-        </section>
-    @endif
 @endsection

@@ -9,13 +9,13 @@ window.TD = {
   "motto": "İlim, kendinden var olana değil, kendini var edene götürür."
  },
  "ayet": {
-  "kaynak": "Bakara Suresi, 112",
-  "metin": "Hayır, öyle değil! Kim iyi ve yararlı işleri en güzel şekilde yaparak özünü Allah’a teslim ederse, onun mükâfatı Rabbinin katındadır. Artık onlara korku yoktur, onlar üzülmeyeceklerdir"
+  "kaynak": "Bakara Suresi, 116",
+  "metin": "\"Allah, çocuk edindi” dediler. O, bundan uzaktır. Hayır! Göklerdeki ve yerdeki her şey Allah’ındır. Hepsi O’na boyun eğmiştir."
  },
  "hadis": {
-  "kaynak": "B1409 Buhârî, Zekât, 5; M1896 Müslim, Müsâfirîn, 268",
+  "kaynak": "B6502 Buhârî, Rikâk, 38",
   "giris": "",
-  "metin": "İbn Mes’ûd’un (ra) işitip naklettiğine göre, Hz. Peygamber (sav) şöyle\nbuyurmuştur:\n“Ancak iki kişiye haset (gıpta) edilir. Bunlar, Allah’ın kendisine mal verdiği ve onu hak yolunda harcayan kimse ile Allah’ın kendisine (ilim ve) hikmet verdiği ve ona göre karar verip, onu başkalarına da öğreten kimsedir.”"
+  "metin": "Ebû Hüreyre’den nakledildiğine göre, Resûlullah (sav) şöyle\nbuyurmuştur:\n“Allah Teâlâ şöyle buyurmuştur: ‘Her kim benim velî bir kuluma düşmanlık ederse ona harp ilân ederim. Kulum bana, kendisine farz kıldığım şeylerden daha hoş olan bir şeyle yaklaşamaz. Kulum bana nafile ibadetlerle de yaklaşmaya devam eder. Sonunda onu severim. İşte o zaman onun işiten kulağı, gören gözü, sımsıkı tutan eli, yürüyen ayağı mesabesinde olurum. Benden bir şey isterse bunu ona mutlaka veririm. Bana sığınırsa onu mutlaka korurum...’”"
  },
  "bio": [
   "Aykut Tosun, sanatın inceliğini, ilmin ciddiyetini ve irfanın derinliğini aynı çizgide buluşturan; eğitim, müzik ve tasavvuf alanlarında uzun yıllardır çalışmalarını sürdüren eğitimci, neyzen, müzisyen, araştırmacı ve mutasavvıftır.",
@@ -407,5 +407,5 @@ window.TD = {
   "İnsan öyle yaşamalı ki; attığı her adım, söylediği her söz, aldığı her nefes dua olmalı.",
   "Bazen mahcubiyet mahrumiyetten kurtarır, mahrumiyette mahcubiyetten."
  ],
- "gununSozu": "Dervişler deniz fenerleri gibidir. Karanlık bir deryada yol arayanlara yol gösterirler."
+ "gununSozu": "Dünya hayatında insanın şahit olmadığı bir şeye ahirette kavuşabilmesi mümkün değildir."
 };

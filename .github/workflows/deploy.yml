@@ -1,10 +1,9 @@
-# Teslim (TG §10.3): main'e her merge → hazırlık (staging) → onayla üretim (production).
+# Teslim (TG §10.3): main'e her merge → paket → onayla üretim (production).
 #   1. dogrula     ci.yml ve security.yml bu commit için yeşil mi
 #   2. paket       composer --no-dev, npm ci + vite build, tests/docker/.github/node_modules çıkarılır, RELEASE
-#   3. staging     paket staging dalına tek commit (deploy anahtarı); Hostinger çeker, dakikalık cron deploy
-#                  sonrası adımları uygular; /health yeni commit'i gösterene kadar beklenir; @duman senaryoları
-#   4. production  production ortamı onayı → AYNI paket (yeniden derlenmeden) production dalına; main etiketlenir
-#                  (vYYYY.AA.GG-N, otomatik sürüm notu); /health ve @duman senaryoları canlı siteye karşı
+#   3. production  production ortamı onayı → paket production dalına tek commit (deploy anahtarı); main etiketlenir
+#                  (vYYYY.AA.GG-N, otomatik sürüm notu); Hostinger çeker, dakikalık cron deploy sonrası adımları
+#                  uygular; /health yeni commit'i gösterene kadar beklenir; @duman senaryoları canlı siteye karşı
 # Herhangi bir adım kırmızıysa terfi durur; GitHub başarısız çalıştırmayı tetikleyene e-postayla bildirir.
 # Geri alma: main'de revert PR'ı; acil durumda bu iş akışı "Run workflow" ile önceki bir etiketle çalıştırılır.
 # Kurulum (ortamlar, deploy anahtarı, değişkenler): docs/github-kurulum.md.
@@ -101,53 +100,9 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-  staging:
-    name: staging
-    needs: [dogrula, paket]
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    environment:
-      name: staging
-      url: ${{ vars.SITE_URL }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ needs.dogrula.outputs.sha }}
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: paket-${{ needs.dogrula.outputs.sha }}
-          path: ${{ runner.temp }}
-      - name: Paketi aç
-        run: mkdir "$RUNNER_TEMP/paket" && tar -C "$RUNNER_TEMP/paket" -xf "$RUNNER_TEMP/paket.tar"
-      - name: staging dalına yaz
-        env:
-          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
-          SHA: ${{ needs.dogrula.outputs.sha }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: .github/scripts/paketi-yayimla.sh "$RUNNER_TEMP/paket" staging "$SHA"
-      - name: /health yeni sürümü gösteriyor (en çok 5 dk)
-        env:
-          SITE_URL: ${{ vars.SITE_URL }}
-          SHA: ${{ needs.dogrula.outputs.sha }}
-          TEMEL_KIMLIK: ${{ secrets.TEMEL_KIMLIK }}
-        run: .github/scripts/saglik-bekle.sh "$SITE_URL" "$SHA" 300
-      - uses: ./.github/actions/hazirlik
-        with:
-          php: 'false'
-          node: 'true'
-          cache-write: 'false'
-      - name: Duman senaryoları (@duman)
-        env:
-          SITE_URL: ${{ vars.SITE_URL }}
-          SENARYO_TEMEL_KIMLIK: ${{ secrets.TEMEL_KIMLIK }}
-        run: bin/senaryo --hedef "$SITE_URL"
-
   production:
     name: production
-    needs: [dogrula, staging]
+    needs: [dogrula, paket]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
@@ -161,7 +116,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ needs.dogrula.outputs.sha }}
-      # Hazırlıkta denenen paketin AYNISI: aynı artefakt, yeniden derleme yok.
+      # Paket işinin ürettiği artefakt yeniden derlenmeden yayımlanır.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: paket-${{ needs.dogrula.outputs.sha }}

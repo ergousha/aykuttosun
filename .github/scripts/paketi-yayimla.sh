@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deploy.yml adım 4 ve 7 (TG §10.3): paketi staging veya production dalına TEK commit olarak yazar.
+# deploy.yml (TG §10.3): paketi production dalına TEK commit olarak yazar.
 #   - Yazma yalnızca deploy anahtarıyla (SSH) yapılır; dal kuralları (rulesets) yalnızca deploy anahtarına izin
 #     verir (TG-GIT-08). GITHUB_TOKEN bu dallara yazamaz.
 #   - Yeni commit'in atası dalın mevcut ucudur: geçmiş doğrusaldır, force push yoktur; Hostinger `git pull`
@@ -15,8 +15,8 @@ branch="${2:?dal gerekli}"
 sha="${3:?kaynak commit kimliği gerekli}"
 
 case "$branch" in
-    staging | production) ;;
-    *) echo "::error::Yalnızca staging veya production dalına yazılır: $branch"; exit 1 ;;
+    production) ;;
+    *) echo "::error::Yalnızca production dalına yazılır: $branch"; exit 1 ;;
 esac
 
 if [ -z "${DEPLOY_KEY:-}" ]; then

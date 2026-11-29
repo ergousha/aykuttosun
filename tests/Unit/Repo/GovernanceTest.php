@@ -83,10 +83,10 @@ test('main: yalnızca squash, doğrusal geçmiş, force push ve silme yok', func
         ->and($rules)->toHaveKeys(['required_linear_history', 'non_fast_forward', 'deletion']);
 })->group('TG-GIT-04');
 
-test('staging ve production: yalnızca deploy anahtarı yazar; force push ve silme herkese yasak', function (): void {
+test('production: yalnızca deploy anahtarı yazar; force push ve silme herkese yasak', function (): void {
     $write = ruleset('deploy-dallari-yazma');
     $protect = ruleset('deploy-dallari-koruma');
-    $branches = ['refs/heads/staging', 'refs/heads/production'];
+    $branches = ['refs/heads/production'];
 
     expect($write['conditions']['ref_name']['include'])->toBe($branches)
         ->and($write['bypass_actors'])->toBe([['actor_id' => null, 'actor_type' => 'DeployKey', 'bypass_mode' => 'always']])

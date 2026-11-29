@@ -1,10 +1,10 @@
 {
-    "name": "staging ve production: silme ve force push yok",
+    "name": "production: silme ve force push yok",
     "target": "branch",
     "enforcement": "active",
     "conditions": {
         "ref_name": {
-            "include": ["refs/heads/staging", "refs/heads/production"],
+            "include": ["refs/heads/production"],
             "exclude": []
         }
     },

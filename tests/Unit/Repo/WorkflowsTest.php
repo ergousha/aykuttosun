@@ -89,19 +89,17 @@ test('her iş akışı salt okunur varsayılan yetkiyle başlar; yazma yalnızca
     }
 
     expect(workflowJob('deploy.yml', 'production'))->toContain('contents: write')
-        ->and(workflowJob('deploy.yml', 'staging'))->not->toContain('contents: write')
         ->and(workflowJob('deploy.yml', 'paket'))->not->toContain('contents: write');
 })->group('TG-CI-02');
 
-test('deploy iki GitHub ortamı kullanır; gizli anahtar yalnızca ortam işlerinde okunur', function (): void {
+test('deploy production ortamını kullanır; gizli anahtar yalnızca ortam işinde okunur', function (): void {
     $deploy = repoFile('.github/workflows/deploy.yml');
 
-    expect(workflowJob('deploy.yml', 'staging'))->toMatch('/environment:\n\s+name: staging/')
-        ->and(workflowJob('deploy.yml', 'production'))->toMatch('/environment:\n\s+name: production/')
-        ->and(workflowJob('deploy.yml', 'production'))->toMatch('/needs: \[dogrula, staging\]/')
+    expect(workflowJob('deploy.yml', 'production'))->toMatch('/environment:\n\s+name: production/')
+        ->and(workflowJob('deploy.yml', 'production'))->toMatch('/needs: \[dogrula, paket\]/')
         ->and(workflowJob('deploy.yml', 'paket'))->not->toContain('secrets.')
         ->and(workflowJob('deploy.yml', 'dogrula'))->not->toContain('secrets.')
-        ->and(substr_count($deploy, 'secrets.DEPLOY_KEY'))->toBe(2);
+        ->and(substr_count($deploy, 'secrets.DEPLOY_KEY'))->toBe(1);
 })->group('TG-CI-03', 'TG-GIT-08');
 
 test('aynı anda tek deploy koşar; çalışan deploy iptal edilmez', function (): void {
@@ -216,16 +214,15 @@ test('bağımlılık denetimi yalnızca yüksek ve kritik açıkta başarısız 
         ->toContain('npm audit --audit-level=high');
 })->group('TG-SEC-17');
 
-test('deploy sırası: doğrula → paket → staging → onaylı production; etiket ve sağlık denetimi', function (): void {
+test('deploy sırası: doğrula → paket → onaylı production; etiket ve sağlık denetimi', function (): void {
     $deploy = repoFile('.github/workflows/deploy.yml');
 
     expect($deploy)->toMatch('/on:\n  push:\n    branches: \[main\]/')
         ->and(workflowJob('deploy.yml', 'dogrula'))->toContain('is-akislarini-bekle.sh')
         ->and(workflowJob('deploy.yml', 'paket'))->toContain('bin/build-package')
-        ->and(workflowJob('deploy.yml', 'staging'))->toContain('paketi-yayimla.sh "$RUNNER_TEMP/paket" staging')
-        ->and(workflowJob('deploy.yml', 'staging'))->toContain('saglik-bekle.sh "$SITE_URL" "$SHA" 300')
-        ->and(workflowJob('deploy.yml', 'staging'))->toContain('bin/senaryo --hedef')
         ->and(workflowJob('deploy.yml', 'production'))->toContain('paketi-yayimla.sh "$RUNNER_TEMP/paket" production')
+        ->and(workflowJob('deploy.yml', 'production'))->toContain('saglik-bekle.sh "$SITE_URL" "$SHA" 300')
+        ->and(workflowJob('deploy.yml', 'production'))->toContain('bin/senaryo --hedef')
         ->and(workflowJob('deploy.yml', 'production'))->toContain('etiketle.sh')
         ->and(workflowJob('deploy.yml', 'production'))->not->toContain('build-package')
         ->and(repoFile('.github/scripts/is-akislarini-bekle.sh'))->toContain('for workflow in ci.yml security.yml');
@@ -239,10 +236,10 @@ test('sürüm etiketi vYYYY.AA.GG-N biçimindedir ve otomatik sürüm notu üret
         ->and($script)->toContain('--generate-notes');
 })->group('TG-GIT-09');
 
-test('paket staging ve production dallarına force push olmadan, deploy anahtarıyla yazılır', function (): void {
+test('paket production dalına force push olmadan, deploy anahtarıyla yazılır', function (): void {
     $script = repoFile('.github/scripts/paketi-yayimla.sh');
 
-    expect($script)->toContain('staging | production) ;;')
+    expect($script)->toContain('production) ;;')
         ->and($script)->toContain('commit-tree "$tree" ${parent:+-p "$parent"}')
         ->and($script)->not->toContain('--force')
         ->and($script)->not->toMatch('/push[^\n]*\s\+/')

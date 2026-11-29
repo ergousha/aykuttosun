@@ -17,7 +17,7 @@
         "@badeball/cypress-cucumber-preprocessor": "^28.0.1",
         "@bahmutov/cypress-esbuild-preprocessor": "^2.2.8",
         "@cucumber/gherkin": "^42.0.1",
-        "@cucumber/messages": "^34.2.1",
+        "@cucumber/messages": "^35.0.0",
         "@cucumber/tag-expressions": "^11.2.0",
         "@eslint/js": "^10.0.1",
         "@shufo/prettier-plugin-blade": "^1.16.3",

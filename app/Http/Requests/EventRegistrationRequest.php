@@ -60,7 +60,7 @@ final class EventRegistrationRequest extends FormRequest
                 }
             }],
             'eposta' => ['nullable', 'string', 'max:190', 'email:rfc'],
-            'sehir' => ['nullable', 'string', 'max:120'],
+            'sehir' => ['required', 'string', 'max:120'],
             'not' => [$this->noteRequired() ? 'required' : 'nullable', 'string', 'max:'.self::NOTE_MAX],
             'devam' => ['nullable', 'boolean'],
             'onay' => ['accepted'],
@@ -80,6 +80,7 @@ final class EventRegistrationRequest extends FormRequest
             'telefon.required' => 'Lütfen geçerli bir cep telefonu numarası girin.',
             'telefon.max' => 'Lütfen geçerli bir cep telefonu numarası girin.',
             'eposta.email' => 'Lütfen geçerli bir e-posta adresi girin veya alanı boş bırakın.',
+            'sehir.required' => 'Lütfen şehir / ülke bilginizi yazın.',
             'not.required' => 'Bu etkinlik için kısa bir katılım notu yazmanız gerekiyor.',
             'onay.accepted' => 'Başvurunun alınabilmesi için açık rıza onay kutusunu işaretlemelisiniz.',
             'onay_surumu.required' => 'Onay metni bulunamadı; lütfen sayfayı yenileyin.',

@@ -129,9 +129,10 @@ test('geçersiz cep telefonu reddedilir (TG §9.2 örnekleri ve sabit hat)', fun
 test('zorunlu alanlar ve onay kutusu sunucuda denetlenir; not zorunluluğu etkinliğe göredir', function (): void {
     $event = Event::factory()->published()->create(['title' => 'Notlu Ders', 'note_required' => true]);
 
-    $this->post($event->path().'/katilim', EventFixtures::form(1, ['ad_soyad' => ' ', 'onay' => null, 'not' => '', 'eposta' => 'gecersiz', 'ulke' => 'XX']))
+    $this->post($event->path().'/katilim', EventFixtures::form(1, ['ad_soyad' => ' ', 'sehir' => ' ', 'onay' => null, 'not' => '', 'eposta' => 'gecersiz', 'ulke' => 'XX']))
         ->assertSessionHasErrors([
             'ad_soyad' => 'Lütfen adınızı ve soyadınızı yazın.',
+            'sehir' => 'Lütfen şehir / ülke bilginizi yazın.',
             'onay' => 'Başvurunun alınabilmesi için açık rıza onay kutusunu işaretlemelisiniz.',
             'not' => 'Bu etkinlik için kısa bir katılım notu yazmanız gerekiyor.',
             'eposta',

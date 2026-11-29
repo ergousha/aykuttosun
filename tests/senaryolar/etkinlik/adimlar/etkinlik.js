@@ -31,9 +31,10 @@ function formuAc() {
     cy.dt('katilim-formu').should('be.visible');
 }
 
-function formuDoldur({ ad = 'Ayşe Yılmaz', telefon = TEST_NUMARALARI.A, onay = true } = {}) {
+function formuDoldur({ ad = 'Ayşe Yılmaz', telefon = TEST_NUMARALARI.A, sehir = 'Konya', onay = true } = {}) {
     cy.dt('katilim-ad').clear().type(ad, { delay: 0 });
     cy.dt('katilim-telefon').clear().type(telefon, { delay: 0 });
+    cy.dt('katilim-sehir').clear().type(sehir, { delay: 0 });
 
     if (onay) {
         cy.dt('katilim-onay').check();

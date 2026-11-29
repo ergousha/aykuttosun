@@ -133,9 +133,14 @@
                             @enderror
                         </div>
                         <div class="alan">
-                            <label for="katilim-sehir">Şehir / ülke <span class="muted">(isteğe bağlı)</span></label>
-                            <input id="katilim-sehir" name="sehir" type="text" autocomplete="address-level2"
-                                maxlength="120" value="{{ old('sehir') }}" data-test="katilim-sehir">
+                            <label for="katilim-sehir">Şehir / ülke *</label>
+                            <input id="katilim-sehir" name="sehir" type="text" required autocomplete="address-level2"
+                                maxlength="120" value="{{ old('sehir') }}"
+                                @error('sehir') aria-invalid="true" aria-describedby="katilim-sehir-hata" @enderror
+                                data-test="katilim-sehir">
+                            @error('sehir')
+                                <p class="alan-hata" id="katilim-sehir-hata">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
 

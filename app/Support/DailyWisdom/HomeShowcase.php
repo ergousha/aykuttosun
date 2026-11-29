@@ -11,15 +11,13 @@ use App\Support\Site\SiteShell;
 
 /**
  * Ana sayfa vitrininin ayarları (C1, İG §4.1): karşılama özdeyişi (site ayarlarıyla ORTAK anahtarlar
- * site.motto / footer.motto_signature: aynı söz sayfa altında da görünür), yönlendirme düğmeleri ve kardeş site
- * (Tefekkür Denizi İrfân Okulu) tanıtım kutusu. Okuma Köşesi öne çıkarmaları home_featured_items tablosundadır.
+ * site.motto / footer.motto_signature: aynı söz sayfa altında da görünür) ve yönlendirme düğmeleri.
+ * Okuma Köşesi öne çıkarmaları home_featured_items tablosundadır.
  * Değer yoksa eski sitenin metinleri kullanılır (DEFAULT_*). Panel: App\Filament\Pages\HomeShowcaseSettings.
  */
 final readonly class HomeShowcase
 {
     public const string CTAS = 'home.ctas';
-
-    public const string PARTNER = 'home.partner';
 
     public const int MAX_CTAS = 3;
 
@@ -29,16 +27,6 @@ final readonly class HomeShowcase
     public const array DEFAULT_CTAS = [
         ['label' => 'Sohbetleri İzle', 'url' => '/sohbetler', 'icon' => 'play-triangle', 'style' => 'gold'],
         ['label' => 'Aykut Tosun', 'url' => '/aykut-tosun', 'icon' => null, 'style' => 'plain'],
-    ];
-
-    /** @var array{visible: bool, eyebrow: string, title: string, text: string, url: string, button: string} */
-    public const array DEFAULT_PARTNER = [
-        'visible' => true,
-        'eyebrow' => 'Kardeş Site',
-        'title' => 'Tefekkür Denizi İrfân Okulu',
-        'text' => 'Aykut Tosun’un kurucusu olduğu, Kur’ân-ı Kerîm ve sahih sünnet ekseninde tasavvuf, irfan ve ahlak eğitimleri sunan ilim ve tefekkür merkezi.',
-        'url' => 'https://www.tefekkurdenizi.com/',
-        'button' => 'tefekkurdenizi.com’u ziyaret et',
     ];
 
     public function __construct(private Settings $settings) {}
@@ -83,31 +71,6 @@ final readonly class HomeShowcase
     public function storedCtas(): array
     {
         return self::normalizeCtas($this->settings->has(self::CTAS) ? $this->settings->array(self::CTAS) : self::DEFAULT_CTAS);
-    }
-
-    /**
-     * @return array{visible: bool, eyebrow: string, title: string, text: string, url: string, button: string}
-     */
-    public function partner(): array
-    {
-        $stored = $this->settings->array(self::PARTNER);
-        $partner = self::DEFAULT_PARTNER;
-
-        foreach (['eyebrow', 'title', 'text', 'url', 'button'] as $key) {
-            if (is_string($stored[$key] ?? null)) {
-                $partner[$key] = trim($stored[$key]);
-            }
-        }
-
-        if (is_bool($stored['visible'] ?? null)) {
-            $partner['visible'] = $stored['visible'];
-        }
-
-        if (! LinkUrl::isSafe($partner['url']) || $partner['title'] === '') {
-            $partner['visible'] = false;
-        }
-
-        return $partner;
     }
 
     /**

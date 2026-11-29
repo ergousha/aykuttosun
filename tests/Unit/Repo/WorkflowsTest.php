@@ -252,7 +252,9 @@ test('paket taze paket listesini (packages.php) taşır; diğer önbellek dosyal
     // Üretimde packages.php sürümle birlikte bootstrap/cache'ten okunur (App\Foundation\Application, K-BD-10).
     expect($build)->toContain("find \"\$out/bootstrap/cache\" -maxdepth 1 -name '*.php' ! -name 'packages.php' -delete")
         ->toContain('bootstrap/cache/packages.php (paket listesi) yok')
-        ->toContain('paket listesinde geliştirme paketi var');
+        ->toContain('paket listesinde geliştirme paketi var')
+        ->toContain('composer.json composer.lock package.json package-lock.json')
+        ->toContain('[ ! -f "$out/composer.json" ]');
 })->group('TG-CFG-04', 'TG-TST-10');
 
 test('bin/test test seçmeyen argümanlarla (--compact, --coverage) da dört süreç (Unit, Arch, FeatureA, FeatureB; K-D0-09, K-DE-02) koşar; plan lint-meta\'da denetlenir', function (): void {

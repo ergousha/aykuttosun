@@ -66,7 +66,10 @@ docker run --rm ${user_flags[@]+"${user_flags[@]}"} \
     sh -c 'npm ci --no-audit --no-fund && npm run build'
 
 echo "› Geliştirme dosyaları çıkarılıyor" >&2
+# composer.json / package.json da çıkarılır: vendor/ ve public/build/ pakete zaten dahildir; Hostinger Git
+# kökte composer.json görünce proc_open gerektiren `composer install` çalıştırıp dağıtımı kırar.
 for path in tests docker .github .githooks node_modules bin coverage \
+    composer.json composer.lock package.json package-lock.json \
     cypress.config.js .cypress-cucumber-preprocessorrc.json .gitleaks.toml \
     phpunit.xml phpstan.neon rector.php pint.json eslint.config.js vite.config.js \
     .prettierrc.json .prettierignore .stylelintrc.json .editorconfig .npmrc docker-compose.yml Makefile; do
@@ -93,6 +96,8 @@ fail() {
 [ ! -d "$out/vendor/pestphp" ] || fail "geliştirme bağımlılığı (pestphp) pakette"
 [ ! -d "$out/tests" ] || fail "tests/ pakette"
 [ ! -d "$out/public/media" ] || fail "public/media pakette (TG-CI-09)"
+[ ! -f "$out/composer.json" ] || fail "composer.json pakette (Hostinger Git composer install tetikler)"
+[ ! -f "$out/package.json" ] || fail "package.json pakette"
 if grep -q "'Tests\\\\\\\\'" "$out/vendor/composer/autoload_psr4.php"; then
     fail "Tests\\ ad alanı üretim autoload'unda"
 fi

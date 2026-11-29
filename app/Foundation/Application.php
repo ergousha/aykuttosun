@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Foundation;
 
 use Illuminate\Foundation\Application as BaseApplication;
+use Override;
 
 /**
  * Hostinger dizin düzenini (TG §3.3) destekleyen uygulama sınıfı.
@@ -28,6 +29,16 @@ class Application extends BaseApplication
         'framework/views',
         'logs',
     ];
+
+    /**
+     * Uygulama ad alanı sabitlenir: üretim paketinde composer.json bulunmaz (Hostinger Git
+     * composer.json görünce proc_open gerektiren composer install tetikler), bu yüzden
+     * Application::getNamespace() dosyayı okumadan doğrudan döner.
+     *
+     * @var string
+     */
+    #[Override]
+    protected $namespace = 'App\\';
 
     protected ?string $cachePath = null;
 

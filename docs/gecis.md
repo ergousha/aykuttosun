@@ -87,7 +87,7 @@ WHATSAPP_WEBHOOK_VERIFY_TOKEN=
 
 - [ ] Dosya Yöneticisi → `.env` sağ tık → **İzinler**: `600` (yalnızca Sahip: Okuma + Yazma; Grup ve Diğerleri boş).
 - [ ] `public_html` içinde `.env` **yok** (uygulama üst dizindekini okur, K-A1-05).
-- [ ] `.env` sonradan düzenlenirse Dosya Yöneticisi'nde `app-data/bootstrap/cache/config.php` dosyasını silin (bir
+- [ ] `.env` sonradan düzenlenirse Dosya Yöneticisi'nde `app-data/bootstrap-cache/config.php` dosyasını silin (bir
       sonraki istekte yeni ayarlar okunur; sonraki deploy'da önbellek yeniden üretilir).
 
 ## 4. hPanel PHP ayarları (TG §3.2)
@@ -281,7 +281,7 @@ yerelde okunamaması beklenir.
 
 - [ ] Cloudflare panelinde Turnstile → "Add widget": alan adı `aykuttosun.org`, mod "Managed". Site anahtarı ve
       gizli anahtar `.env`'e (`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`; bölüm 3) eklenir ve
-      `app-data/bootstrap/cache/config.php` silinir. Üretimde `TURNSTILE_DRIVER=fake` yok sayılır (her zaman
+      `app-data/bootstrap-cache/config.php` silinir. Üretimde `TURNSTILE_DRIVER=fake` yok sayılır (her zaman
       Cloudflare); anahtar yoksa doğrulama başarısız olur.
 - [ ] CSP'ye `https://challenges.cloudflare.com` yalnızca `/etkinlik/{kısa-ad}/katilim` sayfasında eklenir; giden
       istek listesinde `challenges.cloudflare.com` vardır (`config/services.php`).

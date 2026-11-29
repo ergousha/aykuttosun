@@ -54,7 +54,6 @@ class SiteSettings extends Page
         'logo_header' => SiteShell::LOGO_HEADER,
         'og_image' => SiteShell::OG_IMAGE,
         'app_icon' => SiteShell::APP_ICON,
-        'partner_logo' => SiteShell::PARTNER_LOGO,
         'app_description' => SiteShell::APP_DESCRIPTION,
         'page_cache_enabled' => OperationSettings::PAGE_CACHE_ENABLED,
     ];
@@ -182,12 +181,6 @@ class SiteSettings extends Page
                             ->required()
                             ->searchable()
                             ->extraAttributes(['data-test' => 'settings-app-icon']),
-                        Select::make('partner_logo')
-                            ->label('Tefekkür Denizi logosu')
-                            ->options($brand)
-                            ->required()
-                            ->searchable()
-                            ->extraAttributes(['data-test' => 'settings-partner-logo']),
                     ]),
                 Section::make('Hız')
                     ->description('Ziyaretçi sayfaları üretildikten sonra saklanır ve sonraki ziyaretçilere hazır sunulur. İçerik, menü, ayar veya medya kaydedilince bütün sayfalar kendiliğinden yenilenir.')

@@ -32,7 +32,6 @@ class SiteShellSeeder extends Seeder
         SiteShell::LOGO_HEADER,
         SiteShell::OG_IMAGE,
         SiteShell::APP_ICON,
-        SiteShell::PARTNER_LOGO,
         SiteShell::APP_DESCRIPTION,
     ];
 

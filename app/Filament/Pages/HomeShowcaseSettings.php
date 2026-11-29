@@ -24,7 +24,6 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -40,8 +39,8 @@ use UnitEnum;
 
 /**
  * Günlük Hikmet › Ana Sayfa Vitrini (C1, İG §4.1): karşılama özdeyişi ve imzası (site ayarlarıyla ortak),
- * yönlendirme düğmeleri (adresler LinkUrl izin listesinden, SafeLinkUrl), "Okuma Köşesi"nde öne çıkarılan
- * içerikler (ContentType + kimlik, sıralı) ve kardeş site tanıtım kutusu. Editör ve Admin (HomeFeaturedItemPolicy).
+ * yönlendirme düğmeleri (adresler LinkUrl izin listesinden, SafeLinkUrl) ve "Okuma Köşesi"nde öne çıkarılan
+ * içerikler (ContentType + kimlik, sıralı). Editör ve Admin (HomeFeaturedItemPolicy).
  * Kayıt tam sayfa önbelleğini yeniler (TG-APP-24) ve tek bir denetim kaydı yazar.
  *
  * @property-read Schema $form
@@ -88,7 +87,6 @@ class HomeShowcaseSettings extends Page
                 static fn (HomeFeaturedItem $item): array => ['type' => $item->content_type->value, 'item' => $item->reference()->key()],
                 HomeFeaturedItem::query()->orderBy('sort_order')->orderBy('id')->get()->all(),
             ),
-            'partner' => $showcase->partner() + ['visible' => true],
         ]);
     }
 
@@ -183,22 +181,6 @@ class HomeShowcaseSettings extends Page
                             ->defaultItems(0)
                             ->visible($types !== []),
                     ]),
-                Section::make('Kardeş site')
-                    ->description('Tefekkür Denizi İrfân Okulu tanıtım kutusu. Logo Site › Ayarlar\'dadır.')
-                    ->statePath('partner')
-                    ->columns(2)
-                    ->schema([
-                        Toggle::make('visible')->label('Ana sayfada göster')->columnSpanFull(),
-                        TextInput::make('eyebrow')->label('Üst yazı')->maxLength(60),
-                        TextInput::make('title')
-                            ->label('Başlık')
-                            ->required()
-                            ->maxLength(120)
-                            ->extraInputAttributes(['data-test' => 'vitrin-kardes-baslik']),
-                        Textarea::make('text')->label('Tanıtım metni')->rows(3)->maxLength(500)->columnSpanFull(),
-                        TextInput::make('url')->label('Adres')->required()->maxLength(500)->rule(new SafeLinkUrl),
-                        TextInput::make('button')->label('Düğme yazısı')->maxLength(80),
-                    ]),
             ]);
     }
 
@@ -234,7 +216,6 @@ class HomeShowcaseSettings extends Page
             SiteShell::MOTTO => trim((string) ($state['motto'] ?? '')),
             SiteShell::MOTTO_SIGNATURE => trim((string) ($state['motto_signature'] ?? '')),
             HomeShowcase::CTAS => HomeShowcase::normalizeCtas(is_array($state['ctas'] ?? null) ? $state['ctas'] : []),
-            HomeShowcase::PARTNER => $this->partnerState(is_array($state['partner'] ?? null) ? $state['partner'] : []),
         ];
 
         foreach ($values as $key => $value) {
@@ -255,24 +236,6 @@ class HomeShowcaseSettings extends Page
         }
 
         Notification::make()->success()->title('Ana sayfa vitrini kaydedildi')->send();
-    }
-
-    /**
-     * @param  array<array-key, mixed>  $partner
-     * @return array{visible: bool, eyebrow: string, title: string, text: string, url: string, button: string}
-     */
-    private function partnerState(array $partner): array
-    {
-        $string = static fn (string $key): string => is_string($partner[$key] ?? null) ? trim($partner[$key]) : '';
-
-        return [
-            'visible' => (bool) ($partner['visible'] ?? false),
-            'eyebrow' => $string('eyebrow'),
-            'title' => $string('title'),
-            'text' => $string('text'),
-            'url' => $string('url'),
-            'button' => $string('button'),
-        ];
     }
 
     /**

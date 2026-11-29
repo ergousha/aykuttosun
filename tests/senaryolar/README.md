@@ -128,13 +128,12 @@ yazılır.
 | `icerik-sil`, `icerik-geri-yukle`, `icerik-kalici-sil` | Panel düzenleme sayfası: çöp kutusuna at / geri yükle / kalıcı sil (yalnızca Admin) | C0 |
 | `vitrin-ozdeyis` | Ana sayfa karşılama özdeyişi (`<p class="lead">`) | C1 |
 | `vitrin-dugmesi` | Ana sayfa karşılama düğmeleri (birden çok) | C1 |
-| `kardes-site` | Ana sayfa kardeş site (Tefekkür Denizi) kutusu; gizlenince yok | C1 |
 | `gunun-ayeti`, `gunun-ayeti-kaynak` | Ana sayfa "Günün Âyeti" kartı ve kaynak satırı | C1 |
 | `gunun-hadisi`, `gunun-hadisi-kaynak` | Ana sayfa "Günün Hadîs-i Şerîfi" kartı ve kaynak satırı | C1 |
 | `gunun-sozu`, `gunun-sozu-metin`, `gunun-sozu-paylas` | Ana sayfa "Günün Sözü" kartı, söz metni (`<blockquote>`), imzalı paylaş düğmesi | C1 |
 | `okuma-kosesi`, `okuma-kosesi-karti` | Ana sayfa "Okuma Köşesi" bölümü ve kartları | C1 |
 | `sohbet-kartlari`, `risale-kartlari` | Ana sayfa "İrfan Meclisleri" ve "İrfan Risaleleri" bölümleri (modül yoksa yok) | C1 |
-| `vitrin-ozdeyis-alani`, `vitrin-kardes-baslik`, `vitrin-kaydet` | Panel › Ana Sayfa Vitrini: özdeyiş alanı, kardeş site başlığı, Kaydet | C1 |
+| `vitrin-ozdeyis-alani`, `vitrin-kaydet` | Panel › Ana Sayfa Vitrini: özdeyiş alanı, Kaydet | C1 |
 | `takvim-gunu`, `takvim-ayet`, `takvim-hadis`, `takvim-soz` | Panel takvim formu ve "… Olarak Ata" penceresi: gün ve seçimler | C1 |
 | `takvim-toplu-planla` | Panel › Günün Sözü takvimi: "Toplu planla" düğmesi | C1 |
 | `takvime-ata`, `takvim-ata-onay` | Âyet/hadis "… Olarak Ata" işlemi ve penceresinin "Ata" düğmesi | C1 |

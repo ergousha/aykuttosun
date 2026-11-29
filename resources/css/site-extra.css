@@ -25,7 +25,7 @@
  * 5. Altın yazı karşıtlığı (docs/kararlar.md K-CE-07; K-C1-10, K-C3-11 ve C5'in modül içi düzeltmelerinin yerine).
  * site.css'in açık temadaki altını (#b98d3e) krem kart zemininde küçük yazı için 2,7–3:1 karşıtlık verir (WCAG AA
  * 4,5:1, axe "color-contrast"). Açık temada küçük altın yazılar metin rengiyle %35 koyulaştırılır (~5:1); koyu tema
- * ve koyu zeminli kutular (karşılama, Günün Sözü, kardeş site) eski renkte kalır. Simgeler ve süsler değişmez.
+ * ve koyu zeminli kutular (karşılama, Günün Sözü) eski renkte kalır. Simgeler ve süsler değişmez.
  */
 :root {
     --gold-text: color-mix(in srgb, var(--gold) 55%, var(--ink));
@@ -64,10 +64,6 @@ html[data-os='desktop'] [data-os-pane]:not([data-os-pane='desktop']) {
 
 .card h2 {
     font-size: 1.4rem;
-}
-
-.td-link .eyebrow {
-    color: var(--gold);
 }
 
 /* 2. İçerik blokları (App\Domain\Blocks\BlockRenderer) */

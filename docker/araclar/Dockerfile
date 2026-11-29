@@ -4,7 +4,7 @@
 # (TG-CI-06). Her imaj sürüm etiketi + sha256 özetiyle sabitlenir; `latest` kullanılmaz.
 
 # Senaryo testleri (make senaryo). Sürüm package.json'daki "cypress" sürümüyle AYNI olmalıdır.
-FROM cypress/included:15.21.2@sha256:ed569d6dd485deec4aed62269687c166c34d0fb78153d90b694d9b044a1a9450 AS cypress
+FROM cypress/included:16.2.1@sha256:f1f257405a482bdf95358cd30202d9c3ac69f907d5e96342ae377b8111ff7a15 AS cypress
 
 # Gizli bilgi taraması (pre-commit kancası ve security.yml).
 FROM zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f AS gitleaks

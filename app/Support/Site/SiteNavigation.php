@@ -237,7 +237,7 @@ final class SiteNavigation
     private function matchRoute(string $path): ?Route
     {
         try {
-            return $this->router->getRoutes()->match(Request::create($path));
+            return $this->router->getRoutes()->match(Request::create($this->url->to($path)));
         } catch (HttpException) {
             return null;
         }

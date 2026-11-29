@@ -10,6 +10,7 @@ use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Support\Site\SiteShell;
 use Database\Seeders\Modules\SiteShellSeeder;
+use Illuminate\Http\Request;
 
 test('kabuk tohumu eski sitenin dört menüsünü kurar ve tekrar çalıştırılabilir', function (): void {
     $this->seed(SiteShellSeeder::class);
@@ -90,3 +91,17 @@ test('yeni veritabanında modül öğeleri rota olarak kurulur ve site menüleri
         expect($html)->toContain('href="'.$path.'"');
     }
 })->group('TG-APP-20');
+
+test('üretim TrustHosts etkinken menü rota eşleştirmesi localhost yerine güvenilen alan adını kullanır', function (): void {
+    $this->seed(SiteShellSeeder::class);
+
+    Request::setTrustedHosts(['^(.+\.)?aykuttosun\.org$']);
+
+    try {
+        $this->get('https://aykuttosun.org/sozler')
+            ->assertOk()
+            ->assertSee('data-test="site-menu"', false);
+    } finally {
+        Request::setTrustedHosts([]);
+    }
+})->group('TG-APP-20', 'TG-SEC-10');

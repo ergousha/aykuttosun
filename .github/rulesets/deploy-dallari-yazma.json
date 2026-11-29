@@ -1,10 +1,10 @@
 {
-    "name": "staging ve production: yalnızca deploy anahtarı yazar",
+    "name": "production: yalnızca deploy anahtarı yazar",
     "target": "branch",
     "enforcement": "active",
     "conditions": {
         "ref_name": {
-            "include": ["refs/heads/staging", "refs/heads/production"],
+            "include": ["refs/heads/production"],
             "exclude": []
         }
     },

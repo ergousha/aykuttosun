@@ -17,3 +17,9 @@ regexes = [
     # Kimlik testlerinin sahte parolası (tests/Feature/Security, K-BD-11); Git geçmişinde de vardır.
     '''^dogru-parola-\d+$''',
 ]
+
+[[allowlists]]
+description = "Üretim paket dalındaki üçüncü taraf bağımlılıklar (kaynak dallarda .gitignore ile dışlanır)"
+paths = [
+    "^vendor/",
+]

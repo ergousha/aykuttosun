@@ -4,10 +4,21 @@ import laravel from 'laravel-vite-plugin';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/site.css', 'resources/css/site-extra.css', 'resources/js/site.js'],
+            input: [
+                'resources/css/site.css',
+                'resources/css/site-extra.css',
+                'resources/js/site.js',
+                'resources/css/panel-editor.css',
+                'resources/js/panel/rich-editor-blocks.js',
+            ],
             refresh: true,
         }),
     ],
+    build: {
+        rollupOptions: {
+            preserveEntrySignatures: 'exports-only',
+        },
+    },
     server: {
         // Docker'daki node servisi: konteyner dışından erişilebilsin, tarayıcı localhost'a bağlansın.
         host: '0.0.0.0',

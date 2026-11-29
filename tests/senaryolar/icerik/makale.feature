@@ -41,11 +41,11 @@
     Eğer ki ziyaretçi makaleyi açarsa
     O zaman yazının sonunda "PDF olarak indir" düğmesini görür
 
-  @TG-APP-02 @panel
+  @TG-APP-02 @TG-APP-07 @panel
   Senaryo: Editör panelde makale oluşturup yayınlar
     Diyelim ki makale yazacak bir editör hesabı var
-    Eğer ki editör panelde "Sabır Üzerine" başlıklı bir makaleyi yayında olarak kaydederse
-    O zaman ziyaretçi makaleyi "/makale/sabir-uzerine" adresinde okur
+    Eğer ki editör panelde "Sabır Üzerine" başlıklı bir makaleyi tek editörde zengin içerikle yayında olarak kaydederse
+    O zaman ziyaretçi makaleyi "/makale/sabir-uzerine" adresinde tüm biçimleriyle okur
 
   @TG-APP-09 @panel
   Senaryo: Editör PDF'ten makale taslağı oluşturur

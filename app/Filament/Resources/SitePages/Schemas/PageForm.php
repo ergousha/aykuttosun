@@ -11,6 +11,7 @@ use App\Domain\Pages\AppGuidePlatform;
 use App\Domain\Pages\PageTemplate;
 use App\Filament\Content\PublicationFields;
 use App\Filament\Forms\Components\MediaPicker;
+use App\Filament\Forms\Components\ParagraphRichEditor;
 use App\Models\Page;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TagsInput;
@@ -147,12 +148,14 @@ final class PageForm
                         ->rows(4)
                         ->autosize()
                         ->extraInputAttributes(['data-test' => 'biyografi-giris-alani']),
-                    Repeater::make('paragraphs')
-                        ->label('Biyografi paragrafları')
-                        ->simple(Textarea::make('text')->label('Paragraf')->required()->rows(4)->autosize())
-                        ->reorderableWithDragAndDrop()
-                        ->addActionLabel('Paragraf ekle')
-                        ->defaultItems(0),
+                    ParagraphRichEditor::make('paragraphs')
+                        ->label('Biyografi metni')
+                        ->helperText('Biyografi paragraflarını tek metin alanında yazın; Enter ile yeni paragrafa geçin.')
+                        ->json()
+                        ->stickyToolbar()
+                        ->toolbarButtons([['undo', 'redo']])
+                        ->floatingToolbars([])
+                        ->extraAttributes(['data-test' => 'biyografi-metni-alani']),
                     Section::make('Âyet / alıntı kutusu')
                         ->description('Biyografinin sonunda vurgulu kutu ve altında kapanış değerlendirmesi.')
                         ->schema([

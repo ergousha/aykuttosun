@@ -3804,3 +3804,14 @@ yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
   - `site.css` değiştirilmeden `resources/css/site-extra.css` içine `1080px–1240px` kırılımı için dar üst menü boşluk ayarı eklendi (9 öğe taşmadan tek satıra sığar).
   - `HomeController` `EventCatalog::upcoming(limit: 3)` ile yaklaşan ilk 3 görünür etkinliği (`EventPublicView`; Zoom bilgisi sızmaz) ana sayfaya taşır; `resources/views/site/gunluk-hikmet/home.blade.php` içinde `İrfan Meclisleri` sonrasında "Yaklaşan Etkinlikler" bölümü (`Tümü → /etkinlikler` ve kartlarda "Katılım Talebi Oluştur") çizilir (yaklaşan etkinlik yoksa hiç çizilmez).
 - **Testler:** `SiteLayoutTest`, `SiteShellSeederTest`, `HomePageTest`, `QueryBudgetTest` ve `tests/senaryolar/etkinlik/katilim-talebi.feature`.
+
+
+### K-ED-05 · Blok tabanlı kart editöründen tek akışkan zengin metin editörüne geçiş (`TG-APP-07`, `TG-SEC-08`)
+- **Sorun:** `ContentBlocks` Filament `Builder` ile her paragrafı ayrı bir kart olarak düzenlettiriyordu; biyografi sayfasında da `Repeater::make('paragraphs')` her paragrafı ayrı kartta açıyordu. Uzun metinlerde paragraflarla tek tek uğraşmak ve `**kalın**` / `*italik*` yazmak kullanıcı deneyimini zorlaştırıyordu.
+- **Karar:**
+  - Veritabanındaki JSON blok biçimi (`list<array{type, data}>`) ve `BlockRenderer` / `FootnoteNumberer` / `TableOfContents` / `BookSections` / `PdfDrafter` / `LegacyImporter` sözleşmeleri **hiç değiştirilmedi** (sıfır veri göçü, sürüm geçmişi tam uyumlu).
+  - Editör sınırında çift yönlü, kayıpsız `App\Domain\Blocks\BlockTipTapConverter` + `BlockDocumentStateCast` / `ParagraphListStateCast` adaptörü eklendi.
+  - `ContentBlocks::make()` artık Filament 5'in yerleşik TipTap tabanlı `RichEditor`'ünü (`ContentRichEditor`, `stickyToolbar()`, `json()`) döndürür. Üst araç çubuğu yalnızca sitenin ihtiyaçlarına göre sadeleştirildi: Kalın, İtalik, H2, H3, Madde İşaretli/Numaralı Liste, Arapça, Alıntı, Beyit, Dipnot, İmza, Geri Al/İleri Al (bağlantı, tablo, renk, dosya ekleme ve ham HTML kapalı).
+  - Sitenin 5 özel bloğu (`arabicBlock`, `quoteBlock`, `coupletBlock`, `footnoteBlock`, `signatureBlock`) Filament 5'in `window.FilamentRichEditor.tiptap` paylaşımı üzerinden `resources/js/panel/rich-editor-blocks.js` (ek npm paketi olmadan) ve `resources/css/panel-editor.css` ile modal açmadan doğrudan editör içinde düzenlenir.
+  - Biyografi sayfasındaki `fields.paragraphs` alanı `ParagraphRichEditor` ile tek akışkan editöre dönüştürüldü (kayıt biçimi `list<string>` olarak korundu).
+- **Gerileme testleri:** `BlockTipTapConverterTest`, `ContentBlocksTest`, `WritingPanelTest`, `KulliyatPanelTest`, `PagePanelTest`, `LargeDocumentTest`.

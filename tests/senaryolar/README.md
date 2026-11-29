@@ -196,7 +196,8 @@ yazılır.
 | `sayfa-metni` | Genel sayfa (/sayfa/{slug}): içerik bloklarının kapsayıcısı | C7 |
 | `sayfa-ekle`, `sayfa-olustur`, `sayfa-kaydet`, `sayfa-sitede-ac` | Panel Site › Sayfalar: "Yeni sayfa", oluşturma ve kaydetme düğmeleri, "Sitede aç" bağlantısı | C7 |
 | `sayfa-basligi`, `sayfa-alt-basligi`, `sayfa-govdesi` | Panel sayfa formu: başlık, alt başlık/giriş metni (`<input>`/`<textarea>`), içerik blokları | C7 |
-| `biyografi-giris-alani`, `uygulama-adim-ios`, `uygulama-adim-android`, `uygulama-adim-bilgisayar` | Panel sayfa formu: biyografinin giriş paragrafı, rehberin platform adımları (`<input>`) | C7 |
+| `biyografi-giris-alani`, `biyografi-metni-alani`, `uygulama-adim-ios`, `uygulama-adim-android`, `uygulama-adim-bilgisayar` | Panel sayfa formu: biyografinin giriş paragrafı, tek akışkan biyografi editörü, rehberin platform adımları (`<input>`) | C7 / E-D |
+| `editor-alani`, `editor-arac-arapca`, `editor-arac-alinti`, `editor-arac-beyit`, `editor-arac-dipnot`, `editor-arac-imza` | Panel zengin metin editörü yazım alanı ve üst araç çubuğundaki özel blok düğmeleri | E-D |
 | `arama-formu`, `arama-kutusu`, `arama-gonder` | /arama: arama formu, sorgu kutusu (`name="q"`), "Ara" düğmesi | C-E |
 | `arama-ozeti`, `arama-grubu` (`data-tur` = ContentType), `arama-sonucu` | /arama: "… için N sonuç", tür grubu, sonuç satırı (sayfası olan türde bağlantı) | C-E |
 | `etkinlik-listesi`, `etkinlik-karti`, `etkinlik-baglanti`, `etkinlik-yok`, `etkinlik-bilgi-karti` | /etkinlikler: liste, kart, karttaki başlık bağlantısı, etkinlik yokken bilgi, alttaki bilgilendirme kartı | D1 |

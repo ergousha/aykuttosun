@@ -57,7 +57,7 @@ class EditBookSection extends EditRecord
                 ->extraInputAttributes(['data-test' => 'bolum-basligi-duzenle']),
             ContentBlocks::make('blocks', sectionFootnotes: true)
                 ->label('Bölüm metni')
-                ->helperText('Paragraf, maddeli liste, kaynaklı alıntı, beyit, alt başlık ve imza. Araya "Bölüm başlığı" düzeyinde bir başlık eklerseniz bölüm o noktadan ikiye ayrılır.'),
+                ->helperText('Paragraf, maddeli liste, Arapça metin, kaynaklı alıntı, beyit, dipnot ve imza. Araya "H2" bölüm başlığı eklerseniz bölüm o noktadan ikiye ayrılır. Dipnot numaraları: Numara yalnızca bu bölümde geçerlidir (her bölüm 1\'den başlayabilir).'),
         ])->columns(1);
     }
 

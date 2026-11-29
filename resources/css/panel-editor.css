@@ -1,0 +1,180 @@
+/*
+ * aykuttosun.org yönetim paneli zengin metin editörü stilleri.
+ * Ziyaretçi sitesindeki tipografi (Arapça RTL, kaynaklı alıntı, beyit, dipnot, imza) paneldeki
+ * tek akışkan editörde canlı olarak yansıtılır.
+ */
+
+.fi-fo-rich-editor-content .at-ed-arabic,
+.fi-fo-rich-editor-content .at-ed-couplet,
+.fi-fo-rich-editor-content .at-ed-quote,
+.fi-fo-rich-editor-content .at-ed-footnote,
+.fi-fo-rich-editor-content .at-ed-signature {
+    position: relative;
+    margin: 0.9rem 0;
+    padding: 0.85rem 1rem;
+    border: 1px dashed rgb(180 140 60 / 35%);
+    border-radius: 0.5rem;
+}
+
+.fi-fo-rich-editor-content .at-ed-arabic::after,
+.fi-fo-rich-editor-content .at-ed-couplet::after,
+.fi-fo-rich-editor-content .at-ed-quote::after,
+.fi-fo-rich-editor-content .at-ed-footnote::after,
+.fi-fo-rich-editor-content .at-ed-signature::after {
+    content: attr(data-block-label);
+    position: absolute;
+    top: -0.55rem;
+    left: 0.75rem;
+    padding: 0 0.35rem;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.65rem;
+    font-weight: 600;
+    font-style: normal;
+    line-height: 1.4;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #926c22;
+    background: #fff;
+    pointer-events: none;
+}
+
+.dark .fi-fo-rich-editor-content .at-ed-arabic::after,
+.dark .fi-fo-rich-editor-content .at-ed-couplet::after,
+.dark .fi-fo-rich-editor-content .at-ed-quote::after,
+.dark .fi-fo-rich-editor-content .at-ed-footnote::after,
+.dark .fi-fo-rich-editor-content .at-ed-signature::after {
+    color: #e2b857;
+    background: #18181b;
+}
+
+.fi-fo-rich-editor-content .at-ed-arabic {
+    font-family: Amiri, 'Noto Naskh Arabic', 'Scheherazade New', 'Geeza Pro', 'Traditional Arabic', serif;
+    font-size: 1.45em;
+    line-height: 2.05;
+    text-align: center;
+    background: rgb(180 140 60 / 6%);
+}
+
+.fi-fo-rich-editor-content .at-ed-couplet {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.15em;
+    line-height: 1.7;
+    text-align: center;
+    white-space: pre-line;
+    background: rgb(180 140 60 / 4%);
+}
+
+.fi-fo-rich-editor-content .at-ed-quote {
+    border-style: solid;
+    border-width: 1px 1px 1px 4px;
+    border-color: rgb(180 140 60 / 28%);
+    border-left-color: #b48a3a;
+    border-radius: 0 0.65rem 0.65rem 0;
+    background: rgb(180 140 60 / 6%);
+}
+
+.fi-fo-rich-editor-content .at-ed-quote-body {
+    margin: 0;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.12em;
+    line-height: 1.55;
+}
+
+.fi-fo-rich-editor-content .at-ed-quote-source {
+    margin-top: 0.45rem;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: #6b7280;
+}
+
+.dark .fi-fo-rich-editor-content .at-ed-quote-source {
+    color: #a1a1aa;
+}
+
+.fi-fo-rich-editor-content .at-ed-footnote {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    font-size: 0.92em;
+    background: rgb(107 114 128 / 6%);
+}
+
+.fi-fo-rich-editor-content .at-ed-fn-badge {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    font-weight: 600;
+    color: #926c22;
+    user-select: none;
+}
+
+.dark .fi-fo-rich-editor-content .at-ed-fn-badge {
+    color: #e2b857;
+}
+
+.fi-fo-rich-editor-content .at-ed-fn-num {
+    width: 2.6rem;
+    padding: 0 0.15rem;
+    border: 1px solid rgb(180 140 60 / 40%);
+    border-radius: 0.25rem;
+    font-size: 0.85em;
+    font-weight: 700;
+    text-align: center;
+    color: inherit;
+    background: transparent;
+}
+
+.fi-fo-rich-editor-content .at-ed-fn-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.fi-fo-rich-editor-content .at-ed-signature {
+    text-align: right;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-style: italic;
+}
+
+.fi-fo-rich-editor-content .at-ed-signature-author {
+    font-size: 1.15em;
+    color: #926c22;
+}
+
+.dark .fi-fo-rich-editor-content .at-ed-signature-author {
+    color: #e2b857;
+}
+
+.fi-fo-rich-editor-content .at-ed-signature-date {
+    margin-top: 0.2rem;
+    font-size: 0.85em;
+    font-style: normal;
+    color: #6b7280;
+}
+
+.dark .fi-fo-rich-editor-content .at-ed-signature-date {
+    color: #a1a1aa;
+}
+
+.fi-fo-rich-editor-content .at-ed-quote-body:empty::before,
+.fi-fo-rich-editor-content .at-ed-quote-body:has(> br:only-child)::before,
+.fi-fo-rich-editor-content .at-ed-quote-source:empty::before,
+.fi-fo-rich-editor-content .at-ed-quote-source:has(> br:only-child)::before,
+.fi-fo-rich-editor-content .at-ed-fn-body:empty::before,
+.fi-fo-rich-editor-content .at-ed-fn-body:has(> br:only-child)::before {
+    content: attr(data-placeholder);
+    color: #9ca3af;
+    pointer-events: none;
+    float: left;
+    height: 0;
+}
+
+.fi-fo-rich-editor-content .at-ed-signature-author:empty::before,
+.fi-fo-rich-editor-content .at-ed-signature-author:has(> br:only-child)::before,
+.fi-fo-rich-editor-content .at-ed-signature-date:empty::before,
+.fi-fo-rich-editor-content .at-ed-signature-date:has(> br:only-child)::before {
+    content: attr(data-placeholder);
+    color: #9ca3af;
+    pointer-events: none;
+    float: right;
+    height: 0;
+}

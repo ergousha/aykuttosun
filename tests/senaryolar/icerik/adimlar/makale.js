@@ -147,19 +147,56 @@ Given('makale yazacak bir editör hesabı var', () => {
     makaleTohumla({ kullanici: EDITOR });
 });
 
-When('editör panelde {string} başlıklı bir makaleyi yayında olarak kaydederse', (baslik) => {
-    panelGirisi();
-    cy.visit('/panel/makaleler/create');
-    cy.dt('yazi-baslik').type(baslik);
-    cy.dt('yayin-durumu').select('published');
-    cy.dt('yazi-kaydet').filter(':visible').first().click();
-    cy.location('pathname').should('match', /^\/panel\/makaleler\/\d+\/edit$/);
-});
+When(
+    'editör panelde {string} başlıklı bir makaleyi tek editörde zengin içerikle yayında olarak kaydederse',
+    (baslik) => {
+        panelGirisi();
+        cy.visit('/panel/makaleler/create');
+        cy.dt('yazi-baslik').type(baslik);
+        cy.dt('yazi-govde')
+            .find('[data-test="editor-alani"]')
+            .should('be.visible')
+            .click()
+            .type('İlk paragraf metni.{enter}İkinci paragraf.');
+        cy.dt('editor-arac-dipnot').click();
+        cy.dt('yazi-govde').find('[data-test="editor-alani"]').type('Birinci dipnot açıklaması.{enter}');
+        cy.dt('editor-arac-arapca').click();
+        cy.dt('yazi-govde').find('[data-test="editor-alani"]').type(`${ARAPCA}{enter}`);
+        cy.dt('editor-arac-alinti').click();
+        cy.dt('yazi-govde')
+            .find('[data-test="editor-alani"]')
+            .type('Sabır imanın yarısıdır.{enter}Hadîs-i Şerîf{enter}');
+        cy.dt('editor-arac-beyit').click();
+        cy.dt('yazi-govde')
+            .find('[data-test="editor-alani"]')
+            .type('İlk mısra burada{enter}İkinci mısra altta{enter}{enter}');
+        cy.dt('editor-arac-imza').click();
+        cy.dt('yazi-govde').find('[data-test="editor-alani"]').type('İstanbul, 2026');
+        cy.dt('yayin-durumu').select('published');
+        cy.dt('yazi-kaydet').filter(':visible').first().click();
+        cy.location('pathname').should('match', /^\/panel\/makaleler\/\d+\/edit$/);
+    },
+);
 
-Then('ziyaretçi makaleyi {string} adresinde okur', (adres) => {
+Then('ziyaretçi makaleyi {string} adresinde tüm biçimleriyle okur', (adres) => {
     cy.visit(adres);
     cy.dt('yazi-okuma').should('be.visible');
     cy.contains('Sabır Üzerine').should('be.visible');
+    cy.dt('yazi-metin')
+        .should('contain', 'İlk paragraf metni.')
+        .and('contain', 'İkinci paragraf.')
+        .and('contain', 'Birinci dipnot açıklaması.')
+        .and('contain', 'Sabır imanın yarısıdır.')
+        .and('contain', 'Hadîs-i Şerîf')
+        .and('contain', 'İlk mısra burada')
+        .and('contain', 'İkinci mısra altta')
+        .and('contain', 'Aykut Tosun')
+        .and('contain', 'İstanbul, 2026');
+    cy.dt('yazi-metin')
+        .contains(ARAPCA)
+        .should('be.visible')
+        .and('have.attr', 'dir', 'rtl')
+        .and('have.css', 'direction', 'rtl');
 });
 
 Given("medya kütüphanesinde bir makale PDF'i olan bir editör hesabı var", () => {

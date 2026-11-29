@@ -85,8 +85,22 @@ class HadithResource extends ContentResource
     {
         return ContentTable::configure($table)
             ->columns([
-                TextColumn::make('text')->label('Hadis')->limit(90)->wrap()->searchable(),
-                TextColumn::make('source')->label('Kaynak')->limit(60)->searchable(),
+                TextColumn::make('text')
+                    ->label('Hadis')
+                    ->limit(90)
+                    ->wrap()
+                    ->lineClamp(2)
+                    ->width('45%')
+                    ->tooltip(static fn (Hadith $record): ?string => mb_strlen($record->text) > 90 ? $record->text : null)
+                    ->searchable(),
+                TextColumn::make('source')
+                    ->label('Kaynak')
+                    ->limit(40)
+                    ->wrap()
+                    ->lineClamp(2)
+                    ->width('22%')
+                    ->tooltip(static fn (Hadith $record): ?string => mb_strlen($record->source) > 40 ? $record->source : null)
+                    ->searchable(),
                 ContentTable::statusColumn(),
                 ContentTable::publishedAtColumn(),
             ])

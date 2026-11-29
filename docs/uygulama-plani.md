@@ -65,7 +65,7 @@ Bu sınıflar Dalga A'da yazılır; modüller yeniden yazmaz, kullanır. Ayrınt
 | `TurkishNormalizer` | `app/Domain/Text` | İ→i, I→ı küçültme, â→a, î→i, û→u sadeleştirme; aramada sorguya da uygulanır (TG-DB-06) |
 | `HasSearchText` trait | `app/Models/Concerns` | `searchableText()` → `search_text` kolonu (FULLTEXT); `scopeSearch($q)` |
 | `ReadingTime`, `ExcerptGenerator` | `app/Domain/Text` | 200 kelime/dk; özet boşsa metinden üretim |
-| İçerik blokları | `app/Domain/Blocks` | Blok türleri: `heading`(h2/h3), `paragraph`, `list`, `arabic` (dir=rtl), `quote` (kaynaklı alıntı), `couplet` (beyit), `footnote`, `signature`. `BlockRenderer` JSON → güvenli HTML; `FootnoteNumberer`; `TableOfContents`; Filament `Builder` şeması `ContentBlocks::schema()` |
+| İçerik blokları | `app/Domain/Blocks`, `app/Filament/Forms/RichEditor` | Blok türleri: `heading`(h2/h3), `paragraph`, `list`, `arabic` (dir=rtl), `quote` (kaynaklı alıntı), `couplet` (beyit), `footnote`, `signature`. `BlockRenderer` JSON → güvenli HTML; `FootnoteNumberer`; `TableOfContents`; `BlockTipTapConverter` (JSON blok ↔ TipTap); tek akışkan Filament `RichEditor` (`ContentBlocks::make()`, modal açmadan satır içi düzenleme, `K-ED-05`) |
 | `HtmlSanitizer` | `app/Domain/Security` | izin listesiyle zengin metin temizleyici (TG-SEC-08) |
 | `Settings` | `app/Domain/Settings` + `settings` tablosu | anahtar-değer, önbellekli, hassas değerler şifreli; `settings('site.motto')` |
 | `PageCache` + `CachePublicPage` | `app/Support/PageCache`, `app/Http/Middleware` | tam sayfa önbelleği ve `site` ara katman grubu (§4); `PageCache::bump()`, `PageCache::bumpAt()` |

@@ -219,15 +219,21 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
+    margin: 0;
     flex-shrink: 0;
 }
 
 .fi-fo-rich-editor-content .at-ed-image-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
     padding: 0.2rem 0.55rem;
     border: 1px solid rgb(180 140 60 / 40%);
     border-radius: 0.35rem;
     font-size: 0.75rem;
     font-weight: 600;
+    line-height: 1.25;
     color: #926c22;
     background: transparent;
     cursor: pointer;

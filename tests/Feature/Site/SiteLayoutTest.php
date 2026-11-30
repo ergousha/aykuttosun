@@ -40,13 +40,14 @@ test('düzen eski sitenin kabuğunu çizer: üst menü, yan menü, alt çubuk, s
     $html = siteHtml();
     $drawer = linkTexts($html, 'drawer-link');
 
-    expect(linkTexts($html, 'nav-header-link'))->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
+    expect(linkTexts($html, 'nav-header-link'))->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Sözler', 'İletişim'])
         ->and(linkTexts($html, 'footer-link'))->toBe(['Etkinlikler', 'İletişim', 'Mobil Uygulama', 'Sitede Ara'])
-        ->and($drawer)->toContain('Mesnevî-i Şerîf Sohbetleri', 'Makaleler', 'Podcastler')
+        ->and($drawer)->toContain('Mesnevî-i Şerîf Sohbetleri', 'Makaleler', 'Podcastler', 'Şiirler', 'Nutuklar ve Hikmetler Divânı')
         ->and(array_slice($drawer, 0, 3))->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik']);
 
     expect($html)
         ->toContain('<p class="drawer-group">Sohbetler</p>')
+        ->toContain('<p class="drawer-group">Şiirler</p>')
         ->toContain('class="sub"')
         ->toContain('<header class="topbar" id="topbar" data-test="site-baslik">')
         ->toContain('<nav class="tabbar" aria-label="Hızlı erişim" data-test="tabbar">')
@@ -333,7 +334,7 @@ test('var olan veritabanında eksik olan Etkinlikler üst ve alt menü öğeleri
     $migration->up();
 
     expect(linkTexts(siteHtml(), 'nav-header-link'))
-        ->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
+        ->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Sözler', 'İletişim'])
         ->and(linkTexts(siteHtml(), 'footer-link'))
         ->toBe(['Etkinlikler', 'İletişim', 'Mobil Uygulama', 'Sitede Ara']);
 })->group('TG-APP-20', 'TG-TST-10');
@@ -370,7 +371,7 @@ test('var olan veritabanında eksik olan Tefekkürîlik sayfası ve menü öğel
     $drawerLinks = linkTexts(siteHtml(), 'drawer-link');
 
     expect(Page::query()->ofTemplate(PageTemplate::Tefekkurilik)->visible()->count())->toBe(1)
-        ->and($headerLinks)->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
+        ->and($headerLinks)->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Sözler', 'İletişim'])
         ->and(array_slice($drawerLinks, 0, 3))->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik']);
 
     $migration->down();
@@ -378,4 +379,44 @@ test('var olan veritabanında eksik olan Tefekkürîlik sayfası ve menü öğel
     expect(Page::query()->ofTemplate(PageTemplate::Tefekkurilik)->exists())->toBeFalse()
         ->and(linkTexts(siteHtml(), 'nav-header-link'))->not->toContain('Tefekkürîlik')
         ->and(linkTexts(siteHtml(), 'drawer-link'))->not->toContain('Tefekkürîlik');
+})->group('TG-APP-20', 'TG-DB-03', 'TG-TST-10');
+
+test('masaüstü üst menüde Şiirler yoktur; /siirler ve divân yollarında Yazılar etkin işaretlenir, çekmecede Şiirler grubu görünür', function (string $path): void {
+    $html = siteHtml($path);
+
+    expect(linkTexts($html, 'nav-header-link'))->not->toContain('Şiirler')
+        ->and($html)->toMatch('/<a href="\/yazilar" class="on"\s+data-test="nav-header-link">Yazılar<\/a>/')
+        ->and($html)->toContain('<p class="drawer-group">Şiirler</p>')
+        ->and($html)->toContain('href="/siirler"')
+        ->and($html)->toContain('href="/siirler/divan"');
+})->with(['/siirler', '/siirler/divan', '/siirler/nutuklar', '/siirler/hikmetler'])->group('TG-APP-20', 'TG-TST-10');
+
+test('var olan veritabanında Şiirler üst menüden kalkar ve yan menüde gruba dönüşür; migration idempotent ve geri alınabilirdir', function (): void {
+    $migration = require database_path('migrations/2026_11_30_180010_update_siirler_menus_for_divan.php');
+
+    // Eski durumu kur: üst menüde Şiirler var, Yazılar match_paths içinde /siir yok, yan menüde Şiirler tek öğe.
+    $migration->down();
+
+    expect(linkTexts(siteHtml(), 'nav-header-link'))
+        ->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
+        ->and(siteHtml())->not->toContain('<p class="drawer-group">Şiirler</p>')
+        ->and(linkTexts(siteHtml(), 'drawer-link'))->not->toContain('Nutuklar ve Hikmetler Divânı');
+
+    // İki kez çalıştırma idempotent olmalıdır.
+    $migration->up();
+    $migration->up();
+
+    $html = siteHtml('/siirler/divan');
+
+    expect(linkTexts($html, 'nav-header-link'))
+        ->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Sözler', 'İletişim'])
+        ->and($html)->toMatch('/<a href="\/yazilar" class="on"\s+data-test="nav-header-link">Yazılar<\/a>/')
+        ->and($html)->toContain('<p class="drawer-group">Şiirler</p>')
+        ->and(linkTexts($html, 'drawer-link'))->toContain('Şiirler', 'Nutuklar ve Hikmetler Divânı');
+
+    // Geri alma eski durumu tekrar kurar.
+    $migration->down();
+
+    expect(linkTexts(siteHtml(), 'nav-header-link'))->toContain('Şiirler')
+        ->and(siteHtml())->not->toContain('<p class="drawer-group">Şiirler</p>');
 })->group('TG-APP-20', 'TG-DB-03', 'TG-TST-10');

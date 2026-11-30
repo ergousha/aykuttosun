@@ -1,13 +1,15 @@
 {{--
-    Şiirler listesi (eski assets/app.js P.siirler + rows(); baş etiketleri tools/build.js "siirler"). Satırlar panel
-    sırasıyla numaralanır; sesi olan şiirde "Sesli Dinle" göstergesi (K-C0-02).
+    Şiirler (/siirler), Nutuklar (/siirler/nutuklar) ve Hikmetler (/siirler/hikmetler) listeleri.
+    Satırlar panel sırasıyla numaralanır; sesi olan kayıtta "Sesli Dinle" göstergesi (K-C0-02).
+    Değişkenler: $category (PoemCategory), $poems (Collection<Poem>).
 --}}
 @inject('shell', 'App\Support\Site\SiteShell')
 @inject('schema', 'App\Support\Site\StructuredData')
 @php
-    use App\Domain\Site\SiteIcon;
+    use App\Domain\Poetry\PoemCategory;
     use App\Support\Site\PageMeta;
 
+    $category ??= PoemCategory::Siir;
     $titles = $poems->take(5)->pluck('title')->implode(', ');
     $items = [];
     foreach ($poems as $index => $item) {
@@ -18,51 +20,66 @@
             'name' => $item->title,
         ];
     }
+
+    $isDivan = $category->isDivan();
+    $pageTitle = $isDivan ? $category->pluralLabel() . ' – ' . PoemCategory::DIVAN_TITLE : $category->pluralLabel();
+    $subtitle = $isDivan ? PoemCategory::DIVAN_TITLE . ' · Aykut Tosun' : 'Aykut Tosun';
+    $schemaCrumbs = $isDivan
+        ? [
+            ['Şiirler', PoemCategory::Siir->listPath()],
+            [PoemCategory::DIVAN_TITLE, PoemCategory::DIVAN_PATH],
+            [$category->pluralLabel(), $category->listPath()],
+        ]
+        : [['Şiirler', PoemCategory::Siir->listPath()]];
+    $pageCrumbs = $isDivan
+        ? [
+            ['Ana Sayfa', '/'],
+            ['Şiirler', PoemCategory::Siir->listPath()],
+            [PoemCategory::DIVAN_TITLE, PoemCategory::DIVAN_PATH],
+            [$category->pluralLabel(), null],
+        ]
+        : [['Ana Sayfa', '/'], ['Şiirler', null]];
+
     $meta = new PageMeta(
-        title: 'Şiirler',
-        description: 'Aykut Tosun’un aşk, hâl ve hakikat üzerine tasavvufî şiirleri.' .
-            ($titles === '' ? '' : ' ' . $titles . '…'),
+        title: $pageTitle,
+        description: $category->descriptionPrefix() . ($titles === '' ? '' : ' ' . $titles . '…'),
+        canonicalPath: $category->listPath(),
         jsonLd: [
             [
                 '@type' => 'CollectionPage',
-                'name' => 'Şiirler',
-                'url' => $shell->canonicalUrl('/siirler'),
+                'name' => $category->pluralLabel(),
+                'url' => $shell->canonicalUrl($category->listPath()),
                 'inLanguage' => 'tr-TR',
                 'mainEntity' => ['@type' => 'ItemList', 'itemListElement' => $items],
             ],
-            $schema->breadcrumbs([['Şiirler', '/siirler']]),
+            $schema->breadcrumbs($schemaCrumbs),
         ],
     );
+
+    $activeSub = match ($category) {
+        PoemCategory::Nutuk => 'nutuklar',
+        PoemCategory::Hikmet => 'hikmetler',
+        default => null,
+    };
 @endphp
 @extends('site.layouts.app', ['meta' => $meta])
 
 @section('main')
     @include('site.partials.page-head', [
-        'title' => 'Şiirler',
-        'subtitle' => 'Aykut Tosun',
-        'crumbs' => [['Ana Sayfa', '/'], ['Şiirler', null]],
+        'title' => $category->pluralLabel(),
+        'subtitle' => $subtitle,
+        'crumbs' => $pageCrumbs,
     ])
     <section class="section">
         <div class="wrap narrow">
-            @if ($poems->isEmpty())
-                <p class="muted" data-test="siir-listesi-bos">Henüz yayımlanmış şiir yok.</p>
-            @else
-                <div class="list" data-test="siir-listesi">
-                    @foreach ($poems as $poem)
-                        <a class="row" href="{{ $poem->path() }}" data-test="siir-satiri"><span
-                                class="num">{{ $loop->iteration }}</span><span
-                                class="t"><b>{{ $poem->title }}</b><span>
-                                    @if ($poem->written_at)
-                                        <time
-                                            datetime="{{ $poem->written_at->format('Y-m-d') }}">{{ $poem->writtenAtLabel() }}</time>
-                                        ·
-                                    @endif{{ $poem->excerpt() }}
-                                </span>
-                                <x-site.sesli-dinle-simge :record="$poem" class="siir-simge" />
-                            </span>@include('site.partials.icon', ['icon' => SiteIcon::Chevron])</a>
-                    @endforeach
-                </div>
-            @endif
+            @include('site.siir.partials.tabs', [
+                'activeMain' => $isDivan ? 'divan' : 'siirler',
+                'activeSub' => $activeSub,
+            ])
+            @include('site.siir.partials.list', [
+                'poems' => $poems,
+                'emptyText' => $category->emptyText(),
+            ])
         </div>
     </section>
 @endsection

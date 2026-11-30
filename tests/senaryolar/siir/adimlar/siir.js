@@ -63,6 +63,33 @@ Given('taslak olarak kaydedilmiş bir şiir var', () => {
     siirTohumla({ status: 'draft', title: 'Henüz Yayımlanmamış Şiir' });
 });
 
+Given('yayında bir şiir, bir nutuk ve bir hikmet var', () => {
+    cy.tohumla('siir', { title: 'Aşk Yolu', other: false, divan: true });
+});
+
+When('ziyaretçi şiirler sayfasından Nutuklar ve Hikmetler Divânı sekmesine geçerse', () => {
+    cy.visit('/siirler');
+    cy.dt('siir-listesi').should('contain.text', 'Aşk Yolu').and('not.contain.text', 'İrfân Nutku');
+    cy.dt('siir-sekme-divan').click();
+    cy.location('pathname').should('eq', '/siirler/divan');
+});
+
+Then('hem Nutuklar hem Hikmetler alt başlıklarını görür', () => {
+    cy.dt('divan-nutuklar').should('be.visible').and('contain.text', 'Nutuklar').and('contain.text', 'İrfân Nutku');
+    cy.dt('divan-hikmetler').should('be.visible').and('contain.text', 'Hikmetler').and('contain.text', 'Gönül Hikmeti');
+    cy.contains('Aşk Yolu').should('not.exist');
+});
+
+Then('Nutuklar ile Hikmetler alt sekmeleri kendi eserlerini listeler', () => {
+    cy.dt('siir-alt-sekme-nutuklar').click();
+    cy.location('pathname').should('eq', '/siirler/nutuklar');
+    cy.dt('siir-listesi').should('contain.text', 'İrfân Nutku').and('not.contain.text', 'Gönül Hikmeti');
+
+    cy.dt('siir-alt-sekme-hikmetler').click();
+    cy.location('pathname').should('eq', '/siirler/hikmetler');
+    cy.dt('siir-listesi').should('contain.text', 'Gönül Hikmeti').and('not.contain.text', 'İrfân Nutku');
+});
+
 When('ziyaretçi şiirler listesinden bu şiiri açarsa', () => {
     cy.get('@siir').then((siir) => {
         cy.visit('/siirler');

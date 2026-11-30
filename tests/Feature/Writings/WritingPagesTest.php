@@ -353,7 +353,7 @@ test('Yazılar sayfası makale, deneme ve şiir kartlarını görünür kayıt s
             '<p>1 deneme · Gönül yolculuğundan kısa tefekkürler</p>',
         ], escape: false)
         ->assertSee('<title>Yazılar: Makaleler, Denemeler ve Şiirler | Aykut Tosun</title>', escape: false)
-        ->assertSee('<p>0 şiir · Aşk, hâl ve hakikat üzerine</p>', escape: false);
+        ->assertSee('<p>0 şiir · Şiirler, Nutuklar ve Hikmetler Divânı</p>', escape: false);
 
     expect(jsonLdGraph($response)[0]['@type'])->toBe('BreadcrumbList');
 });
@@ -364,7 +364,7 @@ test('Yazılar sayfasındaki şiir kartı yalnızca görünür şiirleri sayar v
     Poem::query()->create(['title' => 'Zamanlanmış şiir', 'body' => 'mısra', 'status' => ContentStatus::Scheduled, 'published_at' => Carbon::now()->addDay()]);
     Poem::query()->create(['title' => 'Silinen şiir', 'body' => 'mısra', 'status' => ContentStatus::Published, 'published_at' => Carbon::now()->subDay()])->delete();
 
-    $this->get('/yazilar')->assertOk()->assertSee('<p>1 şiir · Aşk, hâl ve hakikat üzerine</p>', escape: false)
+    $this->get('/yazilar')->assertOk()->assertSee('<p>1 şiir · Şiirler, Nutuklar ve Hikmetler Divânı</p>', escape: false)
         ->assertSee('href="/siirler" data-test="yazilar-siirler"', escape: false);
     $this->get('/siirler')->assertOk();
 });

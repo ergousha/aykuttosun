@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaStatus;
 use App\Domain\Media\MediaType;
+use App\Domain\Poetry\PoemCategory;
 use App\Domain\Publishing\ContentStatus;
 use App\Domain\Publishing\PreviewUrl;
 use App\Models\Poem;
@@ -297,3 +298,122 @@ test('önizleme: taslak şiir imzalı adresle site düzeninde, noindex ve önbel
     $draft->delete();
     $this->get($url)->assertNotFound();
 })->group('TG-APP-03');
+
+test('Şiirler, Nutuklar ve Hikmetler Divânı sekmeleri ve alt başlıkları doğru kayıtları ayırarak gösterir', function (): void {
+    $siir = sitePoem(['title' => 'Aşk Yolu', 'category' => PoemCategory::Siir, 'sort_order' => 1]);
+    $nutuk = sitePoem(['title' => 'İrfân Nutku', 'category' => PoemCategory::Nutuk, 'sort_order' => 1]);
+    $hikmet = sitePoem(['title' => 'Gönül Hikmeti', 'category' => PoemCategory::Hikmet, 'sort_order' => 1]);
+    sitePoem(['title' => 'Taslak Nutuk', 'category' => PoemCategory::Nutuk, 'status' => ContentStatus::Draft, 'published_at' => null]);
+
+    $siirlerHtml = poemHtml('/siirler');
+    expect($siirlerHtml)
+        ->toContain('data-test="siir-ana-sekmeler"')
+        ->toContain('data-test="siir-sekme-siirler"')
+        ->toContain('data-test="siir-sekme-divan"')
+        ->not->toContain('data-test="siir-divan-sekmeler"')
+        ->toContain($siir->title)
+        ->not->toContain($nutuk->title)
+        ->not->toContain($hikmet->title);
+
+    $divanHtml = poemHtml('/siirler/divan');
+    expect($divanHtml)
+        ->toContain('<title>Nutuklar ve Hikmetler Divânı | Aykut Tosun</title>')
+        ->toContain('data-test="siir-ana-sekmeler"')
+        ->toContain('data-test="siir-divan-sekmeler"')
+        ->toContain('data-test="divan-nutuklar"')
+        ->toContain('data-test="divan-hikmetler"')
+        ->toContain($nutuk->title)
+        ->toContain($hikmet->title)
+        ->not->toContain($siir->title)
+        ->not->toContain('Taslak Nutuk')
+        ->not->toContain('style=')
+        ->not->toMatch('/\son[a-z]+=/');
+
+    $nutuklarHtml = poemHtml('/siirler/nutuklar');
+    expect($nutuklarHtml)
+        ->toContain('<title>Nutuklar – Nutuklar ve Hikmetler Divânı | Aykut Tosun</title>')
+        ->toContain('data-test="siir-divan-sekmeler"')
+        ->toContain($nutuk->title)
+        ->not->toContain($hikmet->title)
+        ->not->toContain($siir->title);
+
+    $hikmetlerHtml = poemHtml('/siirler/hikmetler');
+    expect($hikmetlerHtml)
+        ->toContain('<title>Hikmetler – Nutuklar ve Hikmetler Divânı | Aykut Tosun</title>')
+        ->toContain('data-test="siir-divan-sekmeler"')
+        ->toContain($hikmet->title)
+        ->not->toContain($nutuk->title)
+        ->not->toContain($siir->title);
+})->group('TG-APP-10', 'TG-SEC-08');
+
+test('Divân ve alt başlıkları boşken kendi boş durum metinlerini gösterir', function (): void {
+    expect(poemHtml('/siirler/divan'))
+        ->toContain('Henüz yayımlanmış nutuk yok.')
+        ->toContain('Henüz yayımlanmış hikmet yok.');
+
+    expect(poemHtml('/siirler/nutuklar'))->toContain('Henüz yayımlanmış nutuk yok.');
+    expect(poemHtml('/siirler/hikmetler'))->toContain('Henüz yayımlanmış hikmet yok.');
+})->group('TG-APP-10');
+
+test('Nutuk ve Hikmet okuma sayfaları kategoriye özel başlık, ekmek kırıntısı, JSON-LD ve kategori içi önceki/sonraki verir', function (): void {
+    $siir = sitePoem(['title' => 'Şiir Bir', 'category' => PoemCategory::Siir, 'sort_order' => 1]);
+    $nutuk1 = sitePoem(['title' => 'Nutuk Bir', 'category' => PoemCategory::Nutuk, 'sort_order' => 1]);
+    $nutuk2 = sitePoem(['title' => 'Nutuk İki', 'category' => PoemCategory::Nutuk, 'sort_order' => 2]);
+    $hikmet = sitePoem(['title' => 'Hikmet Bir', 'category' => PoemCategory::Hikmet, 'sort_order' => 1]);
+
+    $nutukHtml = poemHtml($nutuk1->path());
+    expect($nutukHtml)
+        ->toContain('<title>Nutuk Bir – Nutuk | Aykut Tosun</title>')
+        ->toContain('<p>Nutuk · Aykut Tosun</p>')
+        ->toContain('"@type":"CreativeWork","genre":"Nutuk","name":"Nutuk Bir"')
+        ->toContain('href="/siirler" data-test="breadcrumb-link">Şiirler</a>')
+        ->toContain('href="/siirler/divan" data-test="breadcrumb-link">Nutuklar ve Hikmetler Divânı</a>')
+        ->toContain('href="/siirler/nutuklar" data-test="breadcrumb-link">Nutuklar</a>')
+        ->toContain('href="'.$nutuk2->path().'" data-test="siir-sonraki"')
+        ->not->toContain('data-test="siir-onceki"')
+        ->not->toContain($siir->path())
+        ->not->toContain($hikmet->path());
+
+    $hikmetHtml = poemHtml($hikmet->path());
+    expect($hikmetHtml)
+        ->toContain('<title>Hikmet Bir – Hikmet | Aykut Tosun</title>')
+        ->toContain('<p>Hikmet · Aykut Tosun</p>')
+        ->toContain('"@type":"CreativeWork","genre":"Hikmet","name":"Hikmet Bir"')
+        ->toContain('href="/siirler/hikmetler" data-test="breadcrumb-link">Hikmetler</a>')
+        ->not->toContain('data-test="siir-onceki"')
+        ->not->toContain('data-test="siir-sonraki"');
+})->group('TG-APP-10');
+
+test('Divân ve alt başlık sayfalarının sondaki eğik çizgileri 301 ile eğik çizgisize gider ve sorgu sayısı sabit kalır', function (): void {
+    foreach (['/siirler/divan/' => '/siirler/divan', '/siirler/nutuklar/' => '/siirler/nutuklar', '/siirler/hikmetler/' => '/siirler/hikmetler'] as $from => $to) {
+        $response = app(Kernel::class)->handle(Request::create('http://localhost'.$from));
+
+        expect($response->getStatusCode())->toBe(301)
+            ->and($response->headers->get('Location'))->toBe($to);
+    }
+
+    $countQueries = function (): int {
+        $queries = 0;
+        DB::listen(function () use (&$queries): void {
+            $queries++;
+        });
+        app(PageCache::class)->bump();
+        $this->get('/siirler/divan')->assertOk();
+        DB::flushQueryLog();
+
+        return $queries;
+    };
+
+    $this->get('/siirler/divan');
+    sitePoem(['title' => 'Nutuk 1', 'category' => PoemCategory::Nutuk])->syncMedia(MediaRole::Audio, CreatesMedia::make(MediaType::Audio));
+    sitePoem(['title' => 'Hikmet 1', 'category' => PoemCategory::Hikmet])->syncMedia(MediaRole::Audio, CreatesMedia::make(MediaType::Audio));
+    $few = $countQueries();
+
+    foreach (range(2, 6) as $i) {
+        sitePoem(['title' => 'Nutuk '.$i, 'category' => PoemCategory::Nutuk])->syncMedia(MediaRole::Audio, CreatesMedia::make(MediaType::Audio));
+        sitePoem(['title' => 'Hikmet '.$i, 'category' => PoemCategory::Hikmet])->syncMedia(MediaRole::Audio, CreatesMedia::make(MediaType::Audio));
+    }
+
+    expect($countQueries())->toBe($few)
+        ->and($few)->toBeLessThanOrEqual(8);
+})->group('TG-APP-24');

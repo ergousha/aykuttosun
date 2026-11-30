@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Poems;
 
 use App\Domain\Media\MediaRole;
+use App\Domain\Poetry\PoemCategory;
 use App\Domain\Poetry\PoemParser;
 use App\Filament\Content\ContentResource;
 use App\Filament\Content\ContentTable;
@@ -18,6 +19,7 @@ use App\Models\Poem;
 use BackedEnum;
 use Closure;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Group;
@@ -26,6 +28,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
@@ -39,6 +42,7 @@ class PoemResource extends ContentResource
 {
     /** Panel "Sürüm geçmişi" alan adları. */
     public const array FIELD_LABELS = [
+        'category' => 'Bölüm',
         'body' => 'Şiir metni',
         'signature' => 'Yazar imzası',
         'written_at' => 'Yazılış tarihi',
@@ -73,6 +77,14 @@ class PoemResource extends ContentResource
         return $schema->components([
             Group::make([
                 Section::make('Şiir')->schema([
+                    Select::make('category')
+                        ->label('Bölüm')
+                        ->options(PoemCategory::class)
+                        ->default(PoemCategory::Siir)
+                        ->required()
+                        ->native(false)
+                        ->helperText('Eserin sitede hangi sekmede görüneceğini belirler: Şiirler veya Nutuklar ve Hikmetler Divânı (Nutuklar / Hikmetler).')
+                        ->extraAttributes(['data-test' => 'siir-bolumu']),
                     TextInput::make('title')
                         ->label('Başlık')
                         ->required()
@@ -151,6 +163,11 @@ class PoemResource extends ContentResource
                     ->label('Başlık')
                     ->searchable()
                     ->description(static fn (Poem $record): string => $record->poem()->summary()),
+                TextColumn::make('category')
+                    ->label('Bölüm')
+                    ->badge()
+                    ->formatStateUsing(static fn (PoemCategory $state): string => $state->singularLabel())
+                    ->color(static fn (PoemCategory $state): string => $state->badgeColor()),
                 IconColumn::make('has_audio')
                     ->label('Ses')
                     ->state(static fn (Poem $record): bool => $record->hasMediaFor(MediaRole::Audio))
@@ -160,6 +177,12 @@ class PoemResource extends ContentResource
                     ->falseColor('gray'),
                 ContentTable::statusColumn(),
                 ContentTable::publishedAtColumn(),
+            ])
+            ->filters([
+                ...ContentTable::filters(),
+                SelectFilter::make('category')
+                    ->label('Bölüm')
+                    ->options(PoemCategory::class),
             ]);
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Site;
 
 use App\Domain\Pages\PageTemplate;
+use App\Domain\Poetry\PoemCategory;
 use App\Models\Article;
 use App\Models\Book;
 use App\Models\Contracts\ShowcaseContent;
@@ -78,6 +79,9 @@ final readonly class Sitemap
         $entries[] = $this->entry('/denemeler');
         array_push($entries, ...$this->details(Essay::query()->visible()->scopes(['siteOrdered']), ['id', 'slug', 'updated_at']));
         $entries[] = $this->entry('/siirler');
+        $entries[] = $this->entry(PoemCategory::DIVAN_PATH);
+        $entries[] = $this->entry(PoemCategory::Nutuk->listPath());
+        $entries[] = $this->entry(PoemCategory::Hikmet->listPath());
         array_push($entries, ...$this->details(Poem::query()->visible()->scopes(['ordered']), ['id', 'slug', 'updated_at']));
         $entries[] = $this->entry('/sozler');
         array_push($entries, ...$this->page($system->get(PageTemplate::Contact->value)));

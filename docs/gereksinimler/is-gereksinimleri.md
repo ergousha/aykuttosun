@@ -110,7 +110,9 @@ Sitedeki düz yazı içerikleri **Makaleler** ve **Denemeler** olarak iki ayrı 
 
 - **Şiire Özel Editör:** Mısra sonlarını ve kıta/beyit boşluklarını kesinlikle bozmayan, şiiri sitedeki ortalı ve özel tipografili görünümüyle düzenlemeye imkân veren özel bir yazım alanı bulunmalıdır.
 
-- **Alanlar:** Şiir başlığı, kalıcı sayfa adresi, yazılış/yayın tarihi, şiir metni (kıtalar ve mısralar), yazar imzası, sıralama, isteğe bağlı ses dosyası ve PDF bağlantısı.
+- **Bölümler ve Sekme Yapısı:** Şiirler bölümü ziyaretçi sitesinde iki ana sekmeye ayrılır: **Şiirler** (`/siirler`) ve **Nutuklar ve Hikmetler Divânı** (`/siirler/divan`). İkinci sekme kendi içinde **Nutuklar** (`/siirler/nutuklar`) ve **Hikmetler** (`/siirler/hikmetler`) alt başlıklarını listeler. Masaüstü üst menüsünde ayrı "Şiirler" öğesi yer almaz; erişim **Yazılar** (`/yazilar`) sayfası ve mobil yan menü (`Şiirler` grubu altında `Şiirler` ve `Nutuklar ve Hikmetler Divânı`) üzerinden sağlanır.
+
+- **Alanlar:** Bölüm (`Şiirler`, `Nutuklar`, `Hikmetler`), şiir başlığı, kalıcı sayfa adresi, yazılış/yayın tarihi, şiir metni (kıtalar ve mısralar), yazar imzası, sıralama, isteğe bağlı ses dosyası ve PDF bağlantısı.
 
 - **Sesli Dinleme Desteği:** Şiir için bir seslendirme kaydı yüklendiğinde şiir sayfasında **"Sesli Dinle"** simgesi otomatik olarak görünmeli ve ziyaretçi şiiri dinleyebilmelidir.
 

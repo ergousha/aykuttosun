@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Blocks\BlockImage;
 use App\Domain\Blocks\BlockRenderer;
 use App\Domain\Blocks\RenderOptions;
 use App\Domain\Kulliyat\LegacyRisaleler;
@@ -222,3 +223,38 @@ test('JSON dizgisi, Builder UUID anahtarları ve bozuk veri kabul edilir', funct
         ->and($this->renderer->render([block('heading', ['text' => ''])]))->toBe('')
         ->and($this->renderer->render([block('arabic', ['text' => '']), block('quote', ['text' => '']), block('couplet', ['text' => '']), block('signature', [])]))->toBe('');
 })->group('TG-APP-06');
+
+test('görsel bloğu duyarlı picture, kaçışlanmış altyazı ve alternatif metinle çizilir', function (): void {
+    $renderer = new BlockRenderer(static fn (array $ids): array => [
+        10 => new BlockImage(
+            url: '/media/ab/cd/ornek.jpg',
+            alt: 'Varsayılan alt',
+            webpSrcset: '/media/ab/cd/ornek-320w.webp 320w, /media/ab/cd/ornek-720w.webp 720w',
+            width: 800,
+            height: 500,
+        ),
+        11 => new BlockImage(
+            url: '/media/ef/01/sade.jpg',
+            alt: 'Sade görsel',
+        ),
+    ]);
+
+    $html = $renderer->render([
+        block('image', ['media_id' => 10, 'caption' => 'İlim & <irfan> meclisi', 'alt' => 'Özel "alt"']),
+        block('paragraph', ['text' => 'İlk paragraf.']),
+        block('image', ['media_id' => 11, 'caption' => '', 'alt' => '']),
+        block('image', ['media_id' => 999, 'caption' => 'Yok']),
+        block('image', ['media_id' => 0]),
+    ], RenderOptions::article());
+
+    expect($html)->toBe(
+        '<figure class="r-fig" data-test="icerik-gorsel"><picture>'
+        .'<source type="image/webp" srcset="/media/ab/cd/ornek-320w.webp 320w, /media/ab/cd/ornek-720w.webp 720w" sizes="(min-width: 768px) 720px, 100vw">'
+        .'<img src="/media/ab/cd/ornek.jpg" alt="Özel &quot;alt&quot;" width="800" height="500" loading="lazy" decoding="async" data-test="icerik-gorsel-img">'
+        .'</picture><figcaption>İlim &amp; &lt;irfan&gt; meclisi</figcaption></figure>'
+        .'<p class="dropcap">İlk paragraf.</p>'
+        .'<figure class="r-fig" data-test="icerik-gorsel"><picture>'
+        .'<img src="/media/ef/01/sade.jpg" alt="Sade görsel" loading="lazy" decoding="async" data-test="icerik-gorsel-img">'
+        .'</picture></figure>'
+    );
+})->group('TG-APP-07', 'TG-APP-19', 'TG-SEC-08');

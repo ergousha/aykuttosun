@@ -112,6 +112,11 @@ class Book extends Model implements DraftableFromPdf, ShowcaseContent
         });
     }
 
+    protected function blockContentAttribute(): string
+    {
+        return 'body';
+    }
+
     /**
      * @return BelongsTo<BookSeries, $this>
      */

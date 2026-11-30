@@ -86,6 +86,43 @@ final class MediaPicker extends Select
             .'<span><span>'.e($media->displayName()).'</span><br><small style="opacity:.7">'.e(implode(' · ', $details)).'</small></span></span>';
     }
 
+    /**
+     * İlişkiye yazmadan medya kütüphanesinden görsel seçmek veya yeni görsel yüklemek için bağımsız Select
+     * (ör. zengin metin editörü "Görsel" modalı).
+     */
+    public static function imageSelect(string $name = 'media_id'): Select
+    {
+        return Select::make($name)
+            ->label('Görsel')
+            ->native(false)
+            ->searchable()
+            ->allowHtml()
+            ->placeholder('Kütüphaneden görsel seçin veya + ile yeni yükleyin')
+            ->searchPrompt('Başlık veya dosya adıyla arayın')
+            ->noSearchResultsMessage('Eşleşen görsel yok.')
+            ->helperText(self::helpTextFor(MediaType::Image))
+            ->options(static fn (): array => self::formatLabels(
+                self::queryForType(MediaType::Image)->latest('id')->limit(self::RESULT_LIMIT)->get()->all(),
+            ))
+            ->getSearchResultsUsing(static fn (?string $search): array => self::formatLabels(
+                self::queryForType(MediaType::Image)
+                    ->where(static function (Builder $query) use ($search): void {
+                        $term = '%'.addcslashes(trim((string) $search), '%_\\').'%';
+                        $query->where('title', 'like', $term)->orWhere('original_name', 'like', $term);
+                    })
+                    ->latest('id')
+                    ->limit(self::RESULT_LIMIT)
+                    ->get()
+                    ->all(),
+            ))
+            ->getOptionLabelUsing(static fn (mixed $value): ?string => is_numeric($value) && ($media = self::queryForType(MediaType::Image)->find((int) $value)) instanceof Media
+                ? self::optionLabel($media)
+                : null)
+            ->createOptionModalHeading('Yeni görsel yükle')
+            ->createOptionForm(static fn (): array => self::uploadFormFor(MediaType::Image))
+            ->createOptionUsing(static fn (array $data, MediaUploader $uploader): int => self::storeUploadedOption($data, $uploader, MediaType::Image));
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -142,49 +179,9 @@ final class MediaPicker extends Select
 
         $this->createOptionModalHeading('Yeni dosya yükle');
 
-        $this->createOptionForm(fn (MediaPicker $component): array => [
-            MediaFileUpload::make('file')
-                ->label('Dosya')
-                ->helperText($this->helpFor($component->getMediaType()))
-                ->acceptedFileTypes(MediaFormat::acceptedMimeTypes($component->getMediaType()))
-                ->rules([new AllowedMediaFile($component->getMediaType())])
-                ->required(),
-            TextInput::make('title')
-                ->label('Başlık')
-                ->helperText('Boş bırakılırsa dosya adından üretilir.')
-                ->maxLength(255),
-            Textarea::make('alt')
-                ->label('Alternatif metin')
-                ->rows(2)
-                ->maxLength(500)
-                ->visible($component->getMediaType() === MediaType::Image),
-            TextInput::make('credit')
-                ->label('Kaynak / telif')
-                ->maxLength(255),
-        ]);
+        $this->createOptionForm(static fn (MediaPicker $component): array => self::uploadFormFor($component->getMediaType()));
 
-        $this->createOptionUsing(static function (MediaPicker $component, array $data, MediaUploader $uploader): int {
-            abort_unless(MediaResource::canCreate(), 403);
-
-            $file = $data['file'] ?? null;
-            $file = is_array($file) ? (array_first($file) ?? null) : $file;
-
-            if (! $file instanceof UploadedFile) {
-                throw ValidationException::withMessages(['file' => 'Bir dosya seçin.']);
-            }
-
-            try {
-                $media = $uploader->uploadFile($file, [
-                    'title' => is_string($data['title'] ?? null) ? $data['title'] : null,
-                    'alt' => is_string($data['alt'] ?? null) ? $data['alt'] : null,
-                    'credit' => is_string($data['credit'] ?? null) ? $data['credit'] : null,
-                ], $component->getMediaType());
-            } catch (RejectedUpload $exception) {
-                throw ValidationException::withMessages(['file' => $exception->getMessage()]);
-            }
-
-            return $media->id;
-        });
+        $this->createOptionUsing(static fn (MediaPicker $component, array $data, MediaUploader $uploader): int => self::storeUploadedOption($data, $uploader, $component->getMediaType()));
     }
 
     /**
@@ -192,7 +189,15 @@ final class MediaPicker extends Select
      */
     private function query(): Builder
     {
-        return Media::query()->ofType($this->getMediaType())->with('variants');
+        return self::queryForType($this->getMediaType());
+    }
+
+    /**
+     * @return Builder<Media>
+     */
+    private static function queryForType(MediaType $type): Builder
+    {
+        return Media::query()->ofType($type)->with('variants');
     }
 
     private function find(mixed $value): ?Media
@@ -206,6 +211,15 @@ final class MediaPicker extends Select
      */
     private function labels(array $items): array
     {
+        return self::formatLabels($items);
+    }
+
+    /**
+     * @param  array<int, Media>  $items
+     * @return array<int, string>
+     */
+    private static function formatLabels(array $items): array
+    {
         $labels = [];
 
         foreach ($items as $media) {
@@ -217,6 +231,11 @@ final class MediaPicker extends Select
 
     private function helpFor(MediaType $type): string
     {
+        return self::helpTextFor($type);
+    }
+
+    private static function helpTextFor(MediaType $type): string
+    {
         $max = config('media.max_bytes.'.$type->value);
         $max = FileSize::human(is_numeric($max) ? (int) $max : 0);
 
@@ -225,5 +244,59 @@ final class MediaPicker extends Select
             MediaType::Audio => 'MP3 veya M4A; en fazla '.$max.'.',
             MediaType::Pdf => 'PDF; en fazla '.$max.'.',
         };
+    }
+
+    /**
+     * @return list<MediaFileUpload|TextInput|Textarea>
+     */
+    private static function uploadFormFor(MediaType $type): array
+    {
+        return [
+            MediaFileUpload::make('file')
+                ->label('Dosya')
+                ->helperText(self::helpTextFor($type))
+                ->acceptedFileTypes(MediaFormat::acceptedMimeTypes($type))
+                ->rules([new AllowedMediaFile($type)])
+                ->required(),
+            TextInput::make('title')
+                ->label('Başlık')
+                ->helperText('Boş bırakılırsa dosya adından üretilir.')
+                ->maxLength(255),
+            Textarea::make('alt')
+                ->label('Alternatif metin')
+                ->rows(2)
+                ->maxLength(500)
+                ->visible($type === MediaType::Image),
+            TextInput::make('credit')
+                ->label('Kaynak / telif')
+                ->maxLength(255),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function storeUploadedOption(array $data, MediaUploader $uploader, MediaType $type): int
+    {
+        abort_unless(MediaResource::canCreate(), 403);
+
+        $file = $data['file'] ?? null;
+        $file = is_array($file) ? (array_first($file) ?? null) : $file;
+
+        if (! $file instanceof UploadedFile) {
+            throw ValidationException::withMessages(['file' => 'Bir dosya seçin.']);
+        }
+
+        try {
+            $media = $uploader->uploadFile($file, [
+                'title' => is_string($data['title'] ?? null) ? $data['title'] : null,
+                'alt' => is_string($data['alt'] ?? null) ? $data['alt'] : null,
+                'credit' => is_string($data['credit'] ?? null) ? $data['credit'] : null,
+            ], $type);
+        } catch (RejectedUpload $exception) {
+            throw ValidationException::withMessages(['file' => $exception->getMessage()]);
+        }
+
+        return $media->id;
     }
 }

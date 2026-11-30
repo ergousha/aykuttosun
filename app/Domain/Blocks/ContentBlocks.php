@@ -54,13 +54,14 @@ final class ContentBlocks
                 BlockTipTapConverter::NODE_FOOTNOTE,
                 BlockTipTapConverter::NODE_SIGNATURE,
             ],
+            [BlockTipTapConverter::NODE_IMAGE],
             ['undo', 'redo'],
         ];
     }
 
     public static function helperText(bool $sectionFootnotes = false): string
     {
-        $base = 'Metni tek alanda yazın; üst çubuktan başlık, liste, Arapça metin, alıntı, beyit, dipnot ve imza ekleyin.';
+        $base = 'Metni tek alanda yazın; üst çubuktan başlık, liste, Arapça metin, alıntı, beyit, dipnot, imza ve medya kütüphanesinden görsel ekleyin.';
 
         if (! $sectionFootnotes) {
             return $base.' Metinde dipnot göndermesi için [1] yazabilir veya üst çubuktaki "Dipnot" düğmesini kullanabilirsiniz.';

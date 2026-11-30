@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use App\Domain\Blocks\BlockTipTapConverter;
 use App\Domain\Blocks\ContentBlocks;
+use App\Domain\Media\MediaInUse;
+use App\Domain\Media\MediaRole;
+use App\Domain\Media\MediaStatus;
+use App\Domain\Media\MediaType;
 use App\Domain\Pages\PageTemplate;
 use App\Domain\Publishing\ContentStatus;
 use App\Filament\Forms\Components\ContentRichEditor;
@@ -14,9 +18,13 @@ use App\Filament\Resources\SitePages\Pages\EditPage;
 use App\Models\Article;
 use App\Models\Page;
 use App\Models\User;
+use Filament\Actions\Action;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\RichEditor\RichEditorTool;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Tests\Support\Media\CreatesMedia;
 
 test('tek akışkan zengin metin editörü sitenin tüm araçlarını Türkçe etiketlerle sunar; bağlantı kapalıdır', function (): void {
     $editor = ContentBlocks::make();
@@ -46,6 +54,7 @@ test('tek akışkan zengin metin editörü sitenin tüm araçlarını Türkçe e
             BlockTipTapConverter::NODE_COUPLET,
             BlockTipTapConverter::NODE_FOOTNOTE,
             BlockTipTapConverter::NODE_SIGNATURE,
+            BlockTipTapConverter::NODE_IMAGE,
             'undo',
             'redo',
         )
@@ -58,11 +67,14 @@ test('tek akışkan zengin metin editörü sitenin tüm araçlarını Türkçe e
                 BlockTipTapConverter::NODE_COUPLET,
                 BlockTipTapConverter::NODE_FOOTNOTE,
                 BlockTipTapConverter::NODE_SIGNATURE,
+                BlockTipTapConverter::NODE_IMAGE,
             ],
-        ))->toBe(['Arapça', 'Alıntı', 'Beyit', 'Dipnot', 'İmza'])
+        ))->toBe(['Arapça', 'Alıntı', 'Beyit', 'Dipnot', 'İmza', 'Görsel'])
         ->and($tools[BlockTipTapConverter::NODE_ARABIC])->toBeInstanceOf(RichEditorTool::class)
+        ->and($tools[BlockTipTapConverter::NODE_IMAGE])->toBeInstanceOf(RichEditorTool::class)
         ->and(ContentBlocksPlugin::make()->getTipTapPhpExtensions())->toBe([])
-        ->and(ContentBlocksPlugin::make()->getEditorActions())->toBe([])
+        ->and(array_map(static fn (Action $action): string => $action->getName(), ContentBlocksPlugin::make()->getEditorActions()))
+        ->toBe([BlockTipTapConverter::NODE_IMAGE])
         ->and(ContentBlocks::make('govde')->getName())->toBe('govde');
 })->group('TG-APP-06', 'TG-APP-07');
 
@@ -166,3 +178,139 @@ test('biyografi paragrafları tek akışkan RichEditor üzerinden düzenlenip d�
         'İkinci biyografi paragrafı.',
     ]);
 })->group('TG-APP-07');
+
+test('zengin metin editöründen medya kütüphanesi görseli eklenir, kullanım bağlanır ve sitede çizilir', function (): void {
+    Storage::fake('media', ['url' => '/media']);
+    Filament::setCurrentPanel(Filament::getPanel('panel'));
+    $this->actingAs(User::factory()->editor()->create());
+
+    $image = CreatesMedia::make(MediaType::Image, MediaStatus::Ready, [
+        'title' => 'İrfan Meclisi',
+        'alt' => 'Sohbet halkasından görünüm',
+        'width' => 800,
+        'height' => 500,
+    ]);
+    $pending = CreatesMedia::make(MediaType::Image, MediaStatus::Pending, [
+        'title' => 'Bekleyen Görsel',
+    ]);
+    $pdf = CreatesMedia::make(MediaType::Pdf, MediaStatus::Ready, [
+        'title' => 'Örnek PDF',
+    ]);
+
+    Livewire::test(CreateArticle::class)
+        ->callAction(
+            TestAction::make(BlockTipTapConverter::NODE_IMAGE)->schemaComponent('body'),
+            data: [
+                'media_id' => $pdf->id,
+                'caption' => 'PDF olmamalı',
+            ],
+        )
+        ->assertHasFormErrors(['media_id']);
+
+    Livewire::test(CreateArticle::class)
+        ->callAction(
+            TestAction::make(BlockTipTapConverter::NODE_IMAGE)->schemaComponent('body'),
+            data: [
+                'media_id' => $image->id,
+                'caption' => 'Meclisten bir kare',
+                'alt' => 'Özel alt metin',
+            ],
+        )
+        ->assertHasNoFormErrors()
+        ->assertDispatched('run-rich-editor-commands');
+
+    Livewire::test(CreateArticle::class)
+        ->callAction(
+            TestAction::make(BlockTipTapConverter::NODE_IMAGE)
+                ->schemaComponent('body')
+                ->arguments(['mode' => 'edit', 'pos' => 0, 'mediaId' => $image->id]),
+            data: [
+                'media_id' => $image->id,
+                'caption' => 'Güncellenmiş altyazı',
+                'alt' => '',
+            ],
+        )
+        ->assertHasNoFormErrors()
+        ->assertDispatched('run-rich-editor-commands');
+
+    Livewire::test(CreateArticle::class)
+        ->fillForm([
+            'title' => 'Görselli Makale',
+            'status' => ContentStatus::Published->value,
+            'body' => [
+                'type' => 'doc',
+                'content' => [
+                    ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Giriş metni.']]],
+                    [
+                        'type' => BlockTipTapConverter::NODE_IMAGE,
+                        'attrs' => [
+                            'mediaId' => $image->id,
+                            'caption' => 'Meclisten bir kare',
+                            'alt' => '',
+                            'src' => 'https://sahte.test/yoksayilir.jpg',
+                        ],
+                    ],
+                    [
+                        'type' => BlockTipTapConverter::NODE_IMAGE,
+                        'attrs' => [
+                            'mediaId' => $pending->id,
+                            'caption' => 'Henüz hazır değil',
+                            'alt' => '',
+                        ],
+                    ],
+                ],
+            ],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $article = Article::query()->where('title', 'Görselli Makale')->sole();
+
+    expect($article->body)->toBe([
+        ['type' => 'paragraph', 'data' => ['text' => 'Giriş metni.']],
+        ['type' => 'image', 'data' => ['media_id' => $image->id, 'caption' => 'Meclisten bir kare', 'alt' => '']],
+        ['type' => 'image', 'data' => ['media_id' => $pending->id, 'caption' => 'Henüz hazır değil', 'alt' => '']],
+    ])->and($article->mediaIdsFor(MediaRole::Image))->toBe([$image->id, $pending->id]);
+
+    // Gömülü görsel kullanımda olduğu için silinemez.
+    expect(fn (): ?bool => $image->delete())->toThrow(MediaInUse::class);
+
+    // Düzenleme ekranında önizleme öznitelikleri medya kaydından doldurulur.
+    Livewire::test(EditArticle::class, ['record' => $article->getRouteKey()])
+        ->assertSet('data.body.content.1', [
+            'type' => BlockTipTapConverter::NODE_IMAGE,
+            'attrs' => [
+                'mediaId' => $image->id,
+                'caption' => 'Meclisten bir kare',
+                'alt' => '',
+                'src' => $image->thumbnailUrl(720) ?? $image->url(),
+                'label' => 'İrfan Meclisi',
+                'mediaAlt' => 'Sohbet halkasından görünüm',
+            ],
+        ]);
+
+    // Ziyaretçi sayfasında hazır görsel çizilir, bekleyen görsel gizlenir.
+    $this->get($article->path())
+        ->assertOk()
+        ->assertSee('data-test="icerik-gorsel"', false)
+        ->assertSee('Meclisten bir kare')
+        ->assertSee('alt="Sohbet halkasından görünüm"', false)
+        ->assertSee((string) $image->url(), false)
+        ->assertDontSee('Henüz hazır değil');
+
+    // Görseller gövdeden çıkarılınca kullanım bağı temizlenir ve görsel silinebilir.
+    Livewire::test(EditArticle::class, ['record' => $article->getRouteKey()])
+        ->fillForm([
+            'body' => [
+                'type' => 'doc',
+                'content' => [
+                    ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Görselsiz metin.']]],
+                ],
+            ],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($article->refresh()->mediaIdsFor(MediaRole::Image))->toBe([])
+        ->and($image->refresh()->delete())->toBeTrue();
+})->group('TG-APP-07', 'TG-APP-19', 'TG-SEC-08');

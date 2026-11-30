@@ -25,12 +25,15 @@ use Tests\Senaryo\ScenarioSeeder;
  *   yazilar    liste: {baslik, tur: makale|deneme, durum: yayinda|zamanlanmis|taslak, yayin (ISO), tarih (Y-m-d),
  *              sira, ses (bool), pdf (bool), arapca (metin), bolumler (bölüm başlıkları listesi), govde (eski biçim)}
  *   kullanici  {email, role}: PanelUserSeeder ile aynı hesap
- *   pdf_kutuphanede  true: örnek PDF medya kütüphanesine yüklenir (PDF'ten taslak)
- * Yanıt: veri.yazilar (başlık → adres), veri.email/password (kullanıcı varsa), veri.pdf_basligi.
+ *   pdf_kutuphanede     true: örnek PDF medya kütüphanesine yüklenir (PDF'ten taslak)
+ *   gorsel_kutuphanede  true: örnek görsel medya kütüphanesine yüklenir (zengin metin görsel ekleme)
+ * Yanıt: veri.yazilar (başlık → adres), veri.email/password (kullanıcı varsa), veri.pdf_basligi, veri.gorsel_basligi.
  */
 final class MakaleSeeder extends ScenarioSeeder
 {
     public const string PDF_TITLE = 'Örnek makale PDF';
+
+    public const string IMAGE_TITLE = 'Sohbet Meclisi Görseli';
 
     public function run(): void
     {
@@ -60,6 +63,16 @@ final class MakaleSeeder extends ScenarioSeeder
 
         if ($this->bool('pdf_kutuphanede', false)) {
             $this->remember('pdf_basligi', $this->upload(MediaType::Pdf, 'ornek-makale.pdf', self::PDF_TITLE)->title);
+        }
+
+        if ($this->bool('gorsel_kutuphanede', false)) {
+            $image = app(MediaUploader::class)->upload(
+                FixtureMedia::path('kapak.jpg'),
+                'kapak.jpg',
+                ['title' => self::IMAGE_TITLE, 'alt' => 'Lacivert zemin üzerinde hilal'],
+                MediaType::Image,
+            );
+            $this->remember('gorsel_basligi', $image->title);
         }
     }
 

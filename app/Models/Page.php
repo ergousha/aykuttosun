@@ -98,6 +98,11 @@ class Page extends Model implements ShowcaseContent
         });
     }
 
+    protected function blockContentAttribute(): string
+    {
+        return 'body';
+    }
+
     public function isSystem(): bool
     {
         return $this->template->isSystem();

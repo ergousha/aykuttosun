@@ -47,6 +47,12 @@
     Eğer ki editör panelde "Sabır Üzerine" başlıklı bir makaleyi tek editörde zengin içerikle yayında olarak kaydederse
     O zaman ziyaretçi makaleyi "/makale/sabir-uzerine" adresinde tüm biçimleriyle okur
 
+  @TG-APP-07 @TG-APP-19 @panel
+  Senaryo: Editör zengin metin editöründe medya kütüphanesinden görsel ekler
+    Diyelim ki medya kütüphanesinde bir görseli olan bir editör hesabı var
+    Eğer ki editör panelde "Görselli Makale" başlıklı makaleye kütüphaneden görsel ekleyip yayınlarsa
+    O zaman ziyaretçi "/makale/gorselli-makale" adresinde görseli ve altyazısını görür
+
   @TG-APP-09 @panel
   Senaryo: Editör PDF'ten makale taslağı oluşturur
     Diyelim ki medya kütüphanesinde bir makale PDF'i olan bir editör hesabı var

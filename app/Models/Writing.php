@@ -102,6 +102,11 @@ abstract class Writing extends Model implements DraftableFromPdf, ShowcaseConten
         });
     }
 
+    protected function blockContentAttribute(): string
+    {
+        return 'body';
+    }
+
     /**
      * Ziyaretçi listesinin sırası (tür başına ayar, WritingOrder).
      */

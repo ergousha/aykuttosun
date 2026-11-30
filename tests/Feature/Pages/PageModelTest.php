@@ -57,10 +57,12 @@ test('sistem sayfası çöp kutusuna atılamaz ve kalıcı silinemez; eski adres
 test('genel sayfa sistem sayfalarının kısa adını alamaz; Türkçe kısa ad üretilir', function (): void {
     $page = Page::factory()->create(['title' => 'İletişim']);
     $other = Page::factory()->create(['title' => 'Sık Sorulan Sorular', 'slug' => 'aykut-tosun']);
+    $reservedTefekkurilik = Page::factory()->create(['title' => 'Tefekkürîlik']);
 
     expect($page->slug)->toBe('iletisim-2')
         ->and($page->path())->toBe('/sayfa/iletisim-2')
         ->and($other->slug)->toBe('aykut-tosun-2')
+        ->and($reservedTefekkurilik->slug)->toBe('tefekkurilik-2')
         ->and(Page::factory()->create(['title' => 'Şükür ve Çile'])->slug)->toBe('sukur-ve-cile');
 });
 
@@ -132,19 +134,23 @@ test('sayfa kaydedilince, silinince ve geri yüklenince tam sayfa önbelleği bo
     }
 })->group('TG-APP-24');
 
-test('tohum: üç sistem sayfası yayında kurulur; ikinci çalıştırma kopya üretmez ve editörün değişikliğini ezmez', function (): void {
+test('tohum: dört sistem sayfası yayında kurulur; ikinci çalıştırma kopya üretmez ve editörün değişikliğini ezmez', function (): void {
     $this->seed(PageSeeder::class);
 
     $biography = Page::query()->ofTemplate(PageTemplate::Biography)->sole();
     $biography->update(['subtitle' => 'Editörün unvan satırı']);
+    $tefekkurilik = Page::query()->ofTemplate(PageTemplate::Tefekkurilik)->sole();
+    $tefekkurilik->update(['subtitle' => 'Editörün girişi']);
 
     $this->seed(PageSeeder::class);
 
-    expect(Page::query()->count())->toBe(3)
-        ->and(Page::query()->pluck('slug')->sort()->values()->all())->toBe(['aykut-tosun', 'iletisim', 'uygulama'])
-        ->and(Page::query()->visible()->count())->toBe(3)
+    expect(Page::query()->count())->toBe(4)
+        ->and(Page::query()->pluck('slug')->sort()->values()->all())->toBe(['aykut-tosun', 'iletisim', 'tefekkurilik', 'uygulama'])
+        ->and(Page::query()->visible()->count())->toBe(4)
         ->and($biography->refresh()->subtitle)->toBe('Editörün unvan satırı')
         ->and($biography->biography()->paragraphs)->toHaveCount(8)
         ->and($biography->getMedia(MediaRole::Portrait))->toBeEmpty()
+        ->and($tefekkurilik->refresh()->subtitle)->toBe('Editörün girişi')
+        ->and($tefekkurilik->body)->toHaveCount(8)
         ->and(Page::query()->bySlug(PageSeeder::SAMPLE_SLUG)->exists())->toBeFalse();
 });

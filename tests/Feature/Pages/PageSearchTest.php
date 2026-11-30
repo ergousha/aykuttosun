@@ -19,6 +19,7 @@ test('arama metni sayfanın tüm metin alanlarını kapsar ve Türkçe normalle�
         'subtitle' => 'Eğitimci · Neyzen',
         'meta_description' => 'Kısa açıklama',
     ]);
+    $tefekkurilik = Page::factory()->system(PageTemplate::Tefekkurilik)->create();
     $guide = Page::factory()->system(PageTemplate::AppGuide)->create();
     $contact = Page::factory()->system(PageTemplate::Contact)->create(['fields' => ['school_heading' => 'İrfân Okulu', 'author_heading' => 'Yazar']]);
     $general = Page::factory()->create([
@@ -28,6 +29,7 @@ test('arama metni sayfanın tüm metin alanlarını kapsar ve Türkçe normalle�
 
     expect($biography->search_text)->toBe(TurkishNormalizer::searchable($biography->searchableText()))
         ->and($biography->search_text)->toContain('eğitimci', 'neyzen', 'kısa açıklama', 'müzik terapi', 'zümer suresi', 'bilgi hikmete dönüşmelidir', 'islam ahlakı')
+        ->and($tefekkurilik->search_text)->toContain('tefekkür denizi irfan okulu', 'tefekkürilik', 'okulumuz', 'ihlasla')
         ->and($guide->search_text)->toContain('safari', 'ana ekrana ekle', 'neden ekleyeyim')
         ->and($guide->search_text)->not->toContain('ios share')
         ->and($contact->search_text)->toContain('irfan okulu', 'yazar')

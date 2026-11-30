@@ -11,6 +11,7 @@ use App\Domain\Pages\LegacyPages;
 use App\Domain\Pages\PageTemplate;
 use App\Domain\Pages\StepMarkup;
 use App\Domain\Pages\SystemPageProtected;
+use App\Domain\Pages\TefekkurilikPage;
 use App\Domain\Site\ContactGroup;
 use App\Domain\Site\SiteIcon;
 
@@ -19,24 +20,42 @@ function legacySiteData(): array
     return LegacyPages::decode((string) file_get_contents(dirname(__DIR__, 3).'/database/legacy/data.js'));
 }
 
-test('şablonlar: sistem sayfaları eski adreslerinde, genel sayfalar /sayfa/ önekinde', function (): void {
+test('şablonlar: sistem sayfaları sabit adreslerinde, genel sayfalar /sayfa/ önekinde', function (): void {
     expect(PageTemplate::Biography->path('ne-olursa'))->toBe('/aykut-tosun')
+        ->and(PageTemplate::Tefekkurilik->path('ne-olursa'))->toBe('/tefekkurilik')
         ->and(PageTemplate::Contact->path(''))->toBe('/iletisim')
         ->and(PageTemplate::AppGuide->path(''))->toBe('/uygulama')
         ->and(PageTemplate::General->path('sss'))->toBe('/sayfa/sss')
-        ->and(PageTemplate::systemCases())->toBe([PageTemplate::Biography, PageTemplate::Contact, PageTemplate::AppGuide])
-        ->and(PageTemplate::reservedSlugs())->toBe(['aykut-tosun', 'iletisim', 'uygulama'])
+        ->and(PageTemplate::systemCases())->toBe([PageTemplate::Biography, PageTemplate::Tefekkurilik, PageTemplate::Contact, PageTemplate::AppGuide])
+        ->and(PageTemplate::reservedSlugs())->toBe(['aykut-tosun', 'tefekkurilik', 'iletisim', 'uygulama'])
+        ->and(PageTemplate::Tefekkurilik->isSystem())->toBeTrue()
         ->and(PageTemplate::General->isSystem())->toBeFalse()
         ->and(PageTemplate::General->systemSlug())->toBeNull()
-        ->and(array_map(static fn (PageTemplate $t): bool => $t->supportsAudio(), PageTemplate::cases()))->toBe([true, false, false, true])
-        ->and(array_map(static fn (PageTemplate $t): bool => $t->hasBody(), PageTemplate::cases()))->toBe([false, false, false, true])
-        ->and(array_map(static fn (PageTemplate $t): string => $t->routeName(), PageTemplate::cases()))->toBe(['site.biyografi', 'site.iletisim', 'site.uygulama', 'site.sayfa'])
-        ->and(array_map(static fn (PageTemplate $t): string => $t->getLabel(), PageTemplate::cases()))->toBe(['Biyografi', 'İletişim', 'Uygulama rehberi', 'Genel sayfa'])
+        ->and(array_map(static fn (PageTemplate $t): bool => $t->supportsAudio(), PageTemplate::cases()))->toBe([true, true, false, false, true])
+        ->and(array_map(static fn (PageTemplate $t): bool => $t->hasBody(), PageTemplate::cases()))->toBe([false, true, false, false, true])
+        ->and(array_map(static fn (PageTemplate $t): string => $t->routeName(), PageTemplate::cases()))->toBe(['site.biyografi', 'site.tefekkurilik', 'site.iletisim', 'site.uygulama', 'site.sayfa'])
+        ->and(array_map(static fn (PageTemplate $t): string => $t->getLabel(), PageTemplate::cases()))->toBe(['Biyografi', 'Tefekkürîlik', 'İletişim', 'Uygulama rehberi', 'Genel sayfa'])
         ->and(PageTemplate::Biography->fields([]))->toBeInstanceOf(BiographyFields::class)
+        ->and(PageTemplate::Tefekkurilik->fields([]))->toBeNull()
         ->and(PageTemplate::Contact->fields([]))->toBeInstanceOf(ContactFields::class)
         ->and(PageTemplate::AppGuide->fields([]))->toBeInstanceOf(AppGuideFields::class)
         ->and(PageTemplate::General->fields([]))->toBeNull()
-        ->and(SystemPageProtected::deletion(PageTemplate::Contact)->getMessage())->toBe('“İletişim” bir sistem sayfasıdır ve silinemez.');
+        ->and(SystemPageProtected::deletion(PageTemplate::Contact)->getMessage())->toBe('“İletişim” bir sistem sayfasıdır ve silinemez.')
+        ->and(SystemPageProtected::deletion(PageTemplate::Tefekkurilik)->getMessage())->toBe('“Tefekkürîlik” bir sistem sayfasıdır ve silinemez.');
+});
+
+test('Tefekkürîlik varsayılan içeriği başlıkları ve altı paragrafı eksiksiz taşır', function (): void {
+    $defaults = TefekkurilikPage::defaults();
+    $headings = array_values(array_filter($defaults['body'], static fn (array $b): bool => $b['type'] === 'heading'));
+    $paragraphs = array_values(array_filter($defaults['body'], static fn (array $b): bool => $b['type'] === 'paragraph'));
+
+    expect($defaults['title'])->toBe('Tefekkür Denizi İrfan Okulu')
+        ->and($defaults['nav_label'])->toBe('Tefekkürîlik')
+        ->and($defaults['fields'])->toBeNull()
+        ->and(array_map(static fn (array $b): string => (string) $b['data']['text'], $headings))->toBe(['Okulumuz', 'Tefekkürîlik'])
+        ->and($paragraphs)->toHaveCount(6)
+        ->and((string) $paragraphs[0]['data']['text'])->toStartWith('Tefekkür Denizi İrfan Okulu, Aykut Tosun’un')
+        ->and((string) $paragraphs[5]['data']['text'])->toEndWith('ihlâsla yerine getirmeyi de nasip eylesin.');
 });
 
 test('adım biçimi: kalın, tuş ve simgeli tuş; geri kalan her şey kaçışlanır', function (): void {

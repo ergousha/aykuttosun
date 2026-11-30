@@ -5,24 +5,27 @@ declare(strict_types=1);
 namespace Tests\Senaryo\Seeders;
 
 use App\Domain\Pages\PageTemplate;
+use App\Domain\Settings\Settings;
 use App\Domain\Site\ContactChannelType;
 use App\Domain\Site\ContactGroup;
 use App\Models\ContactChannel;
 use App\Models\Page;
 use Database\Seeders\Modules\PageSeeder;
+use Database\Seeders\Modules\SiteShellSeeder;
 use Tests\Senaryo\ScenarioSeeder;
 
 /**
- * `sabit-sayfalar` (tests/senaryolar/sayfalar): üç sistem sayfası (PageSeeder, eski sitenin metniyle, yayında) ve
- * sahte iletişim kanalları (TG-TST-06: +90 555 000 00 0X, ornek.test). Parametreler (hepsi isteğe bağlı):
+ * `sabit-sayfalar` (tests/senaryolar/sayfalar): dört sistem sayfası (PageSeeder, yayında), site menüleri
+ * (SiteShellSeeder) ve sahte iletişim kanalları (TG-TST-06: +90 555 000 00 0X, ornek.test). Parametreler:
  *   kullanici  editor | admin  panel kullanıcısı (PanelUserSeeder); yanıtta email, password
  *   yeni_kanal "Telegram"      Aykut Tosun sütununa sonradan eklenmiş bir kanal (en sonda)
- * Yanıt: veri.biyografi_id, veri.iletisim_id, veri.uygulama_id (+ kullanıcı bilgileri).
+ * Yanıt: veri.biyografi_id, veri.tefekkurilik_id, veri.iletisim_id, veri.uygulama_id (+ kullanıcı bilgileri).
  */
 final class SabitSayfalarSeeder extends ScenarioSeeder
 {
     public function run(): void
     {
+        app(SiteShellSeeder::class)->run(app(Settings::class));
         app(PageSeeder::class)->run();
 
         $channels = [

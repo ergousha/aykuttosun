@@ -4,7 +4,7 @@
     $logoSize = $shell->logoSize();
 @endphp
 <header class="topbar" id="topbar" data-test="site-baslik">
-    <div class="topbar-in">
+    <div class="topbar-in" data-test="site-baslik-ici">
         <a class="brand" href="/" aria-label="Ana sayfa" data-test="brand-link">
             <img class="brand-logo" src="{{ $shell->logoUrl() }}" alt="{{ $shell->siteName() }}"
                 @if ($logoSize) width="{{ $logoSize[0] }}" height="{{ $logoSize[1] }}" @endif>
@@ -18,7 +18,7 @@
                     data-test="nav-header-link">{{ $item->label }}</a>
             @endforeach
         </nav>
-        <div class="top-actions">
+        <div class="top-actions" data-test="site-ust-eylemler">
             <button class="icon-btn" id="themeBtn" type="button" aria-label="Koyu / açık tema" data-theme-toggle
                 data-test="tema-dugmesi">
                 @include('site.partials.icon', ['icon' => SiteIcon::Moon])

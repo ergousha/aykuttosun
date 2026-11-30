@@ -490,7 +490,7 @@ Aşağıdaki liste asgari kapsamdır; her satırdaki başlık en az bir teste ka
 | Başvuru yönetimi | Müdavim sayacı; yedek liste kuralı | Tekli ve toplu onay; otomatik onay; engelli numaranın reddi; önceki haftadan aktarma; elle kayıt ekleme; arama ve filtre; CSV dışa aktarma |
 | WhatsApp | Şablon doldurucu; mükerrerlik anahtarı; webhook imza doğrulayıcı; iletim durumu geçişleri | Tüm onaylılara gönderim; zamanlanmış gönderim; sonradan onaylanana tekil gönderim; yeniden gönder; hatalıları filtreleme; numarayı düzeltip yeniden gönderme; etkinlik özet raporu; rızasız numaraya gönderilmemesi |
 | Medya | Dosya türü denetleyici; boyut hesaplayıcı | Sürükle-bırak yükleme; izinsiz türün reddi; büyük görselin küçültülmesi; türe göre filtre; medyanın ikinci içerikte tekrar kullanımı |
-| Menü, ayarlar, sayfalar | Menü ağacı kurucu | Menü sırasının siteye yansıması; iletişim kanalı ekleme; alt bilgi metni; biyografi alanları; yeni sabit sayfa |
+| Menü, ayarlar, sayfalar | Menü ağacı kurucu | Menü sırasının siteye yansıması; iletişim kanalı ekleme; alt bilgi metni; biyografi alanları; Tefekkürîlik sistem sayfası ve üst menü genişlik ölçümü; yeni sabit sayfa |
 | Okuyucu deneyimi | Paylaşım bağlantısı üretici | Tema tercihinin hatırlanması; yazı boyutu; okuma ilerleme çubuğu; önceki/sonraki geçişi; site geneli arama; paylaşım menüsü; ses oynatıcıda duraklatma ve sarma; PWA manifest ve çevrimdışı okuma |
 | Güvenlik ve altyapı | Mimari testler; HTML temizleyici | Gizli yolların 403/404 dönmesi; güvenlik başlıkları; CSRF'siz isteğin reddi; /health yanıtı; test uç noktalarının üretimde olmaması |
 

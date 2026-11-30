@@ -99,7 +99,7 @@ final class PageForm
                 TextInput::make('slug')
                     ->label('Kısa adres')
                     ->prefix($template->isSystem() ? '/' : PageTemplate::GENERAL_PREFIX)
-                    ->helperText($template->isSystem() ? 'Eski sitenin adresi; değişmez.' : 'Boş bırakılırsa başlıktan üretilir. Yayınlanmış bir sayfanın adresini değiştirmek eski bağlantıları bozar.')
+                    ->helperText($template->isSystem() ? 'Sistem sayfasının sabit adresi; değişmez.' : 'Boş bırakılırsa başlıktan üretilir. Yayınlanmış bir sayfanın adresini değiştirmek eski bağlantıları bozar.')
                     ->disabled($template->isSystem())
                     ->dehydrated(! $template->isSystem())
                     ->maxLength(180)
@@ -116,7 +116,7 @@ final class PageForm
             PageTemplate::Biography => self::biography(),
             PageTemplate::Contact => self::contact(),
             PageTemplate::AppGuide => self::appGuide(),
-            PageTemplate::General => [
+            PageTemplate::Tefekkurilik, PageTemplate::General => [
                 Section::make('İçerik')->columnSpanFull()->schema([
                     ContentBlocks::make('body')->extraAttributes(['data-test' => 'sayfa-govdesi']),
                 ]),

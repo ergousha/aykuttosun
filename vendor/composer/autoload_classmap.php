@@ -123,6 +123,7 @@ return array(
     'App\\Domain\\Pages\\PageTemplate' => $baseDir . '/app/Domain/Pages/PageTemplate.php',
     'App\\Domain\\Pages\\StepMarkup' => $baseDir . '/app/Domain/Pages/StepMarkup.php',
     'App\\Domain\\Pages\\SystemPageProtected' => $baseDir . '/app/Domain/Pages/SystemPageProtected.php',
+    'App\\Domain\\Pages\\TefekkurilikPage' => $baseDir . '/app/Domain/Pages/TefekkurilikPage.php',
     'App\\Domain\\Pdf\\PdfDraft' => $baseDir . '/app/Domain/Pdf/PdfDraft.php',
     'App\\Domain\\Pdf\\PdfDraftBuilder' => $baseDir . '/app/Domain/Pdf/PdfDraftBuilder.php',
     'App\\Domain\\Pdf\\PdfDraftFailed' => $baseDir . '/app/Domain/Pdf/PdfDraftFailed.php',

@@ -47,7 +47,7 @@ final readonly class PageRenderer
             PageTemplate::Biography => $this->biographyData($page),
             PageTemplate::Contact => ['columns' => $this->contactColumns()],
             PageTemplate::AppGuide => [],
-            PageTemplate::General => ['body' => new BlockRenderer()->render($page->body)],
+            PageTemplate::Tefekkurilik, PageTemplate::General => ['body' => new BlockRenderer()->render($page->body)],
         };
 
         return view('site.sayfalar.'.$page->template->value, [
@@ -197,6 +197,18 @@ final readonly class PageRenderer
                 'url' => $url,
                 'inLanguage' => 'tr-TR',
                 'mainEntity' => $this->person($page, $portrait),
+            ]],
+            PageTemplate::Tefekkurilik => [[
+                '@type' => 'AboutPage',
+                'url' => $url,
+                'inLanguage' => 'tr-TR',
+                'name' => $page->title,
+                'about' => [
+                    '@type' => 'EducationalOrganization',
+                    'name' => ContactGroup::School->getLabel(),
+                    'url' => $url,
+                    'founder' => ['@id' => $this->schema->personId()],
+                ],
             ]],
             PageTemplate::Contact => [[
                 '@type' => 'ContactPage',

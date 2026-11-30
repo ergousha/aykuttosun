@@ -7,13 +7,14 @@ namespace App\Domain\Pages;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Sayfa şablonu (docs/kararlar.md K-C7-01). Biyografi, iletişim ve uygulama rehberi "sistem sayfası"dır: her
- * birinden tam bir kayıt vardır, eski adresinde yayınlanır (plan §4.12) ve kısa adı (slug) sabittir. Genel
- * sayfalar panelden eklenir ve /sayfa/{slug} adresinde yayınlanır (K-C7-02).
+ * Sayfa şablonu (docs/kararlar.md K-C7-01, K-ED-07). Biyografi, Tefekkürîlik, iletişim ve uygulama rehberi
+ * "sistem sayfası"dır: her birinden tam bir kayıt vardır, sabit adresinde yayınlanır (plan §4.12) ve kısa adı
+ * (slug) değişmez. Genel sayfalar panelden eklenir ve /sayfa/{slug} adresinde yayınlanır (K-C7-02).
  */
 enum PageTemplate: string implements HasLabel
 {
     case Biography = 'biyografi';
+    case Tefekkurilik = 'tefekkurilik';
     case Contact = 'iletisim';
     case AppGuide = 'uygulama';
     case General = 'genel';
@@ -25,6 +26,7 @@ enum PageTemplate: string implements HasLabel
     {
         return match ($this) {
             self::Biography => 'Biyografi',
+            self::Tefekkurilik => 'Tefekkürîlik',
             self::Contact => 'İletişim',
             self::AppGuide => 'Uygulama rehberi',
             self::General => 'Genel sayfa',
@@ -37,12 +39,13 @@ enum PageTemplate: string implements HasLabel
     }
 
     /**
-     * Sistem sayfasının eski sitedeki sabit kısa adı; genel sayfada null.
+     * Sistem sayfasının sabit kısa adı; genel sayfada null.
      */
     public function systemSlug(): ?string
     {
         return match ($this) {
             self::Biography => 'aykut-tosun',
+            self::Tefekkurilik => 'tefekkurilik',
             self::Contact => 'iletisim',
             self::AppGuide => 'uygulama',
             self::General => null,
@@ -66,26 +69,27 @@ enum PageTemplate: string implements HasLabel
     {
         return match ($this) {
             self::Biography => 'site.biyografi',
+            self::Tefekkurilik => 'site.tefekkurilik',
             self::Contact => 'site.iletisim',
             self::AppGuide => 'site.uygulama',
             self::General => 'site.sayfa',
         };
     }
 
-    /** Biyografi ve genel sayfalar isteğe bağlı ses dosyası ("Sesli Dinle") alır. */
+    /** Biyografi, Tefekkürîlik ve genel sayfalar isteğe bağlı ses dosyası ("Sesli Dinle") alır. */
     public function supportsAudio(): bool
     {
-        return $this === self::Biography || $this === self::General;
+        return in_array($this, [self::Biography, self::Tefekkurilik, self::General], true);
     }
 
-    /** Yalnızca genel sayfaların gövdesi içerik bloklarıdır; sistem sayfalarının alanları "fields"tadır. */
+    /** Tefekkürîlik ve genel sayfaların gövdesi içerik bloklarıdır; diğer sistem sayfalarının alanları "fields"tadır. */
     public function hasBody(): bool
     {
-        return $this === self::General;
+        return $this === self::Tefekkurilik || $this === self::General;
     }
 
     /**
-     * Şablonun yapılandırılmış alanları; genel sayfada null.
+     * Şablonun yapılandırılmış alanları; gövdeli (Tefekkürîlik ve genel) sayfalarda null.
      *
      * @param  array<mixed>  $values
      */
@@ -95,7 +99,7 @@ enum PageTemplate: string implements HasLabel
             self::Biography => BiographyFields::fromArray($values),
             self::Contact => ContactFields::fromArray($values),
             self::AppGuide => AppGuideFields::fromArray($values),
-            self::General => null,
+            self::Tefekkurilik, self::General => null,
         };
     }
 

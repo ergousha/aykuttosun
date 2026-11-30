@@ -1,8 +1,13 @@
-/* Sabit sayfalar, biyografi, iletişim ve uygulama rehberi (C7) için ziyaretçi stilleri. */
+/* Sabit sayfalar, biyografi, Tefekkürîlik, iletişim ve uygulama rehberi (C7) için ziyaretçi stilleri. */
 
 /* Biyografi: portre yüklenmemişse giriş paragrafı tam genişlikte (site.css .bio-top iki sütunludur). */
 @media (width >= 760px) {
     .bio-top.bio-top-solo {
         grid-template-columns: 1fr;
     }
+}
+
+/* Tefekkürîlik: ilk bölüm başlığı sayfa başlığı bandının altında fazladan üst boşluk bırakmasın. */
+.tefekkurilik-metin > h2:first-child {
+    margin-top: 0;
 }

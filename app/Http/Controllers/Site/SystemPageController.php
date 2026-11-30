@@ -11,8 +11,9 @@ use App\Support\Pages\PageRenderer;
 use Illuminate\Contracts\View\View;
 
 /**
- * Sistem sayfaları eski adreslerinde: biyografi (/aykut-tosun), iletişim (/iletisim), uygulama rehberi
- * (/uygulama). Şablon rotanın "template" varsayılanından gelir (routes/site/sayfalar.php). Görünmeyen sayfa 404.
+ * Sistem sayfaları sabit adreslerinde: biyografi (/aykut-tosun), Tefekkürîlik (/tefekkurilik), iletişim
+ * (/iletisim), uygulama rehberi (/uygulama). Şablon rotanın "template" varsayılanından gelir
+ * (routes/site/sayfalar.php). Görünmeyen sayfa 404.
  */
 final class SystemPageController extends Controller
 {

@@ -833,6 +833,7 @@ class ComposerStaticInitf32aa69c915a5a4bb68ae8d29f6c958f
         'App\\Domain\\Pages\\PageTemplate' => __DIR__ . '/../..' . '/app/Domain/Pages/PageTemplate.php',
         'App\\Domain\\Pages\\StepMarkup' => __DIR__ . '/../..' . '/app/Domain/Pages/StepMarkup.php',
         'App\\Domain\\Pages\\SystemPageProtected' => __DIR__ . '/../..' . '/app/Domain/Pages/SystemPageProtected.php',
+        'App\\Domain\\Pages\\TefekkurilikPage' => __DIR__ . '/../..' . '/app/Domain/Pages/TefekkurilikPage.php',
         'App\\Domain\\Pdf\\PdfDraft' => __DIR__ . '/../..' . '/app/Domain/Pdf/PdfDraft.php',
         'App\\Domain\\Pdf\\PdfDraftBuilder' => __DIR__ . '/../..' . '/app/Domain/Pdf/PdfDraftBuilder.php',
         'App\\Domain\\Pdf\\PdfDraftFailed' => __DIR__ . '/../..' . '/app/Domain/Pdf/PdfDraftFailed.php',

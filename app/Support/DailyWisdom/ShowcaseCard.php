@@ -9,6 +9,7 @@ use App\Domain\Media\MediaRole;
 use App\Domain\Text\ExcerptGenerator;
 use App\Models\Contracts\ShowcaseContent;
 use App\Models\Media;
+use App\Models\Poem;
 use App\Support\Site\LinkUrl;
 use Illuminate\Database\Eloquent\Model;
 
@@ -65,6 +66,15 @@ final readonly class ShowcaseCard
         }
 
         return new self($type, trim($title), $excerpt, $url, $record);
+    }
+
+    public function label(): string
+    {
+        if ($this->record instanceof Poem) {
+            return $this->record->category->singularLabel();
+        }
+
+        return $this->type->label();
     }
 
     /**

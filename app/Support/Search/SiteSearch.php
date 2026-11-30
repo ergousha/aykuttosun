@@ -36,7 +36,7 @@ final readonly class SiteSearch
     private const array COLUMNS = [
         'makale' => ['id', 'slug', 'title', 'excerpt', 'auto_excerpt'],
         'deneme' => ['id', 'slug', 'title', 'excerpt', 'auto_excerpt'],
-        'siir' => ['id', 'slug', 'title', 'body', 'signature'],
+        'siir' => ['id', 'slug', 'category', 'title', 'body', 'signature'],
         'eser' => ['id', 'slug', 'title', 'subtitle', 'series_id'],
         'kulliyat-serisi' => ['id', 'slug', 'title', 'description'],
         'sohbet' => ['id', 'slug', 'title', 'summary', 'description'],

@@ -1,4 +1,104 @@
-/* Şiir (C3) için ziyaretçi stilleri. */
+/* Şiir (C3) ve Nutuklar ve Hikmetler Divânı ziyaretçi stilleri. */
+
+/*
+ * Ana sekme çubuğu (Şiirler | Nutuklar ve Hikmetler Divânı): site.css .tabs tasarım diliyle uyumlu,
+ * bağlantı tabanlı (<nav class="tabs siir-tabs">).
+ */
+.siir-tabs {
+    margin-bottom: 20px;
+}
+
+.siir-tabs a {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 9px;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 0.94rem;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+        background-color 0.18s,
+        color 0.18s;
+}
+
+/* Divân alt başlık sekmeleri (Tümü | Nutuklar | Hikmetler). */
+.siir-subtabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: -6px 0 24px;
+}
+
+.siir-subtabs a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 7px 15px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+        background-color 0.18s,
+        border-color 0.18s,
+        color 0.18s;
+}
+
+.siir-tabs a:hover {
+    color: var(--ink);
+}
+
+.siir-tabs a.on {
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+}
+
+.siir-subtabs a:hover {
+    border-color: var(--gold);
+    color: var(--ink);
+}
+
+.siir-subtabs a.on {
+    border-color: var(--navy);
+    background: var(--navy);
+    color: #f3e9d2;
+}
+
+:root[data-theme='dark'] .siir-subtabs a.on {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: #1b1406;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .siir-subtabs a.on {
+        border-color: var(--gold);
+        background: var(--gold);
+        color: #1b1406;
+    }
+}
+
+/* Divân sayfasında Nutuklar ve Hikmetler bölümleri arası boşluk. */
+.siir-bolum + .siir-bolum {
+    margin-top: 36px;
+}
+
+.siir-bolum-baslik {
+    margin-bottom: 14px;
+}
 
 /*
  * Şiir listesindeki "Sesli Dinle" göstergesi (<x-site.sesli-dinle-simge class="siir-simge">). Eski satır kuralı

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Poetry\PoemCategory;
 use App\Domain\Poetry\PoemExcerpt;
 use App\Domain\Poetry\PoemParser;
 use App\Domain\Poetry\PoemRenderer;
@@ -36,6 +37,7 @@ use Illuminate\Support\Carbon;
  * Poem::visible()->withSlug($slug)->first() (okuma sayfası).
  *
  * @property int $id
+ * @property PoemCategory $category
  * @property string $title
  * @property string $body
  * @property string|null $signature
@@ -50,7 +52,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $deleted_at
  */
 #[Table(name: 'poems')]
-#[Fillable(['title', 'slug', 'body', 'signature', 'written_at', 'status', 'published_at', 'sort_order'])]
+#[Fillable(['category', 'title', 'slug', 'body', 'signature', 'written_at', 'status', 'published_at', 'sort_order'])]
 class Poem extends Model implements ShowcaseContent
 {
     use Auditable;
@@ -64,6 +66,7 @@ class Poem extends Model implements ShowcaseContent
 
     #[\Override]
     protected $attributes = [
+        'category' => PoemCategory::Siir->value,
         'body' => '',
         'sort_order' => 0,
     ];
@@ -177,13 +180,41 @@ class Poem extends Model implements ShowcaseContent
 
     /**
      * Ziyaretçi listesi: görünür şiirler, panel sırasıyla; ses göstergesi için medya önceden yüklenir (N+1 yok).
+     * Kategori verilirse yalnızca o bölümün kayıtları döner.
      *
      * @param  Builder<self>  $query
      */
     #[Scope]
-    protected function forListing(Builder $query): void
+    protected function forListing(Builder $query, ?PoemCategory $category = null): void
     {
         $query->visible()->ordered()->with('media.variants');
+
+        if ($category instanceof PoemCategory) {
+            $query->where($this->qualifyColumn('category'), $category->value);
+        }
+    }
+
+    /**
+     * Nutuklar ve Hikmetler Divânı görünümü: hem Nutuklar hem Hikmetler tek sorguda (N+1 yok).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function forDivanListing(Builder $query): void
+    {
+        $query->visible()
+            ->whereIn($this->qualifyColumn('category'), array_map(static fn (PoemCategory $category): string => $category->value, PoemCategory::divanCases()))
+            ->ordered()
+            ->with('media.variants');
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function inCategory(Builder $query, PoemCategory $category): void
+    {
+        $query->where($this->qualifyColumn('category'), $category->value);
     }
 
     /**
@@ -212,6 +243,7 @@ class Poem extends Model implements ShowcaseContent
     protected function casts(): array
     {
         return [
+            'category' => PoemCategory::class,
             'written_at' => 'immutable_date',
             'sort_order' => 'integer',
         ];
@@ -226,6 +258,7 @@ class Poem extends Model implements ShowcaseContent
 
         return self::query()
             ->visible()
+            ->where($this->qualifyColumn('category'), $this->category->value)
             ->where(fn (Builder $query): Builder => $query->where($order, $direction, $this->sort_order)
                 ->orWhere(fn (Builder $same): Builder => $same->where($order, $this->sort_order)->where($this->qualifyColumn('id'), $direction, $this->id)));
     }

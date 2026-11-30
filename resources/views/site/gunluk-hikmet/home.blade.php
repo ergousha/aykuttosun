@@ -119,7 +119,7 @@
                 <div class="grid g3 home-cards">
                     @foreach ($reading as $card)
                         <a class="card" href="{{ $card->url }}" data-test="okuma-kosesi-karti">
-                            <span class="eyebrow">{{ $card->type->label() }}</span>
+                            <span class="eyebrow">{{ $card->label() }}</span>
                             <h3>{{ $card->title }}</h3>
                             <p>{{ $card->excerpt }}</p>
                             <div class="card-btns">

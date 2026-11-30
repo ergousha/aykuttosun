@@ -30,8 +30,8 @@ final readonly class WritingMeta
             'topics' => 'Gönül yolculuğundan kısa tefekkürler',
         ],
         'siir' => [
-            'description' => 'Aykut Tosun’un aşk, hâl ve hakikat üzerine tasavvufî şiirleri.',
-            'topics' => 'Aşk, hâl ve hakikat üzerine',
+            'description' => 'Aykut Tosun’un aşk, hâl ve hakikat üzerine tasavvufî şiirleri, nutukları ve hikmetleri.',
+            'topics' => 'Şiirler, Nutuklar ve Hikmetler Divânı',
         ],
     ];
 

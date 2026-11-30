@@ -18,6 +18,7 @@ use Filament\Support\Contracts\HasLabel;
  *   couplet    text — her satır bir mısra
  *   footnote   number, text
  *   signature  author, date (isteğe bağlı serbest metin)
+ *   image      media_id (int), caption (isteğe bağlı), alt (isteğe bağlı)
  */
 enum BlockType: string implements HasLabel
 {
@@ -29,6 +30,7 @@ enum BlockType: string implements HasLabel
     case Couplet = 'couplet';
     case Footnote = 'footnote';
     case Signature = 'signature';
+    case Image = 'image';
 
     public function getLabel(): string
     {
@@ -41,6 +43,7 @@ enum BlockType: string implements HasLabel
             self::Couplet => 'Beyit',
             self::Footnote => 'Dipnot',
             self::Signature => 'İmza',
+            self::Image => 'Görsel',
         };
     }
 }

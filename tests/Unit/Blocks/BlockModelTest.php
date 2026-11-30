@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Domain\Blocks\Block;
 use App\Domain\Blocks\BlockDocument;
+use App\Domain\Blocks\BlockImage;
+use App\Domain\Blocks\BlockMediaResolver;
 use App\Domain\Blocks\BlockText;
 use App\Domain\Blocks\BlockType;
 use App\Domain\Blocks\FootnoteNumberer;
@@ -34,7 +36,7 @@ test('BlockDocument Block nesnelerini ve dizileri kabul eder', function (): void
 
 test('blok türleri Türkçe etiketlidir', function (): void {
     expect(array_map(fn (BlockType $type): string => $type->getLabel(), BlockType::cases()))
-        ->toBe(['Başlık', 'Paragraf', 'Liste', 'Arapça metin', 'Alıntı', 'Beyit', 'Dipnot', 'İmza']);
+        ->toBe(['Başlık', 'Paragraf', 'Liste', 'Arapça metin', 'Alıntı', 'Beyit', 'Dipnot', 'İmza', 'Görsel']);
 });
 
 test('içindekiler yalnızca H2 başlıklarından Türkçe slug ile kalıcı kimlik üretir', function (): void {
@@ -86,8 +88,25 @@ test('düz metin tüm blokları, gövde metni okunan blokları içerir', functio
         ['type' => 'footnote', 'data' => ['number' => 1, 'text' => 'Not']],
         ['type' => 'signature', 'data' => ['author' => 'Aykut Tosun', 'date' => '2026']],
         ['type' => 'signature', 'data' => []],
+        ['type' => 'image', 'data' => ['media_id' => 12, 'caption' => 'Görsel altyazısı']],
     ];
 
-    expect(BlockText::plain($blocks))->toBe("Başlık\n\nKalın metin\n\nbir\niki\n\nAlıntı\nKaynak\n\nMısra\n\nبسم\n\nNot\n\nAykut Tosun\n2026")
+    expect(BlockText::plain($blocks))->toBe("Başlık\n\nKalın metin\n\nbir\niki\n\nAlıntı\nKaynak\n\nMısra\n\nبسم\n\nNot\n\nAykut Tosun\n2026\n\nGörsel altyazısı")
         ->and(BlockText::prose($blocks))->toBe("Kalın metin\n\nbir\niki\n\nAlıntı\n\nMısra");
 });
+
+test('BlockMediaResolver görsel kimliklerini sırasıyla ve tekrarsız toplar', function (): void {
+    $blocks = [
+        ['type' => 'paragraph', 'data' => ['text' => 'Metin']],
+        ['type' => 'image', 'data' => ['media_id' => 7]],
+        ['type' => 'image', 'data' => ['media_id' => 0]],
+        ['type' => 'image', 'data' => ['media_id' => '3']],
+        ['type' => 'image', 'data' => ['media_id' => 7]],
+        ['type' => 'image', 'data' => ['media_id' => -2]],
+    ];
+
+    expect(BlockMediaResolver::mediaIds($blocks))->toBe([7, 3])
+        ->and(BlockMediaResolver::resolve([]))->toBe([])
+        ->and(new BlockImage(url: '/media/a.jpg', thumbnailUrl: '/media/a-720.webp')->previewUrl())->toBe('/media/a-720.webp')
+        ->and(new BlockImage(url: '/media/a.jpg')->previewUrl())->toBe('/media/a.jpg');
+})->group('TG-APP-07', 'TG-APP-19');

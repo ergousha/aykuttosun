@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Blocks;
 
+use Closure;
+
 /**
  * İçerik blokları (BlockDocument: list<array{type, data}>) ile Filament RichEditor'ün TipTap/ProseMirror JSON
  * belgesi arasında çift yönlü, kayıpsız dönüştürücü.
@@ -32,6 +34,8 @@ final class BlockTipTapConverter
 
     public const string NODE_SIGNATURE_DATE = 'signatureDate';
 
+    public const string NODE_IMAGE = 'imageBlock';
+
     public static function isTipTapDocument(mixed $value): bool
     {
         return is_array($value) && ($value['type'] ?? null) === 'doc';
@@ -53,19 +57,28 @@ final class BlockTipTapConverter
     /**
      * Kayıtlı blokları TipTap belgesine çevirir. Zaten TipTap belgesi ise yapısını koruyarak döndürür.
      *
+     * @param  (Closure(list<int>): array<int, BlockImage>)|null  $resolveImages
      * @return array{type: 'doc', content: list<array<string, mixed>>}
      */
-    public static function toTipTap(mixed $blocks): array
+    public static function toTipTap(mixed $blocks, ?Closure $resolveImages = null): array
     {
         if (self::isTipTapDocument($blocks)) {
             /** @var array<string, mixed> $blocks */
             return self::normalizeDocument($blocks);
         }
 
+        $parsed = BlockDocument::parse($blocks);
+        $imageIds = BlockMediaResolver::mediaIds($parsed);
+        $images = $imageIds === []
+            ? []
+            : ($resolveImages instanceof Closure
+                ? $resolveImages($imageIds)
+                : BlockMediaResolver::resolve($imageIds, readyOnly: false));
+
         $content = [];
 
-        foreach (BlockDocument::parse($blocks) as $block) {
-            $node = self::blockToNode($block);
+        foreach ($parsed as $block) {
+            $node = self::blockToNode($block, $images);
 
             if ($node !== null) {
                 $content[] = $node;
@@ -199,6 +212,13 @@ final class BlockTipTapConverter
                 BlockType::Signature => ($block->text('author') !== '' || $block->text('date') !== '')
                     ? ['author' => $block->text('author'), 'date' => $block->text('date')]
                     : null,
+                BlockType::Image => $block->int('media_id') > 0
+                    ? [
+                        'media_id' => $block->int('media_id'),
+                        'caption' => $block->text('caption'),
+                        'alt' => $block->text('alt'),
+                    ]
+                    : null,
             };
 
             if ($data !== null) {
@@ -210,9 +230,10 @@ final class BlockTipTapConverter
     }
 
     /**
+     * @param  array<int, BlockImage>  $images
      * @return array<string, mixed>|null
      */
-    private static function blockToNode(Block $block): ?array
+    private static function blockToNode(Block $block, array $images = []): ?array
     {
         return match ($block->type) {
             BlockType::Heading => $block->text() === '' ? null : self::nodeWithContent(
@@ -233,7 +254,35 @@ final class BlockTipTapConverter
             BlockType::Quote => self::quoteToNode($block),
             BlockType::Footnote => self::footnoteToNode($block),
             BlockType::Signature => self::signatureToNode($block),
+            BlockType::Image => self::imageToNode($block, $images),
         };
+    }
+
+    /**
+     * @param  array<int, BlockImage>  $images
+     * @return array<string, mixed>|null
+     */
+    private static function imageToNode(Block $block, array $images): ?array
+    {
+        $mediaId = $block->int('media_id');
+
+        if ($mediaId <= 0) {
+            return null;
+        }
+
+        $image = $images[$mediaId] ?? null;
+
+        return [
+            'type' => self::NODE_IMAGE,
+            'attrs' => [
+                'mediaId' => $mediaId,
+                'caption' => $block->text('caption'),
+                'alt' => $block->text('alt'),
+                'src' => $image instanceof BlockImage ? $image->previewUrl() : '',
+                'label' => $image instanceof BlockImage ? $image->label : '',
+                'mediaAlt' => $image instanceof BlockImage ? $image->alt : '',
+            ],
+        ];
     }
 
     /**
@@ -341,9 +390,41 @@ final class BlockTipTapConverter
             self::NODE_QUOTE => self::quoteFromNode($node),
             self::NODE_FOOTNOTE => self::footnoteFromNode($node),
             self::NODE_SIGNATURE => self::signatureFromNode($node),
+            self::NODE_IMAGE => self::imageFromNode($node),
             'blockquote' => self::blockquoteFromNode($node),
             default => self::fallbackFromNode($node),
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $node
+     * @return list<array{type: string, data: array<string, mixed>}>
+     */
+    private static function imageFromNode(array $node): array
+    {
+        $attrs = is_array($node['attrs'] ?? null) ? $node['attrs'] : [];
+        $rawId = $attrs['mediaId'] ?? $attrs['media_id'] ?? null;
+        $mediaId = is_numeric($rawId) ? (int) $rawId : 0;
+
+        if ($mediaId <= 0) {
+            return [];
+        }
+
+        $caption = is_scalar($attrs['caption'] ?? null)
+            ? trim(str_replace(["\r\n", "\r"], "\n", (string) $attrs['caption']))
+            : '';
+        $alt = is_scalar($attrs['alt'] ?? null)
+            ? trim(str_replace(["\r\n", "\r"], "\n", (string) $attrs['alt']))
+            : '';
+
+        return [[
+            'type' => BlockType::Image->value,
+            'data' => [
+                'media_id' => $mediaId,
+                'caption' => $caption,
+                'alt' => $alt,
+            ],
+        ]];
     }
 
     /**

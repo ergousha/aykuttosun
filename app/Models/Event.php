@@ -126,6 +126,11 @@ class Event extends Model implements ShowcaseContent
         'offers_continuation' => false,
     ];
 
+    protected function blockContentAttribute(): string
+    {
+        return 'description';
+    }
+
     protected static function booted(): void
     {
         static::saving(static function (self $event): void {

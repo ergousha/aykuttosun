@@ -199,6 +199,49 @@ Then('ziyaretçi makaleyi {string} adresinde tüm biçimleriyle okur', (adres) =
         .and('have.css', 'direction', 'rtl');
 });
 
+Given('medya kütüphanesinde bir görseli olan bir editör hesabı var', () => {
+    makaleTohumla({ kullanici: EDITOR, gorsel_kutuphanede: true });
+});
+
+When('editör panelde {string} başlıklı makaleye kütüphaneden görsel ekleyip yayınlarsa', (baslik) => {
+    panelGirisi();
+    cy.visit('/panel/makaleler/create');
+    cy.dt('yazi-baslik').type(baslik);
+    cy.dt('yazi-govde')
+        .find('[data-test="editor-alani"]')
+        .should('be.visible')
+        .click()
+        .type('Görselli giriş paragrafı.');
+    cy.dt('editor-arac-gorsel').click();
+    cy.dt('editor-gorsel-secici').filter(':visible').first().click();
+    cy.get('@veri').then((veri) => {
+        cy.contains(veri.gorsel_basligi).click();
+    });
+    cy.dt('editor-gorsel-altyazi').filter(':visible').first().clear().type('Meclisten bir hatıra');
+    cy.dt('editor-gorsel-onayla').filter(':visible').first().click();
+    cy.dt('editor-gorsel').should('be.visible');
+    cy.dt('editor-gorsel-onizleme')
+        .should('be.visible')
+        .and('have.attr', 'src')
+        .and('match', /^\/media\//);
+    cy.dt('yayin-durumu').select('published');
+    cy.dt('yazi-kaydet').filter(':visible').first().click();
+    cy.location('pathname').should('match', /^\/panel\/makaleler\/\d+\/edit$/);
+});
+
+Then('ziyaretçi {string} adresinde görseli ve altyazısını görür', (adres) => {
+    cy.visit(adres);
+    cy.dt('yazi-okuma').should('be.visible');
+    cy.dt('icerik-gorsel').should('be.visible').and('contain', 'Meclisten bir hatıra');
+    cy.dt('icerik-gorsel-img')
+        .should('be.visible')
+        .and('have.attr', 'src')
+        .and('match', /^\/media\//);
+    cy.dt('icerik-gorsel-img').should(($img) => {
+        expect($img[0].naturalWidth, 'görsel yüklendi').to.be.greaterThan(0);
+    });
+});
+
 Given("medya kütüphanesinde bir makale PDF'i olan bir editör hesabı var", () => {
     makaleTohumla({ kullanici: EDITOR, pdf_kutuphanede: true });
 });

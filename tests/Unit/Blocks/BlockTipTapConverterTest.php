@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Blocks;
 
+use App\Domain\Blocks\BlockImage;
 use App\Domain\Blocks\BlockRenderer;
 use App\Domain\Blocks\BlockTipTapConverter;
 use App\Domain\Blocks\RenderOptions;
@@ -21,15 +22,31 @@ test('tüm blok türleri TipTap belgesine çevrilip kayıpsız geri döner', fun
         ['type' => 'couplet', 'data' => ['text' => "Birinci mısra\nİkinci mısra"]],
         ['type' => 'footnote', 'data' => ['number' => 1, 'text' => 'Bkz. *Buhârî*, Îmân, 37.']],
         ['type' => 'signature', 'data' => ['author' => 'Aykut Tosun', 'date' => 'İstanbul, 2026']],
+        ['type' => 'image', 'data' => ['media_id' => 42, 'caption' => 'Sohbet halkası', 'alt' => 'Sohbetten bir kare']],
     ];
 
-    $doc = BlockTipTapConverter::toTipTap($blocks);
+    $resolver = static fn (array $ids): array => [
+        42 => new BlockImage(url: '/media/42.jpg', alt: 'Varsayılan alt', label: 'Sohbet', thumbnailUrl: '/media/42-720w.webp'),
+    ];
+
+    $doc = BlockTipTapConverter::toTipTap($blocks, $resolver);
     $roundTripped = BlockTipTapConverter::fromTipTap($doc);
 
     expect(BlockTipTapConverter::isTipTapDocument($doc))->toBeTrue()
+        ->and($doc['content'][11])->toBe([
+            'type' => BlockTipTapConverter::NODE_IMAGE,
+            'attrs' => [
+                'mediaId' => 42,
+                'caption' => 'Sohbet halkası',
+                'alt' => 'Sohbetten bir kare',
+                'src' => '/media/42-720w.webp',
+                'label' => 'Sohbet',
+                'mediaAlt' => 'Varsayılan alt',
+            ],
+        ])
         ->and($roundTripped)->toBe($blocks)
-        ->and((new BlockRenderer)->render($roundTripped, RenderOptions::risale()))
-        ->toBe((new BlockRenderer)->render($blocks, RenderOptions::risale()));
+        ->and(new BlockRenderer($resolver)->render($roundTripped, RenderOptions::risale()))
+        ->toBe(new BlockRenderer($resolver)->render($blocks, RenderOptions::risale()));
 })->group('TG-APP-07');
 
 test('tamamı italik ilk paragraf alt başlık (.subtitle) olarak korunur', function (): void {
@@ -169,12 +186,25 @@ test('doğrudan blok listesi ve biyografi paragraf listesi dönüştürücüleri
         ['type' => 'list', 'data' => ['style' => 'ordered', 'items' => [['text' => 'Bir'], ['text' => 'İki']]]],
         ['type' => 'footnote', 'data' => ['number' => 1200, 'text' => 'Üst sınır']],
         ['type' => 'signature', 'data' => ['author' => 'Aykut Tosun']],
+        ['type' => 'image', 'data' => ['media_id' => 15, 'caption' => ' Altyazı ']],
+        ['type' => 'image', 'data' => ['media_id' => 0, 'caption' => 'Geçersiz']],
     ];
 
     expect(BlockTipTapConverter::fromTipTap($direct))->toBe([
         ['type' => 'list', 'data' => ['style' => 'ordered', 'items' => ['Bir', 'İki']]],
         ['type' => 'footnote', 'data' => ['number' => 999, 'text' => 'Üst sınır']],
         ['type' => 'signature', 'data' => ['author' => 'Aykut Tosun', 'date' => '']],
+        ['type' => 'image', 'data' => ['media_id' => 15, 'caption' => 'Altyazı', 'alt' => '']],
+    ]);
+
+    expect(BlockTipTapConverter::fromTipTap([
+        'type' => 'doc',
+        'content' => [
+            ['type' => BlockTipTapConverter::NODE_IMAGE, 'attrs' => ['mediaId' => 0, 'src' => 'javascript:alert(1)']],
+            ['type' => BlockTipTapConverter::NODE_IMAGE, 'attrs' => ['mediaId' => 7, 'caption' => '  Deneme  ', 'alt' => '  Alt  ', 'src' => 'https://kotu.test/x.png']],
+        ],
+    ]))->toBe([
+        ['type' => 'image', 'data' => ['media_id' => 7, 'caption' => 'Deneme', 'alt' => 'Alt']],
     ]);
 
     $bioDoc = BlockTipTapConverter::paragraphsToTipTap(['Birinci paragraf.', 'İkinci paragraf.']);

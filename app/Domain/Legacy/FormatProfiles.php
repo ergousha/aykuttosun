@@ -115,6 +115,7 @@ final class FormatProfiles
                 BlockType::Quote => array_values(array_filter([$block->text(), $block->text('source')], static fn (string $text): bool => $text !== '')),
                 BlockType::Signature => array_values(array_filter([$block->text('author'), $block->text('date')], static fn (string $text): bool => $text !== '')),
                 BlockType::Footnote => ['['.$block->int('number').'] '.$block->text()],
+                BlockType::Image => $block->text('caption') !== '' ? [$block->text('caption')] : [],
                 default => [$block->text()],
             };
 
@@ -124,6 +125,7 @@ final class FormatProfiles
                 BlockType::Quote => 'alinti',
                 BlockType::Couplet => 'beyit',
                 BlockType::List => 'liste',
+                BlockType::Image => 'gorsel',
                 BlockType::Paragraph, BlockType::Signature, BlockType::Footnote => 'paragraf',
             };
             $counts[$key] = ($counts[$key] ?? 0) + ($block->type === BlockType::List ? count($block->items()) : 1);

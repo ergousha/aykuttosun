@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Forms\Components;
 
+use App\Domain\Blocks\BlockTipTapConverter;
 use App\Filament\Forms\RichEditor\StateCasts\BlockDocumentStateCast;
 use Filament\Forms\Components\RichEditor;
 use Filament\Schemas\Components\StateCasts\Contracts\StateCast;
@@ -23,6 +24,18 @@ class ContentRichEditor extends RichEditor
         return [
             new BlockDocumentStateCast,
         ];
+    }
+
+    #[\Override]
+    public function callAfterStateUpdated(bool $shouldBubbleToParents = true): static
+    {
+        $rawState = $this->getRawState();
+
+        if (is_array($rawState) && ! BlockTipTapConverter::isTipTapDocument($rawState)) {
+            $this->rawState(BlockTipTapConverter::toTipTap($rawState));
+        }
+
+        return parent::callAfterStateUpdated($shouldBubbleToParents);
     }
 
     #[\Override]

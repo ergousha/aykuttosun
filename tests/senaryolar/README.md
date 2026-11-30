@@ -131,8 +131,8 @@ yazılır.
 | `gunun-ayeti`, `gunun-ayeti-kaynak` | Ana sayfa "Günün Âyeti" kartı ve kaynak satırı | C1 |
 | `gunun-hadisi`, `gunun-hadisi-kaynak` | Ana sayfa "Günün Hadîs-i Şerîfi" kartı ve kaynak satırı | C1 |
 | `gunun-sozu`, `gunun-sozu-metin`, `gunun-sozu-paylas` | Ana sayfa "Günün Sözü" kartı, söz metni (`<blockquote>`), imzalı paylaş düğmesi | C1 |
-| `okuma-kosesi`, `okuma-kosesi-karti` | Ana sayfa "Okuma Köşesi" bölümü ve kartları | C1 |
-| `sohbet-kartlari`, `risale-kartlari` | Ana sayfa "İrfan Meclisleri" ve "İrfan Risaleleri" bölümleri (modül yoksa yok) | C1 |
+| `okuma-kosesi`, `okuma-kosesi-karti`, `okuma-kosesi-oku` | Ana sayfa "Okuma Köşesi" bölümü, kartları ve altın "Oku" düğmesi | C1 |
+| `sohbet-kartlari`, `sohbet-dinle-dugmesi`, `risale-kartlari` | Ana sayfa "İrfan Meclisleri" (altın "Dinle" düğmesiyle) ve "İrfan Risaleleri" bölümleri (modül yoksa yok) | C1 |
 | `vitrin-ozdeyis-alani`, `vitrin-kaydet` | Panel › Ana Sayfa Vitrini: özdeyiş alanı, Kaydet | C1 |
 | `takvim-gunu`, `takvim-ayet`, `takvim-hadis`, `takvim-soz` | Panel takvim formu ve "… Olarak Ata" penceresi: gün ve seçimler | C1 |
 | `takvim-toplu-planla` | Panel › Günün Sözü takvimi: "Toplu planla" düğmesi | C1 |

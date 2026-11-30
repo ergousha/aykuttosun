@@ -1,5 +1,6 @@
 {{--
-    Ana sayfa (C1, İG §4.1): eski sitenin index.html'i ile aynı işaretleme ve sıra. Değişkenler (HomeController):
+    Ana sayfa (C1, İG §4.1): karşılama, günün âyeti/hadîs-i şerîfi, günün sözü, İrfan Meclisleri, yaklaşan
+    etkinlikler, Okuma Köşesi ve İrfan Risaleleri. Değişkenler (HomeController):
     $wisdom (HomeWisdom), $showcase (HomeShowcase), $reading/$talks (list<ShowcaseCard>), $books (list<Book>,
     KulliyatCatalog::featuredBooks), $person (PageRenderer::person(): eski sitenin tam Person düğümü).
     Başka modüllerin verisine dayanan bölümler kart yoksa hiç çizilmez.
@@ -53,6 +54,14 @@
         </section>
     @endif
 
+    @if ($wisdom->saying)
+        <section class="section gunun-sozu-bolumu">
+            <div class="wrap">
+                @include('site.gunluk-hikmet.partials.gunun-sozu', ['saying' => $wisdom->saying])
+            </div>
+        </section>
+    @endif
+
     {{-- İrfan Meclisleri: görünür sohbet serileri (C6 TalkSeries, ShowcaseContent: başlık, kısa tanıtım, /sohbet/{slug}). --}}
     @if ($talks !== [])
         <section class="section alt" data-test="sohbet-kartlari">
@@ -62,13 +71,16 @@
                         <h2>İrfan Meclisleri</h2>
                     </div><a href="/sohbetler">Tümü →</a>
                 </div>
-                <div class="grid g4">
+                <div class="grid g4 home-cards">
                     @foreach ($talks as $talk)
                         <a class="card" href="{{ $talk->url }}">
                             <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::PlayTriangle])</div>
                             <h3>{{ $talk->title }}</h3>
-                            <p>{{ $talk->excerpt }}</p><span class="more">Dinle
-                                @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
+                            <p>{{ $talk->excerpt }}</p>
+                            <div class="card-btns">
+                                <span class="btn btn-gold sm"
+                                    data-test="sohbet-dinle-dugmesi">@include('site.partials.icon', ['icon' => SiteIcon::Headphones])Dinle</span>
+                            </div>
                         </a>
                     @endforeach
                 </div>
@@ -94,14 +106,6 @@
         </section>
     @endif
 
-    @if ($wisdom->saying)
-        <section class="section">
-            <div class="wrap">
-                @include('site.gunluk-hikmet.partials.gunun-sozu', ['saying' => $wisdom->saying])
-            </div>
-        </section>
-    @endif
-
     {{-- Okuma Köşesi: panelde "Ana Sayfa Vitrini"nden öne çıkarılan kayıtlar (home_featured_items: ContentType +
          kimlik). Öne çıkarma yoksa eski sitedeki gibi en yeni makale, deneme ve şiir; hiçbiri yoksa bölüm çizilmez. --}}
     @if ($reading !== [])
@@ -112,13 +116,16 @@
                         <h2>Okuma Köşesi</h2>
                     </div><a href="/yazilar">Tümü →</a>
                 </div>
-                <div class="grid g3">
+                <div class="grid g3 home-cards">
                     @foreach ($reading as $card)
                         <a class="card" href="{{ $card->url }}" data-test="okuma-kosesi-karti">
                             <span class="eyebrow">{{ $card->type->label() }}</span>
                             <h3>{{ $card->title }}</h3>
-                            <p>{{ $card->excerpt }}</p><span class="more">Oku
-                                @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
+                            <p>{{ $card->excerpt }}</p>
+                            <div class="card-btns">
+                                <span class="btn btn-gold sm"
+                                    data-test="okuma-kosesi-oku">@include('site.partials.icon', ['icon' => SiteIcon::Book])Oku</span>
+                            </div>
                         </a>
                     @endforeach
                 </div>

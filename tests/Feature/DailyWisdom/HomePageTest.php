@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Content\ContentType;
 use App\Domain\DailyWisdom\DailySayingPicker;
 use App\Domain\DailyWisdom\WisdomKind;
 use App\Domain\Events\EventMedium;
@@ -10,11 +11,13 @@ use App\Domain\Media\MediaType;
 use App\Domain\Publishing\ContentStatus;
 use App\Models\Event;
 use App\Models\Saying;
+use App\Models\TalkSeries;
 use App\Support\DailyWisdom\WisdomCalendar;
 use App\Support\PageCache\PageCache;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\Content\ContentFixtures;
 use Tests\Support\DailyWisdom\WisdomFactory;
 use Tests\Support\Media\CreatesMedia;
 
@@ -204,3 +207,59 @@ test('ana sayfada yaklaşan ilk 3 görünür etkinlik gösterilir; geçmiş, tas
         ->not->toContain('GIZLI-SIFRE')
         ->and(substr_count($html, 'data-test="etkinlik-karti"'))->toBe(3);
 })->group('TG-APP-14', 'TG-TST-10');
+
+test('günün sözü âyet ve hadis bölümünden sonra, sohbetler bölümünden önce yer alır; sohbet ve yazı kartları altın düğme taşır', function (): void {
+    $verse = WisdomFactory::verse('Günün âyeti metni.', 'Bakara Sûresi, 255');
+    $hadith = WisdomFactory::hadith('Günün hadisi metni.', 'Buhârî, İlim, 1');
+    $saying = WisdomFactory::saying('Günün sözü metni.');
+    $calendar = app(WisdomCalendar::class);
+    $calendar->assign(WisdomKind::Verse, $verse->id, '2026-11-24');
+    $calendar->assign(WisdomKind::Hadith, $hadith->id, '2026-11-24');
+    $calendar->assign(WisdomKind::Saying, $saying->id, '2026-11-24');
+
+    TalkSeries::query()->create([
+        'title' => 'Mesnevî-i Şerîf Sohbetleri',
+        'summary' => 'Mesnevî beyitleriyle irfan yolculuğu.',
+        'description' => ['Açıklama.'],
+        'status' => ContentStatus::Published,
+        'published_at' => Carbon::now()->subDay(),
+    ]);
+    Event::factory()->published()->startingAt(Carbon::now()->addDays(2))->create(['title' => 'Haftalık Sohbet']);
+    ContentFixtures::make(ContentType::Makale, 'Tevbe ve Rahmet', 'İlâhî rahmet üzerine.');
+
+    $html = homePage();
+
+    $hadithPos = strpos($html, 'data-test="gunun-hadisi"');
+    $sayingPos = strpos($html, 'data-test="gunun-sozu"');
+    $talksPos = strpos($html, 'data-test="sohbet-kartlari"');
+    $eventsPos = strpos($html, 'data-test="yaklasan-etkinlikler"');
+    $readingPos = strpos($html, 'data-test="okuma-kosesi"');
+
+    expect($hadithPos)->toBeInt()
+        ->and($sayingPos)->toBeInt()
+        ->and($talksPos)->toBeInt()
+        ->and($eventsPos)->toBeInt()
+        ->and($readingPos)->toBeInt()
+        ->and($hadithPos)->toBeLessThan($sayingPos)
+        ->and($sayingPos)->toBeLessThan($talksPos)
+        ->and($talksPos)->toBeLessThan($eventsPos)
+        ->and($eventsPos)->toBeLessThan($readingPos);
+
+    preg_match('/data-test="sohbet-kartlari".*?<\/section>/s', $html, $talks);
+    preg_match('/data-test="okuma-kosesi".*?<\/section>/s', $html, $reading);
+
+    expect($talks[0])
+        ->toContain('class="grid g4 home-cards"')
+        ->toContain('<div class="card-btns">')
+        ->toContain('class="btn btn-gold sm"')
+        ->toContain('data-test="sohbet-dinle-dugmesi"')
+        ->toContain('Dinle</span>')
+        ->not->toContain('class="more"')
+        ->and($reading[0])
+        ->toContain('class="grid g3 home-cards"')
+        ->toContain('<div class="card-btns">')
+        ->toContain('class="btn btn-gold sm"')
+        ->toContain('data-test="okuma-kosesi-oku"')
+        ->toContain('Oku</span>')
+        ->not->toContain('class="more"');
+})->group('TG-APP-06', 'TG-TST-10');

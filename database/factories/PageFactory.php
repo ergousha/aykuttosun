@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Domain\Blocks\BlockType;
 use App\Domain\Pages\LegacyPages;
 use App\Domain\Pages\PageTemplate;
+use App\Domain\Pages\TefekkurilikPage;
 use App\Domain\Publishing\ContentStatus;
 use App\Models\Page;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -57,12 +58,13 @@ class PageFactory extends Factory
                     'bio' => ['Aykut Tosun, eğitimci ve neyzendir.', 'Ney ve müzik terapi eğitimi vermiştir.'],
                     'bioAyet' => ['metin' => '“De ki: Hiç bilenlerle bilmeyenler bir olur mu?”', 'kaynak' => 'Zümer Sûresi, 39/9', 'son' => 'Bilgi hikmete dönüşmelidir.'],
                 ]),
+                PageTemplate::Tefekkurilik => TefekkurilikPage::defaults(),
                 PageTemplate::Contact => LegacyPages::contact(),
                 PageTemplate::AppGuide => LegacyPages::appGuide(),
                 PageTemplate::General => [],
             };
 
-            return [...$attributes, 'template' => $template, 'body' => null];
+            return ['body' => null, ...$attributes, 'template' => $template];
         });
     }
 }

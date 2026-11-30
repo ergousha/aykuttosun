@@ -134,6 +134,46 @@ test('biyografi portresi medya kütüphanesinden duyarlı görsel olarak gelir; 
     expect(pagesJsonLd($response)['ProfilePage']['mainEntity']['image'])->toBe(config('app.url').$portrait->url());
 });
 
+test('Tefekkürîlik sistem sayfası başlıklar, altı paragraf, JSON-LD ve katı CSP ile çizilir', function (): void {
+    $page = Page::factory()->system(PageTemplate::Tefekkurilik)->published()->create();
+
+    $response = $this->get('/tefekkurilik')->assertOk()
+        ->assertSee('<title>Tefekkürîlik · Tefekkür Denizi İrfan Okulu | Aykut Tosun</title>', false)
+        ->assertSee('<link rel="canonical" href="'.config('app.url').'/tefekkurilik">', false)
+        ->assertSeeInOrder([
+            '<div class="crumbs">', 'Ana Sayfa', 'Tefekkürîlik',
+            '<h1>Tefekkür Denizi İrfan Okulu</h1>',
+            '<div class="prose tefekkurilik-metin" data-test="tefekkurilik-metni">',
+            '<h2 id="okulumuz">Okulumuz</h2>',
+            'Tefekkür Denizi İrfan Okulu, Aykut Tosun’un sohbetleri ve rehberliği etrafında vücut bulmuş bir irfan mektebidir.',
+            'Yolumuzda sohbetin hususi bir yeri vardır.',
+            'Okulumuzda bu terbiye sohbet ve derslerle, zikir ve tefekkürle, eserler ve hizmetlerle sürer.',
+            '<h2 id="tefekkurilik">Tefekkürîlik</h2>',
+            'Tefekkürîlik, Aykut Tosun’un rehberliğinde şekillenen bu irfan yolunun adıdır.',
+            'Bu yolda en ince terbiyelerden biri, insanın kendi iyiliği hakkındaki kanaatini de hesaba katabilmesidir.',
+            'Yolumuzun gönülde beslemek istediği muhabbetin ölçüsü, en yakınımızdakine kadar uzanan bu inceliktir.',
+        ], false)
+        ->assertDontSee('data-sesli-dinle', false);
+
+    $graph = pagesJsonLd($response);
+
+    expect(pagesCspProblems($response))->toBe([])
+        ->and($graph)->toHaveKeys(['AboutPage', 'BreadcrumbList'])
+        ->and($graph['AboutPage'])->toMatchArray([
+            '@type' => 'AboutPage',
+            'url' => config('app.url').'/tefekkurilik',
+            'inLanguage' => 'tr-TR',
+            'name' => 'Tefekkür Denizi İrfan Okulu',
+        ])
+        ->and($graph['AboutPage']['about']['name'])->toBe('Tefekkür Denizi İrfan Okulu');
+
+    $page->syncMedia(MediaRole::Audio, CreatesMedia::make(MediaType::Audio, MediaStatus::Ready, ['duration' => 75]));
+
+    $this->get('/tefekkurilik')->assertOk()
+        ->assertSee('data-test="sesli-dinle"', false)
+        ->assertSee('data-dinle-url="/i/dinle/sayfa/'.$page->id.'"', false);
+})->group('TG-APP-20', 'TG-APP-21');
+
 test('Sesli Dinle: ses yüklenmemiş biyografi ve genel sayfada oynatıcı işaretlemesi hiç yoktur; ses yüklenince görünür', function (): void {
     $biography = Page::factory()->system(PageTemplate::Biography)->published()->create();
     $general = Page::factory()->published()->create(['title' => 'Sesli Sayfa']);
@@ -238,6 +278,7 @@ test('görünmeyen, çöp kutusundaki, olmayan sayfalar ve sistem sayfalarının
 
 test('eski adresler: sonda eğik çizgili adres 301 ile eğik çizgisize gider', function (string $from, string $to): void {
     Page::factory()->system(PageTemplate::Biography)->published()->create();
+    Page::factory()->system(PageTemplate::Tefekkurilik)->published()->create();
     Page::factory()->system(PageTemplate::Contact)->published()->create();
     Page::factory()->system(PageTemplate::AppGuide)->published()->create();
     Page::factory()->published()->create(['title' => 'Hakkımızda']);
@@ -249,6 +290,7 @@ test('eski adresler: sonda eğik çizgili adres 301 ile eğik çizgisize gider',
         ->and(pagesRawGet($to)->getStatusCode())->toBe(200);
 })->with([
     ['/aykut-tosun/', '/aykut-tosun'],
+    ['/tefekkurilik/', '/tefekkurilik'],
     ['/iletisim/', '/iletisim'],
     ['/uygulama/', '/uygulama'],
     ['/sayfa/hakkimizda/', '/sayfa/hakkimizda'],
@@ -257,6 +299,7 @@ test('eski adresler: sonda eğik çizgili adres 301 ile eğik çizgisize gider',
 test('önizleme: her şablon ve taslak/çöp kutusundaki sayfa imzalı adresle açılır, noindex; imzasız 403', function (): void {
     $pages = [
         Page::factory()->system(PageTemplate::Biography)->create(),
+        Page::factory()->system(PageTemplate::Tefekkurilik)->create(),
         Page::factory()->system(PageTemplate::Contact)->create(['status' => ContentStatus::Archived]),
         Page::factory()->system(PageTemplate::AppGuide)->create(),
         Page::factory()->create(['title' => 'Taslak Genel']),
@@ -290,12 +333,12 @@ test('rotalar: sistem adresleri ve /sayfa/ öneki başka bir modül rotasıyla �
         expect($route?->getControllerClass())->toBeIn([PageController::class, SystemPageController::class]);
     }
 
-    foreach (['aykut-tosun', 'iletisim', 'uygulama'] as $uri) {
+    foreach (['aykut-tosun', 'tefekkurilik', 'iletisim', 'uygulama'] as $uri) {
         expect($routes->filter(static fn (Illuminate\Routing\Route $route): bool => $route->uri() === $uri)->count())->toBe(1);
     }
 
     expect($routes->filter(static fn (Illuminate\Routing\Route $route): bool => str_starts_with($route->uri(), 'sayfa/'))->map->uri()->values()->all())
         ->toBe(['sayfa/{slug}'])
-        ->and(app(SiteRoutes::class)->options())->toHaveKeys(['site.biyografi', 'site.iletisim', 'site.uygulama'])
+        ->and(app(SiteRoutes::class)->options())->toHaveKeys(['site.biyografi', 'site.tefekkurilik', 'site.iletisim', 'site.uygulama'])
         ->and(Route::getRoutes()->getByName('site.sayfa.onizleme')?->gatherMiddleware())->toContain('web');
 });

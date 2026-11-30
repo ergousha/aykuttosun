@@ -58,6 +58,7 @@ final readonly class Sitemap
         $system = Page::query()->visible()->whereIn('template', array_map(static fn (PageTemplate $template): string => $template->value, PageTemplate::systemCases()))->get(['id', 'slug', 'template', 'updated_at'])->keyBy(static fn (Page $page): string => $page->template->value);
 
         array_push($entries, ...$this->page($system->get(PageTemplate::Biography->value)));
+        array_push($entries, ...$this->page($system->get(PageTemplate::Tefekkurilik->value)));
         $entries[] = $this->entry('/sohbetler');
         array_push($entries, ...$this->details(TalkSeries::query()->visible()->scopes(['ordered']), ['id', 'slug', 'updated_at']));
         $entries[] = $this->entry('/podcastler');

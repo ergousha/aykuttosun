@@ -17,7 +17,7 @@ use Illuminate\Routing\Route;
  * kendi sayfalarıdır (listeler, ana sayfa, arama sayılmaz):
  *
  *   site.makale, site.deneme, site.siir, site.risale, site.sohbet, site.sayfa, site.etkinlik  → {slug}
- *   site.biyografi, site.iletisim, site.uygulama                                              → sistem sayfası
+ *   site.biyografi, site.tefekkurilik, site.iletisim, site.uygulama                            → sistem sayfası
  *
  * Kısa ad → kimlik eşlemesi önbellekte tam sayfa önbelleğinin sürümüyle tutulur: önbellekten sunulan sayfada
  * da veritabanına yalnızca sayaç yazılır; içerik kaydedilince sürüm arttığından eşleme bayatlamaz. Yeni bir

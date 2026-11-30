@@ -189,6 +189,8 @@ yazılır.
 | `sohbet-yeni`, `sohbet-kaydet` | Panel › Sohbetler › Seriler: "Yeni" ve düzenleme sayfasının "Kaydet" düğmesi | C6 |
 | `sohbet-alan-baslik`, `sohbet-alan-adres`, `sohbet-alan-kisa-tanitim`, `sohbet-alan-aciklama`, `sohbet-alan-oynatma-listesi`, `sohbet-alan-youtube-kanali`, `sohbet-alan-spotify`, `sohbet-alan-apple-podcasts` | Panel seri formu alanları (`<input>`/`<textarea>`) | C6 |
 | `biyografi-portre`, `biyografi-giris`, `biyografi-etiketleri`, `biyografi-metni`, `biyografi-alinti` | Biyografi (/aykut-tosun): portre `<img>`, öne çıkan giriş paragrafı, etiketler, paragraflar, âyet kutusu | C7 |
+| `tefekkurilik-metni` | Tefekkürîlik (/tefekkurilik): içerik bloklarının kapsayıcısı | E-D |
+| `site-baslik-ici`, `site-ust-eylemler` | Site üst çubuğu iç kapsayıcısı (`.topbar-in`) ve sağ eylem düğmeleri kapsayıcısı (`.top-actions`) | E-D |
 | `iletisim-okul`, `iletisim-aykut`, `iletisim-kanali` | İletişim (/iletisim): Tefekkür Denizi İrfan Okulu ve Aykut Tosun sütunları, kanal bağlantısı | C7 |
 | `uygulama-sekmesi`, `uygulama-adimlari-ios`, `uygulama-adimlari-android`, `uygulama-adimlari-bilgisayar` | Uygulama rehberi (/uygulama): platform sekme düğmesi, platformun adım kartı | C7 |
 | `uygulama-yukle`, `uygulama-paylas` | Uygulama rehberi: "Uygulamayı Yükle" (yalnızca tarayıcı destekliyorsa görünür), "Bu bağlantıyı paylaş" | C7 |

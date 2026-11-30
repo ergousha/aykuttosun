@@ -76,6 +76,7 @@ test('Editör sayfaları yönetir ama iletişim kanallarını yönetemez; kalıc
 test('panel sayfaları açılır; nonce\'suz betik ve satır içi işleyici yoktur', function (): void {
     $pages = [
         Page::factory()->system(PageTemplate::Biography)->create(),
+        Page::factory()->system(PageTemplate::Tefekkurilik)->create(),
         Page::factory()->system(PageTemplate::Contact)->create(),
         Page::factory()->system(PageTemplate::AppGuide)->create(),
         Page::factory()->create(),
@@ -179,6 +180,50 @@ test('biyografi alanları panelde ayrı ayrı düzenlenir ve siteye yansır; por
     $this->get('/aykut-tosun')->assertOk()
         ->assertSeeInOrder(['Neyzen · Mutasavvıf', '<picture>', 'Yeni giriş paragrafı.', '<span class="tag">Kudüm</span>', 'data-test="sesli-dinle"', 'Birinci paragraf.', 'İkinci paragraf.', '“Yeni âyet.”', 'Bakara, 2/152', 'Yeni kapanış.'], false);
 });
+
+test('Tefekkürîlik sistem sayfası panelde içerik bloklarıyla düzenlenir; adresi sabit kalır ve silinemez', function (): void {
+    $page = Page::factory()->system(PageTemplate::Tefekkurilik)->published()->create();
+    $audio = CreatesMedia::make(MediaType::Audio, MediaStatus::Ready, ['duration' => 90]);
+
+    Livewire::test(EditPage::class, ['record' => $page->getRouteKey()])
+        ->assertFormFieldExists('body')
+        ->assertFormFieldExists('audio')
+        ->assertFormFieldIsDisabled('slug')
+        ->assertFormSet([
+            'title' => 'Tefekkür Denizi İrfan Okulu',
+            'nav_label' => 'Tefekkürîlik',
+        ])
+        ->assertActionHidden('delete')
+        ->assertActionHidden('forceDelete')
+        ->assertActionVisible('preview')
+        ->assertActionVisible('revisionHistory')
+        ->fillForm([
+            'subtitle' => 'İrfan ve tefekkür mektebi.',
+            'body' => [
+                ['type' => BlockType::Heading->value, 'data' => ['level' => 2, 'text' => 'Okulumuz']],
+                ['type' => BlockType::Paragraph->value, 'data' => ['text' => 'Güncellenen **Tefekkürîlik** metni.']],
+            ],
+            'audio' => $audio->id,
+            'slug' => 'degisemez',
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $page->refresh();
+
+    expect($page->slug)->toBe('tefekkurilik')
+        ->and($page->subtitle)->toBe('İrfan ve tefekkür mektebi.')
+        ->and($page->mediaIdsFor(MediaRole::Audio))->toBe([$audio->id]);
+
+    $this->get('/tefekkurilik')->assertOk()
+        ->assertSeeInOrder([
+            '<h1>Tefekkür Denizi İrfan Okulu</h1>',
+            '<p>İrfan ve tefekkür mektebi.</p>',
+            'data-test="sesli-dinle"',
+            '<h2 id="okulumuz">Okulumuz</h2>',
+            'Güncellenen <strong>Tefekkürîlik</strong> metni.',
+        ], false);
+})->group('TG-APP-01', 'TG-APP-07');
 
 test('uygulama rehberi adımları panelde tekrarlayıcıyla düzenlenir ve siteye yansır', function (): void {
     $page = Page::factory()->system(PageTemplate::AppGuide)->published()->create();

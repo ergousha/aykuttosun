@@ -46,6 +46,23 @@ When('ziyaretçi biyografi sayfasını açarsa', () => {
     cy.visit('/aykut-tosun');
 });
 
+When('ziyaretçi Tefekkürîlik sayfasını açarsa', () => {
+    cy.visit('/tefekkurilik');
+});
+
+When('ziyaretçi menüden {string} sayfasını açarsa', (etiket) => {
+    cy.visit('/');
+    cy.window().then((win) => {
+        if (win.innerWidth >= 1080) {
+            cy.dt('nav-header-link').contains(etiket).should('be.visible').click();
+        } else {
+            cy.dt('menu-open').click();
+            cy.dt('drawer-link').contains(etiket).should('be.visible').click();
+        }
+    });
+    cy.location('pathname').should('eq', '/tefekkurilik');
+});
+
 When('ziyaretçi iletişim sayfasını açarsa', () => {
     cy.visit('/iletisim');
 });
@@ -58,6 +75,12 @@ When('ziyaretçi uygulama rehberinde {string} sekmesini seçerse', (sekme) => {
 When('editör biyografinin giriş paragrafını {string} olarak değiştirip kaydederse', (metin) => {
     sayfayiDuzenle('biyografi');
     cy.dt('biyografi-giris-alani').clear().type(metin);
+    kaydet();
+});
+
+When('editör Tefekkürîlik sayfasının giriş metnini {string} olarak değiştirip kaydederse', (metin) => {
+    sayfayiDuzenle('tefekkurilik');
+    cy.dt('sayfa-alt-basligi').clear().type(metin);
     kaydet();
 });
 
@@ -144,4 +167,99 @@ Then('ziyaretçi yeni sayfayı sitede açtığında {string} başlığını ve {
 
 Then('ziyaretçi {string} adresinde sayfayı bulamaz', (adres) => {
     cy.request({ url: adres, failOnStatusCode: false }).its('status').should('eq', 404);
+});
+
+Then('{string} başlığını görür', (baslik) => {
+    cy.contains(baslik).should('be.visible');
+});
+
+Then('Tefekkürîlik sayfasında {string} ve {string} bölümlerini görür', (birinci, ikinci) => {
+    cy.dt('tefekkurilik-metni').should('be.visible').and('contain', birinci).and('contain', ikinci);
+    cy.dt('tefekkurilik-metni').should('contain', 'Kur’ân-ı Kerîm').and('contain', 'ihlâsla yerine getirmeyi');
+});
+
+Then('menüde {string} öğesi {string} öğesinin hemen ardından gelir', (sonraki, onceki) => {
+    cy.window().then((win) => {
+        if (win.innerWidth >= 1080) {
+            cy.dt('nav-header-link').then(($links) => {
+                const labels = [...$links].map((el) => el.textContent.trim());
+                expect(labels.indexOf(sonraki)).to.eq(labels.indexOf(onceki) + 1);
+            });
+        } else {
+            cy.dt('menu-open').click();
+            cy.dt('drawer-link').then(($links) => {
+                const labels = [...$links].map((el) => el.textContent.trim());
+                expect(labels.indexOf(sonraki)).to.eq(labels.indexOf(onceki) + 1);
+            });
+            cy.dt('menu-close').click();
+        }
+    });
+});
+
+Then('Tefekkürîlik sayfasında {string} oynatıcısı görünmez', (oynatici) => {
+    cy.dt('tefekkurilik-metni').should('be.visible');
+    cy.dt('sesli-dinle').should('not.exist');
+    cy.contains(oynatici).should('not.exist');
+});
+
+Then('ziyaretçi Tefekkürîlik sayfasında {string} metnini görür', (metin) => {
+    cy.visit('/tefekkurilik');
+    cy.contains(metin).should('be.visible');
+});
+
+Then('masaüstü üst menüsü 1080 ile 1440 piksel genişliklerinde taşmadan tek satıra sığar', () => {
+    const genislikler = [1080, 1140, 1200, 1240, 1241, 1280, 1366, 1440];
+
+    cy.wrap(genislikler).each((genislik) => {
+        cy.viewport(genislik, 800);
+        cy.document().then((doc) => doc.fonts?.ready);
+        cy.dt('site-baslik-ici').then(($ic) => {
+            cy.dt('brand-link').then(($marka) => {
+                cy.dt('site-menu').then(($menu) => {
+                    cy.dt('nav-header-link').then(($baglantilar) => {
+                        cy.dt('site-ust-eylemler').then(($eylemler) => {
+                            const ic = $ic[0];
+                            const marka = $marka[0];
+                            const menu = $menu[0];
+                            const eylemler = $eylemler[0];
+                            const icRect = ic.getBoundingClientRect();
+                            const markaRect = marka.getBoundingClientRect();
+                            const menuRect = menu.getBoundingClientRect();
+                            const eylemRect = eylemler.getBoundingClientRect();
+                            const linkRects = [...$baglantilar].map((el) => ({
+                                text: el.textContent.trim(),
+                                rect: el.getBoundingClientRect(),
+                                rects: el.getClientRects().length,
+                            }));
+                            const ilkY = linkRects[0]?.rect.top ?? 0;
+                            const satirSayan = linkRects.filter((l) => Math.abs(l.rect.top - ilkY) > 2 || l.rects > 1);
+                            const docOverflow =
+                                ic.ownerDocument.documentElement.scrollWidth -
+                                ic.ownerDocument.documentElement.clientWidth;
+                            const icOverflow = ic.scrollWidth - ic.clientWidth;
+                            const boslukSol = menuRect.left - markaRect.right;
+                            const boslukSag = eylemRect.left - menuRect.right;
+                            const sagTasma = eylemRect.right - icRect.right;
+
+                            cy.task(
+                                'log',
+                                `[menu-olcum ${genislik}px] ic=${Math.round(icRect.width)}px ` +
+                                    `brand=${Math.round(markaRect.width)}px nav=${Math.round(menuRect.width)}px (${linkRects.length} oge) ` +
+                                    `actions=${Math.round(eylemRect.width)}px gapL=${Math.round(boslukSol)}px gapR=${Math.round(boslukSag)}px ` +
+                                    `icOverflow=${icOverflow}px docOverflow=${docOverflow}px sagTasma=${Math.round(sagTasma)}px wrap=${satirSayan.length}`,
+                                { log: false },
+                            ).then(() => {
+                                expect(docOverflow, `${genislik}px sayfa yatay taşma`).to.be.at.most(0);
+                                expect(icOverflow, `${genislik}px üst çubuk içi taşma`).to.be.at.most(0);
+                                expect(boslukSol, `${genislik}px logo-menü çakışması`).to.be.at.least(0);
+                                expect(boslukSag, `${genislik}px menü-eylemler çakışması`).to.be.at.least(0);
+                                expect(sagTasma, `${genislik}px sağ kenar taşması`).to.be.at.most(1);
+                                expect(satirSayan, `${genislik}px satır kıran menü öğesi`).to.have.length(0);
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    });
 });

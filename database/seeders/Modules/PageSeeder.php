@@ -8,6 +8,7 @@ use App\Domain\Blocks\BlockType;
 use App\Domain\Media\MediaRole;
 use App\Domain\Pages\LegacyPages;
 use App\Domain\Pages\PageTemplate;
+use App\Domain\Pages\TefekkurilikPage;
 use App\Domain\Publishing\ContentStatus;
 use App\Models\Page;
 use Database\Seeders\Support\FixtureMedia;
@@ -15,10 +16,10 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
 /**
- * Sabit sayfalar (C7): üç sistem sayfası (biyografi, iletişim, uygulama rehberi) eski sitenin verisinden
- * (database/legacy/data.js ve eski HTML; eşleme LegacyPages, docs/kararlar.md K-C7-08) her ortamda, yayında
- * olarak. Gerçek site içeriğidir, sahte veri değildir. Yalnızca yerelde: örnek portre (FixtureMedia) ve bir
- * örnek genel sayfa.
+ * Sabit sayfalar (C7): sistem sayfaları (biyografi, Tefekkürîlik, iletişim, uygulama rehberi) her ortamda,
+ * yayında olarak kurulur. Eski sitenin üç sayfası database/legacy/data.js ve eski HTML'den (LegacyPages,
+ * docs/kararlar.md K-C7-08), Tefekkürîlik sayfası TefekkurilikPage::defaults()'tan (K-ED-07) gelir. Gerçek
+ * site içeriğidir, sahte veri değildir. Yalnızca yerelde: örnek portre (FixtureMedia) ve bir örnek genel sayfa.
  *
  * Tekrar çalıştırılabilir: şablonun kaydı (çöp kutusu dahil) varsa ona hiç dokunmaz; editörün değişikliği
  * korunur, ikinci çalıştırma kopya üretmez.
@@ -34,7 +35,12 @@ class PageSeeder extends Seeder
         $path = database_path(self::LEGACY_DATA);
         $legacy = LegacyPages::decode(is_file($path) ? (string) file_get_contents($path) : '');
 
-        foreach (LegacyPages::systemPages($legacy) as $template => $attributes) {
+        $systemPages = [
+            ...LegacyPages::systemPages($legacy),
+            PageTemplate::Tefekkurilik->value => TefekkurilikPage::defaults(),
+        ];
+
+        foreach ($systemPages as $template => $attributes) {
             $template = PageTemplate::from($template);
 
             if (Page::query()->withTrashed()->ofTemplate($template)->exists()) {

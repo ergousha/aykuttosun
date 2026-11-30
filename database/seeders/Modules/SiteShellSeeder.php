@@ -41,6 +41,7 @@ class SiteShellSeeder extends Seeder
      */
     public const array ROUTE_ITEMS = [
         '/aykut-tosun' => 'site.biyografi',
+        '/tefekkurilik' => 'site.tefekkurilik',
         '/sohbetler' => 'site.sohbetler',
         '/podcastler' => 'site.podcastler',
         '/etkinlikler' => 'site.etkinlikler',
@@ -82,6 +83,7 @@ class SiteShellSeeder extends Seeder
             MenuLocation::Header->value => ['Masaüstü üst menü', [
                 ['label' => 'Ana Sayfa', 'link_type' => MenuLinkType::Route, 'route_name' => 'home'],
                 ['label' => 'Aykut Tosun', 'url' => '/aykut-tosun'],
+                ['label' => 'Tefekkürîlik', 'url' => '/tefekkurilik'],
                 ['label' => 'Sohbetler', 'url' => '/sohbetler', 'match_paths' => ['/sohbet']],
                 ['label' => 'Etkinlikler', 'url' => '/etkinlikler', 'match_paths' => ['/etkinlik']],
                 ['label' => 'Kitaplar', 'url' => '/kitaplar', 'match_paths' => ['/risale']],
@@ -93,6 +95,7 @@ class SiteShellSeeder extends Seeder
             MenuLocation::Drawer->value => ['Mobil yan menü', [
                 ['label' => 'Ana Sayfa', 'link_type' => MenuLinkType::Route, 'route_name' => 'home'],
                 ['label' => 'Aykut Tosun', 'url' => '/aykut-tosun'],
+                ['label' => 'Tefekkürîlik', 'url' => '/tefekkurilik'],
                 ['label' => 'Sohbetler', 'link_type' => MenuLinkType::Group, 'children' => [
                     ['label' => 'Mesnevî-i Şerîf Sohbetleri', 'url' => '/sohbet/mesnevi'],
                     ['label' => 'İrfan Sohbetleri', 'url' => '/sohbet/irfan'],

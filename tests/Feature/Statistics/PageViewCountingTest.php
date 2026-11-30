@@ -78,17 +78,20 @@ test('her içerik sayfası türü kendi kaydına sayılır', function (ContentTy
     [ContentType::Etkinlik, '/etkinlik/'],
 ])->group('TG-APP-25');
 
-test('sistem sayfaları (biyografi, iletişim, uygulama) sayfa kaydına sayılır', function (): void {
-    $page = Page::query()->create([
+test('sistem sayfaları (biyografi, Tefekkürîlik, iletişim, uygulama) sayfa kaydına sayılır', function (): void {
+    $biography = Page::query()->create([
         'template' => PageTemplate::Biography,
         'title' => 'Aykut Tosun',
         'status' => ContentStatus::Published,
         'published_at' => Carbon::now()->subDay(),
     ]);
+    $tefekkurilik = Page::factory()->system(PageTemplate::Tefekkurilik)->published()->create();
 
     $this->withHeader('User-Agent', BROWSER)->get('/aykut-tosun')->assertOk();
+    $this->withHeader('User-Agent', BROWSER)->get('/tefekkurilik')->assertOk();
 
-    expect(views(ContentType::Sayfa, $page->id))->toBe(1);
+    expect(views(ContentType::Sayfa, $biography->id))->toBe(1)
+        ->and(views(ContentType::Sayfa, $tefekkurilik->id))->toBe(1);
 })->group('TG-APP-25');
 
 test('botlar, önceden getirme, HEAD, 404 ve listeler sayılmaz', function (): void {

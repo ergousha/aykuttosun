@@ -38,10 +38,12 @@ function linkTexts(string $html, string $dataTest): array
 
 test('düzen eski sitenin kabuğunu çizer: üst menü, yan menü, alt çubuk, sayfa altı', function (): void {
     $html = siteHtml();
+    $drawer = linkTexts($html, 'drawer-link');
 
-    expect(linkTexts($html, 'nav-header-link'))->toBe(['Ana Sayfa', 'Aykut Tosun', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
+    expect(linkTexts($html, 'nav-header-link'))->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
         ->and(linkTexts($html, 'footer-link'))->toBe(['Etkinlikler', 'İletişim', 'Mobil Uygulama', 'Sitede Ara'])
-        ->and(linkTexts($html, 'drawer-link'))->toContain('Mesnevî-i Şerîf Sohbetleri', 'Makaleler', 'Podcastler');
+        ->and($drawer)->toContain('Mesnevî-i Şerîf Sohbetleri', 'Makaleler', 'Podcastler')
+        ->and(array_slice($drawer, 0, 3))->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik']);
 
     expect($html)
         ->toContain('<p class="drawer-group">Sohbetler</p>')
@@ -331,7 +333,49 @@ test('var olan veritabanında eksik olan Etkinlikler üst ve alt menü öğeleri
     $migration->up();
 
     expect(linkTexts(siteHtml(), 'nav-header-link'))
-        ->toBe(['Ana Sayfa', 'Aykut Tosun', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
+        ->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
         ->and(linkTexts(siteHtml(), 'footer-link'))
         ->toBe(['Etkinlikler', 'İletişim', 'Mobil Uygulama', 'Sitede Ara']);
 })->group('TG-APP-20', 'TG-TST-10');
+
+test('Tefekkürîlik üst ve yan menüde Aykut Tosun ardından gelir; /tefekkurilik yolunda etkin işaretlenir ve taslağa alınınca gizlenir', function (): void {
+    $page = Page::factory()->system(PageTemplate::Tefekkurilik)->published()->create();
+
+    $html = siteHtml('/tefekkurilik');
+
+    expect($html)
+        ->toMatch('/<a href="\/tefekkurilik" class="on"\s+aria-current="page"\s+data-test="nav-header-link">Tefekkürîlik<\/a>/')
+        ->toMatch('/<a href="\/tefekkurilik" class="on"\s+aria-current="page"\s+data-test="drawer-link">Tefekkürîlik<\/a>/');
+
+    $page->update(['status' => ContentStatus::Draft]);
+    $after = siteHtml('/');
+
+    expect(linkTexts($after, 'nav-header-link'))->not->toContain('Tefekkürîlik')
+        ->and(linkTexts($after, 'drawer-link'))->not->toContain('Tefekkürîlik');
+})->group('TG-APP-02', 'TG-APP-20', 'TG-TST-10');
+
+test('var olan veritabanında eksik olan Tefekkürîlik sayfası ve menü öğeleri migration ile idempotent eklenir ve geri alınır', function (): void {
+    Page::factory()->system(PageTemplate::Biography)->published()->create();
+    MenuItem::query()->where('route_name', 'site.tefekkurilik')->delete();
+
+    expect(Page::query()->ofTemplate(PageTemplate::Tefekkurilik)->exists())->toBeFalse()
+        ->and(linkTexts(siteHtml(), 'nav-header-link'))->not->toContain('Tefekkürîlik')
+        ->and(linkTexts(siteHtml(), 'drawer-link'))->not->toContain('Tefekkürîlik');
+
+    $migration = require database_path('migrations/2026_11_30_090000_add_tefekkurilik_page_and_menu_items.php');
+    $migration->up();
+    $migration->up();
+
+    $headerLinks = linkTexts(siteHtml(), 'nav-header-link');
+    $drawerLinks = linkTexts(siteHtml(), 'drawer-link');
+
+    expect(Page::query()->ofTemplate(PageTemplate::Tefekkurilik)->visible()->count())->toBe(1)
+        ->and($headerLinks)->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Şiirler', 'Sözler', 'İletişim'])
+        ->and(array_slice($drawerLinks, 0, 3))->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik']);
+
+    $migration->down();
+
+    expect(Page::query()->ofTemplate(PageTemplate::Tefekkurilik)->exists())->toBeFalse()
+        ->and(linkTexts(siteHtml(), 'nav-header-link'))->not->toContain('Tefekkürîlik')
+        ->and(linkTexts(siteHtml(), 'drawer-link'))->not->toContain('Tefekkürîlik');
+})->group('TG-APP-20', 'TG-DB-03', 'TG-TST-10');

@@ -39,13 +39,14 @@ test('ziyaretçi sayfalarında başlık sırası h1 ardından h2 olarak ilerler 
         'published_at' => Carbon::now()->subDay(),
     ]);
 
+    Page::factory()->system(PageTemplate::Tefekkurilik)->published()->create();
     Page::factory()->system(PageTemplate::Contact)->published()->create();
     Page::factory()->system(PageTemplate::AppGuide)->published()->create();
     Event::factory()->published()->startingAt(Carbon::now()->addDays(2))->create([
         'medium' => EventMedium::Zoom,
     ]);
 
-    foreach (['/yazilar', '/sohbetler', '/podcastler', '/etkinlikler', '/iletisim', '/uygulama'] as $path) {
+    foreach (['/yazilar', '/sohbetler', '/podcastler', '/etkinlikler', '/tefekkurilik', '/iletisim', '/uygulama'] as $path) {
         $html = (string) $this->get($path)->assertOk()->getContent();
 
         preg_match_all('/<h([1-6])\b/i', $html, $matches);

@@ -48,3 +48,14 @@
     Ve bugün için takvime "Niyet kalbin kıblesidir." sözü atanmış
     Eğer ki ziyaretçi ana sayfaya girerse
     O zaman sayfada ciddi bir erişilebilirlik sorunu bulunmaz
+
+  @TG-APP-06 @TG-TST-10
+  Senaryo: Günün sözü âyet ve hadis bölümünden sonra, sohbetlerden önce görünür; sohbet ve yazı kartları altına hizalı düğme taşır
+    Diyelim ki bugün için takvime "Zümer Sûresi, 39/9" kaynaklı "Hiç bilenlerle bilmeyenler bir olur mu?" âyeti atanmış
+    Ve bugün için takvime "T2645 Tirmizî, İlim, 1" kaynaklı "Allah her kimin iyiliğini dilerse onu dinde fakih kılar." hadisi atanmış
+    Ve bugün için takvime "Niyet kalbin kıblesidir." sözü atanmış
+    Ve ana sayfada farklı uzunlukta sohbet serileri ve yazılar bulunuyor
+    Eğer ki ziyaretçi ana sayfaya girerse
+    O zaman günün sözü günün hadisinden sonra ve sohbetler bölümünden önce görünür
+    Ve sohbet kartlarında "Dinle", yazı kartlarında "Oku" düğmeleri kartların altına hizalı görünür
+    Ve sayfada ciddi bir erişilebilirlik sorunu bulunmaz

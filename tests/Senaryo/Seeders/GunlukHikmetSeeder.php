@@ -6,8 +6,11 @@ namespace Tests\Senaryo\Seeders;
 
 use App\Domain\DailyWisdom\WisdomKind;
 use App\Domain\Publishing\ContentStatus;
+use App\Models\Article;
+use App\Models\Essay;
 use App\Models\Hadith;
 use App\Models\Saying;
+use App\Models\TalkSeries;
 use App\Models\Verse;
 use App\Support\DailyWisdom\WisdomCalendar;
 use Illuminate\Support\Carbon;
@@ -20,6 +23,7 @@ use Tests\Senaryo\ScenarioSeeder;
  *   ayetler   [{metin, kaynak, gun?}]          gun: "2026-11-25" → o günün takvimine atanır
  *   hadisler  [{metin, kaynak, giris?, gun?}]
  *   sozler    [{metin, gun?, durum?}]          durum: published (varsayılan) | draft
+ *   vitrin    bool                             true ise farklı uzunlukta iki sohbet serisi, bir makale ve bir deneme eklenir
  *   hesap     {email, role}                    panel kullanıcısı (PanelUserSeeder ile aynı)
  *
  * Kayıtlar 2026-01-01'de yayımlanmış sayılır (senaryolar saati bundan sonraya dondurur).
@@ -73,6 +77,10 @@ final class GunlukHikmetSeeder extends ScenarioSeeder
             $this->remember($key, $map === [] ? (object) [] : $map);
         }
 
+        if ($this->bool('vitrin', false)) {
+            $this->seedShowcase($published);
+        }
+
         $account = $this->parameters['hesap'] ?? null;
 
         if (is_array($account)) {
@@ -100,5 +108,36 @@ final class GunlukHikmetSeeder extends ScenarioSeeder
         if (is_string($date) && $date !== '') {
             $calendar->assign($kind, $id, $date);
         }
+    }
+
+    private function seedShowcase(Carbon $published): void
+    {
+        TalkSeries::query()->create([
+            'title' => 'Mesnevî-i Şerîf Sohbetleri',
+            'summary' => 'Mesnevî’nin hikmet dolu beyitleriyle insanın kendi hakikatine ve kalbî derinliğine uzanan uzun bir tefekkür yolculuğu.',
+            'description' => ['Mesnevî sohbetleri.'],
+            'status' => ContentStatus::Published,
+            'published_at' => $published,
+        ]);
+        TalkSeries::query()->create([
+            'title' => 'İrfan Sohbetleri',
+            'summary' => 'Kısa özet.',
+            'description' => ['İrfan sohbetleri.'],
+            'status' => ContentStatus::Published,
+            'published_at' => $published,
+        ]);
+
+        Article::query()->create([
+            'title' => 'Allah’ın Rahmetinden Ümit Kesilir mi?',
+            'body' => [['type' => 'paragraph', 'data' => ['text' => 'Kur’ân ve Sünnet ışığında tevbe, ilâhî mağfiret ve insanın ahlâkî dönüşümü üzerine geniş değerlendirmeler.']]],
+            'status' => ContentStatus::Published,
+            'published_at' => $published,
+        ]);
+        Essay::query()->create([
+            'title' => 'Kendinden Eksilmek',
+            'body' => [['type' => 'paragraph', 'data' => ['text' => 'Kısa deneme özeti.']]],
+            'status' => ContentStatus::Published,
+            'published_at' => $published,
+        ]);
     }
 }

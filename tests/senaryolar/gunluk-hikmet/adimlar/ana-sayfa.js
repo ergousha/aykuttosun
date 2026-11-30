@@ -82,3 +82,39 @@ Then('ziyaretçi ana sayfada {string} özdeyişini görür', (ozdeyis) => {
     cy.visit('/');
     cy.dt('vitrin-ozdeyis').should('contain', ozdeyis);
 });
+
+Then('günün sözü günün hadisinden sonra ve sohbetler bölümünden önce görünür', () => {
+    cy.dt('gunun-hadisi').then(($hadis) => {
+        cy.dt('gunun-sozu').then(($soz) => {
+            cy.dt('sohbet-kartlari').then(($sohbet) => {
+                expect($hadis[0].compareDocumentPosition($soz[0]) & Node.DOCUMENT_POSITION_FOLLOWING).to.not.eq(0);
+                expect($soz[0].compareDocumentPosition($sohbet[0]) & Node.DOCUMENT_POSITION_FOLLOWING).to.not.eq(0);
+            });
+        });
+    });
+});
+
+Then(
+    'sohbet kartlarında {string}, yazı kartlarında {string} düğmeleri kartların altına hizalı görünür',
+    (sohbetEtiketi, yaziEtiketi) => {
+        const kontrol = (dugmeAdi, etiket) => {
+            cy.dt(dugmeAdi)
+                .should('have.length.at.least', 2)
+                .each(($btn) => {
+                    cy.wrap($btn).should('be.visible').and('contain.text', etiket);
+                })
+                .then(($btns) => {
+                    const kartlar = [...$btns].map((btn) => btn.parentElement.parentElement);
+                    const ustler = kartlar.map((kart) => Math.round(kart.getBoundingClientRect().top));
+
+                    if (ustler[0] === ustler[1]) {
+                        const altlar = [...$btns].map((btn) => btn.getBoundingClientRect().bottom);
+                        expect(Math.abs(altlar[0] - altlar[1])).to.be.lessThan(2);
+                    }
+                });
+        };
+
+        kontrol('sohbet-dinle-dugmesi', sohbetEtiketi);
+        kontrol('okuma-kosesi-oku', yaziEtiketi);
+    },
+);

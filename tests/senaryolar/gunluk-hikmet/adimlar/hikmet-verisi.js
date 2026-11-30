@@ -21,7 +21,7 @@ const AYLAR = {
 let durum;
 
 Before(() => {
-    durum = { ayetler: [], hadisler: [], sozler: [], hesap: null, an: null, bugun: null };
+    durum = { ayetler: [], hadisler: [], sozler: [], vitrin: false, hesap: null, an: null, bugun: null };
 });
 
 export function hikmetDurumu() {
@@ -49,6 +49,7 @@ export function veriyiKur() {
         ayetler: durum.ayetler,
         hadisler: durum.hadisler,
         sozler: durum.sozler,
+        vitrin: durum.vitrin,
         hesap: durum.hesap,
     };
 
@@ -101,5 +102,10 @@ Given('sözler havuzunda {string} sözü de var', (metin) => {
 
 Given('{string} e-postalı editör panele giriş yapmış', (email) => {
     durum.hesap = { email, role: 'editor' };
+    veriyiKur();
+});
+
+Given('ana sayfada farklı uzunlukta sohbet serileri ve yazılar bulunuyor', () => {
+    durum.vitrin = true;
     veriyiKur();
 });

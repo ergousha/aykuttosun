@@ -84,9 +84,12 @@ test('İrfan Meclisleri görünür sohbet serilerini, İrfan Risaleleri rafları
     expect($talks[0])->toContain('<a class="card" href="/sohbet/mesnevi-i-serif-sohbetleri">')
         ->toContain('<h3>Kelâm-ı Kadîm Dersi</h3>')
         ->toContain('<p>Kısa tanıtım 1.</p>')
+        ->toContain('class="btn btn-gold sm"')
+        ->toContain('data-test="sohbet-dinle-dugmesi"')
         ->not->toContain('Beşinci Seri')
         ->not->toContain('Taslak Seri')
         ->and(substr_count($talks[0], 'class="card"'))->toBe(4)
+        ->and(substr_count($talks[0], 'data-test="sohbet-dinle-dugmesi"'))->toBe(4)
         ->and($books[0])->toContain('href="/risale/insan"')
         ->toContain('<small>Tevekkül alt başlığı</small>')
         ->not->toContain('Beşinci Risale')
@@ -124,6 +127,7 @@ test('Okuma Köşesi panel sırasıyla her türden gerçek kaydı gösterir; sil
         ->toContain('href="/sohbet/'.$talk->slug.'" data-test="okuma-kosesi-karti"')
         ->toContain('href="/deneme/'.$essay->slug.'" data-test="okuma-kosesi-karti"')
         ->toContain('<p>İlâhî rahmet üzerine bir makale.</p>')
+        ->toContain('data-test="okuma-kosesi-oku"')
         ->not->toContain('Taslak Makale')
         ->not->toContain('Silinen Deneme');
 })->group('TG-APP-06');

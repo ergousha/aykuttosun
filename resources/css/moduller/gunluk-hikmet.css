@@ -33,3 +33,27 @@
         rgb(243 233 210 / 25%) var(--sesli-dinle-ilerleme)
     );
 }
+
+/* Günün Sözü bölümü âyet/hadis bölümünün hemen ardından aynı zeminde gelir; üst boşluk ikiye katlanmaz. */
+.section:not(.alt) + .section.gunun-sozu-bolumu {
+    padding-top: 0;
+}
+
+/* Ana sayfa "İrfan Meclisleri" ve "Okuma Köşesi" kartları: düğmeleri .book-btns gibi kartın altına hizalar. */
+.home-cards a.card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.home-cards .card-btns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 12px;
+}
+
+.home-cards .card-btns .btn {
+    margin-top: 0;
+}

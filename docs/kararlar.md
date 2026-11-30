@@ -3815,3 +3815,11 @@ yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
   - Sitenin 5 özel bloğu (`arabicBlock`, `quoteBlock`, `coupletBlock`, `footnoteBlock`, `signatureBlock`) Filament 5'in `window.FilamentRichEditor.tiptap` paylaşımı üzerinden `resources/js/panel/rich-editor-blocks.js` (ek npm paketi olmadan) ve `resources/css/panel-editor.css` ile modal açmadan doğrudan editör içinde düzenlenir.
   - Biyografi sayfasındaki `fields.paragraphs` alanı `ParagraphRichEditor` ile tek akışkan editöre dönüştürüldü (kayıt biçimi `list<string>` olarak korundu).
 - **Gerileme testleri:** `BlockTipTapConverterTest`, `ContentBlocksTest`, `WritingPanelTest`, `KulliyatPanelTest`, `PagePanelTest`, `LargeDocumentTest`.
+
+### K-ED-06 · Ana sayfada Günün Sözü konumu ve Sohbetler/Yazılar kart düğmeleri (`TG-APP-06`, `TG-TST-10`)
+- **Sorun:** Ana sayfada "Günün Sözü" bölümü "Yaklaşan Etkinlikler" bölümünden sonra yer alıyor, "İrfan Meclisleri" (`Sohbetler`) ve "Okuma Köşesi" (`Yazılar`) kartları ise "İrfan Risaleleri" (`Tefekkür Denizi İrfan Külliyatı`) kartlarındaki altın düğme yerine metin bağlantısı (`.more`) kullanıyor ve farklı içerik uzunluklarında alt hizalama yapmıyordu.
+- **Karar:**
+  - `resources/views/site/gunluk-hikmet/home.blade.php` içinde "Günün Sözü" bölümü "Günün Âyeti / Günün Hadîs-i Şerîfi" bölümünün hemen arkasına, "İrfan Meclisleri" (`Sohbetler`) bölümünün önüne taşındı.
+  - "İrfan Meclisleri" kartlarındaki `Dinle` ve "Okuma Köşesi" kartlarındaki `Oku` bağlantıları, `<a class="card">` bütünlüğü ve erişilebilirlik (`nested-interactive` yok) korunarak "İrfan Risaleleri" ile aynı altın düğme biçimine (`btn btn-gold sm`, sırasıyla `SiteIcon::Headphones` ve `SiteIcon::Book`) dönüştürüldü.
+  - `site.css` değiştirilmeden `resources/css/moduller/gunluk-hikmet.css` içinde `.home-cards` / `.card-btns` kurallarıyla düğmeler `.book-btns` gibi kartların altına hizalandı; aynı zeminde art arda gelen günlük hikmet bölümlerinde üst boşluk `.section:not(.alt) + .section.gunun-sozu-bolumu` ile dengelendi.
+- **Testler:** `HomePageTest`, `HomeShowcaseIntegrationTest` ve `tests/senaryolar/gunluk-hikmet/ana-sayfa.feature`.

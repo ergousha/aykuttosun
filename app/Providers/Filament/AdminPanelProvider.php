@@ -56,6 +56,7 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotifications()
             ->databaseNotificationsPolling(null)
             ->brandName('Aykut Tosun')
+            ->favicon('/icons/favicon-panel-32.png')
             ->colors([
                 'primary' => Color::Amber,
             ])

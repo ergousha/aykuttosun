@@ -60,3 +60,23 @@ test('editör yalnızca kendi bugünkü işlem sayısını görür', function ()
         ->assertDontSee('Etkin kullanıcı')
         ->assertDontSee('Başarısız giriş');
 })->group('TG-APP-05');
+
+test('panel sayfaları ters renkli özel favicon kullanır', function (): void {
+    $panelFavicon = public_path('icons/favicon-panel-32.png');
+    $siteFavicon = public_path('icons/favicon-32.png');
+
+    expect(is_file($panelFavicon))->toBeTrue()
+        ->and(getimagesize($panelFavicon))->toMatchArray([0 => 32, 1 => 32, 2 => IMAGETYPE_PNG])
+        ->and(file_get_contents($panelFavicon))->not->toBe(file_get_contents($siteFavicon))
+        ->and(Filament::getPanel('panel')->getFavicon())->toBe('/icons/favicon-panel-32.png');
+
+    $this->get('/panel/login')
+        ->assertOk()
+        ->assertSee('<link rel="icon" href="/icons/favicon-panel-32.png" />', false);
+
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)->get('/panel')
+        ->assertOk()
+        ->assertSee('<link rel="icon" href="/icons/favicon-panel-32.png" />', false);
+})->group('TG-APP-05');

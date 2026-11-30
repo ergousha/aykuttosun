@@ -169,8 +169,6 @@ html[data-os='desktop'] [data-os-pane]:not([data-os-pane='desktop']) {
     width: auto;
     height: auto;
     margin: 0 auto;
-    border-radius: 12px;
-    border: 1px solid var(--line);
 }
 
 .r-fig figcaption {

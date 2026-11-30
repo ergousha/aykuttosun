@@ -851,7 +851,7 @@ export default () => {
                 let currentNode = node;
 
                 const dom = document.createElement('figure');
-                dom.className = 'at-ed-image';
+                dom.className = 'at-ed-image fi-not-prose';
                 dom.setAttribute('data-block-label', 'Görsel');
                 dom.setAttribute('data-test', 'editor-gorsel');
                 dom.contentEditable = 'false';

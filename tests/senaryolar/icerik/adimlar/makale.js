@@ -224,6 +224,25 @@ When('editör panelde {string} başlıklı makaleye kütüphaneden görsel ekley
         .should('be.visible')
         .and('have.attr', 'src')
         .and('match', /^\/media\//);
+    cy.dt('editor-gorsel').click();
+    cy.dt('editor-gorsel-degistir')
+        .should('be.visible')
+        .then(($degistir) => {
+            cy.dt('editor-gorsel-kaldir')
+                .should('be.visible')
+                .then(($kaldir) => {
+                    const degistirRect = $degistir[0].getBoundingClientRect();
+                    const kaldirRect = $kaldir[0].getBoundingClientRect();
+
+                    expect(Math.abs(degistirRect.top - kaldirRect.top), 'Değiştir ve Kaldır üst hizası').to.be.at.most(
+                        1,
+                    );
+                    expect(
+                        Math.abs(degistirRect.bottom - kaldirRect.bottom),
+                        'Değiştir ve Kaldır alt hizası',
+                    ).to.be.at.most(1);
+                });
+        });
     cy.dt('yayin-durumu').select('published');
     cy.dt('yazi-kaydet').filter(':visible').first().click();
     cy.location('pathname').should('match', /^\/panel\/makaleler\/\d+\/edit$/);
@@ -239,6 +258,12 @@ Then('ziyaretçi {string} adresinde görseli ve altyazısını görür', (adres)
         .and('match', /^\/media\//);
     cy.dt('icerik-gorsel-img').should(($img) => {
         expect($img[0].naturalWidth, 'görsel yüklendi').to.be.greaterThan(0);
+
+        const style = window.getComputedStyle($img[0]);
+        expect(style.borderTopWidth, 'görselde çerçeve yok').to.eq('0px');
+        expect(style.borderRightWidth, 'görselde sağ çerçeve yok').to.eq('0px');
+        expect(style.borderBottomWidth, 'görselde alt çerçeve yok').to.eq('0px');
+        expect(style.borderLeftWidth, 'görselde sol çerçeve yok').to.eq('0px');
     });
 });
 

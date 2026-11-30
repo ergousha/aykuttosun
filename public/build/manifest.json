@@ -1,6 +1,6 @@
 {
   "resources/css/panel-editor.css": {
-    "file": "assets/panel-editor-unHBbBwD.css",
+    "file": "assets/panel-editor-CLHa0fKi.css",
     "name": "panel-editor",
     "names": [
       "panel-editor.css"
@@ -9,7 +9,7 @@
     "isEntry": true
   },
   "resources/css/site-extra.css": {
-    "file": "assets/site-extra-DYecnvab.css",
+    "file": "assets/site-extra-BqkN3USN.css",
     "name": "site-extra",
     "names": [
       "site-extra.css"
@@ -99,7 +99,7 @@
     "src": "resources/fonts/source-sans-3-normal-latin.woff2"
   },
   "resources/js/panel/rich-editor-blocks.js": {
-    "file": "assets/rich-editor-blocks-Izb5z_iX.js",
+    "file": "assets/rich-editor-blocks-D-ycDJKW.js",
     "name": "rich-editor-blocks",
     "src": "resources/js/panel/rich-editor-blocks.js",
     "isEntry": true

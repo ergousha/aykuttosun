@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
+use App\Domain\Blocks\BlockMediaResolver;
 use App\Domain\Media\MediaRole;
+use App\Domain\Media\MediaType;
 use App\Domain\Media\RejectedUpload;
 use App\Models\Media;
 use App\Models\Mediable;
@@ -40,6 +42,52 @@ trait HasMedia
         } else {
             static::deleted($detach);
         }
+
+        static::saved(static function (self $model): void {
+            $model->syncBlockImages();
+        });
+    }
+
+    /**
+     * Zengin metin bloklarını tutan kolon adı. Tanımlıysa gövdedeki görsel blokları MediaRole::Image ile
+     * otomatik senkronize edilir (medya kütüphanesi "nerede kullanılıyor" ve silme koruması).
+     */
+    protected function blockContentAttribute(): ?string
+    {
+        return null;
+    }
+
+    private function syncBlockImages(): void
+    {
+        $column = $this->blockContentAttribute();
+
+        if ($column === null) {
+            return;
+        }
+
+        $ids = BlockMediaResolver::mediaIds($this->getAttribute($column));
+
+        if (! $this->wasChanged($column) && (! $this->wasRecentlyCreated || $ids === [])) {
+            return;
+        }
+
+        if ($ids === []) {
+            if (! $this->wasRecentlyCreated) {
+                $this->syncMedia(MediaRole::Image, []);
+            }
+
+            return;
+        }
+
+        $validIds = Media::query()
+            ->ofType(MediaType::Image)
+            ->whereKey($ids)
+            ->pluck('id')
+            ->map(intval(...))
+            ->all();
+
+        $ordered = array_values(array_intersect($ids, $validIds));
+        $this->syncMedia(MediaRole::Image, $ordered);
     }
 
     /**

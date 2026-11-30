@@ -75,9 +75,42 @@ function exitBlockAfter($from, state, dispatch) {
     return true;
 }
 
+function clampMediaId(value) {
+    const parsed = Number.parseInt(String(value ?? ''), 10);
+
+    return Number.isNaN(parsed) || parsed < 1 ? null : parsed;
+}
+
+function safeImageSrc(value) {
+    if (typeof value !== 'string') {
+        return '';
+    }
+
+    const trimmed = value.trim();
+
+    if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+        return trimmed;
+    }
+
+    if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+        return trimmed;
+    }
+
+    return '';
+}
+
+function mountImageToolAction(editor, args, triggerEl) {
+    const host = editor.view.dom.closest('[data-rich-editor-key]');
+    const alpine = host && window.Alpine ? window.Alpine.$data(host) : null;
+
+    if (alpine && typeof alpine.mountToolAction === 'function') {
+        alpine.mountToolAction('imageBlock', args, triggerEl);
+    }
+}
+
 export default () => {
     const { Extension, Node, mergeAttributes } = window.FilamentRichEditor.tiptap.core;
-    const { TextSelection } = window.FilamentRichEditor.tiptap.pmState;
+    const { NodeSelection, TextSelection } = window.FilamentRichEditor.tiptap.pmState;
 
     const ArabicBlock = Node.create({
         name: 'arabicBlock',
@@ -752,6 +785,379 @@ export default () => {
         },
     });
 
+    const ImageBlock = Node.create({
+        name: 'imageBlock',
+        group: 'block',
+        atom: true,
+        selectable: true,
+        draggable: true,
+
+        addAttributes() {
+            return {
+                mediaId: {
+                    default: null,
+                    parseHTML: (element) => clampMediaId(element.getAttribute('data-media-id')),
+                    renderHTML: (attributes) =>
+                        attributes.mediaId ? { 'data-media-id': String(attributes.mediaId) } : {},
+                },
+                caption: {
+                    default: '',
+                    parseHTML: (element) => element.getAttribute('data-caption') ?? '',
+                    renderHTML: (attributes) =>
+                        attributes.caption ? { 'data-caption': String(attributes.caption) } : {},
+                },
+                alt: {
+                    default: '',
+                    parseHTML: (element) => element.getAttribute('data-alt') ?? '',
+                    renderHTML: (attributes) => (attributes.alt ? { 'data-alt': String(attributes.alt) } : {}),
+                },
+                src: {
+                    default: '',
+                    parseHTML: (element) => safeImageSrc(element.getAttribute('data-src')),
+                    renderHTML: () => ({}),
+                },
+                label: {
+                    default: '',
+                    parseHTML: (element) => element.getAttribute('data-label') ?? '',
+                    renderHTML: () => ({}),
+                },
+                mediaAlt: {
+                    default: '',
+                    parseHTML: (element) => element.getAttribute('data-media-alt') ?? '',
+                    renderHTML: () => ({}),
+                },
+            };
+        },
+
+        parseHTML() {
+            return [{ tag: 'figure.at-ed-image' }];
+        },
+
+        renderHTML({ HTMLAttributes }) {
+            return [
+                'figure',
+                mergeAttributes(
+                    {
+                        class: 'at-ed-image',
+                        'data-block-label': 'Görsel',
+                    },
+                    HTMLAttributes,
+                ),
+            ];
+        },
+
+        addNodeView() {
+            return ({ node, editor, getPos }) => {
+                let currentNode = node;
+
+                const dom = document.createElement('figure');
+                dom.className = 'at-ed-image';
+                dom.setAttribute('data-block-label', 'Görsel');
+                dom.setAttribute('data-test', 'editor-gorsel');
+                dom.contentEditable = 'false';
+
+                const bar = document.createElement('div');
+                bar.className = 'at-ed-image-bar';
+
+                const labelEl = document.createElement('span');
+                labelEl.className = 'at-ed-image-label';
+
+                const actions = document.createElement('div');
+                actions.className = 'at-ed-image-actions';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'at-ed-image-btn';
+                editBtn.textContent = 'Değiştir';
+                editBtn.setAttribute('data-test', 'editor-gorsel-degistir');
+                editBtn.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    if (typeof getPos !== 'function') {
+                        return;
+                    }
+
+                    const pos = getPos();
+
+                    if (typeof pos !== 'number') {
+                        return;
+                    }
+
+                    mountImageToolAction(
+                        editor,
+                        {
+                            editorSelection: editor.state.selection.toJSON(),
+                            mode: 'edit',
+                            pos,
+                            mediaId: currentNode.attrs.mediaId,
+                            caption: currentNode.attrs.caption ?? '',
+                            alt: currentNode.attrs.alt ?? '',
+                        },
+                        editBtn,
+                    );
+                });
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'at-ed-image-btn at-ed-image-btn-danger';
+                removeBtn.textContent = 'Kaldır';
+                removeBtn.setAttribute('data-test', 'editor-gorsel-kaldir');
+                removeBtn.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    if (typeof getPos !== 'function') {
+                        return;
+                    }
+
+                    const pos = getPos();
+
+                    if (typeof pos !== 'number') {
+                        return;
+                    }
+
+                    const tr = editor.view.state.tr.delete(pos, pos + currentNode.nodeSize);
+                    editor.view.dispatch(tr.scrollIntoView());
+                    editor.view.focus();
+                });
+
+                actions.append(editBtn, removeBtn);
+                bar.append(labelEl, actions);
+
+                const preview = document.createElement('div');
+                preview.className = 'at-ed-image-preview';
+
+                const img = document.createElement('img');
+                img.className = 'at-ed-image-img';
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                img.setAttribute('data-test', 'editor-gorsel-onizleme');
+
+                const empty = document.createElement('div');
+                empty.className = 'at-ed-image-empty';
+                empty.textContent = 'Görsel önizlemesi henüz hazır değil (işleniyor veya dosya bulunamadı).';
+
+                preview.append(img, empty);
+
+                const figcaption = document.createElement('figcaption');
+                figcaption.className = 'at-ed-image-caption';
+
+                const captionInput = document.createElement('input');
+                captionInput.type = 'text';
+                captionInput.className = 'at-ed-image-caption-input';
+                captionInput.maxLength = 500;
+                captionInput.placeholder = 'Altyazı (isteğe bağlı)…';
+                captionInput.setAttribute('aria-label', 'Görsel altyazısı');
+                captionInput.setAttribute('data-test', 'editor-gorsel-altyazi-giris');
+
+                const commitCaption = () => {
+                    const next = captionInput.value.trim();
+
+                    if (next === (currentNode.attrs.caption ?? '') || typeof getPos !== 'function') {
+                        return;
+                    }
+
+                    const pos = getPos();
+
+                    if (typeof pos !== 'number') {
+                        return;
+                    }
+
+                    const tr = editor.view.state.tr.setNodeMarkup(pos, undefined, {
+                        ...currentNode.attrs,
+                        caption: next,
+                    });
+                    editor.view.dispatch(tr);
+                };
+
+                captionInput.addEventListener('change', commitCaption);
+                captionInput.addEventListener('blur', commitCaption);
+                captionInput.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        commitCaption();
+                        editor.view.focus();
+                    }
+                });
+
+                figcaption.append(captionInput);
+                dom.append(bar, preview, figcaption);
+
+                const renderNode = (targetNode) => {
+                    const mediaId = clampMediaId(targetNode.attrs.mediaId);
+                    const src = safeImageSrc(targetNode.attrs.src);
+                    const label = String(targetNode.attrs.label ?? '').trim();
+                    const alt =
+                        String(targetNode.attrs.alt ?? '').trim() ||
+                        String(targetNode.attrs.mediaAlt ?? '').trim() ||
+                        label;
+                    const caption = String(targetNode.attrs.caption ?? '');
+
+                    if (mediaId) {
+                        dom.setAttribute('data-media-id', String(mediaId));
+                    } else {
+                        dom.removeAttribute('data-media-id');
+                    }
+
+                    labelEl.textContent = label || (mediaId ? `Görsel #${mediaId}` : 'Görsel');
+
+                    if (src !== '') {
+                        img.src = src;
+                        img.alt = alt;
+                        img.hidden = false;
+                        empty.hidden = true;
+                    } else {
+                        img.removeAttribute('src');
+                        img.alt = '';
+                        img.hidden = true;
+                        empty.hidden = false;
+                    }
+
+                    if (document.activeElement !== captionInput && captionInput.value !== caption) {
+                        captionInput.value = caption;
+                    }
+                };
+
+                renderNode(node);
+
+                return {
+                    dom,
+                    update(updatedNode) {
+                        if (updatedNode.type.name !== 'imageBlock') {
+                            return false;
+                        }
+
+                        currentNode = updatedNode;
+                        renderNode(updatedNode);
+
+                        return true;
+                    },
+                    stopEvent(event) {
+                        return (
+                            event.target === captionInput ||
+                            event.target === editBtn ||
+                            event.target === removeBtn ||
+                            actions.contains(event.target)
+                        );
+                    },
+                    ignoreMutation() {
+                        return true;
+                    },
+                };
+            };
+        },
+
+        addCommands() {
+            return {
+                insertImageBlock:
+                    (attrs) =>
+                    ({ state, dispatch }) => {
+                        const mediaId = clampMediaId(attrs?.mediaId);
+
+                        if (!mediaId) {
+                            return false;
+                        }
+
+                        const { $from } = state.selection;
+                        const { schema } = state;
+                        const imageNode = schema.nodes.imageBlock.create({
+                            mediaId,
+                            caption: String(attrs?.caption ?? '').trim(),
+                            alt: String(attrs?.alt ?? '').trim(),
+                            src: safeImageSrc(attrs?.src),
+                            label: String(attrs?.label ?? '').trim(),
+                            mediaAlt: String(attrs?.mediaAlt ?? '').trim(),
+                        });
+
+                        const topNode = $from.depth >= 1 ? $from.node(1) : null;
+                        const isEmptyParagraph =
+                            topNode?.type.name === 'paragraph' && topNode.textContent.trim() === '';
+
+                        if (isEmptyParagraph) {
+                            const from = $from.before(1);
+                            const to = $from.after(1);
+                            const trailing = schema.nodes.paragraph.create();
+                            const tr = state.tr.replaceWith(from, to, [imageNode, trailing]);
+                            tr.setSelection(TextSelection.near(tr.doc.resolve(from + imageNode.nodeSize + 1)));
+
+                            if (dispatch) {
+                                dispatch(tr.scrollIntoView());
+                            }
+
+                            return true;
+                        }
+
+                        const insertPos = $from.depth >= 1 ? $from.after(1) : state.doc.content.size;
+                        const hasFollowingNode = insertPos < state.doc.content.size;
+                        const nodesToInsert = hasFollowingNode
+                            ? [imageNode]
+                            : [imageNode, schema.nodes.paragraph.create()];
+                        const tr = state.tr.insert(insertPos, nodesToInsert);
+                        const cursorPos = Math.min(insertPos + imageNode.nodeSize + 1, tr.doc.content.size);
+                        tr.setSelection(TextSelection.near(tr.doc.resolve(cursorPos)));
+
+                        if (dispatch) {
+                            dispatch(tr.scrollIntoView());
+                        }
+
+                        return true;
+                    },
+
+                updateImageBlock:
+                    (pos, attrs) =>
+                    ({ state, dispatch }) => {
+                        const mediaId = clampMediaId(attrs?.mediaId);
+
+                        if (typeof pos !== 'number' || !mediaId) {
+                            return false;
+                        }
+
+                        const existing = state.doc.nodeAt(pos);
+
+                        if (!existing || existing.type.name !== this.name) {
+                            return false;
+                        }
+
+                        const tr = state.tr.setNodeMarkup(pos, undefined, {
+                            ...existing.attrs,
+                            mediaId,
+                            caption: String(attrs?.caption ?? '').trim(),
+                            alt: String(attrs?.alt ?? '').trim(),
+                            src: safeImageSrc(attrs?.src),
+                            label: String(attrs?.label ?? '').trim(),
+                            mediaAlt: String(attrs?.mediaAlt ?? '').trim(),
+                        });
+
+                        if (dispatch) {
+                            dispatch(tr.scrollIntoView());
+                        }
+
+                        return true;
+                    },
+            };
+        },
+
+        addKeyboardShortcuts() {
+            return {
+                Enter: ({ editor }) => {
+                    const { state } = editor;
+
+                    if (!(state.selection instanceof NodeSelection) || state.selection.node.type.name !== this.name) {
+                        return false;
+                    }
+
+                    const afterPos = state.selection.to;
+                    const tr = state.tr.insert(afterPos, state.schema.nodes.paragraph.create());
+                    tr.setSelection(TextSelection.near(tr.doc.resolve(afterPos + 1)));
+                    editor.view.dispatch(tr.scrollIntoView());
+
+                    return true;
+                },
+            };
+        },
+    });
+
     return Extension.create({
         name: 'aykuttosunBlocks',
         onCreate() {
@@ -768,6 +1174,7 @@ export default () => {
                 SignatureAuthor,
                 SignatureDate,
                 SignatureBlock,
+                ImageBlock,
             ];
         },
     });

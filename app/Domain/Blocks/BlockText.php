@@ -21,6 +21,7 @@ final class BlockText
                 BlockType::List => implode("\n", array_map(InlineMarkup::plain(...), $block->items())),
                 BlockType::Quote => trim(InlineMarkup::plain($block->text())."\n".$block->text('source')),
                 BlockType::Signature => trim($block->text('author')."\n".$block->text('date')),
+                BlockType::Image => $block->text('caption'),
                 default => InlineMarkup::plain($block->text()),
             };
         }

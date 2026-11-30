@@ -53,7 +53,7 @@ trait CompiledUrlMatcherTrait
             try {
                 if ($ret = $this->doMatch($pathinfo)) {
                     // a leading "//" or "/\", even with tabs or newlines in between, would make the redirection point to another host
-                    return $this->redirect(preg_replace(['#^/[\t\n\r]*+\K/#', '#^/[\t\n\r]*+\K\\\\#'], ['%2F', '%5C'], $pathinfo), $ret['_route'], $this->context->getScheme()) + $ret;
+                    return ['_scheme_redirect' => true] + $this->redirect(preg_replace(['#^/[\t\n\r]*+\K/#', '#^/[\t\n\r]*+\K\\\\#'], ['%2F', '%5C'], $pathinfo), $ret['_route'], $this->context->getScheme()) + $ret;
                 }
             } finally {
                 $this->context->setScheme($scheme);

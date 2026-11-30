@@ -154,6 +154,33 @@ html[data-os='desktop'] [data-os-pane]:not([data-os-pane='desktop']) {
     scroll-margin-top: 130px;
 }
 
+.r-fig {
+    margin: 1.6em 0;
+    text-align: center;
+}
+
+.r-fig picture {
+    display: block;
+}
+
+.r-fig img {
+    display: block;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+}
+
+.r-fig figcaption {
+    margin-top: 0.65em;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--muted);
+    font-style: italic;
+}
+
 /* 3. Eski satır içi stillerin sınıf karşılıkları */
 
 /* Ana sayfa karşılama: "— Aykut Tosun" */
@@ -312,7 +339,7 @@ a.card.event-row {
 }
 
 /* 10 öğeli masaüstü üst menüsü 1080 px ve üzeri tüm genişliklerde 1240 px kap içinde taşmadan tek satıra sığsın (site.css değiştirilmez). */
-@media (width >= 1080px) {
+@media (width >=1080px) {
     .topbar-in {
         gap: 10px;
     }
@@ -332,7 +359,7 @@ a.card.event-row {
     }
 }
 
-@media (1080px <= width <= 1240px) {
+@media (1080px <=width <=1240px) {
     .topbar-in {
         gap: 6px;
         padding: 8px 10px;

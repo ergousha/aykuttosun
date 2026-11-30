@@ -5,16 +5,24 @@ declare(strict_types=1);
 namespace App\Filament\Forms\RichEditor;
 
 use App\Domain\Blocks\BlockTipTapConverter;
+use App\Domain\Media\MediaType;
+use App\Filament\Forms\Components\MediaPicker;
+use App\Models\Media;
 use Filament\Actions\Action;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\RichEditor\EditorCommand;
 use Filament\Forms\Components\RichEditor\Plugins\Contracts\RichContentPlugin;
 use Filament\Forms\Components\RichEditor\RichEditorTool;
+use Filament\Forms\Components\TextInput;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Validation\ValidationException;
 use Tiptap\Core\Extension;
 
 /**
- * Sitenin anlamsal metin bloklarını (Arapça, Kaynaklı Alıntı, Beyit, Dipnot, İmza) doğrudan RichEditor
- * içinde, modal açmadan düzenlenebilir düğümler ve üst araç çubuğu düğmeleri olarak ekler (TG-APP-07).
+ * Sitenin anlamsal metin bloklarını (Arapça, Kaynaklı Alıntı, Beyit, Dipnot, İmza) ve medya kütüphanesinden
+ * görsel ekleme aracını RichEditor'e ekler (TG-APP-07).
  */
 final class ContentBlocksPlugin implements RichContentPlugin
 {
@@ -88,6 +96,13 @@ final class ContentBlocksPlugin implements RichContentPlugin
                 ->activeKey(BlockTipTapConverter::NODE_SIGNATURE)
                 ->jsHandler('$getEditor()?.chain().focus().toggleSignatureBlock().run()')
                 ->extraAttributes(['data-test' => 'editor-arac-imza']),
+            RichEditorTool::make(BlockTipTapConverter::NODE_IMAGE)
+                ->label('Görsel')
+                ->hiddenLabel(false)
+                ->icon(Heroicon::OutlinedPhoto)
+                ->activeKey(BlockTipTapConverter::NODE_IMAGE)
+                ->action(BlockTipTapConverter::NODE_IMAGE)
+                ->extraAttributes(['data-test' => 'editor-arac-gorsel']),
         ];
     }
 
@@ -96,6 +111,69 @@ final class ContentBlocksPlugin implements RichContentPlugin
      */
     public function getEditorActions(): array
     {
-        return [];
+        return [
+            Action::make(BlockTipTapConverter::NODE_IMAGE)
+                ->label('Görsel ekle')
+                ->modalHeading(static fn (array $arguments): string => ($arguments['mode'] ?? null) === 'edit' ? 'Görseli düzenle' : 'Medya kütüphanesinden görsel ekle')
+                ->modalSubmitActionLabel(static fn (array $arguments): string => ($arguments['mode'] ?? null) === 'edit' ? 'Güncelle' : 'Ekle')
+                ->modalSubmitAction(static fn (Action $action): Action => $action->extraAttributes(['data-test' => 'editor-gorsel-onayla']))
+                ->modalWidth(Width::Large)
+                ->fillForm(static fn (array $arguments): array => [
+                    'media_id' => is_numeric($arguments['mediaId'] ?? null) ? (int) $arguments['mediaId'] : null,
+                    'caption' => is_string($arguments['caption'] ?? null) ? $arguments['caption'] : '',
+                    'alt' => is_string($arguments['alt'] ?? null) ? $arguments['alt'] : '',
+                ])
+                ->schema([
+                    MediaPicker::imageSelect('media_id')
+                        ->required()
+                        ->extraAttributes(['data-test' => 'editor-gorsel-secici']),
+                    TextInput::make('caption')
+                        ->label('Altyazı (isteğe bağlı)')
+                        ->helperText('Görselin altında görünür.')
+                        ->maxLength(500)
+                        ->extraInputAttributes(['data-test' => 'editor-gorsel-altyazi']),
+                    TextInput::make('alt')
+                        ->label('Alternatif metin (isteğe bağlı)')
+                        ->helperText('Boş bırakılırsa medya kütüphanesindeki alternatif metin kullanılır.')
+                        ->maxLength(500)
+                        ->extraInputAttributes(['data-test' => 'editor-gorsel-alt']),
+                ])
+                ->action(static function (array $arguments, array $data, RichEditor $component): void {
+                    $mediaId = is_numeric($data['media_id'] ?? null) ? (int) $data['media_id'] : 0;
+                    $media = $mediaId > 0
+                        ? Media::query()->ofType(MediaType::Image)->with('variants')->find($mediaId)
+                        : null;
+
+                    if (! $media instanceof Media) {
+                        throw ValidationException::withMessages(['media_id' => 'Seçilen görsel medya kütüphanesinde bulunamadı.']);
+                    }
+
+                    $attrs = [
+                        'mediaId' => $media->id,
+                        'caption' => is_string($data['caption'] ?? null) ? trim($data['caption']) : '',
+                        'alt' => is_string($data['alt'] ?? null) ? trim($data['alt']) : '',
+                        'src' => $media->thumbnailUrl(720) ?? $media->url() ?? '',
+                        'label' => $media->displayName(),
+                        'mediaAlt' => (string) $media->alt,
+                    ];
+
+                    if (($arguments['mode'] ?? null) === 'edit' && is_numeric($arguments['pos'] ?? null)) {
+                        $component->runCommands([
+                            EditorCommand::make('updateImageBlock', arguments: [(int) $arguments['pos'], $attrs]),
+                        ]);
+
+                        return;
+                    }
+
+                    $selection = is_array($arguments['editorSelection'] ?? null) ? $arguments['editorSelection'] : null;
+
+                    $component->runCommands(
+                        [
+                            EditorCommand::make('insertImageBlock', arguments: [$attrs]),
+                        ],
+                        editorSelection: $selection,
+                    );
+                }),
+        ];
     }
 }

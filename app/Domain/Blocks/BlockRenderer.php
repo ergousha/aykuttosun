@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Blocks;
 
+use Closure;
+
 /**
  * Blok JSON'unu güvenli HTML'e çevirir. Tüm kullanıcı metni kaçışlanır; çıktıdaki etiketlerin tamamı bu
  * sınıfın ürettiği sabit işaretlemedir. Sınıf adları eski sitenin (assets/style.css → resources/css/site.css)
@@ -17,8 +19,9 @@ namespace App\Domain\Blocks;
  *   signature   <p class="r-sign">
  *   list        <ul class="r-list"><li class="r-li"> · <ol class="r-list r-list-ol"><li>
  *   footnote    metinde <sup class="fn-ref">, sonda <section class="footnotes">
+ *   image       <figure class="r-fig"><picture>…</picture>[<figcaption>…</figcaption>]</figure>
  *
- * Not: ul.r-list, .fn-ref ve .footnotes için site.css'e kural eklenmesi gerekir (Dalga B3, docs/kararlar.md).
+ * Not: ul.r-list, .fn-ref, .footnotes ve .r-fig için site-extra.css kuralları kullanılır.
  */
 final class BlockRenderer
 {
@@ -26,11 +29,20 @@ final class BlockRenderer
 
     public const string FOOTNOTE_REF_ID = 'dipnot-ref-';
 
+    private const string IMAGE_SIZES = '(min-width: 768px) 720px, 100vw';
+
     /** @var array<int, int> geçerli kapsamda editörün numarası → yayın numarası */
     private array $footnoteMap = [];
 
     /** @var array<int, int> yayın numarası → kaç kez gönderildi */
     private array $referenceCounts = [];
+
+    /**
+     * @param  (Closure(list<int>): array<int, BlockImage>)|null  $imageResolver
+     */
+    public function __construct(
+        private readonly ?Closure $imageResolver = null,
+    ) {}
 
     public function render(mixed $blocks, ?RenderOptions $options = null): string
     {
@@ -39,6 +51,13 @@ final class BlockRenderer
 
         $footnotes = FootnoteNumberer::number($blocks, $options->sectionFootnotes);
         $this->referenceCounts = [];
+
+        $imageIds = BlockMediaResolver::mediaIds($blocks);
+        $images = $imageIds === []
+            ? []
+            : ($this->imageResolver instanceof Closure
+                ? ($this->imageResolver)($imageIds)
+                : BlockMediaResolver::resolve($imageIds));
 
         $anchors = [];
 
@@ -59,6 +78,7 @@ final class BlockRenderer
                 BlockType::Quote => $this->quote($block),
                 BlockType::Couplet => $this->couplet($block),
                 BlockType::Signature => $this->signature($block),
+                BlockType::Image => $this->image($block, $images),
                 BlockType::Footnote => '',
             };
         }
@@ -167,6 +187,45 @@ final class BlockRenderer
         ]);
 
         return '<p class="r-sign">'.implode('<br>', $parts).'</p>';
+    }
+
+    /**
+     * @param  array<int, BlockImage>  $images
+     */
+    private function image(Block $block, array $images): string
+    {
+        $mediaId = $block->int('media_id');
+        $image = $images[$mediaId] ?? null;
+
+        if (! $image instanceof BlockImage || $image->url === '') {
+            return '';
+        }
+
+        $alt = $block->text('alt');
+
+        if ($alt === '') {
+            $alt = $image->alt;
+        }
+
+        $source = $image->webpSrcset !== ''
+            ? '<source type="image/webp" srcset="'.InlineMarkup::escape($image->webpSrcset).'" sizes="'.self::IMAGE_SIZES.'">'
+            : '';
+
+        $dimensions = '';
+
+        if ($image->width !== null && $image->width > 0) {
+            $dimensions .= ' width="'.$image->width.'"';
+        }
+
+        if ($image->height !== null && $image->height > 0) {
+            $dimensions .= ' height="'.$image->height.'"';
+        }
+
+        $img = '<img src="'.InlineMarkup::escape($image->url).'" alt="'.InlineMarkup::escape($alt).'"'.$dimensions.' loading="lazy" decoding="async" data-test="icerik-gorsel-img">';
+        $caption = $block->text('caption');
+        $figcaption = $caption === '' ? '' : '<figcaption>'.InlineMarkup::escape($caption).'</figcaption>';
+
+        return '<figure class="r-fig" data-test="icerik-gorsel"><picture>'.$source.$img.'</picture>'.$figcaption.'</figure>';
     }
 
     /**

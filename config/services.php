@@ -66,6 +66,21 @@ return [
     ],
 
     /*
+    | Yönetim › İş Kuyruğu ve Özet bileşeni için herkese açık GitHub deposunun salt okunur REST API erişimi
+    | (docs/kararlar.md K-ED-09). Test ortamında (APP_ENV=testing) varsayılan kapalıdır (TG-TST-06); testler
+    | açıkça etkinleştirip Http::fake() ile taklit eder.
+    */
+    'github' => [
+        'enabled' => (bool) env('GITHUB_ISSUES_ENABLED', env('APP_ENV', 'production') !== 'testing'),
+        'repository' => (string) env('GITHUB_REPOSITORY', 'ergousha/aykuttosun'),
+        'cache_ttl' => (int) env('GITHUB_ISSUES_CACHE_TTL', 300),
+        'stale_ttl' => (int) env('GITHUB_ISSUES_STALE_TTL', 86_400),
+        'timeout' => (int) env('GITHUB_ISSUES_TIMEOUT', 5),
+        'max_pages' => (int) env('GITHUB_ISSUES_MAX_PAGES', 5),
+        'refresh_cooldown' => (int) env('GITHUB_ISSUES_REFRESH_COOLDOWN', 30),
+    ],
+
+    /*
     | Giden HTTP istekleri yalnızca bu adreslere yapılabilir (TG-SEC-16, docs/uygulama-plani.md §4.10).
     | App\Support\Http\OutboundAllowlist uygular; biçimler o sınıfın açıklamasındadır. Yeni bir dış servis
     | ekleyen modül adresini buraya gerekçesiyle ekler. OUTBOUND_ALLOWLIST_EXTRA (virgülle ayrılmış) yalnızca
@@ -76,6 +91,8 @@ return [
         'api.pwnedpasswords.com',
         // Katılım talebi formunun bot doğrulaması (TG-APP-15): Cloudflare Turnstile siteverify (K-D1-04).
         'challenges.cloudflare.com',
+        // Yönetim › İş Kuyruğu (K-ED-09): herkese açık deponun salt okunur GitHub Issues listesi.
+        'api.github.com',
         // WhatsApp Cloud API (TG-APP-17): üretimde yalnızca graph.facebook.com; yerelde ve testte yalnızca taklit;
         // hazırlık ortamında hiçbiri (TG-CFG-10, docs/kararlar.md K-D2-03).
         ...WhatsAppSettings::outboundHostsFor((string) env('APP_ENV', 'production')),

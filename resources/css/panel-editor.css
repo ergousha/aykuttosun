@@ -306,3 +306,257 @@
     outline: none;
     border-color: #b48a3a;
 }
+
+/*
+ * Yönetim › İş Kuyruğu: GitHub etiket hapları ve salt okunur detay modalı.
+ */
+
+.at-gh-labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+}
+
+.at-gh-label {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.at-gh-label-empty {
+    color: #9ca3af;
+}
+
+.at-wq-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.at-wq-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgb(107 114 128 / 20%);
+    border-radius: 0.65rem;
+    background: rgb(107 114 128 / 5%);
+}
+
+.at-wq-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.at-wq-meta-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #6b7280;
+}
+
+.dark .at-wq-meta-label {
+    color: #a1a1aa;
+}
+
+.at-wq-meta-value {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #111827;
+}
+
+.dark .at-wq-meta-value {
+    color: #f4f4f5;
+}
+
+.at-wq-state {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 0.125rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.at-wq-state-open {
+    color: #92400e;
+    background: rgb(245 158 11 / 16%);
+}
+
+.dark .at-wq-state-open {
+    color: #fcd34d;
+    background: rgb(245 158 11 / 22%);
+}
+
+.at-wq-state-closed {
+    color: #065f46;
+    background: rgb(16 185 129 / 16%);
+}
+
+.dark .at-wq-state-closed {
+    color: #6ee7b7;
+    background: rgb(16 185 129 / 22%);
+}
+
+.at-wq-detail-labels {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.at-wq-body-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.at-wq-empty {
+    margin: 0;
+    font-size: 0.9rem;
+    font-style: italic;
+    color: #6b7280;
+}
+
+.dark .at-wq-empty {
+    color: #a1a1aa;
+}
+
+.at-wq-markdown {
+    font-size: 0.92rem;
+    line-height: 1.65;
+    color: #1f2937;
+    overflow-wrap: anywhere;
+}
+
+.dark .at-wq-markdown {
+    color: #e4e4e7;
+}
+
+.at-wq-markdown > :first-child {
+    margin-top: 0;
+}
+
+.at-wq-markdown > :last-child {
+    margin-bottom: 0;
+}
+
+.at-wq-markdown h1,
+.at-wq-markdown h2,
+.at-wq-markdown h3,
+.at-wq-markdown h4 {
+    margin: 1.1rem 0 0.45rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.at-wq-markdown h1 {
+    font-size: 1.2rem;
+}
+
+.at-wq-markdown h2 {
+    font-size: 1.08rem;
+}
+
+.at-wq-markdown h3,
+.at-wq-markdown h4 {
+    font-size: 0.98rem;
+}
+
+.at-wq-markdown p {
+    margin: 0.55rem 0;
+}
+
+.at-wq-markdown ul,
+.at-wq-markdown ol {
+    margin: 0.55rem 0;
+    padding-left: 1.35rem;
+}
+
+.at-wq-markdown ul {
+    list-style-type: disc;
+}
+
+.at-wq-markdown ol {
+    list-style-type: decimal;
+}
+
+.at-wq-markdown li {
+    margin: 0.25rem 0;
+}
+
+.at-wq-markdown blockquote {
+    margin: 0.7rem 0;
+    padding: 0.35rem 0.85rem;
+    border-left: 3px solid rgb(180 140 60 / 55%);
+    color: #4b5563;
+}
+
+.dark .at-wq-markdown blockquote {
+    color: #a1a1aa;
+}
+
+.at-wq-markdown code {
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.3rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.85em;
+    background: rgb(107 114 128 / 14%);
+}
+
+.at-wq-markdown pre {
+    margin: 0.7rem 0;
+    padding: 0.75rem 0.9rem;
+    border-radius: 0.5rem;
+    overflow-x: auto;
+    background: rgb(17 24 39 / 6%);
+}
+
+.dark .at-wq-markdown pre {
+    background: rgb(255 255 255 / 6%);
+}
+
+.at-wq-markdown pre code {
+    padding: 0;
+    background: transparent;
+}
+
+.at-wq-markdown a {
+    color: #b45309;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.dark .at-wq-markdown a {
+    color: #fbbf24;
+}
+
+.at-wq-markdown hr {
+    margin: 0.9rem 0;
+    border: 0;
+    border-top: 1px solid rgb(107 114 128 / 25%);
+}
+
+.at-wq-markdown table {
+    width: 100%;
+    margin: 0.7rem 0;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+}
+
+.at-wq-markdown th,
+.at-wq-markdown td {
+    padding: 0.4rem 0.55rem;
+    border: 1px solid rgb(107 114 128 / 25%);
+    text-align: left;
+}

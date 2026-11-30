@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Domain\Content\ContentType;
 use App\Domain\Media\MediaRole;
+use App\Domain\Poetry\PoemCategory;
 use App\Domain\Publishing\ContentStatus;
 use App\Models\Media;
 use App\Models\Poem;
 use App\Models\Revision;
 use App\Models\User;
 use App\Policies\PoemPolicy;
+use App\Support\DailyWisdom\ShowcaseCard;
 use Database\Seeders\Modules\PoemSeeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
@@ -174,3 +177,16 @@ test('tohum üretimde şiir eklemez', function (): void {
 
     expect(Poem::withTrashed()->count())->toBe(0);
 });
+
+test('varsayılan kategori Şiir dir; vitrin kartı etiketi kategoriye göre Şiir, Nutuk veya Hikmet döner', function (): void {
+    $siir = Poem::query()->create(['title' => 'Şiir', 'body' => 'a', 'status' => ContentStatus::Published, 'published_at' => Carbon::now()->subDay()]);
+    $nutuk = Poem::query()->create(['title' => 'Nutuk', 'category' => PoemCategory::Nutuk, 'body' => 'b', 'status' => ContentStatus::Published, 'published_at' => Carbon::now()->subDay()]);
+    $hikmet = Poem::query()->create(['title' => 'Hikmet', 'category' => PoemCategory::Hikmet, 'body' => 'c', 'status' => ContentStatus::Published, 'published_at' => Carbon::now()->subDay()]);
+
+    expect($siir->category)->toBe(PoemCategory::Siir)
+        ->and(Poem::forListing(PoemCategory::Siir)->pluck('id')->all())->toBe([$siir->id])
+        ->and(Poem::forDivanListing()->pluck('id')->all())->toBe([$nutuk->id, $hikmet->id])
+        ->and(ShowcaseCard::fromModel(ContentType::Siir, $siir)?->label())->toBe('Şiir')
+        ->and(ShowcaseCard::fromModel(ContentType::Siir, $nutuk)?->label())->toBe('Nutuk')
+        ->and(ShowcaseCard::fromModel(ContentType::Siir, $hikmet)?->label())->toBe('Hikmet');
+})->group('TG-APP-10');

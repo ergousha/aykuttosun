@@ -47,3 +47,11 @@
     Diyelim ki ses kaydı yüklenmiş yayında bir şiir var
     Eğer ki ziyaretçi bu şiirin sayfasını açarsa
     O zaman sayfada ciddi bir erişilebilirlik sorunu bulunmaz
+
+  @TG-APP-10
+  Senaryo: Nutuklar ve Hikmetler Divânı sekmesi Nutuklar ve Hikmetler alt başlıklarını listeler
+    Diyelim ki yayında bir şiir, bir nutuk ve bir hikmet var
+    Eğer ki ziyaretçi şiirler sayfasından Nutuklar ve Hikmetler Divânı sekmesine geçerse
+    O zaman hem Nutuklar hem Hikmetler alt başlıklarını görür
+    Ve Nutuklar ile Hikmetler alt sekmeleri kendi eserlerini listeler
+    Ve sayfada ciddi bir erişilebilirlik sorunu bulunmaz

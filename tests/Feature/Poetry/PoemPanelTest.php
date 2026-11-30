@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domain\Audit\AuditAction;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
+use App\Domain\Poetry\PoemCategory;
 use App\Domain\Publishing\ContentStatus;
 use App\Filament\Content\RevisionHistoryAction;
 use App\Filament\NavigationGroup;
@@ -210,3 +211,40 @@ test('çöp kutusu: Editör geri yükler, kalıcı silme yalnızca Admin', funct
 
     expect(Poem::withTrashed()->find($poem->id))->toBeNull();
 })->group('TG-APP-01');
+
+test('panelde Nutuk ve Hikmet bölümleri seçilebilir, liste sekmeleri ve süzgeç doğru ayırır', function (): void {
+    Livewire::test(CreatePoem::class)
+        ->fillForm([
+            'category' => PoemCategory::Nutuk->value,
+            'title' => 'İrfân Nutku',
+            'body' => "Birinci mısra,\nİkinci mısra.",
+            'status' => 'published',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $nutuk = Poem::query()->where('title', 'İrfân Nutku')->sole();
+    $hikmet = panelPoem(['title' => 'Gönül Hikmeti', 'category' => PoemCategory::Hikmet]);
+    $siir = panelPoem(['title' => 'Normal Şiir', 'category' => PoemCategory::Siir]);
+
+    expect($nutuk->category)->toBe(PoemCategory::Nutuk)
+        ->and(PoemResource::FIELD_LABELS['category'])->toBe('Bölüm');
+
+    Livewire::test(ListPoems::class)
+        ->assertCanSeeTableRecords([$nutuk, $hikmet, $siir])
+        ->assertTableColumnStateSet('category', PoemCategory::Nutuk, $nutuk)
+        ->assertTableColumnStateSet('category', PoemCategory::Hikmet, $hikmet)
+        ->set('activeTab', PoemCategory::Nutuk->value)
+        ->assertCanSeeTableRecords([$nutuk])
+        ->assertCanNotSeeTableRecords([$hikmet, $siir])
+        ->set('activeTab', PoemCategory::Hikmet->value)
+        ->assertCanSeeTableRecords([$hikmet])
+        ->assertCanNotSeeTableRecords([$nutuk, $siir])
+        ->set('activeTab', PoemCategory::Siir->value)
+        ->assertCanSeeTableRecords([$siir])
+        ->assertCanNotSeeTableRecords([$nutuk, $hikmet])
+        ->set('activeTab', 'tumu')
+        ->filterTable('category', PoemCategory::Hikmet->value)
+        ->assertCanSeeTableRecords([$hikmet])
+        ->assertCanNotSeeTableRecords([$nutuk, $siir]);
+})->group('TG-APP-10');

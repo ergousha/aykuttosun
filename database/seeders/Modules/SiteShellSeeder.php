@@ -50,6 +50,7 @@ class SiteShellSeeder extends Seeder
         '/makaleler' => 'site.makaleler',
         '/denemeler' => 'site.denemeler',
         '/siirler' => 'site.siirler',
+        '/siirler/divan' => 'site.siirler.divan',
         '/sozler' => 'site.sozler',
         '/iletisim' => 'site.iletisim',
         '/uygulama' => 'site.uygulama',
@@ -77,7 +78,7 @@ class SiteShellSeeder extends Seeder
      */
     public static function menus(): array
     {
-        $writings = ['/makale', '/makaleler', '/deneme', '/denemeler'];
+        $writings = ['/makale', '/makaleler', '/deneme', '/denemeler', '/siir', '/siirler'];
 
         return [
             MenuLocation::Header->value => ['Masaüstü üst menü', [
@@ -88,7 +89,6 @@ class SiteShellSeeder extends Seeder
                 ['label' => 'Etkinlikler', 'url' => '/etkinlikler', 'match_paths' => ['/etkinlik']],
                 ['label' => 'Kitaplar', 'url' => '/kitaplar', 'match_paths' => ['/risale']],
                 ['label' => 'Yazılar', 'url' => '/yazilar', 'match_paths' => $writings],
-                ['label' => 'Şiirler', 'url' => '/siirler', 'match_paths' => ['/siir']],
                 ['label' => 'Sözler', 'url' => '/sozler'],
                 ['label' => 'İletişim', 'url' => '/iletisim'],
             ]],
@@ -109,14 +109,17 @@ class SiteShellSeeder extends Seeder
                     ['label' => 'Makaleler', 'url' => '/makaleler'],
                     ['label' => 'Denemeler', 'url' => '/denemeler'],
                 ]],
-                ['label' => 'Şiirler', 'url' => '/siirler'],
+                ['label' => 'Şiirler', 'link_type' => MenuLinkType::Group, 'children' => [
+                    ['label' => 'Şiirler', 'url' => '/siirler'],
+                    ['label' => 'Nutuklar ve Hikmetler Divânı', 'url' => '/siirler/divan', 'match_paths' => ['/siirler/nutuklar', '/siirler/hikmetler']],
+                ]],
                 ['label' => 'Sözler', 'url' => '/sozler'],
                 ['label' => 'İletişim', 'url' => '/iletisim'],
             ]],
             MenuLocation::Tabbar->value => ['Mobil alt çubuk', [
                 ['label' => 'Ana Sayfa', 'link_type' => MenuLinkType::Route, 'route_name' => 'home', 'icon' => SiteIcon::Home],
                 ['label' => 'Sohbetler', 'url' => '/sohbetler', 'icon' => SiteIcon::Play, 'match_paths' => ['/sohbet', '/podcastler']],
-                ['label' => 'Yazılar', 'url' => '/yazilar', 'icon' => SiteIcon::Document, 'match_paths' => [...$writings, '/siir', '/siirler']],
+                ['label' => 'Yazılar', 'url' => '/yazilar', 'icon' => SiteIcon::Document, 'match_paths' => $writings],
                 ['label' => 'Sözler', 'url' => '/sozler', 'icon' => SiteIcon::Quote],
             ]],
             MenuLocation::Footer->value => ['Sayfa altı', [

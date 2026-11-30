@@ -6,6 +6,7 @@ namespace Tests\Senaryo\Seeders;
 
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
+use App\Domain\Poetry\PoemCategory;
 use App\Domain\Publishing\ContentStatus;
 use App\Models\Poem;
 use App\Support\Media\MediaUploader;
@@ -33,6 +34,7 @@ final class SiirSeeder extends ScenarioSeeder
         $published = $this->string('status', 'published') === 'published';
 
         $poem = Poem::query()->create([
+            'category' => PoemCategory::tryFrom($this->string('category', PoemCategory::Siir->value)) ?? PoemCategory::Siir,
             'title' => $this->string('title', 'Gönül Bir Kapıya Varınca'),
             'body' => $this->string('body', self::BODY),
             'signature' => "Aykut TOSUN\n01.11.2026",
@@ -53,6 +55,25 @@ final class SiirSeeder extends ScenarioSeeder
                 'published_at' => Carbon::now()->subDays(2),
             ]);
             $this->remember('other_title', $other->title);
+        }
+
+        if ($this->bool('divan', false)) {
+            Poem::query()->create([
+                'category' => PoemCategory::Nutuk,
+                'title' => 'İrfân Nutku',
+                'body' => "Sözün özü hâl iledir,\nHakk yolu edeb iledir.",
+                'signature' => "Aykut TOSUN\n02.11.2026",
+                'status' => ContentStatus::Published,
+                'published_at' => Carbon::now()->subDays(2),
+            ]);
+            Poem::query()->create([
+                'category' => PoemCategory::Hikmet,
+                'title' => 'Gönül Hikmeti',
+                'body' => "Hikmet arayan kalp susar,\nHakikat nûr ile doğar.",
+                'signature' => "Aykut TOSUN\n03.11.2026",
+                'status' => ContentStatus::Published,
+                'published_at' => Carbon::now()->subDays(3),
+            ]);
         }
 
         $this->remember('title', $poem->title);

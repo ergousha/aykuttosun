@@ -14,6 +14,7 @@ use App\Filament\Resources\Events\EventPanelExtensions;
 use App\Filament\WhatsApp\WhatsAppEventPanel;
 use App\Support\Csp\CspNonce;
 use App\Support\PageCache\PageCache;
+use App\Support\WorkQueue\WorkQueueMarkdown;
 use DateTimeInterface;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Contracts\Foundation\Application;
@@ -80,6 +81,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(CspNonce::class);
 
         $this->app->singleton(fn (Application $app): HtmlSanitizer => new HtmlSanitizer(
+            $app->storagePath('framework/cache/htmlpurifier'),
+        ));
+
+        $this->app->singleton(fn (Application $app): WorkQueueMarkdown => new WorkQueueMarkdown(
             $app->storagePath('framework/cache/htmlpurifier'),
         ));
 

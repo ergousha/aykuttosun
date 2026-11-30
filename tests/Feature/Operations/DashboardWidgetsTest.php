@@ -13,6 +13,7 @@ use App\Filament\Widgets\TodayWisdom;
 use App\Filament\Widgets\TopContentLastWeek;
 use App\Filament\Widgets\UpcomingEvents;
 use App\Filament\Widgets\UpcomingScheduled;
+use App\Filament\Widgets\WorkQueueOverview;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\ScheduledTaskRun;
@@ -48,6 +49,7 @@ test('Özet bileşenleri: Admin hepsini, Editör bakım dışındakileri görür
     $this->actingAs(User::factory()->admin()->create())->get('/panel')->assertOk()
         ->assertSeeLivewire(ContentOverview::class)
         ->assertSeeLivewire(OperationsOverview::class)
+        ->assertSeeLivewire(WorkQueueOverview::class)
         ->assertSeeLivewire(UpcomingEvents::class)
         ->assertSeeLivewire(UpcomingScheduled::class)
         ->assertSeeLivewire(TopContentLastWeek::class)
@@ -55,6 +57,7 @@ test('Özet bileşenleri: Admin hepsini, Editör bakım dışındakileri görür
 
     $this->actingAs(User::factory()->editor()->create())->get('/panel')->assertOk()
         ->assertSeeLivewire(ContentOverview::class)
+        ->assertSeeLivewire(WorkQueueOverview::class)
         ->assertDontSeeLivewire(OperationsOverview::class)
         ->assertSee('Hızlı ekle');
 

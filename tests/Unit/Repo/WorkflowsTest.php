@@ -305,3 +305,23 @@ test('Feature takımının iki yarısı (FeatureA, FeatureB) çakışmadan büt�
         ->and(array_diff($featureA, $dirs))->toBe([])
         ->and(glob(dirname(__DIR__, 3).'/tests/Feature/*.php') ?: [])->toBe([]);
 })->group('TG-CI-08', 'TG-TST-10');
+
+test('deploy.yml paket ve production işleri dinamik sha ref checkout etmez; paket güvenilir daldan git archive ile derlenir', function (): void {
+    $paket = workflowJob('deploy.yml', 'paket');
+    $production = workflowJob('deploy.yml', 'production');
+
+    expect($paket)->toContain('fetch-depth: 0')
+        ->and($paket)->not->toMatch('/^\s+ref:\s+/m')
+        ->and($paket)->toContain('bin/build-package "$RUNNER_TEMP/paket" "$SHA"')
+        ->and($production)->not->toMatch('/^\s+ref:\s+/m')
+        ->and(workflowJob('deploy.yml', 'dogrula'))->toContain('git merge-base --is-ancestor "$sha" origin/main');
+})->group('TG-CI-05', 'TG-TST-10');
+
+test('whatsapp-mock gecikme_ms ve sleep için açık alt/üst sınır uygular', function (): void {
+    $server = repoFile('docker/whatsapp-mock/server.mjs');
+
+    expect($server)->toContain('const MAX_DELAY_MS = 10_000;')
+        ->and($server)->toContain('value < 0 || value > MAX_DELAY_MS')
+        ->and($server)->toContain('Math.min(Math.max(0, Math.trunc(ms)), MAX_DELAY_MS)')
+        ->and($server)->toContain('const MAX_BODY_BYTES = 64 * 1024;');
+})->group('TG-SEC-17', 'TG-TST-10');

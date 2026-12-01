@@ -57,25 +57,25 @@
                         yayınlanmaktadır.</p>
                 </div>
             @endif
-            @if ($playlistUrl !== null || $channelUrl !== null || $series->hasPodcast())
-                <div class="listen" data-test="sohbet-dinle">
-                    @if ($playlistUrl !== null)
-                        <a class="btn" target="_blank" rel="noopener" href="{{ $playlistUrl }}"
-                            data-test="sohbet-youtube">@include('site.partials.icon', ['icon' => SiteIcon::YouTube])YouTube</a>
-                    @elseif ($channelUrl !== null)
-                        <a class="btn" target="_blank" rel="noopener" href="{{ $channelUrl }}"
-                            data-test="sohbet-youtube-kanali">@include('site.partials.icon', ['icon' => SiteIcon::YouTube])YouTube Kanalı</a>
-                    @endif
-                    @if ($series->spotify_url !== null)
-                        <a class="btn" target="_blank" rel="noopener" href="{{ $series->spotify_url }}"
-                            data-test="sohbet-spotify">@include('site.partials.icon', ['icon' => SiteIcon::Mic])Spotify</a>
-                    @endif
-                    @if ($series->apple_podcasts_url !== null)
-                        <a class="btn" target="_blank" rel="noopener" href="{{ $series->apple_podcasts_url }}"
-                            data-test="sohbet-apple-podcasts">@include('site.partials.icon', ['icon' => SiteIcon::Mic])Apple Podcasts</a>
-                    @endif
-                </div>
-            @endif
+            <div class="listen" data-test="sohbet-dinle">
+                @if ($playlistUrl !== null)
+                    <a class="btn" target="_blank" rel="noopener" href="{{ $playlistUrl }}"
+                        data-test="sohbet-youtube">@include('site.partials.icon', ['icon' => SiteIcon::YouTube])YouTube</a>
+                @elseif ($channelUrl !== null)
+                    <a class="btn" target="_blank" rel="noopener" href="{{ $channelUrl }}"
+                        data-test="sohbet-youtube-kanali">@include('site.partials.icon', ['icon' => SiteIcon::YouTube])YouTube Kanalı</a>
+                @endif
+                @if ($series->spotify_url !== null)
+                    <a class="btn" target="_blank" rel="noopener" href="{{ $series->spotify_url }}"
+                        data-test="sohbet-spotify">@include('site.partials.icon', ['icon' => SiteIcon::Mic])Spotify</a>
+                @endif
+                @if ($series->apple_podcasts_url !== null)
+                    <a class="btn" target="_blank" rel="noopener" href="{{ $series->apple_podcasts_url }}"
+                        data-test="sohbet-apple-podcasts">@include('site.partials.icon', ['icon' => SiteIcon::Mic])Apple Podcasts</a>
+                @endif
+                <button class="btn" type="button" data-share data-share-title="{{ $series->title }}"
+                    data-test="sohbet-paylas">@include('site.partials.icon', ['icon' => SiteIcon::Share])Paylaş</button>
+            </div>
             @if ($paragraphs !== [])
                 <div class="prose mt">
                     @foreach ($paragraphs as $paragraph)

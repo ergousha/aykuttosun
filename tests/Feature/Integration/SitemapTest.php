@@ -55,6 +55,8 @@ test('site haritası eski sıralamayla sabit sayfaları ve her modülün görün
         $base.'/',
         $base.'/aykut-tosun',
         $base.'/tefekkurilik',
+        $base.'/tefekkurilik/tefekkuriligin-sembolu',
+        $base.'/tefekkurilik/tefekkur-denizi-irfan-okulu',
         $base.'/sohbetler',
         $base.'/sohbet/'.$talk->slug,
         $base.'/podcastler',

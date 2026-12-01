@@ -189,7 +189,8 @@ yazılır.
 | `sohbet-yeni`, `sohbet-kaydet` | Panel › Sohbetler › Seriler: "Yeni" ve düzenleme sayfasının "Kaydet" düğmesi | C6 |
 | `sohbet-alan-baslik`, `sohbet-alan-adres`, `sohbet-alan-kisa-tanitim`, `sohbet-alan-aciklama`, `sohbet-alan-oynatma-listesi`, `sohbet-alan-youtube-kanali`, `sohbet-alan-spotify`, `sohbet-alan-apple-podcasts` | Panel seri formu alanları (`<input>`/`<textarea>`) | C6 |
 | `biyografi-portre`, `biyografi-giris`, `biyografi-etiketleri`, `biyografi-metni`, `biyografi-alinti` | Biyografi (/aykut-tosun): portre `<img>`, öne çıkan giriş paragrafı, etiketler, paragraflar, âyet kutusu | C7 |
-| `tefekkurilik-metni` | Tefekkürîlik (/tefekkurilik): içerik bloklarının kapsayıcısı | E-D |
+| `sayfa-baslik` | Ziyaretçi sayfa başlığı bandı (`<section class="page-head">`: yol izi, `<h1>` ve alt başlık) | E-D |
+| `tefekkurilik-metni`, `tefekkurilik-sekmeler`, `tefekkurilik-sekme-{slug}` | Tefekkürîlik (/tefekkurilik ve /tefekkurilik/{slug}): içerik blokları, dinamik sekme çubuğu ve her sekme bağlantısı | E-D |
 | `site-baslik-ici`, `site-ust-eylemler`, `header-share`, `drawer-share-site` | Site üst çubuğu iç kapsayıcısı (`.topbar-in`), sağ eylem düğmeleri, mobil üst çubuk paylaşım düğmesi ve kurulu uygulama çekmece paylaşım düğmesi | E-D |
 | `etkinlik-eylemler`, `etkinlik-paylas` | Etkinlik detay sayfası eylem satırı ve içerik içi paylaşım düğmesi | E-D |
 | `dipnot-ref`, `dipnot-baloncuk`, `dipnot-baloncuk-baslik`, `dipnot-baloncuk-icerik`, `dipnot-baloncuk-kapat` | Metin içi dipnot göndermesi ve sayfa içi dipnot baloncuğu | E-D |
@@ -200,8 +201,8 @@ yazılır.
 | `uygulama-sekmesi`, `uygulama-adimlari-ios`, `uygulama-adimlari-android`, `uygulama-adimlari-bilgisayar` | Uygulama rehberi (/uygulama): platform sekme düğmesi, platformun adım kartı | C7 |
 | `uygulama-yukle`, `uygulama-paylas` | Uygulama rehberi: "Uygulamayı Yükle" (yalnızca tarayıcı destekliyorsa görünür), "Bu bağlantıyı paylaş" | C7 |
 | `sayfa-metni` | Genel sayfa (/sayfa/{slug}): içerik bloklarının kapsayıcısı | C7 |
-| `sayfa-ekle`, `sayfa-olustur`, `sayfa-kaydet`, `sayfa-sitede-ac` | Panel Site › Sayfalar: "Yeni sayfa", oluşturma ve kaydetme düğmeleri, "Sitede aç" bağlantısı | C7 |
-| `sayfa-basligi`, `sayfa-alt-basligi`, `sayfa-govdesi` | Panel sayfa formu: başlık, alt başlık/giriş metni (`<input>`/`<textarea>`), içerik blokları | C7 |
+| `sayfa-ekle`, `tefekkurilik-sekme-ekle`, `sayfa-olustur`, `sayfa-kaydet`, `sayfa-sitede-ac` | Panel Site › Sayfalar: "Yeni sayfa", "Yeni Tefekkürîlik sekmesi", oluşturma ve kaydetme düğmeleri, "Sitede aç" bağlantısı | C7 / E-D |
+| `sayfa-sablon`, `sayfa-basligi`, `sayfa-alt-basligi`, `sayfa-sira`, `sayfa-govdesi` | Panel sayfa formu: şablon seçimi, başlık, alt başlık/giriş metni (`<input>`/`<textarea>`), sekme sırası, içerik blokları | C7 / E-D |
 | `biyografi-giris-alani`, `biyografi-metni-alani`, `uygulama-adim-ios`, `uygulama-adim-android`, `uygulama-adim-bilgisayar` | Panel sayfa formu: biyografinin giriş paragrafı, tek akışkan biyografi editörü, rehberin platform adımları (`<input>`) | C7 / E-D |
 | `editor-alani`, `editor-arac-arapca`, `editor-arac-alinti`, `editor-arac-beyit`, `editor-arac-dipnot`, `editor-arac-imza` | Panel zengin metin editörü yazım alanı ve üst araç çubuğundaki özel blok düğmeleri | E-D |
 | `arama-formu`, `arama-kutusu`, `arama-gonder` | /arama: arama formu, sorgu kutusu (`name="q"`), "Ara" düğmesi | C-E |

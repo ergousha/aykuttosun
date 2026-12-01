@@ -87,12 +87,19 @@ test('sistem sayfaları (biyografi, Tefekkürîlik, iletişim, uygulama) sayfa k
         'published_at' => Carbon::now()->subDay(),
     ]);
     $tefekkurilik = Page::factory()->system(PageTemplate::Tefekkurilik)->published()->create();
+    $tefekkurilikAlt = Page::factory()->published()->create([
+        'template' => PageTemplate::TefekkurilikAlt,
+        'title' => 'Tefekkür Denizi İrfân Okulu',
+        'slug' => 'tefekkur-denizi-irfan-okulu',
+    ]);
 
     $this->withHeader('User-Agent', BROWSER)->get('/aykut-tosun')->assertOk();
     $this->withHeader('User-Agent', BROWSER)->get('/tefekkurilik')->assertOk();
+    $this->withHeader('User-Agent', BROWSER)->get('/tefekkurilik/tefekkur-denizi-irfan-okulu')->assertOk();
 
     expect(views(ContentType::Sayfa, $biography->id))->toBe(1)
-        ->and(views(ContentType::Sayfa, $tefekkurilik->id))->toBe(1);
+        ->and(views(ContentType::Sayfa, $tefekkurilik->id))->toBe(1)
+        ->and(views(ContentType::Sayfa, $tefekkurilikAlt->id))->toBe(1);
 })->group('TG-APP-25');
 
 test('botlar, önceden getirme, HEAD, 404 ve listeler sayılmaz', function (): void {

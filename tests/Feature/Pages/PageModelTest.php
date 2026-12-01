@@ -134,7 +134,7 @@ test('sayfa kaydedilince, silinince ve geri yüklenince tam sayfa önbelleği bo
     }
 })->group('TG-APP-24');
 
-test('tohum: dört sistem sayfası yayında kurulur; ikinci çalıştırma kopya üretmez ve editörün değişikliğini ezmez', function (): void {
+test('tohum: dört sistem sayfası ve Tefekkürîlik alt sekmeleri yayında kurulur; ikinci çalıştırma kopya üretmez ve editörün değişikliğini ezmez', function (): void {
     $this->seed(PageSeeder::class);
 
     $biography = Page::query()->ofTemplate(PageTemplate::Biography)->sole();
@@ -144,13 +144,49 @@ test('tohum: dört sistem sayfası yayında kurulur; ikinci çalıştırma kopya
 
     $this->seed(PageSeeder::class);
 
-    expect(Page::query()->count())->toBe(4)
-        ->and(Page::query()->pluck('slug')->sort()->values()->all())->toBe(['aykut-tosun', 'iletisim', 'tefekkurilik', 'uygulama'])
-        ->and(Page::query()->visible()->count())->toBe(4)
+    expect(Page::query()->count())->toBe(6)
+        ->and(Page::query()->pluck('slug')->sort()->values()->all())->toBe([
+            'aykut-tosun',
+            'iletisim',
+            'tefekkur-denizi-irfan-okulu',
+            'tefekkuriligin-sembolu',
+            'tefekkurilik',
+            'uygulama',
+        ])
+        ->and(Page::query()->visible()->count())->toBe(6)
         ->and($biography->refresh()->subtitle)->toBe('Editörün unvan satırı')
         ->and($biography->biography()->paragraphs)->toHaveCount(8)
         ->and($biography->getMedia(MediaRole::Portrait))->toBeEmpty()
         ->and($tefekkurilik->refresh()->subtitle)->toBe('Editörün girişi')
-        ->and($tefekkurilik->body)->toHaveCount(8)
+        ->and($tefekkurilik->body)->toHaveCount(3)
+        ->and(Page::query()->tefekkurilikTabs()->pluck('slug')->all())->toBe([
+            'tefekkurilik',
+            'tefekkuriligin-sembolu',
+            'tefekkur-denizi-irfan-okulu',
+        ])
         ->and(Page::query()->bySlug(PageSeeder::SAMPLE_SLUG)->exists())->toBeFalse();
 });
+
+test('Tefekkürîlik alt sekmeleri çoğaltılabilir, sort_order sırasıyla gelir, silinip geri yüklenebilir', function (): void {
+    $root = Page::factory()->system(PageTemplate::Tefekkurilik)->published()->create();
+    $later = Page::factory()->published()->create([
+        'template' => PageTemplate::TefekkurilikAlt,
+        'title' => 'İkinci Alt Başlık',
+        'sort_order' => 30,
+    ]);
+    $earlier = Page::factory()->published()->create([
+        'template' => PageTemplate::TefekkurilikAlt,
+        'title' => 'Birinci Alt Başlık',
+        'sort_order' => 5,
+    ]);
+
+    expect($earlier->isSystem())->toBeFalse()
+        ->and($earlier->path())->toBe('/tefekkurilik/birinci-alt-baslik')
+        ->and(Page::query()->tefekkurilikTabs()->pluck('id')->all())->toBe([$root->id, $earlier->id, $later->id]);
+
+    $earlier->delete();
+    expect($earlier->trashed())->toBeTrue();
+
+    $earlier->restore();
+    expect($earlier->refresh()->trashed())->toBeFalse();
+})->group('TG-APP-20', 'TG-TST-10');

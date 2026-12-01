@@ -71,6 +71,7 @@ class PageResource extends ContentResource
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('template')->label('Şablon')->badge()->sortable(),
+                TextColumn::make('sort_order')->label('Sıra')->sortable()->toggleable(),
                 ContentTable::statusColumn(),
                 ContentTable::publishedAtColumn(),
                 TextColumn::make('updated_at')->label('Son düzenleme')->dateTime('d.m.Y H:i')->sortable()->toggleable(isToggledHiddenByDefault: true),

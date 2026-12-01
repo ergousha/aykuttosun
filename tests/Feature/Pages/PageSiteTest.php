@@ -15,8 +15,10 @@ use App\Http\Controllers\Site\SystemPageController;
 use App\Models\ContactChannel;
 use App\Models\Page;
 use App\Support\Site\SiteRoutes;
+use Database\Seeders\Modules\PageSeeder;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -134,21 +136,17 @@ test('biyografi portresi medya kütüphanesinden duyarlı görsel olarak gelir; 
     expect(pagesJsonLd($response)['ProfilePage']['mainEntity']['image'])->toBe(config('app.url').$portrait->url());
 });
 
-test('Tefekkürîlik sistem sayfası başlıklar, altı paragraf, JSON-LD ve katı CSP ile çizilir', function (): void {
+test('Tefekkürîlik sistem sayfası tek sekmede sekme çubuğunu gizler; metin, JSON-LD ve katı CSP ile çizilir', function (): void {
     $page = Page::factory()->system(PageTemplate::Tefekkurilik)->published()->create();
 
     $response = $this->get('/tefekkurilik')->assertOk()
         ->assertSee('<title>Tefekkürîlik · Tefekkür Denizi İrfan Okulu | Aykut Tosun</title>', false)
         ->assertSee('<link rel="canonical" href="'.config('app.url').'/tefekkurilik">', false)
+        ->assertDontSee('data-test="tefekkurilik-sekmeler"', false)
         ->assertSeeInOrder([
             '<div class="crumbs">', 'Ana Sayfa', 'Tefekkürîlik',
-            '<h1>Tefekkür Denizi İrfan Okulu</h1>',
+            '<h1>Tefekkürîlik</h1>',
             '<div class="prose tefekkurilik-metin" data-test="tefekkurilik-metni">',
-            '<h2 id="okulumuz">Okulumuz</h2>',
-            'Tefekkür Denizi İrfan Okulu, Aykut Tosun’un sohbetleri ve rehberliği etrafında vücut bulmuş bir irfan mektebidir.',
-            'Yolumuzda sohbetin hususi bir yeri vardır.',
-            'Okulumuzda bu terbiye sohbet ve derslerle, zikir ve tefekkürle, eserler ve hizmetlerle sürer.',
-            '<h2 id="tefekkurilik">Tefekkürîlik</h2>',
             'Tefekkürîlik, Aykut Tosun’un rehberliğinde şekillenen bu irfan yolunun adıdır.',
             'Bu yolda en ince terbiyelerden biri, insanın kendi iyiliği hakkındaki kanaatini de hesaba katabilmesidir.',
             'Yolumuzun gönülde beslemek istediği muhabbetin ölçüsü, en yakınımızdakine kadar uzanan bu inceliktir.',
@@ -163,7 +161,7 @@ test('Tefekkürîlik sistem sayfası başlıklar, altı paragraf, JSON-LD ve kat
             '@type' => 'AboutPage',
             'url' => config('app.url').'/tefekkurilik',
             'inLanguage' => 'tr-TR',
-            'name' => 'Tefekkür Denizi İrfan Okulu',
+            'name' => 'Tefekkürîlik',
         ])
         ->and($graph['AboutPage']['about']['name'])->toBe('Tefekkür Denizi İrfan Okulu');
 
@@ -173,6 +171,98 @@ test('Tefekkürîlik sistem sayfası başlıklar, altı paragraf, JSON-LD ve kat
         ->assertSee('data-test="sesli-dinle"', false)
         ->assertSee('data-dinle-url="/i/dinle/sayfa/'.$page->id.'"', false);
 })->group('TG-APP-20', 'TG-APP-21');
+
+test('Tefekkürîlik dinamik alt sekmeleri sekme çubuğu, boş gövde, gizli taslak, önizleme ve 3 seviyeli yol iziyle çalışır', function (): void {
+    $this->seed(PageSeeder::class);
+
+    $draft = Page::factory()->create([
+        'template' => PageTemplate::TefekkurilikAlt,
+        'title' => 'Taslak Sekme',
+        'slug' => 'taslak-sekme',
+        'status' => ContentStatus::Draft,
+        'sort_order' => 15,
+    ]);
+
+    $rootResponse = $this->get('/tefekkurilik')->assertOk()
+        ->assertSee('data-test="tefekkurilik-sekmeler"', false)
+        ->assertSeeInOrder([
+            'data-test="tefekkurilik-sekme-tefekkurilik"',
+            'data-test="tefekkurilik-sekme-tefekkuriligin-sembolu"',
+            'data-test="tefekkurilik-sekme-tefekkur-denizi-irfan-okulu"',
+        ], false)
+        ->assertDontSee('Taslak Sekme');
+
+    expect((string) $rootResponse->getContent())
+        ->toMatch('/href="\/tefekkurilik"[^>]*aria-current="page"[^>]*data-test="tefekkurilik-sekme-tefekkurilik"/')
+        ->and(pagesCspProblems($rootResponse))->toBe([]);
+
+    // Boş gövdeli "Tefekkürîliğin Sembolü" hatasız çizilir.
+    $symbolResponse = $this->get('/tefekkurilik/tefekkuriligin-sembolu')->assertOk()
+        ->assertSee('<h1>Tefekkürîliğin Sembolü</h1>', false)
+        ->assertSee('data-test="tefekkurilik-sekmeler"', false)
+        ->assertDontSee('data-test="tefekkurilik-metni"', false);
+
+    expect((string) $symbolResponse->getContent())
+        ->toMatch('/href="\/tefekkurilik\/tefekkuriligin-sembolu"[^>]*aria-current="page"[^>]*data-test="tefekkurilik-sekme-tefekkuriligin-sembolu"/')
+        ->and(pagesCspProblems($symbolResponse))->toBe([]);
+
+    // "Tefekkür Denizi İrfân Okulu" 3 seviyeli yol izi, metin ve JSON-LD ile çizilir.
+    $schoolResponse = $this->get('/tefekkurilik/tefekkur-denizi-irfan-okulu')->assertOk()
+        ->assertSeeInOrder(['Ana Sayfa', 'Tefekkürîlik', 'Tefekkür Denizi İrfân Okulu'], false)
+        ->assertSee('Tefekkür Denizi İrfan Okulu, Aykut Tosun’un sohbetleri ve rehberliği', false);
+
+    $graph = pagesJsonLd($schoolResponse);
+    expect($graph)->toHaveKeys(['AboutPage', 'BreadcrumbList'])
+        ->and($graph['AboutPage']['isPartOf']['url'])->toBe(config('app.url').'/tefekkurilik')
+        ->and($graph['BreadcrumbList']['itemListElement'])->toHaveCount(3);
+
+    // Taslak alt sekme 404 döner, imzalı önizlemede görünür ve sekme çubuğunda etkin işaretlenir.
+    $this->get('/tefekkurilik/taslak-sekme')->assertNotFound();
+    $previewUrl = app(PreviewUrl::class)->generate('sayfa', $draft->id);
+    $this->get($previewUrl)->assertOk()
+        ->assertSee('<h1>Taslak Sekme</h1>', false)
+        ->assertSee('data-test="tefekkurilik-sekme-taslak-sekme"', false);
+
+    // Sonda eğik çizgili alt sekme 301 ile eğik çizgisize yönlenir.
+    $redirect = pagesRawGet('/tefekkurilik/tefekkur-denizi-irfan-okulu/');
+    expect($redirect->getStatusCode())->toBe(301)
+        ->and($redirect->headers->get('Location'))->toBe('/tefekkurilik/tefekkur-denizi-irfan-okulu');
+})->group('TG-APP-20', 'TG-APP-03', 'TG-TST-10');
+
+test('Tefekkürîlik sekme çubuğu alt sekme sayısı arttığında sabit sorgu sayısıyla çalışır (N+1 yok)', function (): void {
+    config(['page-cache.enabled' => false]);
+    $this->seed(PageSeeder::class);
+
+    $measure = function (string $path): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->get($path)->assertOk();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    };
+
+    // İlk çağrıda ortak kabuk önbellekleri ısınır; ardından 2 alt sekme ile 10 alt sekme karşılaştırılır.
+    $measure('/tefekkurilik');
+    $baseRoot = $measure('/tefekkurilik');
+    $baseSub = $measure('/tefekkurilik/tefekkur-denizi-irfan-okulu');
+
+    for ($i = 3; $i <= 10; $i++) {
+        Page::factory()->published()->create([
+            'template' => PageTemplate::TefekkurilikAlt,
+            'title' => 'Ek Sekme '.$i,
+            'slug' => 'ek-sekme-'.$i,
+            'sort_order' => $i * 10,
+        ]);
+    }
+
+    // Eklenen kayıtlar önbelleği yenilediği için kabuğu bir kez ısıtıp sekme sorgusunu ölç.
+    $measure('/tefekkurilik');
+
+    expect($measure('/tefekkurilik'))->toBe($baseRoot)
+        ->and($measure('/tefekkurilik/tefekkur-denizi-irfan-okulu'))->toBe($baseSub);
+})->group('TG-APP-20', 'TG-TST-07');
 
 test('Sesli Dinle: ses yüklenmemiş biyografi ve genel sayfada oynatıcı işaretlemesi hiç yoktur; ses yüklenince görünür', function (): void {
     $biography = Page::factory()->system(PageTemplate::Biography)->published()->create();

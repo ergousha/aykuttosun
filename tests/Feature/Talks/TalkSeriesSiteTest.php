@@ -261,3 +261,21 @@ test('kullanıcı metni kaçışlanır', function (): void {
         ->not->toContain('<b>kalın</b>')
         ->toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
 })->group('TG-SEC-08');
+
+test('sohbet detay sayfasında oynatma listesi veya podcast bağlantısı olmasa bile Paylaş düğmesi görünür', function (): void {
+    publishedSeries([
+        'title' => 'Bağlantısız Seri',
+        'slug' => 'baglantisiz-seri',
+        'youtube_playlist_id' => null,
+        'youtube_channel_url' => null,
+        'spotify_url' => null,
+        'apple_podcasts_url' => null,
+    ]);
+
+    $this->get('/sohbet/baglantisiz-seri')
+        ->assertOk()
+        ->assertSee('data-test="sohbet-dinle"', false)
+        ->assertSee('data-test="sohbet-paylas"', false)
+        ->assertSee('data-share-title="Bağlantısız Seri"', false)
+        ->assertSee('Paylaş');
+})->group('TG-TST-10');

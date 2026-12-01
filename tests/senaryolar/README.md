@@ -184,13 +184,14 @@ yazılır.
 | `podcast-olarak-dinle` | /sohbetler: "Podcast olarak dinle" bağlantısı | C6 |
 | `sohbet-oynatici`, `sohbet-oynatici-baslat` | Seri sayfası: YouTube oynatma listesi kutusu (`data-pl` = liste kimliği; dokununca içine youtube-nocookie çerçevesi gelir) ve yer tutucu düğmesi | C6 |
 | `sohbet-bilgi-karti` | Seri sayfası: oynatma listesi yokken YouTube kanalına yönlendiren bilgi kartı | C6 |
-| `sohbet-dinle`, `sohbet-youtube`, `sohbet-youtube-kanali`, `sohbet-spotify`, `sohbet-apple-podcasts` | Seri sayfası: dinleme bağlantıları satırı ve bağlantıları | C6 |
+| `sohbet-dinle`, `sohbet-youtube`, `sohbet-youtube-kanali`, `sohbet-spotify`, `sohbet-apple-podcasts`, `sohbet-paylas` | Seri sayfası: dinleme/paylaşım bağlantıları satırı ve düğmeleri | C6 |
 | `podcast-listesi`, `podcast-karti`, `podcast-spotify`, `podcast-apple-podcasts`, `podcast-yok` | /podcastler: ızgara, seri kartı, platform bağlantıları, seri yokken bilgilendirme | C6 |
 | `sohbet-yeni`, `sohbet-kaydet` | Panel › Sohbetler › Seriler: "Yeni" ve düzenleme sayfasının "Kaydet" düğmesi | C6 |
 | `sohbet-alan-baslik`, `sohbet-alan-adres`, `sohbet-alan-kisa-tanitim`, `sohbet-alan-aciklama`, `sohbet-alan-oynatma-listesi`, `sohbet-alan-youtube-kanali`, `sohbet-alan-spotify`, `sohbet-alan-apple-podcasts` | Panel seri formu alanları (`<input>`/`<textarea>`) | C6 |
 | `biyografi-portre`, `biyografi-giris`, `biyografi-etiketleri`, `biyografi-metni`, `biyografi-alinti` | Biyografi (/aykut-tosun): portre `<img>`, öne çıkan giriş paragrafı, etiketler, paragraflar, âyet kutusu | C7 |
 | `tefekkurilik-metni` | Tefekkürîlik (/tefekkurilik): içerik bloklarının kapsayıcısı | E-D |
-| `site-baslik-ici`, `site-ust-eylemler` | Site üst çubuğu iç kapsayıcısı (`.topbar-in`) ve sağ eylem düğmeleri kapsayıcısı (`.top-actions`) | E-D |
+| `site-baslik-ici`, `site-ust-eylemler`, `header-share`, `drawer-share-site` | Site üst çubuğu iç kapsayıcısı (`.topbar-in`), sağ eylem düğmeleri, mobil üst çubuk paylaşım düğmesi ve kurulu uygulama çekmece paylaşım düğmesi | E-D |
+| `etkinlik-eylemler`, `etkinlik-paylas` | Etkinlik detay sayfası eylem satırı ve içerik içi paylaşım düğmesi | E-D |
 | `iletisim-okul`, `iletisim-aykut`, `iletisim-kanali` | İletişim (/iletisim): Tefekkür Denizi İrfan Okulu ve Aykut Tosun sütunları, kanal bağlantısı | C7 |
 | `uygulama-sekmesi`, `uygulama-adimlari-ios`, `uygulama-adimlari-android`, `uygulama-adimlari-bilgisayar` | Uygulama rehberi (/uygulama): platform sekme düğmesi, platformun adım kartı | C7 |
 | `uygulama-yukle`, `uygulama-paylas` | Uygulama rehberi: "Uygulamayı Yükle" (yalnızca tarayıcı destekliyorsa görünür), "Bu bağlantıyı paylaş" | C7 |

@@ -23,6 +23,11 @@
                 data-test="tema-dugmesi">
                 @include('site.partials.icon', ['icon' => SiteIcon::Moon])
             </button>
+            <button class="icon-btn share-btn" id="shareBtn" type="button" aria-label="Bu sayfayı paylaş" data-share
+                data-test="header-share">
+                <span class="share-ic-default">@include('site.partials.icon', ['icon' => SiteIcon::Share])</span>
+                <span class="share-ic-ios">@include('site.partials.icon', ['icon' => SiteIcon::IosShare])</span>
+            </button>
             <a class="btn btn-gold install-top" href="/uygulama" data-test="install-top-link">
                 @include('site.partials.icon', ['icon' => SiteIcon::Download])Uygulama
             </a>

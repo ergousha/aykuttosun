@@ -212,3 +212,18 @@ test('sayfa önbelleği sürümü etkinlik kaydedilince artar', function (): voi
 
     expect(app(PageCache::class)->version())->toBeGreaterThan($version);
 })->group('TG-APP-24');
+
+test('etkinlik detay sayfasında başka eylem bağlantısı olmasa bile Paylaş düğmesi görünür', function (): void {
+    $event = Event::factory()->published()->create([
+        'title' => 'Yüz Yüze Buluşma',
+        'registration_required' => false,
+        'public_url' => null,
+    ]);
+
+    $this->get($event->path())
+        ->assertOk()
+        ->assertSee('data-test="etkinlik-eylemler"', false)
+        ->assertSee('data-test="etkinlik-paylas"', false)
+        ->assertSee('data-share-title="Yüz Yüze Buluşma"', false)
+        ->assertSee('Paylaş');
+})->group('TG-APP-24', 'TG-TST-10');

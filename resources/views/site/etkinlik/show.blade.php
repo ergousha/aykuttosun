@@ -78,25 +78,25 @@
                         @endif
                     </dl>
                 </div>
-                @if ($event->registrationOpen || $closedMessage !== null || $watchUrl !== null)
-                    <div class="listen">
-                        @if ($event->registrationOpen)
-                            <a class="btn btn-gold" href="{{ $event->path }}/katilim"
-                                data-test="katilim-talebi-olustur">@include('site.partials.icon', ['icon' => SiteIcon::Pen])Katılım Talebi Oluştur</a>
-                        @elseif ($closedMessage !== null)
-                            <p class="etkinlik-kapali" data-test="basvuru-kapali">{{ $closedMessage }}</p>
-                        @endif
-                        @if ($watchUrl !== null)
-                            <a class="btn" href="{{ $watchUrl }}" target="_blank" rel="noopener"
-                                data-test="etkinlik-izle">@include('site.partials.icon', [
-                                    'icon' =>
-                                        $event->medium === EventMedium::YouTube
-                                            ? SiteIcon::YouTube
-                                            : SiteIcon::External,
-                                ]){{ $event->medium === EventMedium::YouTube ? 'YouTube’da izle' : 'Yayını izle' }}</a>
-                        @endif
-                    </div>
-                @endif
+                <div class="listen" data-test="etkinlik-eylemler">
+                    @if ($event->registrationOpen)
+                        <a class="btn btn-gold" href="{{ $event->path }}/katilim"
+                            data-test="katilim-talebi-olustur">@include('site.partials.icon', ['icon' => SiteIcon::Pen])Katılım Talebi Oluştur</a>
+                    @elseif ($closedMessage !== null)
+                        <p class="etkinlik-kapali" data-test="basvuru-kapali">{{ $closedMessage }}</p>
+                    @endif
+                    @if ($watchUrl !== null)
+                        <a class="btn" href="{{ $watchUrl }}" target="_blank" rel="noopener"
+                            data-test="etkinlik-izle">@include('site.partials.icon', [
+                                'icon' =>
+                                    $event->medium === EventMedium::YouTube
+                                        ? SiteIcon::YouTube
+                                        : SiteIcon::External,
+                            ]){{ $event->medium === EventMedium::YouTube ? 'YouTube’da izle' : 'Yayını izle' }}</a>
+                    @endif
+                    <button class="btn" type="button" data-share data-share-title="{{ $event->title }}"
+                        data-test="etkinlik-paylas">@include('site.partials.icon', ['icon' => SiteIcon::Share])Paylaş</button>
+                </div>
                 @if ($event->registrationOpen && $event->medium === EventMedium::Zoom)
                     <p class="muted etkinlik-not">Zoom bağlantısı sitede yayımlanmaz; talebiniz onaylanınca etkinlik
                         öncesinde WhatsApp üzerinden size iletilir.</p>

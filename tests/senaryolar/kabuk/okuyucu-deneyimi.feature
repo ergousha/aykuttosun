@@ -21,6 +21,17 @@
     Eğer ki ziyaretçi ilk makaleyi açıp paylaşım menüsünü açarsa
     O zaman WhatsApp, Telegram, X, Facebook, E-posta ve Kopyala seçeneklerini görür
 
+  Senaryo: Mobil üst çubuk paylaşım düğmesi yalnızca mobilde görünür ve paylaşım menüsünü açar
+    Diyelim ki ziyaretçi ana sayfayı paylaşım için açar
+    O zaman mobil üst çubukta paylaşım düğmesi görünür ve masaüstünde gizlenir
+    Eğer ki ziyaretçi mobil üst çubuktaki paylaşım düğmesine basarsa
+    O zaman paylaşım menüsü kanonik bağlantı ile açılır
+
+  Senaryo: Kurulu uygulamada çekmece menüde Uygulamayı Paylaş düğmesi görünür
+    Diyelim ki ziyaretçi ana sayfayı kurulu uygulama kipinde açar
+    Eğer ki çekmece menüyü açıp Uygulamayı Paylaş düğmesine basarsa
+    O zaman uygulama kurulum bağlantısı gizlenir ve site paylaşım menüsü açılır
+
   @TG-APP-21
   Senaryo: Ses oynatıcıda oynatma, duraklatma ve sarma çalışır
     Diyelim ki ses dosyası olan yayında bir makale var

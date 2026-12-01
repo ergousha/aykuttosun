@@ -68,3 +68,33 @@ test('okuyucu betikleri yazı boyutu, ilerleme çubuğu, paylaşım menüsü ve 
         ->and(SignedQuote::make('Niyet kalbin kıblesidir.'))
         ->toBe('“Niyet kalbin kıblesidir.” — Aykut Tosun');
 })->group('TG-APP-21', 'TG-APP-11');
+
+test('dipnotlar aşamalı iyileştirme için #dipnot-N çapalarını korur ve baloncuk betiği/stili tanımlıdır', function (): void {
+    $article = Article::query()->create([
+        'title' => 'Dipnotlu Yazı',
+        'signed_at' => '2026-11-23',
+        'status' => ContentStatus::Published,
+        'published_at' => Carbon::now()->subDay(),
+        'body' => [
+            ['type' => 'paragraph', 'data' => ['text' => 'Birinci gönderme[1] ve ikinci gönderme[1].']],
+            ['type' => 'footnote', 'data' => ['number' => 1, 'text' => '**Kaynak** ve *açıklama*.']],
+        ],
+    ]);
+
+    $html = (string) $this->get($article->path())->assertOk()->getContent();
+    $footnotesJs = (string) file_get_contents(resource_path('js/site/footnotes.js'));
+    $extraCss = (string) file_get_contents(resource_path('css/site-extra.css'));
+
+    expect($html)
+        ->toContain('<sup class="fn-ref"><a id="dipnot-ref-1" href="#dipnot-1">1</a></sup>')
+        ->toContain('<sup class="fn-ref"><a id="dipnot-ref-1-2" href="#dipnot-1">1</a></sup>')
+        ->toContain('<section class="footnotes" aria-label="Dipnotlar">')
+        ->toContain('<strong>Kaynak</strong> ve <em>açıklama</em>.')
+        ->and($footnotesJs)
+        ->toContain("popover.dataset.test = 'dipnot-baloncuk'")
+        ->toContain("clone.querySelectorAll('.fn-back')")
+        ->toContain("event.key === 'Escape'")
+        ->and($extraCss)
+        ->toContain('.fn-popover')
+        ->toContain('@media print');
+})->group('TG-APP-06', 'TG-APP-20', 'TG-TST-10');

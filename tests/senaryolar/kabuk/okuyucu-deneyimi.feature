@@ -43,3 +43,10 @@
     Eğer ki ziyaretçi ilk makaleden sonraki makaleye geçerse
     O zaman ikinci makalenin başlığını görür
     Ve önceki makale bağlantısıyla ilk makaleye döner
+
+  Senaryo: Dipnot göndermesi tıklandığında sayfa kaymadan baloncuk açılır ve kapanır
+    Diyelim ki dipnotlu yayında bir makale var
+    Eğer ki ziyaretçi dipnotlu makalede ilk dipnot numarasına basarsa
+    O zaman dipnot baloncuğu sayfa kaymadan biçimli metinle ve dönüş oku olmadan açılır
+    Ve Escape veya kapat düğmesi ile dipnot baloncuğu kapanır
+    Ve aynı dipnota yapılan ikinci gönderme de baloncuğu açar

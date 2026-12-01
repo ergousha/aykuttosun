@@ -3,6 +3,7 @@
 import { initTheme } from './site/theme.js';
 import { initMenu } from './site/menu.js';
 import { initReading } from './site/reading.js';
+import { initFootnotes } from './site/footnotes.js';
 import { initShare } from './site/share.js';
 import { initInstall } from './site/install.js';
 import { initVideo } from './site/video.js';
@@ -21,6 +22,7 @@ import { initEtkinlik } from './moduller/etkinlik.js';
 initTheme();
 initMenu();
 initReading();
+initFootnotes();
 initShare();
 initInstall();
 initVideo();

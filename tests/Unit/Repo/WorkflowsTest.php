@@ -325,3 +325,41 @@ test('whatsapp-mock gecikme_ms ve sleep için açık alt/üst sınır uygular', 
         ->and($server)->toContain('Math.min(Math.max(0, Math.trunc(ms)), MAX_DELAY_MS)')
         ->and($server)->toContain('const MAX_BODY_BYTES = 64 * 1024;');
 })->group('TG-SEC-17', 'TG-TST-10');
+
+test('package-lock.json içinde savunmasız glob ve minimatch sürümü bulunmaz (Dependabot #2, #3)', function (): void {
+    /** @var array{packages?: array<string, array{version?: string}>} $lock */
+    $lock = json_decode(repoFile('package-lock.json'), true, flags: JSON_THROW_ON_ERROR);
+    $packages = $lock['packages'] ?? [];
+
+    $globVersions = [];
+    $minimatchVersions = [];
+
+    foreach ($packages as $path => $meta) {
+        $version = $meta['version'] ?? null;
+
+        if (! is_string($version)) {
+            continue;
+        }
+
+        if (preg_match('/(?:^|\/)node_modules\/glob$/', $path) === 1) {
+            $globVersions[$path] = $version;
+        }
+
+        if (preg_match('/(?:^|\/)node_modules\/minimatch$/', $path) === 1) {
+            $minimatchVersions[$path] = $version;
+        }
+    }
+
+    expect($globVersions)->not->toBeEmpty()
+        ->and($minimatchVersions)->not->toBeEmpty();
+
+    foreach ($globVersions as $path => $version) {
+        expect(version_compare($version, '14.0.6', '>='))
+            ->toBeTrue("{$path} savunmasız glob sürümü taşıyor: {$version}");
+    }
+
+    foreach ($minimatchVersions as $path => $version) {
+        expect(version_compare($version, '11.0.1', '>='))
+            ->toBeTrue("{$path} savunmasız minimatch sürümü taşıyor: {$version}");
+    }
+})->group('TG-SEC-17', 'TG-TST-10');

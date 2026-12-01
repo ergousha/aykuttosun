@@ -47,13 +47,29 @@ final readonly class PageRenderer
             PageTemplate::Biography => $this->biographyData($page),
             PageTemplate::Contact => ['columns' => $this->contactColumns()],
             PageTemplate::AppGuide => [],
-            PageTemplate::Tefekkurilik, PageTemplate::General => ['body' => new BlockRenderer()->render($page->body)],
+            PageTemplate::Tefekkurilik, PageTemplate::TefekkurilikAlt => [
+                'body' => new BlockRenderer()->render($page->body),
+                'tabs' => $this->tefekkurilikTabs($page, $preview),
+            ],
+            PageTemplate::General => ['body' => new BlockRenderer()->render($page->body)],
         };
 
-        return view('site.sayfalar.'.$page->template->value, [
+        $view = match ($page->template) {
+            PageTemplate::Biography => 'site.sayfalar.biyografi',
+            PageTemplate::Tefekkurilik, PageTemplate::TefekkurilikAlt => 'site.sayfalar.tefekkurilik',
+            PageTemplate::Contact => 'site.sayfalar.iletisim',
+            PageTemplate::AppGuide => 'site.sayfalar.uygulama',
+            PageTemplate::General => 'site.sayfalar.genel',
+        };
+
+        $crumbs = $page->template === PageTemplate::TefekkurilikAlt
+            ? [['Ana Sayfa', '/'], ['Tefekkürîlik', '/tefekkurilik'], [$page->navLabel(), null]]
+            : [['Ana Sayfa', '/'], [$page->navLabel(), null]];
+
+        return view($view, [
             'page' => $page,
             'meta' => $this->meta($page, $preview, $data['portrait'] ?? null),
-            'crumbs' => [['Ana Sayfa', '/'], [$page->navLabel(), null]],
+            'crumbs' => $crumbs,
             ...$data,
         ]);
     }
@@ -186,6 +202,31 @@ final readonly class PageRenderer
     }
 
     /**
+     * Tefekkürîlik bölümünün görünür sekmeleri (tek hafif sorgu). Önizlemede taslak/zamanlanmış alt sekme
+     * kendi sırasında görünür ki sekme çubuğundaki yeri ve etkin hâli denetlenebilsin.
+     *
+     * @return Collection<int, Page>
+     */
+    private function tefekkurilikTabs(Page $page, bool $preview): Collection
+    {
+        $tabs = Page::query()
+            ->tefekkurilikTabs()
+            ->visible()
+            ->get(['id', 'template', 'title', 'nav_label', 'slug', 'sort_order']);
+
+        if ($preview && ! $tabs->contains(static fn (Page $tab): bool => $tab->is($page))) {
+            $tabs = $tabs->push($page)->sort(static function (Page $left, Page $right): int {
+                $leftRoot = $left->template === PageTemplate::Tefekkurilik ? 0 : 1;
+                $rightRoot = $right->template === PageTemplate::Tefekkurilik ? 0 : 1;
+
+                return [$leftRoot, $left->sort_order, $left->id] <=> [$rightRoot, $right->sort_order, $right->id];
+            })->values();
+        }
+
+        return $tabs;
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     private function jsonLd(Page $page, ?Media $portrait): array
@@ -210,6 +251,16 @@ final readonly class PageRenderer
                     'founder' => ['@id' => $this->schema->personId()],
                 ],
             ]],
+            PageTemplate::TefekkurilikAlt => [[
+                '@type' => 'AboutPage',
+                'url' => $url,
+                'inLanguage' => 'tr-TR',
+                'name' => $page->title,
+                'isPartOf' => [
+                    '@type' => 'WebPage',
+                    'url' => $this->shell->canonicalUrl('/tefekkurilik'),
+                ],
+            ]],
             PageTemplate::Contact => [[
                 '@type' => 'ContactPage',
                 'url' => $url,
@@ -218,6 +269,10 @@ final readonly class PageRenderer
             PageTemplate::AppGuide, PageTemplate::General => [],
         };
 
-        return [...$nodes, $this->schema->breadcrumbs([[$page->navLabel(), $page->path()]])];
+        $breadcrumbs = $page->template === PageTemplate::TefekkurilikAlt
+            ? [['Tefekkürîlik', '/tefekkurilik'], [$page->navLabel(), $page->path()]]
+            : [[$page->navLabel(), $page->path()]];
+
+        return [...$nodes, $this->schema->breadcrumbs($breadcrumbs)];
     }
 }

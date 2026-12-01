@@ -179,6 +179,23 @@ class Page extends Model implements ShowcaseContent
     }
 
     /**
+     * Tefekkürîlik bölümünün tüm sekmeleri: kök sistem sayfası ilk sırada, ardından alt sekmeler sort_order, id sırasıyla.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function tefekkurilikTabs(Builder $query): void
+    {
+        $query->whereIn($this->qualifyColumn('template'), [
+            PageTemplate::Tefekkurilik->value,
+            PageTemplate::TefekkurilikAlt->value,
+        ])
+            ->orderByRaw('CASE WHEN pages.template = ? THEN 0 ELSE 1 END', [PageTemplate::Tefekkurilik->value])
+            ->orderBy($this->qualifyColumn('sort_order'))
+            ->orderBy($this->qualifyColumn('id'));
+    }
+
+    /**
      * @param  Builder<self>  $query
      */
     #[Scope]

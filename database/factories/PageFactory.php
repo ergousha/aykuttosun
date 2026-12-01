@@ -59,6 +59,13 @@ class PageFactory extends Factory
                     'bioAyet' => ['metin' => '“De ki: Hiç bilenlerle bilmeyenler bir olur mu?”', 'kaynak' => 'Zümer Sûresi, 39/9', 'son' => 'Bilgi hikmete dönüşmelidir.'],
                 ]),
                 PageTemplate::Tefekkurilik => TefekkurilikPage::defaults(),
+                PageTemplate::TefekkurilikAlt => [
+                    'title' => 'Tefekkürîlik Alt Sekmesi',
+                    'subtitle' => null,
+                    'body' => [
+                        ['type' => BlockType::Paragraph->value, 'data' => ['text' => 'Tefekkürîlik alt sekme içeriği.']],
+                    ],
+                ],
                 PageTemplate::Contact => LegacyPages::contact(),
                 PageTemplate::AppGuide => LegacyPages::appGuide(),
                 PageTemplate::General => [],

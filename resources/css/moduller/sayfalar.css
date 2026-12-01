@@ -7,6 +7,71 @@
     }
 }
 
+/* Tefekkürîlik dinamik sekme çubuğu (K-ED-12): çoklu başlığa ölçeklenebilir, taşmadan kırılan bağlantı sekmeleri. */
+.tefekkurilik-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+.tefekkurilik-tabs a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    transition:
+        background-color 0.18s,
+        border-color 0.18s,
+        color 0.18s;
+}
+
+.tefekkurilik-tabs a:hover {
+    border-color: var(--gold);
+}
+
+.tefekkurilik-tabs a:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.tefekkurilik-tabs a.on {
+    border-color: var(--navy);
+    background: var(--navy);
+    color: #f3e9d2;
+}
+
+:root[data-theme='dark'] .tefekkurilik-tabs a.on {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: #1b1406;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .tefekkurilik-tabs a.on {
+        border-color: var(--gold);
+        background: var(--gold);
+        color: #1b1406;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tefekkurilik-tabs a {
+        transition: none;
+    }
+}
+
 /* Tefekkürîlik: ilk bölüm başlığı sayfa başlığı bandının altında fazladan üst boşluk bırakmasın. */
 .tefekkurilik-metin > h2:first-child {
     margin-top: 0;

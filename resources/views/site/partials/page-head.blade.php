@@ -2,7 +2,7 @@
     Sayfa başlığı bandı (eski pageHead()). Değişkenler: $title, $subtitle (isteğe bağlı),
     $crumbs: list<array{0: string, 1: string|null}> — [ad, yol]; yol null ise bağlantısız (son öğe).
 --}}
-<section class="page-head">
+<section class="page-head" data-test="sayfa-baslik">
     <div class="wrap">
         @if (!empty($crumbs))
             <div class="crumbs">

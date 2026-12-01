@@ -59,8 +59,26 @@ class PageSeeder extends Seeder
             }
         }
 
+        $this->seedTefekkurilikSubPages();
+
         if (app()->environment('local')) {
             $this->seedSampleGeneralPage();
+        }
+    }
+
+    private function seedTefekkurilikSubPages(): void
+    {
+        foreach (TefekkurilikPage::subPages() as $attributes) {
+            if (Page::query()->withTrashed()->bySlug($attributes['slug'])->exists()) {
+                continue;
+            }
+
+            Page::query()->create([
+                ...$attributes,
+                'template' => PageTemplate::TefekkurilikAlt,
+                'status' => ContentStatus::Published,
+                'published_at' => Carbon::now(),
+            ]);
         }
     }
 

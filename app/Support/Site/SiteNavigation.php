@@ -46,6 +46,7 @@ final class SiteNavigation
         'site.siir' => ContentType::Siir,
         'site.risale' => ContentType::Eser,
         'site.sayfa' => ContentType::Sayfa,
+        'site.tefekkurilik.alt' => ContentType::Sayfa,
     ];
 
     /** @var array<string, Collection<int, MenuItem>>|null konum → üst düzey öğeler (alt öğeleri yüklü) */

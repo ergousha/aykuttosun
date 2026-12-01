@@ -60,6 +60,7 @@ final readonly class Sitemap
 
         array_push($entries, ...$this->page($system->get(PageTemplate::Biography->value)));
         array_push($entries, ...$this->page($system->get(PageTemplate::Tefekkurilik->value)));
+        array_push($entries, ...$this->details(Page::query()->visible()->where('template', PageTemplate::TefekkurilikAlt->value)->orderBy('sort_order')->orderBy('id'), ['id', 'slug', 'template', 'updated_at']));
         $entries[] = $this->entry('/sohbetler');
         array_push($entries, ...$this->details(TalkSeries::query()->visible()->scopes(['ordered']), ['id', 'slug', 'updated_at']));
         $entries[] = $this->entry('/podcastler');

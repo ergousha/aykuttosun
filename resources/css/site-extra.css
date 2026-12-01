@@ -112,22 +112,105 @@ html[data-os='desktop'] [data-os-pane]:not([data-os-pane='desktop']) {
 }
 
 .fn-ref {
-    font-size: 0.7em;
+    font-size: 0.72em;
     line-height: 0;
-    margin-left: 1px;
+    margin-left: 2px;
 }
 
 .fn-ref a {
-    color: var(--gold);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.45em;
+    min-height: 1.45em;
+    color: var(--gold-text);
     text-decoration: none;
     font-weight: 700;
-    padding: 0 2px;
+    padding: 0.1em 0.35em;
+    border-radius: 999px;
     scroll-margin-top: 130px;
 }
 
+.fn-ref a::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+}
+
+@media (pointer: coarse) {
+    .fn-ref a::after {
+        inset: -14px;
+    }
+}
+
 .fn-ref a:hover,
-.fn-ref a:focus-visible {
+.fn-ref a:focus-visible,
+.fn-ref a[aria-expanded='true'] {
+    background: color-mix(in srgb, var(--gold) 20%, transparent);
     text-decoration: underline;
+}
+
+.fn-ref a:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.fn-popover {
+    position: fixed;
+    z-index: 55;
+    width: min(380px, calc(100vw - 24px));
+    max-height: min(55vh, 320px);
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--gold);
+    border-radius: 14px;
+    box-shadow: 0 14px 40px rgb(6 19 31 / 22%);
+    font-size: calc(0.92rem * var(--rs, 1));
+    line-height: 1.6;
+}
+
+.fn-popover[hidden] {
+    display: none;
+}
+
+.fn-popover.is-sheet {
+    inset: auto 12px calc(var(--tabh) + env(safe-area-inset-bottom) + 12px);
+    width: auto;
+    max-height: 45vh;
+}
+
+.fn-popover-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px 6px 14px;
+    border-bottom: 1px solid var(--line);
+}
+
+.fn-popover-title {
+    color: var(--gold-text);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.fn-popover-body {
+    padding: 12px 14px 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+}
+
+@media print {
+    .fn-popover {
+        display: none !important;
+    }
 }
 
 .fn-back {

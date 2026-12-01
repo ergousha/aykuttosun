@@ -84,6 +84,28 @@ When('editör Tefekkürîlik sayfasının giriş metnini {string} olarak değiş
     kaydet();
 });
 
+When('ziyaretçi Tefekkürîlik sekme çubuğundan {string} sekmesini açarsa', (kisaAd) => {
+    cy.dt(`tefekkurilik-sekme-${kisaAd}`).should('be.visible').click();
+    cy.location('pathname').should('eq', kisaAd === 'tefekkurilik' ? '/tefekkurilik' : `/tefekkurilik/${kisaAd}`);
+    cy.dt(`tefekkurilik-sekme-${kisaAd}`).should('have.attr', 'aria-current', 'page');
+});
+
+When(
+    'editör {string} başlıklı ve {string} sıralı yeni bir Tefekkürîlik alt sekmesini {string} giriş metniyle yayınlarsa',
+    (baslik, sira, giris) => {
+        cy.visit('/panel/sayfalar');
+        cy.dt('tefekkurilik-sekme-ekle').should('be.visible').click();
+        cy.location('pathname').should('eq', '/panel/sayfalar/create');
+        cy.dt('sayfa-sablon').should('have.value', 'tefekkurilik-alt');
+        cy.dt('sayfa-basligi').type(baslik);
+        cy.dt('sayfa-alt-basligi').type(giris);
+        cy.dt('sayfa-sira').clear().type(sira);
+        cy.dt('yayin-durumu').select('published');
+        cy.dt('sayfa-olustur').click();
+        cy.location('pathname').should('match', /^\/panel\/sayfalar\/\d+\/edit$/);
+    },
+);
+
 When('editör Android kurulumunun ilk adımını {string} olarak değiştirip kaydederse', (metin) => {
     sayfayiDuzenle('uygulama');
     cy.dt('uygulama-adim-android').first().clear().type(metin);
@@ -170,13 +192,55 @@ Then('ziyaretçi {string} adresinde sayfayı bulamaz', (adres) => {
 });
 
 Then('{string} başlığını görür', (baslik) => {
-    cy.contains(baslik).should('be.visible');
+    cy.dt('sayfa-baslik').should('be.visible').and('contain', baslik);
 });
 
-Then('Tefekkürîlik sayfasında {string} ve {string} bölümlerini görür', (birinci, ikinci) => {
-    cy.dt('tefekkurilik-metni').should('be.visible').and('contain', birinci).and('contain', ikinci);
-    cy.dt('tefekkurilik-metni').should('contain', 'Kur’ân-ı Kerîm').and('contain', 'ihlâsla yerine getirmeyi');
+Then(
+    'Tefekkürîlik sekme çubuğunda {string}, {string} ve {string} sekmelerini taşma olmadan görür',
+    (ilk, ikinci, ucuncu) => {
+        cy.dt('tefekkurilik-sekmeler')
+            .should('be.visible')
+            .and('contain', ilk)
+            .and('contain', ikinci)
+            .and('contain', ucuncu);
+        cy.dt('tefekkurilik-sekme-tefekkurilik').should('have.attr', 'aria-current', 'page');
+        cy.document().then((doc) => {
+            const overflow = doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
+            expect(overflow, 'sekme çubuğu sayfa yatay taşması').to.be.at.most(0);
+        });
+    },
+);
+
+Then('Tefekkürîlik sekmesinin metnini görür', () => {
+    cy.dt('tefekkurilik-metni')
+        .should('be.visible')
+        .and('contain', 'Tefekkürîlik, Aykut Tosun’un rehberliğinde')
+        .and('contain', 'ihlâsla yerine getirmeyi');
 });
+
+Then('Tefekkürîlik sayfasında boş gövde hatasız gösterilir', () => {
+    cy.dt('tefekkurilik-sekmeler').should('be.visible');
+    cy.dt('tefekkurilik-metni').should('not.exist');
+});
+
+Then('Tefekkür Denizi İrfân Okulu metnini görür', () => {
+    cy.dt('tefekkurilik-metni')
+        .should('be.visible')
+        .and('contain', 'Tefekkür Denizi İrfan Okulu, Aykut Tosun’un sohbetleri ve rehberliği')
+        .and('contain', 'Kur’ân-ı Kerîm');
+});
+
+Then(
+    'ziyaretçi Tefekkürîlik sekme çubuğunda {string} sekmesini açtığında {string} başlığını ve {string} metnini görür',
+    (kisaAd, baslik, metin) => {
+        cy.visit('/tefekkurilik');
+        cy.dt(`tefekkurilik-sekme-${kisaAd}`).should('be.visible').click();
+        cy.location('pathname').should('eq', `/tefekkurilik/${kisaAd}`);
+        cy.dt(`tefekkurilik-sekme-${kisaAd}`).should('have.attr', 'aria-current', 'page');
+        cy.contains(baslik).should('be.visible');
+        cy.contains(metin).should('be.visible');
+    },
+);
 
 Then('menüde {string} öğesi {string} öğesinin hemen ardından gelir', (sonraki, onceki) => {
     cy.window().then((win) => {

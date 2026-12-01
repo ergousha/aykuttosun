@@ -13,6 +13,7 @@
     ])
     <section class="section">
         <div class="wrap narrow">
+            @include('site.sayfalar.partials.tefekkurilik-tabs', ['tabs' => $tabs, 'page' => $page])
             <x-site.sesli-dinle :record="$page" />
             @if ($body !== '')
                 <div class="prose tefekkurilik-metin" data-test="tefekkurilik-metni">{!! $body !!}</div>

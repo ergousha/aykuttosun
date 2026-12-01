@@ -92,13 +92,21 @@ test('panel sayfaları açılır; nonce\'suz betik ve satır içi işleyici yokt
     }
 })->group('TG-SEC-09');
 
-test('panelden yalnızca genel sayfa oluşturulur; içerik blokları ve yayın durumuyla siteye yansır', function (): void {
+test('panelden genel sayfa ve Tefekkürîlik alt sekmesi oluşturulur; sistem şablonu oluşturulamaz', function (): void {
     Livewire::test(CreatePage::class)
-        ->assertFormFieldDoesNotExist('template')
+        ->assertFormFieldExists('template')
         ->assertFormFieldExists('body')
         ->assertFormFieldExists('audio')
-        ->set('data.template', PageTemplate::Biography->value)
         ->fillForm([
+            'template' => PageTemplate::Biography->value,
+            'title' => 'Geçersiz Sistem Sayfası',
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['template']);
+
+    Livewire::test(CreatePage::class)
+        ->fillForm([
+            'template' => PageTemplate::General->value,
             'title' => 'Bağış ve Destek',
             'subtitle' => 'Okulumuza nasıl destek olabilirsiniz?',
             'status' => ContentStatus::Published->value,
@@ -121,6 +129,45 @@ test('panelden yalnızca genel sayfa oluşturulur; içerik blokları ve yayın d
         ->assertSee('Okulumuza nasıl destek olabilirsiniz?')
         ->assertSee('<h2 id="gonulluluk">Gönüllülük</h2>', false)
         ->assertSee('<strong>gönüllü</strong>', false);
+
+    // Yeni Tefekkürîlik alt sekmesi oluşturma, düzenleme ve silme.
+    Page::factory()->system(PageTemplate::Tefekkurilik)->published()->create();
+
+    Livewire::test(CreatePage::class)
+        ->fillForm([
+            'template' => PageTemplate::TefekkurilikAlt->value,
+            'title' => 'Tefekkürîlik İlkeleri',
+            'nav_label' => 'İlkeler',
+            'sort_order' => 15,
+            'status' => ContentStatus::Published->value,
+            'body' => [
+                ['type' => BlockType::Paragraph->value, 'data' => ['text' => 'İhlâs ve **edeb** esastır.']],
+            ],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $sub = Page::query()->where('title', 'Tefekkürîlik İlkeleri')->sole();
+
+    expect($sub->template)->toBe(PageTemplate::TefekkurilikAlt)
+        ->and($sub->slug)->toBe('tefekkurilik-ilkeleri')
+        ->and($sub->sort_order)->toBe(15)
+        ->and($sub->path())->toBe('/tefekkurilik/tefekkurilik-ilkeleri');
+
+    $this->get('/tefekkurilik/tefekkurilik-ilkeleri')->assertOk()
+        ->assertSee('data-test="tefekkurilik-sekmeler"', false)
+        ->assertSee('İlkeler')
+        ->assertSee('<strong>edeb</strong>', false);
+
+    Livewire::test(EditPage::class, ['record' => $sub->getRouteKey()])
+        ->assertFormFieldDoesNotExist('template')
+        ->assertFormFieldExists('sort_order')
+        ->assertActionVisible('delete')
+        ->fillForm(['sort_order' => 25])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($sub->refresh()->sort_order)->toBe(25);
 });
 
 test('biyografi alanları panelde ayrı ayrı düzenlenir ve siteye yansır; portre ve ses medya kütüphanesinden', function (): void {
@@ -190,7 +237,7 @@ test('Tefekkürîlik sistem sayfası panelde içerik bloklarıyla düzenlenir; a
         ->assertFormFieldExists('audio')
         ->assertFormFieldIsDisabled('slug')
         ->assertFormSet([
-            'title' => 'Tefekkür Denizi İrfan Okulu',
+            'title' => 'Tefekkürîlik',
             'nav_label' => 'Tefekkürîlik',
         ])
         ->assertActionHidden('delete')
@@ -217,7 +264,7 @@ test('Tefekkürîlik sistem sayfası panelde içerik bloklarıyla düzenlenir; a
 
     $this->get('/tefekkurilik')->assertOk()
         ->assertSeeInOrder([
-            '<h1>Tefekkür Denizi İrfan Okulu</h1>',
+            '<h1>Tefekkürîlik</h1>',
             '<p>İrfan ve tefekkür mektebi.</p>',
             'data-test="sesli-dinle"',
             '<h2 id="okulumuz">Okulumuz</h2>',

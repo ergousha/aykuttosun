@@ -33,6 +33,7 @@ final readonly class PageViewSubjects
         'site.risale' => ContentType::Eser,
         'site.sohbet' => ContentType::Sohbet,
         'site.sayfa' => ContentType::Sayfa,
+        'site.tefekkurilik.alt' => ContentType::Sayfa,
         'site.etkinlik' => ContentType::Etkinlik,
     ];
 

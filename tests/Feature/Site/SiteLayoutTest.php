@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Pages\PageTemplate;
+use App\Domain\Pages\TefekkurilikPage;
 use App\Domain\Publishing\ContentStatus;
 use App\Domain\Site\ContactChannelType;
 use App\Domain\Site\ContactGroup;
@@ -15,6 +16,7 @@ use App\Models\MenuItem;
 use App\Models\Page;
 use App\Models\TalkSeries;
 use App\Support\Site\SiteShell;
+use Database\Seeders\Modules\PageSeeder;
 use Database\Seeders\Modules\SiteShellSeeder;
 
 beforeEach(function (): void {
@@ -458,3 +460,47 @@ test('üst çubukta yana açılan arama kutusu ve mobil çekmecede arama formu �
         ->and(SiteIcon::Search->getLabel())->toBe('Ara (Büyüteç)')
         ->and(SiteIcon::Search->svg())->toContain('<circle');
 })->group('TG-APP-20', 'TG-APP-22', 'TG-TST-10');
+
+test('Tefekkürîlik üst ve yan menüde tek bağlantı kalır ve /tefekkurilik/{slug} alt yollarında etkin görünür', function (string $path): void {
+    $this->seed(PageSeeder::class);
+
+    $html = siteHtml($path);
+
+    expect($html)->toMatch('/<a href="\/tefekkurilik" class="on"\s+data-test="nav-header-link">Tefekkürîlik<\/a>/')
+        ->and(array_count_values(linkTexts($html, 'nav-header-link'))['Tefekkürîlik'] ?? 0)->toBe(1);
+})->with(['/tefekkurilik/tefekkuriligin-sembolu', '/tefekkurilik/tefekkur-denizi-irfan-okulu'])->group('TG-APP-20', 'TG-TST-10');
+
+test('Tefekkürîlik alt sekme migration\'ı idempotenttir, geri alınabilir ve özelleştirilmiş kök metni korur', function (): void {
+    $migration = require database_path('migrations/2026_12_01_100000_split_tefekkurilik_into_tabs.php');
+
+    // Eski tek sayfalık birleşik durum.
+    $root = Page::factory()->system(PageTemplate::Tefekkurilik)->published()->create([
+        'title' => TefekkurilikPage::LEGACY_ROOT_TITLE,
+        'body' => TefekkurilikPage::legacyBody(),
+    ]);
+
+    $migration->up();
+    $migration->up();
+
+    expect($root->refresh()->title)->toBe('Tefekkürîlik')
+        ->and($root->body)->toBe(TefekkurilikPage::body())
+        ->and(Page::query()->ofTemplate(PageTemplate::TefekkurilikAlt)->pluck('slug')->sort()->values()->all())
+        ->toBe([TefekkurilikPage::SCHOOL_SLUG, TefekkurilikPage::SYMBOL_SLUG]);
+
+    // Geri alma eski birleşik durumu kurar.
+    $migration->down();
+
+    expect($root->refresh()->title)->toBe(TefekkurilikPage::LEGACY_ROOT_TITLE)
+        ->and($root->body)->toBe(TefekkurilikPage::legacyBody())
+        ->and(Page::query()->ofTemplate(PageTemplate::TefekkurilikAlt)->count())->toBe(0);
+
+    // Editör kök metni özelleştirmişse migration üzerine yazmaz.
+    $customBody = [['type' => 'paragraph', 'data' => ['text' => 'Editörün özel Tefekkürîlik metni.']]];
+    $root->update(['title' => 'Özel Başlık', 'body' => $customBody]);
+
+    $migration->up();
+
+    expect($root->refresh()->title)->toBe('Özel Başlık')
+        ->and($root->body)->toBe($customBody)
+        ->and(Page::query()->ofTemplate(PageTemplate::TefekkurilikAlt)->count())->toBe(2);
+})->group('TG-APP-20', 'TG-DB-03', 'TG-TST-10');

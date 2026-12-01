@@ -14,6 +14,7 @@ use App\Filament\Forms\Components\MediaPicker;
 use App\Filament\Forms\Components\ParagraphRichEditor;
 use App\Models\Page;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -21,6 +22,7 @@ use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 /**
@@ -37,10 +39,11 @@ final class PageForm
     public static function configure(Schema $schema): Schema
     {
         $record = $schema->getRecord();
+        $isCreate = ! $record instanceof Page;
         $template = $record instanceof Page ? $record->template : PageTemplate::General;
 
         return $schema->components([
-            self::pageSection($template),
+            self::pageSection($template, $isCreate),
             PublicationFields::section()->columnSpanFull(),
             ...self::templateSections($template),
             ...($template->supportsAudio() ? [
@@ -68,12 +71,36 @@ final class PageForm
         ])->columns(2);
     }
 
-    private static function pageSection(PageTemplate $template): Section
+    private static function pageSection(PageTemplate $template, bool $isCreate): Section
     {
+        $creatableOptions = [];
+
+        foreach (PageTemplate::creatableCases() as $case) {
+            $creatableOptions[$case->value] = $case->getLabel();
+        }
+
+        $effectiveTemplate = static fn (Get $get): PageTemplate => $isCreate
+            ? (PageTemplate::tryFrom((string) $get('template')) ?? PageTemplate::General)
+            : $template;
+
         return Section::make('Sayfa')
             ->columnSpanFull()
             ->columns(2)
             ->schema([
+                ...($isCreate ? [
+                    Select::make('template')
+                        ->label('Şablon')
+                        ->options($creatableOptions)
+                        ->default(static fn (): string => request()->query('sablon') === PageTemplate::TefekkurilikAlt->value
+                            ? PageTemplate::TefekkurilikAlt->value
+                            : PageTemplate::General->value)
+                        ->required()
+                        ->in(array_keys($creatableOptions))
+                        ->selectablePlaceholder(false)
+                        ->live()
+                        ->columnSpanFull()
+                        ->extraInputAttributes(['data-test' => 'sayfa-sablon']),
+                ] : []),
                 ...($template->isSystem() ? [
                     Callout::make('Sistem sayfası: '.$template->getLabel())
                         ->description('Bu sayfa sitede '.$template->path('').' adresindedir. Şablonu ve adresi değiştirilemez, silinemez.')
@@ -87,8 +114,19 @@ final class PageForm
                     ->extraInputAttributes(['data-test' => 'sayfa-basligi']),
                 TextInput::make('nav_label')
                     ->label('Kısa ad')
-                    ->helperText('Yol izinde (Ana Sayfa / …) görünür; boşsa başlık.')
+                    ->helperText(static fn (Get $get): string => $effectiveTemplate($get) === PageTemplate::TefekkurilikAlt
+                        ? 'Tefekkürîlik sekme çubuğunda ve yol izinde görünür; boşsa başlık.'
+                        : 'Yol izinde (Ana Sayfa / …) görünür; boşsa başlık.')
                     ->maxLength(120),
+                TextInput::make('sort_order')
+                    ->label('Sekme sırası')
+                    ->helperText('Küçük sayı önce gelir (ör. 10, 20, 30); kök Tefekkürîlik sekmesi daima ilk sıradadır.')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->default(10)
+                    ->visible(static fn (Get $get): bool => $effectiveTemplate($get) === PageTemplate::TefekkurilikAlt)
+                    ->extraInputAttributes(['data-test' => 'sayfa-sira']),
                 Textarea::make('subtitle')
                     ->label($template === PageTemplate::Biography ? 'Unvan satırı' : 'Giriş metni')
                     ->helperText($template === PageTemplate::Biography ? 'Başlığın altında görünür, ör. Eğitimci · Neyzen · Müzisyen.' : 'Başlığın altında görünen kısa açıklama.')
@@ -98,7 +136,7 @@ final class PageForm
                     ->extraInputAttributes(['data-test' => 'sayfa-alt-basligi']),
                 TextInput::make('slug')
                     ->label('Kısa adres')
-                    ->prefix($template->isSystem() ? '/' : PageTemplate::GENERAL_PREFIX)
+                    ->prefix(static fn (Get $get): string => $effectiveTemplate($get)->urlPrefix())
                     ->helperText($template->isSystem() ? 'Sistem sayfasının sabit adresi; değişmez.' : 'Boş bırakılırsa başlıktan üretilir. Yayınlanmış bir sayfanın adresini değiştirmek eski bağlantıları bozar.')
                     ->disabled($template->isSystem())
                     ->dehydrated(! $template->isSystem())
@@ -116,7 +154,7 @@ final class PageForm
             PageTemplate::Biography => self::biography(),
             PageTemplate::Contact => self::contact(),
             PageTemplate::AppGuide => self::appGuide(),
-            PageTemplate::Tefekkurilik, PageTemplate::General => [
+            PageTemplate::Tefekkurilik, PageTemplate::TefekkurilikAlt, PageTemplate::General => [
                 Section::make('İçerik')->columnSpanFull()->schema([
                     ContentBlocks::make('body')->extraAttributes(['data-test' => 'sayfa-govdesi']),
                 ]),

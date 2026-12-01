@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Events\EventMedium;
 use App\Domain\Pages\PageTemplate;
+use App\Domain\Pages\TefekkurilikPage;
 use App\Domain\Publishing\ContentStatus;
 use App\Filament\Pages\EventMessagesPage;
 use App\Filament\WhatsApp\WhatsAppColumns;
@@ -40,13 +41,27 @@ test('ziyaretçi sayfalarında başlık sırası h1 ardından h2 olarak ilerler 
     ]);
 
     Page::factory()->system(PageTemplate::Tefekkurilik)->published()->create();
+    Page::factory()->published()->create([
+        'template' => PageTemplate::TefekkurilikAlt,
+        'title' => 'Tefekkürîliğin Sembolü',
+        'slug' => 'tefekkuriligin-sembolu',
+        'body' => null,
+        'sort_order' => 10,
+    ]);
+    Page::factory()->published()->create([
+        'template' => PageTemplate::TefekkurilikAlt,
+        'title' => 'Tefekkür Denizi İrfân Okulu',
+        'slug' => 'tefekkur-denizi-irfan-okulu',
+        'body' => TefekkurilikPage::schoolBody(),
+        'sort_order' => 20,
+    ]);
     Page::factory()->system(PageTemplate::Contact)->published()->create();
     Page::factory()->system(PageTemplate::AppGuide)->published()->create();
     Event::factory()->published()->startingAt(Carbon::now()->addDays(2))->create([
         'medium' => EventMedium::Zoom,
     ]);
 
-    foreach (['/yazilar', '/sohbetler', '/podcastler', '/etkinlikler', '/tefekkurilik', '/iletisim', '/uygulama'] as $path) {
+    foreach (['/yazilar', '/sohbetler', '/podcastler', '/etkinlikler', '/tefekkurilik', '/tefekkurilik/tefekkuriligin-sembolu', '/tefekkurilik/tefekkur-denizi-irfan-okulu', '/iletisim', '/uygulama'] as $path) {
         $html = (string) $this->get($path)->assertOk()->getContent();
 
         preg_match_all('/<h([1-6])\b/i', $html, $matches);

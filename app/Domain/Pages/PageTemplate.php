@@ -15,6 +15,7 @@ enum PageTemplate: string implements HasLabel
 {
     case Biography = 'biyografi';
     case Tefekkurilik = 'tefekkurilik';
+    case TefekkurilikAlt = 'tefekkurilik-alt';
     case Contact = 'iletisim';
     case AppGuide = 'uygulama';
     case General = 'genel';
@@ -22,11 +23,15 @@ enum PageTemplate: string implements HasLabel
     /** Genel sayfaların adres öneki: /sayfa/{slug} (ContentType::Sayfa ile aynı ad). */
     public const string GENERAL_PREFIX = '/sayfa/';
 
+    /** Tefekkürîlik alt sekmelerinin adres öneki: /tefekkurilik/{slug}. */
+    public const string TEFEKKURILIK_PREFIX = '/tefekkurilik/';
+
     public function getLabel(): string
     {
         return match ($this) {
             self::Biography => 'Biyografi',
             self::Tefekkurilik => 'Tefekkürîlik',
+            self::TefekkurilikAlt => 'Tefekkürîlik alt sekmesi',
             self::Contact => 'İletişim',
             self::AppGuide => 'Uygulama rehberi',
             self::General => 'Genel sayfa',
@@ -35,11 +40,16 @@ enum PageTemplate: string implements HasLabel
 
     public function isSystem(): bool
     {
-        return $this !== self::General;
+        return ! in_array($this, [self::General, self::TefekkurilikAlt], true);
+    }
+
+    public function isTefekkurilikSection(): bool
+    {
+        return $this === self::Tefekkurilik || $this === self::TefekkurilikAlt;
     }
 
     /**
-     * Sistem sayfasının sabit kısa adı; genel sayfada null.
+     * Sistem sayfasının sabit kısa adı; çoğaltılabilir şablonlarda null.
      */
     public function systemSlug(): ?string
     {
@@ -48,7 +58,16 @@ enum PageTemplate: string implements HasLabel
             self::Tefekkurilik => 'tefekkurilik',
             self::Contact => 'iletisim',
             self::AppGuide => 'uygulama',
-            self::General => null,
+            self::TefekkurilikAlt, self::General => null,
+        };
+    }
+
+    public function urlPrefix(): string
+    {
+        return match ($this) {
+            self::TefekkurilikAlt => self::TEFEKKURILIK_PREFIX,
+            self::General => self::GENERAL_PREFIX,
+            default => '/',
         };
     }
 
@@ -59,7 +78,11 @@ enum PageTemplate: string implements HasLabel
     {
         $systemSlug = $this->systemSlug();
 
-        return $systemSlug !== null ? '/'.$systemSlug : self::GENERAL_PREFIX.$slug;
+        if ($systemSlug !== null) {
+            return '/'.$systemSlug;
+        }
+
+        return $this->urlPrefix().$slug;
     }
 
     /**
@@ -70,26 +93,27 @@ enum PageTemplate: string implements HasLabel
         return match ($this) {
             self::Biography => 'site.biyografi',
             self::Tefekkurilik => 'site.tefekkurilik',
+            self::TefekkurilikAlt => 'site.tefekkurilik.alt',
             self::Contact => 'site.iletisim',
             self::AppGuide => 'site.uygulama',
             self::General => 'site.sayfa',
         };
     }
 
-    /** Biyografi, Tefekkürîlik ve genel sayfalar isteğe bağlı ses dosyası ("Sesli Dinle") alır. */
+    /** Biyografi, Tefekkürîlik, Tefekkürîlik alt sekmeleri ve genel sayfalar isteğe bağlı "Sesli Dinle" alır. */
     public function supportsAudio(): bool
     {
-        return in_array($this, [self::Biography, self::Tefekkurilik, self::General], true);
+        return in_array($this, [self::Biography, self::Tefekkurilik, self::TefekkurilikAlt, self::General], true);
     }
 
-    /** Tefekkürîlik ve genel sayfaların gövdesi içerik bloklarıdır; diğer sistem sayfalarının alanları "fields"tadır. */
+    /** Tefekkürîlik, alt sekmeleri ve genel sayfaların gövdesi içerik bloklarıdır; diğer sistem sayfaları "fields"tadır. */
     public function hasBody(): bool
     {
-        return $this === self::Tefekkurilik || $this === self::General;
+        return in_array($this, [self::Tefekkurilik, self::TefekkurilikAlt, self::General], true);
     }
 
     /**
-     * Şablonun yapılandırılmış alanları; gövdeli (Tefekkürîlik ve genel) sayfalarda null.
+     * Şablonun yapılandırılmış alanları; gövdeli (Tefekkürîlik, alt sekme ve genel) sayfalarda null.
      *
      * @param  array<mixed>  $values
      */
@@ -99,7 +123,7 @@ enum PageTemplate: string implements HasLabel
             self::Biography => BiographyFields::fromArray($values),
             self::Contact => ContactFields::fromArray($values),
             self::AppGuide => AppGuideFields::fromArray($values),
-            self::Tefekkurilik, self::General => null,
+            self::Tefekkurilik, self::TefekkurilikAlt, self::General => null,
         };
     }
 
@@ -109,6 +133,16 @@ enum PageTemplate: string implements HasLabel
     public static function systemCases(): array
     {
         return array_values(array_filter(self::cases(), static fn (self $template): bool => $template->isSystem()));
+    }
+
+    /**
+     * Panelden yeni kayıt açılabilen çoğaltılabilir şablonlar.
+     *
+     * @return list<self>
+     */
+    public static function creatableCases(): array
+    {
+        return [self::General, self::TefekkurilikAlt];
     }
 
     /**

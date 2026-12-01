@@ -24,4 +24,13 @@ final class PageController extends Controller
 
         return $renderer->view($page);
     }
+
+    public function showTefekkurilikAlt(PageRenderer $renderer, string $slug): View
+    {
+        $page = Page::ofTemplate(PageTemplate::TefekkurilikAlt)->bySlug($slug)->visible()->with('media.variants')->first();
+
+        abort_unless($page instanceof Page, 404);
+
+        return $renderer->view($page);
+    }
 }

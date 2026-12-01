@@ -7,7 +7,7 @@ let kurulum = {};
 let kuruldu = false;
 
 Before(() => {
-    kurulum = { yazilar: [], kullanici: true, role: 'admin', email: 'yonetici@ornek.test' };
+    kurulum = { yazilar: [], sozler: [], kullanici: true, role: 'admin', email: 'yonetici@ornek.test' };
     kuruldu = false;
 });
 
@@ -55,6 +55,10 @@ Given('{string} adlı yazı çöp kutusunda', (baslik) => {
 
 Given('{string} adlı yazı bu hafta {int} kez okunmuş', (baslik, okunma) => {
     yazi(baslik).okunma = okunma;
+});
+
+Given('{string} sözü bu hafta {int} kez beğenilmiş', (metin, begeni) => {
+    kurulum.sozler.push({ metin, begeni });
 });
 
 Given('yönetici panele giriş yapmış', () => {
@@ -168,4 +172,14 @@ Then('en çok okunan yazılar {string}, {string} sırasıyla görünür', (birin
 
 Then('en çok okunan yazılarda {string} {int} okunmayla görünür', (baslik, okunma) => {
     cy.dt('istatistik-yazilar').should('contain.text', baslik).and('contain.text', String(okunma));
+});
+
+Then('en çok beğenilen sözler {string}, {string} sırasıyla görünür', (birinci, ikinci) => {
+    cy.dt('istatistik-begenilen-sozler')
+        .should('contain.text', birinci)
+        .invoke('text')
+        .then((metin) => {
+            expect(metin.indexOf(birinci), 'sıra').to.be.lessThan(metin.indexOf(ikinci));
+            expect(metin.indexOf(ikinci), 'ikinci söz').to.be.greaterThan(-1);
+        });
 });

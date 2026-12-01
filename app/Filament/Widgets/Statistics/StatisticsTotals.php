@@ -44,8 +44,11 @@ class StatisticsTotals extends StatsOverviewWidget
             Stat::make('Sesli dinleme', Number::format($totals['listens'], locale: 'tr'))
                 ->description($period->getLabel().' · "Sesli Dinle" oynatmaları')
                 ->extraAttributes(['data-test' => 'istatistik-dinleme']),
+            Stat::make('Söz beğenisi', Number::format($totals['likes'], locale: 'tr'))
+                ->description($period->getLabel().' · söz kartı beğenileri')
+                ->extraAttributes(['data-test' => 'istatistik-begeni']),
             Stat::make('Okunan içerik', Number::format($totals['contents'], locale: 'tr'))
-                ->description('En az bir kez açılan veya dinlenen'),
+                ->description('En az bir kez açılan, dinlenen veya beğenilen'),
         ];
     }
 }

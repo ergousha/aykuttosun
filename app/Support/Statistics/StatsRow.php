@@ -17,6 +17,7 @@ final readonly class StatsRow
         public string $title,
         public int $views,
         public int $listens,
+        public int $likes = 0,
         public bool $trashed = false,
         public bool $missing = false,
     ) {}

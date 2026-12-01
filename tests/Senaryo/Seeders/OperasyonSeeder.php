@@ -7,6 +7,7 @@ namespace Tests\Senaryo\Seeders;
 use App\Domain\Content\ContentType;
 use App\Domain\Publishing\ContentStatus;
 use App\Models\Article;
+use App\Models\Saying;
 use App\Support\Backups\BackupStore;
 use App\Support\Statistics\ContentStatsRecorder;
 use Illuminate\Support\Carbon;
@@ -57,6 +58,31 @@ final class OperasyonSeeder extends ScenarioSeeder
         }
 
         $this->remember('yazilar', $articles);
+
+        $sayings = [];
+        $sayingDefinitions = $this->parameters['sozler'] ?? [];
+
+        foreach (is_array($sayingDefinitions) ? $sayingDefinitions : [] as $index => $definition) {
+            if (! is_array($definition) || ! is_string($definition['metin'] ?? null)) {
+                continue;
+            }
+
+            $saying = Saying::query()->create([
+                'text' => $definition['metin'],
+                'status' => ContentStatus::Published,
+                'published_at' => Carbon::now()->subDays(5 + (int) $index),
+            ]);
+
+            $likes = max(0, (int) ($definition['begeni'] ?? 0));
+
+            for ($like = 0; $like < $likes; $like++) {
+                $recorder->recordLike(ContentType::Soz, $saying->id, Carbon::now()->subDays($like % 3));
+            }
+
+            $sayings[$saying->text] = ['id' => $saying->id];
+        }
+
+        $this->remember('sozler', $sayings);
 
         if ($this->bool('kullanici', false)) {
             $user = (new PanelUserSeeder)->withParameters($this->parameters);

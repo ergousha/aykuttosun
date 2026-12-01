@@ -1,5 +1,54 @@
 /* Sözler (C4) için ziyaretçi stilleri. Eski sitedeki .soz kartı site.css'tedir; burada yalnızca yeni parçalar. */
 
+.soz {
+    position: relative;
+}
+
+.soz blockquote {
+    padding-right: 36px;
+}
+
+.soz-begen {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    color: var(--gold-text);
+    transition: transform 0.16s ease;
+}
+
+.soz-begen:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.soz-begen svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    transition:
+        fill 0.16s ease,
+        transform 0.16s ease;
+}
+
+.soz-begen.is-liked svg {
+    fill: currentcolor;
+}
+
+.soz-begen:active svg {
+    transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .soz-begen,
+    .soz-begen svg {
+        transition: none;
+    }
+
+    .soz-begen:active svg {
+        transform: none;
+    }
+}
+
 /* Kartın içindeki "Sesli Dinle" oynatıcısı (K-C0-02): kart zaten çerçeveli, oynatıcı sade ve sıkı. */
 .soz .sesli-dinle.soz-dinle {
     margin: 4px 0 10px;

@@ -56,6 +56,48 @@ Then('panoya {string} yazılır', (metin) => {
     cy.get('@pano').should('have.been.calledWith', metin);
 });
 
+When('ziyaretçi sözler sayfasında {string} sözünü beğenirse', (metin) => {
+    cy.intercept('POST', '/i/begen/soz/*').as('begeniIstegi');
+    sozlerSayfasi();
+    cy.wrap(metin).as('begenilenSoz');
+    cy.contains('[data-test="soz-karti"]', metin).find('[data-test="soz-begen"]').click();
+    cy.wait('@begeniIstegi').its('response.statusCode').should('eq', 204);
+});
+
+Then('söz beğenilmiş görünür ve sayfa yenilenince de korunur', () => {
+    cy.get('@begenilenSoz').then((metin) => {
+        cy.contains('[data-test="soz-karti"]', metin)
+            .find('[data-test="soz-begen"]')
+            .should('have.class', 'is-liked')
+            .and('have.attr', 'aria-pressed', 'true');
+        cy.reload();
+        cy.contains('[data-test="soz-karti"]', metin)
+            .find('[data-test="soz-begen"]')
+            .should('have.class', 'is-liked')
+            .and('have.attr', 'aria-pressed', 'true');
+    });
+});
+
+When('ziyaretçi aynı sözün beğenisini kaldırırsa', () => {
+    cy.get('@begenilenSoz').then((metin) => {
+        cy.contains('[data-test="soz-karti"]', metin).find('[data-test="soz-begen"]').click();
+    });
+});
+
+Then('söz beğenilmemiş görünür ve sayfa yenilenince de korunur', () => {
+    cy.get('@begenilenSoz').then((metin) => {
+        cy.contains('[data-test="soz-karti"]', metin)
+            .find('[data-test="soz-begen"]')
+            .should('not.have.class', 'is-liked')
+            .and('have.attr', 'aria-pressed', 'false');
+        cy.reload();
+        cy.contains('[data-test="soz-karti"]', metin)
+            .find('[data-test="soz-begen"]')
+            .should('not.have.class', 'is-liked')
+            .and('have.attr', 'aria-pressed', 'false');
+    });
+});
+
 function hizliEkle(metin) {
     cy.visit('/panel/sozler');
     cy.dt('soz-hizli-ekle').filter(':visible').first().click();

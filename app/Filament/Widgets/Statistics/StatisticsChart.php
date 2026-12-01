@@ -23,7 +23,7 @@ class StatisticsChart extends ChartWidget
     protected static bool $isDiscovered = false;
 
     #[\Override]
-    protected ?string $heading = 'Günlük okunma ve dinleme';
+    protected ?string $heading = 'Günlük okunma, dinleme ve beğeni';
 
     #[\Override]
     protected ?string $pollingInterval = null;
@@ -49,6 +49,7 @@ class StatisticsChart extends ChartWidget
         $labels = [];
         $views = [];
         $listens = [];
+        $likes = [];
 
         foreach ($series as $day => $totals) {
             /** @var Carbon $date */
@@ -56,12 +57,14 @@ class StatisticsChart extends ChartWidget
             $labels[] = $date->translatedFormat('j M');
             $views[] = $totals['views'];
             $listens[] = $totals['listens'];
+            $likes[] = $totals['likes'];
         }
 
         return [
             'datasets' => [
                 ['label' => 'Okunma', 'data' => $views, 'borderColor' => '#d97706', 'backgroundColor' => 'rgba(217, 119, 6, 0.15)', 'fill' => true, 'tension' => 0.25],
                 ['label' => 'Sesli dinleme', 'data' => $listens, 'borderColor' => '#2563eb', 'backgroundColor' => 'rgba(37, 99, 235, 0.10)', 'fill' => true, 'tension' => 0.25],
+                ['label' => 'Beğeni', 'data' => $likes, 'borderColor' => '#b98d3e', 'backgroundColor' => 'rgba(185, 141, 62, 0.12)', 'fill' => true, 'tension' => 0.25],
             ],
             'labels' => $labels,
         ];

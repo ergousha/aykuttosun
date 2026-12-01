@@ -36,6 +36,13 @@
     Eğer ki ziyaretçi sözler sayfasında "Özlem vuslatın anahtarıdır." sözünü kopyalarsa
     O zaman panoya "“Özlem vuslatın anahtarıdır.” — Aykut Tosun" yazılır
 
+  @TG-APP-25
+  Senaryo: Söz beğenisi kalıcı olarak saklanır ve kaldırılabilir
+    Eğer ki ziyaretçi sözler sayfasında "Özlem vuslatın anahtarıdır." sözünü beğenirse
+    O zaman söz beğenilmiş görünür ve sayfa yenilenince de korunur
+    Eğer ki ziyaretçi aynı sözün beğenisini kaldırırsa
+    O zaman söz beğenilmemiş görünür ve sayfa yenilenince de korunur
+
   Senaryo: Sözler sayfasında ciddi erişilebilirlik sorunu yoktur
     Eğer ki ziyaretçi sözler sayfasını açarsa
     O zaman sayfada ciddi bir erişilebilirlik sorunu bulunmaz

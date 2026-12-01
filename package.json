@@ -35,5 +35,9 @@
     },
     "dependencies": {
         "@alpinejs/csp": "^3.17.5"
+    },
+    "overrides": {
+        "glob": "^14.0.7",
+        "minimatch": "^11.0.10"
     }
 }

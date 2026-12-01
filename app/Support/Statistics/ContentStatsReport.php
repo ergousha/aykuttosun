@@ -29,6 +29,7 @@ final readonly class ContentStatsReport
         'siirler' => ['En çok okunan şiirler', ['siir'], 'views'],
         'risaleler' => ['En çok okunan risaleler', ['eser'], 'views'],
         'dinlenenler' => ['En çok dinlenenler', ['makale', 'deneme', 'siir', 'soz', 'eser', 'sayfa'], 'listens'],
+        'begenilen_sozler' => ['En çok beğenilen sözler', ['soz'], 'likes'],
         'diger' => ['Diğer sayfalar', ['sohbet', 'sayfa', 'etkinlik'], 'views'],
     ];
 
@@ -44,7 +45,7 @@ final readonly class ContentStatsReport
 
     /**
      * @param  list<ContentType>  $types
-     * @param  'views'|'listens'  $metric
+     * @param  'views'|'listens'|'likes'  $metric
      * @return list<StatsRow>
      */
     public function top(StatsPeriod $period, array $types, string $metric = 'views', int $limit = 10): array
@@ -61,7 +62,13 @@ final readonly class ContentStatsReport
             ->orderBy('content_type')
             ->orderBy('content_id')
             ->limit($limit)
-            ->get(['content_type', 'content_id', $this->db->raw('SUM(views) AS views'), $this->db->raw('SUM(listens) AS listens')]);
+            ->get([
+                'content_type',
+                'content_id',
+                $this->db->raw('SUM(views) AS views'),
+                $this->db->raw('SUM(listens) AS listens'),
+                $this->db->raw('SUM(likes) AS likes'),
+            ]);
 
         $ids = [];
 
@@ -89,6 +96,7 @@ final readonly class ContentStatsReport
                 title: $record instanceof Model ? RecordLabels::title($record) : 'Silinmiş içerik',
                 views: (int) $row->views,
                 listens: (int) $row->listens,
+                likes: (int) $row->likes,
                 trashed: $trashed,
                 missing: ! $record instanceof Model,
             );
@@ -114,19 +122,21 @@ final readonly class ContentStatsReport
     }
 
     /**
-     * @return array{views: int, listens: int, contents: int}
+     * @return array{views: int, listens: int, likes: int, contents: int}
      */
     public function totals(StatsPeriod $period): array
     {
         $row = $this->periodQuery($period)->first([
             $this->db->raw('COALESCE(SUM(views), 0) AS views'),
             $this->db->raw('COALESCE(SUM(listens), 0) AS listens'),
+            $this->db->raw('COALESCE(SUM(likes), 0) AS likes'),
             $this->db->raw('COUNT(DISTINCT content_type, content_id) AS contents'),
         ]);
 
         return [
             'views' => (int) ($row->views ?? 0),
             'listens' => (int) ($row->listens ?? 0),
+            'likes' => (int) ($row->likes ?? 0),
             'contents' => (int) ($row->contents ?? 0),
         ];
     }
@@ -134,7 +144,7 @@ final readonly class ContentStatsReport
     /**
      * Günlük seri: dönemin her günü (boş günler 0), en çok StatsPeriod::chartDays() gün.
      *
-     * @return array<string, array{views: int, listens: int}> gün (Y-m-d) → toplamlar
+     * @return array<string, array{views: int, listens: int, likes: int}> gün (Y-m-d) → toplamlar
      */
     public function daily(StatsPeriod $period): array
     {
@@ -146,7 +156,12 @@ final readonly class ContentStatsReport
             ->where('day', '<=', $today->toDateString())
             ->groupBy('day')
             ->orderBy('day')
-            ->get(['day', $this->db->raw('SUM(views) AS views'), $this->db->raw('SUM(listens) AS listens')])
+            ->get([
+                'day',
+                $this->db->raw('SUM(views) AS views'),
+                $this->db->raw('SUM(listens) AS listens'),
+                $this->db->raw('SUM(likes) AS likes'),
+            ])
             ->keyBy(static fn (object $row): string => Carbon::parse((string) $row->day)->toDateString());
 
         $series = [];
@@ -156,6 +171,7 @@ final readonly class ContentStatsReport
             $series[$day->toDateString()] = [
                 'views' => (int) ($row->views ?? 0),
                 'listens' => (int) ($row->listens ?? 0),
+                'likes' => (int) ($row->likes ?? 0),
             ];
         }
 

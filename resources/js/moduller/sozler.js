@@ -1,10 +1,64 @@
-// Sözler (C4): sözler sayfasında anlık arama ve "Rastgele" (İG §7, TG-APP-22).
-// Arama tamamen istemci tarafındadır: yazarken ağ isteği yoktur; sayfa service worker önbelleğinden (çevrimdışı)
-// açıldığında da çalışır. Olay delegasyonu kullanılır; katı CSP: satır içi işleyici yok, stil yalnızca sınıfla.
-// Bkz. docs/kararlar.md K-C0-05, K-C4-06.
+// Sözler (C4): sözler sayfasında anlık arama, "Rastgele" (İG §7, TG-APP-22) ve kalıcı beğeni (kalp; K-ED-11).
+// Arama ve yerel beğeni tamamen istemci tarafındadır: sayfa service worker önbelleğinden (çevrimdışı) açıldığında da
+// çalışır. Olay delegasyonu kullanılır; katı CSP: satır içi işleyici yok, stil yalnızca sınıfla.
+// Bkz. docs/kararlar.md K-C0-05, K-C4-06, K-ED-11.
+import { store } from '../site/storage.js';
 
 const HIGHLIGHT_CLASS = 'is-highlighted';
 const HIGHLIGHT_MS = 2000;
+const LIKED_KEY = 'td-soz-begeniler';
+const SENT_KEY = 'td-soz-begeniler-gonderilen';
+const LIKED_CLASS = 'is-liked';
+
+function readIds(key) {
+    const raw = store.get(key);
+    if (!raw) return new Set();
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return new Set();
+        return new Set(parsed.map((id) => String(id)).filter((id) => /^\d+$/.test(id)));
+    } catch {
+        return new Set();
+    }
+}
+
+function writeIds(key, ids) {
+    store.set(key, JSON.stringify(Array.from(ids)));
+}
+
+function applyLikeState(button, liked) {
+    button.classList.toggle(LIKED_CLASS, liked);
+    button.setAttribute('aria-pressed', liked ? 'true' : 'false');
+    button.setAttribute('aria-label', liked ? 'Beğeniyi kaldır' : 'Sözü beğen');
+}
+
+function hydrateLikes(root) {
+    const liked = readIds(LIKED_KEY);
+    root.querySelectorAll('[data-soz-begen]').forEach((button) => {
+        applyLikeState(button, liked.has(String(button.dataset.sozBegen || '')));
+    });
+}
+
+function recordLike(id, url) {
+    if (!url) return;
+    const sent = readIds(SENT_KEY);
+    if (sent.has(id)) return;
+
+    fetch(url, {
+        method: 'POST',
+        credentials: 'omit',
+        keepalive: true,
+        cache: 'no-store',
+    })
+        .then((response) => {
+            if (response.ok) {
+                const latest = readIds(SENT_KEY);
+                latest.add(id);
+                writeIds(SENT_KEY, latest);
+            }
+        })
+        .catch(() => {});
+}
 
 /**
  * Sunucudaki App\Domain\Text\TurkishNormalizer::searchable() ile aynı sonucu verir (TG-DB-06):
@@ -62,7 +116,30 @@ function setup(root) {
         if (input.value) filter();
     }
 
+    hydrateLikes(root);
+
     root.addEventListener('click', (event) => {
+        const likeBtn = event.target.closest('[data-soz-begen]');
+        if (likeBtn) {
+            const id = String(likeBtn.dataset.sozBegen || '');
+            if (!/^\d+$/.test(id)) return;
+
+            const liked = readIds(LIKED_KEY);
+            const nowLiked = !liked.has(id);
+            if (nowLiked) {
+                liked.add(id);
+            } else {
+                liked.delete(id);
+            }
+            writeIds(LIKED_KEY, liked);
+            applyLikeState(likeBtn, nowLiked);
+
+            if (nowLiked) {
+                recordLike(id, likeBtn.dataset.begenUrl || '');
+            }
+            return;
+        }
+
         if (!event.target.closest('[data-soz-rastgele]') || cards.length === 0) return;
 
         if (input && input.value !== '') {
@@ -83,5 +160,14 @@ function setup(root) {
 }
 
 export function initSozler() {
-    document.querySelectorAll('[data-sozler]').forEach(setup);
+    const roots = Array.from(document.querySelectorAll('[data-sozler]'));
+    roots.forEach(setup);
+
+    if (roots.length > 0) {
+        window.addEventListener('storage', (event) => {
+            if (event.key === null || event.key === LIKED_KEY) {
+                roots.forEach(hydrateLikes);
+            }
+        });
+    }
 }

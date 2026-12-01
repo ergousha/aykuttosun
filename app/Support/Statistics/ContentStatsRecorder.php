@@ -33,6 +33,11 @@ final readonly class ContentStatsRecorder
         $this->increment('listens', $type, $id, $at);
     }
 
+    public function recordLike(ContentType $type, int $id, ?CarbonInterface $at = null): void
+    {
+        $this->increment('likes', $type, $id, $at);
+    }
+
     /**
      * Anın gösterim saat dilimindeki (Europe/Istanbul) günü: istatistik ekranındaki "bugün" ile aynı.
      */
@@ -49,7 +54,7 @@ final readonly class ContentStatsRecorder
     }
 
     /**
-     * @param  'views'|'listens'  $column
+     * @param  'views'|'listens'|'likes'  $column
      */
     private function increment(string $column, ContentType $type, int $id, ?CarbonInterface $at): void
     {
@@ -64,6 +69,7 @@ final readonly class ContentStatsRecorder
                 'day' => self::dayOf($at),
                 'views' => $column === 'views' ? 1 : 0,
                 'listens' => $column === 'listens' ? 1 : 0,
+                'likes' => $column === 'likes' ? 1 : 0,
             ]],
             ['content_type', 'content_id', 'day'],
             [$column => $this->db->raw($column.' + 1')],

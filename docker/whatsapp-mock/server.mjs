@@ -21,11 +21,32 @@
 import { createServer } from 'node:http';
 import { createHmac, randomBytes } from 'node:crypto';
 
+const MAX_DELAY_MS = 10_000;
+const DEFAULT_DELAY_MS = 300;
+const MAX_BODY_BYTES = 64 * 1024;
+
+const parseDelayMs = (value) => {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > MAX_DELAY_MS) {
+        return null;
+    }
+
+    return Math.trunc(value);
+};
+
+const initialDelayMs = (() => {
+    const raw = process.env.WEBHOOK_DELAY_MS;
+    if (raw === undefined || raw === '') {
+        return DEFAULT_DELAY_MS;
+    }
+
+    return parseDelayMs(Number(raw)) ?? DEFAULT_DELAY_MS;
+})();
+
 const port = Number(process.env.PORT ?? 8090);
 const config = {
     webhookUrl: process.env.WEBHOOK_URL ?? '',
     appSecret: process.env.APP_SECRET ?? '',
-    delayMs: Number(process.env.WEBHOOK_DELAY_MS ?? 300),
+    delayMs: initialDelayMs,
 };
 const received = [];
 const webhooks = [];
@@ -37,12 +58,26 @@ const send = (res, status, body) => {
 };
 
 const readBody = (req) =>
-    new Promise((resolve) => {
+    new Promise((resolve, reject) => {
         let data = '';
+        let bytes = 0;
+        let overflow = false;
         req.on('data', (chunk) => {
+            bytes += Buffer.byteLength(chunk);
+            if (bytes > MAX_BODY_BYTES) {
+                overflow = true;
+                req.destroy();
+                reject(new Error('Payload too large'));
+                return;
+            }
             data += chunk;
         });
-        req.on('end', () => resolve(data));
+        req.on('end', () => {
+            if (!overflow) {
+                resolve(data);
+            }
+        });
+        req.on('error', reject);
     });
 
 const graphError = (res, status, message, code, details) =>
@@ -56,7 +91,14 @@ const graphError = (res, status, message, code, details) =>
         },
     });
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms) => {
+    const safeMs =
+        typeof ms === 'number' && Number.isFinite(ms)
+            ? Math.min(Math.max(0, Math.trunc(ms)), MAX_DELAY_MS)
+            : DEFAULT_DELAY_MS;
+
+    return new Promise((resolve) => setTimeout(resolve, safeMs));
+};
 
 const statusPayload = (phoneNumberId, status) => ({
     object: 'whatsapp_business_account',
@@ -151,14 +193,24 @@ const server = createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && path === '/_mock/ayarlar') {
+        let body;
         try {
-            const body = JSON.parse((await readBody(req)) || '{}');
-            if (typeof body.webhook_url === 'string') config.webhookUrl = body.webhook_url;
-            if (typeof body.app_secret === 'string') config.appSecret = body.app_secret;
-            if (Number.isFinite(body.gecikme_ms)) config.delayMs = body.gecikme_ms;
+            body = JSON.parse((await readBody(req)) || '{}');
         } catch {
             return graphError(res, 400, 'Invalid JSON payload.', 100);
         }
+        if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+            return graphError(res, 400, 'Invalid JSON payload.', 100);
+        }
+        if (body.gecikme_ms !== undefined) {
+            const parsedDelay = parseDelayMs(body.gecikme_ms);
+            if (parsedDelay === null) {
+                return graphError(res, 400, `gecikme_ms must be a finite number between 0 and ${MAX_DELAY_MS}.`, 100);
+            }
+            config.delayMs = parsedDelay;
+        }
+        if (typeof body.webhook_url === 'string') config.webhookUrl = body.webhook_url;
+        if (typeof body.app_secret === 'string') config.appSecret = body.app_secret;
         return send(res, 200, { webhook_url: config.webhookUrl, gecikme_ms: config.delayMs });
     }
 

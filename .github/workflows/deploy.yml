@@ -80,7 +80,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.dogrula.outputs.sha }}
+          fetch-depth: 0
       # Yayın iş akışında Composer/npm önbelleği kullanılmaz (önbellek zehirlenmesi); imaj katmanları
       # yalnızca okunur.
       - uses: ./.github/actions/hazirlik
@@ -115,7 +115,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.dogrula.outputs.sha }}
       # Paket işinin ürettiği artefakt yeniden derlenmeden yayımlanır.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

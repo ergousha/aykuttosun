@@ -23,7 +23,8 @@ Route::middleware('site')->group(static function (): void {
             ->name($template->routeName());
     }
 
-    Route::get(PageTemplate::TEFEKKURILIK_PREFIX.'{slug}', [PageController::class, 'showTefekkurilikAlt'])
+    Route::get(PageTemplate::TEFEKKURILIK_PREFIX.'{slug}', [PageController::class, 'show'])
+        ->defaults('template', PageTemplate::TefekkurilikAlt->value)
         ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
         ->name(PageTemplate::TefekkurilikAlt->routeName());
 

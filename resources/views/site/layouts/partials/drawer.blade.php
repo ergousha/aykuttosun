@@ -1,6 +1,7 @@
 @php
     use App\Domain\Site\MenuLocation;
     use App\Domain\Site\SiteIcon;
+    use App\Support\Search\SiteSearch;
 @endphp
 {{-- Mobil çekmece menü --}}
 <div class="drawer-bg" id="drawerBg" data-menu-close data-test="menu-backdrop"></div>
@@ -12,6 +13,14 @@
             @include('site.partials.icon', ['icon' => SiteIcon::Close])
         </button>
     </div>
+    <form class="drawer-search" action="/arama" method="get" role="search" aria-label="Menüde arama"
+        data-drawer-search data-test="drawer-search-form">
+        <input class="drawer-search-input" type="search" name="q" maxlength="{{ SiteSearch::MAX_QUERY_LENGTH }}"
+            placeholder="Sitede ara…" aria-label="Menüde ara" autocomplete="off" data-test="drawer-search-input">
+        <button class="icon-btn drawer-search-submit" type="submit" aria-label="Ara" data-test="drawer-search-submit">
+            @include('site.partials.icon', ['icon' => SiteIcon::Search])
+        </button>
+    </form>
     <nav>
         @foreach ($shell->menu(MenuLocation::Drawer) as $item)
             @if ($item->isGroup())

@@ -49,6 +49,7 @@ enum SiteIcon: string implements HasLabel
     case Telegram = 'telegram';
     case X = 'x';
     case Headphones = 'headphones';
+    case Search = 'search';
 
     public function getLabel(): string
     {
@@ -89,6 +90,7 @@ enum SiteIcon: string implements HasLabel
             self::Telegram => 'Telegram',
             self::X => 'X (Twitter)',
             self::Headphones => 'Kulaklık (Sesli Dinle)',
+            self::Search => 'Ara (Büyüteç)',
         };
     }
 
@@ -141,6 +143,7 @@ enum SiteIcon: string implements HasLabel
             self::X => '<path d="M4 4l16 16M20 4 4 20"/>',
             // "Sesli Dinle" (K-C0-02); eski sitede ses oynatıcı yoktu, çizim dili diğer simgelerle aynı.
             self::Headphones => '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',
+            self::Search => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
         };
     }
 }

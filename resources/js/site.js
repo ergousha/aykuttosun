@@ -2,6 +2,7 @@
 // Sayfalar sunucuda çizilir; burada yalnızca etkileşimler bağlanır. Satır içi olay işleyicisi yoktur (katı CSP).
 import { initTheme } from './site/theme.js';
 import { initMenu } from './site/menu.js';
+import { initSearch } from './site/search.js';
 import { initReading } from './site/reading.js';
 import { initFootnotes } from './site/footnotes.js';
 import { initShare } from './site/share.js';
@@ -21,6 +22,7 @@ import { initEtkinlik } from './moduller/etkinlik.js';
 
 initTheme();
 initMenu();
+initSearch();
 initReading();
 initFootnotes();
 initShare();

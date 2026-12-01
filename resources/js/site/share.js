@@ -144,8 +144,13 @@ function shareSheet(title, text, url) {
     closeButton.focus();
 }
 
+export function canonicalUrl() {
+    const link = document.querySelector('link[rel="canonical"]');
+    return link && link.href ? link.href : window.location.href;
+}
+
 export function share(title, text, url) {
-    const target = url || window.location.href;
+    const target = url || canonicalUrl();
     if (navigator.share) {
         navigator.share({ title, text, url: target }).catch((error) => {
             // Kullanıcı vazgeçtiyse bir şey yapılmaz; başka hata olursa sitenin menüsü açılır.

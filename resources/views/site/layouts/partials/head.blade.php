@@ -45,6 +45,12 @@
             /Android/i.test(ua) ?
             'android' :
             'desktop';
+        if (
+            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+            navigator.standalone === true
+        ) {
+            d.dataset.standalone = '1';
+        }
     })(document.documentElement);
 </script>
 <title>{{ $title }}</title>

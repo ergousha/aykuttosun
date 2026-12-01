@@ -102,6 +102,54 @@ Then('WhatsApp, Telegram, X, Facebook, E-posta ve Kopyala seçeneklerini görür
     cy.dt('share-whatsapp').should('have.attr', 'href').and('include', 'https://api.whatsapp.com/send?text=');
 });
 
+Given('ziyaretçi ana sayfayı paylaşım için açar', () => {
+    cy.visit('/?kaynak=test', {
+        onBeforeLoad(win) {
+            Object.defineProperty(win.navigator, 'share', { configurable: true, value: undefined });
+        },
+    });
+});
+
+Then('mobil üst çubukta paylaşım düğmesi görünür ve masaüstünde gizlenir', () => {
+    cy.viewport(1280, 800);
+    cy.dt('header-share').should('not.be.visible');
+    cy.viewport(375, 812);
+    cy.dt('header-share').should('be.visible');
+});
+
+When('ziyaretçi mobil üst çubuktaki paylaşım düğmesine basarsa', () => {
+    cy.dt('header-share').click();
+});
+
+Then('paylaşım menüsü kanonik bağlantı ile açılır', () => {
+    cy.dt('share-sheet').should('be.visible');
+    cy.dt('share-whatsapp')
+        .should('have.attr', 'href')
+        .and('not.include', 'kaynak%3Dtest')
+        .and('not.include', 'kaynak=test');
+});
+
+Given('ziyaretçi ana sayfayı kurulu uygulama kipinde açar', () => {
+    cy.viewport(375, 812);
+    cy.visit('/', {
+        onBeforeLoad(win) {
+            Object.defineProperty(win.navigator, 'share', { configurable: true, value: undefined });
+            Object.defineProperty(win.navigator, 'standalone', { configurable: true, value: true });
+        },
+    });
+});
+
+When('çekmece menüyü açıp Uygulamayı Paylaş düğmesine basarsa', () => {
+    cy.dt('menu-open').click();
+    cy.dt('drawer-app-link').should('not.be.visible');
+    cy.dt('drawer-share-site').should('be.visible').click();
+});
+
+Then('uygulama kurulum bağlantısı gizlenir ve site paylaşım menüsü açılır', () => {
+    cy.dt('share-sheet').should('be.visible');
+    cy.dt('share-whatsapp').should('have.attr', 'href').and('include', 'https://api.whatsapp.com/send?text=');
+});
+
 When('ziyaretçi sesli makaleyi açıp oynatıcıyı başlatır, duraklatır ve sararsa', () => {
     cy.get('@okuyucuVeri').then((veri) => {
         cy.visit(veri.yazilar['Sesli Okuma Yazısı']);

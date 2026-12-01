@@ -420,3 +420,18 @@ test('var olan veritabanında Şiirler üst menüden kalkar ve yan menüde gruba
     expect(linkTexts(siteHtml(), 'nav-header-link'))->toContain('Şiirler')
         ->and(siteHtml())->not->toContain('<p class="drawer-group">Şiirler</p>');
 })->group('TG-APP-20', 'TG-DB-03', 'TG-TST-10');
+
+test('mobil üst çubuk paylaşım düğmesi ve kurulu uygulama (standalone) çekmece paylaşım düğmesi çizilir', function (): void {
+    $html = siteHtml('/');
+
+    expect($html)
+        ->toContain("d.dataset.standalone = '1'")
+        ->toContain('data-share')
+        ->toContain('data-test="header-share"')
+        ->toContain('share-ic-default')
+        ->toContain('share-ic-ios')
+        ->toContain('class="drawer-app hide-standalone"')
+        ->toContain('data-test="drawer-app-link"')
+        ->toContain('data-share-site')
+        ->toContain('data-test="drawer-share-site"');
+})->group('TG-APP-20', 'TG-TST-10');

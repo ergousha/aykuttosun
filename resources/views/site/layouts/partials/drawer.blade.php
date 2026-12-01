@@ -29,6 +29,9 @@
                     data-test="drawer-link">{{ $child->label }}</a>
             @endforeach
         @endforeach
-        <a class="drawer-app" href="/uygulama" data-test="drawer-app-link">📱 Telefona uygulama olarak ekle</a>
+        <a class="drawer-app hide-standalone" href="/uygulama" data-test="drawer-app-link">📱 Telefona uygulama olarak
+            ekle</a>
+        <button class="drawer-app drawer-app-share show-standalone" type="button" data-share-site
+            data-test="drawer-share-site">@include('site.partials.icon', ['icon' => SiteIcon::Share])Uygulamayı Paylaş</button>
     </nav>
 </aside>

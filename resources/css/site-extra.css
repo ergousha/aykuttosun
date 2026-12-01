@@ -336,8 +336,89 @@ a.card.event-row {
     background: var(--navy2);
 }
 
+/* Kurulu uygulama (PWA standalone) görünürlüğü: Android/masaüstü media sorgusu ve iOS navigator.standalone uyumu. */
+.show-standalone {
+    display: none;
+}
+
+.drawer-app-share {
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.drawer-app-share:focus-visible {
+    outline: 2px solid var(--navy);
+    outline-offset: 2px;
+}
+
+html[data-standalone='1'] .hide-standalone {
+    display: none !important;
+}
+
+html[data-standalone='1'] .show-standalone {
+    display: block;
+}
+
+html[data-standalone='1'] .drawer-app-share.show-standalone {
+    display: inline-flex;
+}
+
+@media (display-mode: standalone) {
+    .show-standalone {
+        display: block;
+    }
+
+    .drawer-app-share.show-standalone {
+        display: inline-flex;
+    }
+}
+
+/* Mobil üst çubuk paylaşım düğmesi (iOS'ta iOS paylaş simgesi, diğer cihazlarda standart paylaş simgesi). */
+.share-btn .share-ic-default {
+    display: inline-flex;
+}
+
+.share-btn .share-ic-ios {
+    display: none;
+}
+
+html[data-os='ios'] .share-btn .share-ic-default {
+    display: none;
+}
+
+html[data-os='ios'] .share-btn .share-ic-ios {
+    display: inline-flex;
+}
+
+@media (width < 1080px) {
+    .brand .brand-logo {
+        max-width: calc(100vw - 172px);
+        object-fit: contain;
+    }
+}
+
+@media (width < 420px) {
+    .brand .brand-logo {
+        height: 44px;
+        max-width: calc(100vw - 168px);
+    }
+}
+
 /* 10 öğeli masaüstü üst menüsü 1080 px ve üzeri tüm genişliklerde 1240 px kap içinde taşmadan tek satıra sığsın (site.css değiştirilmez). */
 @media (width >=1080px) {
+    .share-btn {
+        display: none;
+    }
+
     .topbar-in {
         gap: 10px;
     }

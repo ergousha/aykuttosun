@@ -22,3 +22,15 @@
       | baslangic | sonraki |
       | açık      | koyu    |
       | koyu      | açık    |
+
+  Senaryo: Üst menüdeki arama kutusu tıklanınca açılır, kapanır ve arama sonuçlarına gider
+    Diyelim ki ziyaretçi ana sayfayı açar
+    Eğer ki üst çubuktaki arama düğmesine basarsa
+    O zaman üst çubuk arama kutusu açılır ve odaklanır
+    Eğer ki Escape ile arama kutusunu kapatıp tekrar açarak "sabır" ararsa
+    O zaman arama sayfasında "sabır" sorgusuyla sonuç sayfası açılır
+
+  Senaryo: Mobil çekmece menüden arama yapılabilir
+    Diyelim ki ziyaretçi ana sayfayı mobil genişlikte açar
+    Eğer ki çekmece menüdeki arama kutusundan "tefekkür" ararsa
+    O zaman arama sayfasında "tefekkür" sorgusuyla sonuç sayfası açılır

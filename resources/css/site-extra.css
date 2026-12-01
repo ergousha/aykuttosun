@@ -482,24 +482,161 @@ html[data-os='ios'] .share-btn .share-ic-ios {
     display: inline-flex;
 }
 
+/* Üst çubukta yana açılan arama kutusu ve mobil çekmece menü araması (site.css değiştirilmez). */
+.topbar-in {
+    position: relative;
+}
+
+.header-search {
+    position: absolute;
+    inset: 8px 10px;
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 4px 0 12px;
+    border-radius: 12px;
+    border: 1px solid rgb(212 175 106 / 45%);
+    background: var(--navy);
+    color: #fbf3df;
+    box-shadow: 0 10px 28px rgb(6 19 31 / 35%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: scaleX(0.2);
+    transform-origin: right center;
+    transition:
+        opacity 0.18s ease,
+        transform 0.2s ease,
+        visibility 0s linear 0.2s;
+}
+
+.header-search.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: scaleX(1);
+    transition:
+        opacity 0.18s ease,
+        transform 0.2s ease,
+        visibility 0s linear 0s;
+}
+
+.header-search-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: #fbf3df;
+    font: inherit;
+    font-size: 0.96rem;
+    padding: 0 6px;
+}
+
+.header-search-input::placeholder {
+    color: #d9cfbb;
+    opacity: 1;
+}
+
+.header-search-input:focus-visible {
+    outline: 2px solid var(--gold2);
+    outline-offset: -2px;
+    border-radius: 8px;
+}
+
+.header-search .icon-btn {
+    color: #f3e9d2;
+    flex: none;
+}
+
+.header-search .icon-btn:focus-visible {
+    outline: 2px solid var(--gold2);
+    outline-offset: -2px;
+}
+
+.drawer-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.drawer-search-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.95rem;
+}
+
+.drawer-search-input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+.drawer-search-input:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 1px;
+}
+
+.drawer-search-submit {
+    flex: none;
+    color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .header-search {
+        transition: none;
+    }
+}
+
 @media (width < 1080px) {
+    .topbar-in {
+        gap: 6px;
+    }
+
+    .top-actions {
+        gap: 2px;
+    }
+
     .brand .brand-logo {
-        max-width: calc(100vw - 172px);
+        max-width: calc(100vw - 216px);
         object-fit: contain;
     }
 }
 
 @media (width < 420px) {
+    .topbar-in {
+        padding: 8px;
+        gap: 4px;
+    }
+
+    .top-actions {
+        gap: 0;
+    }
+
     .brand .brand-logo {
-        height: 44px;
-        max-width: calc(100vw - 168px);
+        height: 42px;
+        max-width: calc(100vw - 200px);
     }
 }
 
-/* 10 öğeli masaüstü üst menüsü 1080 px ve üzeri tüm genişliklerde 1240 px kap içinde taşmadan tek satıra sığsın (site.css değiştirilmez). */
+/* Masaüstü üst menüsü 1080 px ve üzeri tüm genişliklerde 1240 px kap içinde taşmadan tek satıra sığsın (site.css değiştirilmez). */
 @media (width >=1080px) {
     .share-btn {
         display: none;
+    }
+
+    .header-search {
+        inset: 8px 12px 8px auto;
+        width: min(520px, calc(100% - 200px));
     }
 
     .topbar-in {

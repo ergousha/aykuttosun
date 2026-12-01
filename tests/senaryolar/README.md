@@ -193,6 +193,8 @@ yazılır.
 | `site-baslik-ici`, `site-ust-eylemler`, `header-share`, `drawer-share-site` | Site üst çubuğu iç kapsayıcısı (`.topbar-in`), sağ eylem düğmeleri, mobil üst çubuk paylaşım düğmesi ve kurulu uygulama çekmece paylaşım düğmesi | E-D |
 | `etkinlik-eylemler`, `etkinlik-paylas` | Etkinlik detay sayfası eylem satırı ve içerik içi paylaşım düğmesi | E-D |
 | `dipnot-ref`, `dipnot-baloncuk`, `dipnot-baloncuk-baslik`, `dipnot-baloncuk-icerik`, `dipnot-baloncuk-kapat` | Metin içi dipnot göndermesi ve sayfa içi dipnot baloncuğu | E-D |
+| `header-search-open`, `header-search-form`, `header-search-input`, `header-search-submit`, `header-search-close` | Üst çubukta yana açılan arama düğmesi, katmanı, giriş alanı, gönder ve kapat düğmeleri | E-D |
+| `drawer-search-form`, `drawer-search-input`, `drawer-search-submit` | Mobil çekmece menüdeki arama formu, giriş alanı ve gönder düğmesi | E-D |
 | `iletisim-okul`, `iletisim-aykut`, `iletisim-kanali` | İletişim (/iletisim): Tefekkür Denizi İrfan Okulu ve Aykut Tosun sütunları, kanal bağlantısı | C7 |
 | `uygulama-sekmesi`, `uygulama-adimlari-ios`, `uygulama-adimlari-android`, `uygulama-adimlari-bilgisayar` | Uygulama rehberi (/uygulama): platform sekme düğmesi, platformun adım kartı | C7 |
 | `uygulama-yukle`, `uygulama-paylas` | Uygulama rehberi: "Uygulamayı Yükle" (yalnızca tarayıcı destekliyorsa görünür), "Bu bağlantıyı paylaş" | C7 |

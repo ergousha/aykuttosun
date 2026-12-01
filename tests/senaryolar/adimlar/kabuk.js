@@ -54,3 +54,37 @@ Then('tema tercihi hatırlanır', () => {
         });
     });
 });
+
+When('üst çubuktaki arama düğmesine basarsa', () => {
+    cy.dt('header-search-form').should('not.be.visible');
+    cy.dt('header-search-open').should('have.attr', 'aria-expanded', 'false').click();
+});
+
+Then('üst çubuk arama kutusu açılır ve odaklanır', () => {
+    cy.dt('header-search-form').should('be.visible').and('not.have.attr', 'inert');
+    cy.dt('header-search-open').should('have.attr', 'aria-expanded', 'true');
+    cy.dt('header-search-input').should('be.focused');
+});
+
+When('Escape ile arama kutusunu kapatıp tekrar açarak {string} ararsa', (sorgu) => {
+    cy.document().trigger('keydown', { key: 'Escape' });
+    cy.dt('header-search-form').should('not.be.visible').and('have.attr', 'inert');
+    cy.dt('header-search-open').should('have.attr', 'aria-expanded', 'false').click();
+    cy.dt('header-search-input').clear().type(`${sorgu}{enter}`);
+});
+
+Given('ziyaretçi ana sayfayı mobil genişlikte açar', () => {
+    cy.viewport(375, 812);
+    cy.visit('/');
+});
+
+When('çekmece menüdeki arama kutusundan {string} ararsa', (sorgu) => {
+    cy.dt('menu-open').click();
+    cy.dt('drawer-search-input').should('be.visible').clear().type(sorgu);
+    cy.dt('drawer-search-submit').click();
+});
+
+Then('arama sayfasında {string} sorgusuyla sonuç sayfası açılır', (sorgu) => {
+    cy.location('pathname').should('eq', '/arama');
+    cy.location('search').should('include', `q=${encodeURIComponent(sorgu)}`);
+});

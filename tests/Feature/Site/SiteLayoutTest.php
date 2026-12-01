@@ -8,6 +8,7 @@ use App\Domain\Site\ContactChannelType;
 use App\Domain\Site\ContactGroup;
 use App\Domain\Site\MenuLinkType;
 use App\Domain\Site\MenuLocation;
+use App\Domain\Site\SiteIcon;
 use App\Models\ContactChannel;
 use App\Models\Menu;
 use App\Models\MenuItem;
@@ -435,3 +436,25 @@ test('mobil üst çubuk paylaşım düğmesi ve kurulu uygulama (standalone) çe
         ->toContain('data-share-site')
         ->toContain('data-test="drawer-share-site"');
 })->group('TG-APP-20', 'TG-TST-10');
+
+test('üst çubukta yana açılan arama kutusu ve mobil çekmecede arama formu çizilir', function (): void {
+    $html = siteHtml('/');
+
+    expect($html)
+        ->toContain('data-test="header-search-open"')
+        ->toContain('aria-controls="siteSearch"')
+        ->toContain('id="siteSearch"')
+        ->toContain('action="/arama"')
+        ->toContain('role="search"')
+        ->toContain('aria-label="Site içi arama"')
+        ->toContain('inert')
+        ->toContain('data-test="header-search-input"')
+        ->toContain('data-test="header-search-submit"')
+        ->toContain('data-test="header-search-close"')
+        ->toContain('data-test="drawer-search-form"')
+        ->toContain('aria-label="Menüde arama"')
+        ->toContain('data-test="drawer-search-input"')
+        ->toContain('data-test="drawer-search-submit"')
+        ->and(SiteIcon::Search->getLabel())->toBe('Ara (Büyüteç)')
+        ->and(SiteIcon::Search->svg())->toContain('<circle');
+})->group('TG-APP-20', 'TG-APP-22', 'TG-TST-10');

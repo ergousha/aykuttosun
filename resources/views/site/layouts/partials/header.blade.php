@@ -1,6 +1,7 @@
 @php
     use App\Domain\Site\MenuLocation;
     use App\Domain\Site\SiteIcon;
+    use App\Support\Search\SiteSearch;
     $logoSize = $shell->logoSize();
 @endphp
 <header class="topbar" id="topbar" data-test="site-baslik">
@@ -19,6 +20,10 @@
             @endforeach
         </nav>
         <div class="top-actions" data-test="site-ust-eylemler">
+            <button class="icon-btn search-toggle" id="searchBtn" type="button" aria-label="Sitede ara"
+                aria-expanded="false" aria-controls="siteSearch" data-search-open data-test="header-search-open">
+                @include('site.partials.icon', ['icon' => SiteIcon::Search])
+            </button>
             <button class="icon-btn" id="themeBtn" type="button" aria-label="Koyu / açık tema" data-theme-toggle
                 data-test="tema-dugmesi">
                 @include('site.partials.icon', ['icon' => SiteIcon::Moon])
@@ -36,5 +41,19 @@
                 @include('site.partials.icon', ['icon' => SiteIcon::Menu])
             </button>
         </div>
+        <form class="header-search" id="siteSearch" action="/arama" method="get" role="search"
+            aria-label="Site içi arama" inert data-header-search data-test="header-search-form">
+            <input class="header-search-input" type="search" name="q"
+                maxlength="{{ SiteSearch::MAX_QUERY_LENGTH }}" placeholder="Sitede ara…" aria-label="Aranacak kelime"
+                autocomplete="off" data-header-search-input data-test="header-search-input">
+            <button class="icon-btn header-search-submit" type="submit" aria-label="Ara"
+                data-test="header-search-submit">
+                @include('site.partials.icon', ['icon' => SiteIcon::Search])
+            </button>
+            <button class="icon-btn header-search-close" type="button" aria-label="Aramayı kapat" data-search-close
+                data-test="header-search-close">
+                @include('site.partials.icon', ['icon' => SiteIcon::Close])
+            </button>
+        </form>
     </div>
 </header>

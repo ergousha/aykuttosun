@@ -45,8 +45,9 @@ test('içerik sayfası önbellekten sunulsa da (HIT) her açılışta sayılır'
     expect(views(ContentType::Makale, $article->id))->toBe(3)
         ->and($row->day->toDateString())->toBe(Carbon::now('Europe/Istanbul')->toDateString())
         ->and($row->listens)->toBe(0)
+        ->and($row->likes)->toBe(0)
         // Kişisel veri kolonu yok (IP, çerez, kullanıcı aracısı).
-        ->and(array_keys($row->getAttributes()))->toBe(['id', 'content_type', 'content_id', 'day', 'views', 'listens']);
+        ->and(array_keys($row->getAttributes()))->toBe(['id', 'content_type', 'content_id', 'day', 'views', 'listens', 'likes']);
 })->group('TG-APP-25', 'TG-APP-24');
 
 test('sayaç çerez yazmaz, oturum açmaz; sayaç CachePublicPage\'in önündedir', function (): void {

@@ -4,6 +4,9 @@
 --}}
 @php use App\Domain\Site\SiteIcon; @endphp
 <figure class="soz" data-soz data-test="soz-karti">
+    <button type="button" class="icon-btn soz-begen" data-soz-begen="{{ $saying->id }}"
+        data-begen-url="{{ route('site.begen', ['id' => $saying->id], false) }}" aria-pressed="false"
+        aria-label="Sözü beğen" data-test="soz-begen">@include('site.partials.icon', ['icon' => SiteIcon::Heart])</button>
     <blockquote data-test="soz-metni">{{ $saying->text }}</blockquote>
     <x-site.sesli-dinle :record="$saying" baslik="Söz" class="soz-dinle" />
     <div class="act">

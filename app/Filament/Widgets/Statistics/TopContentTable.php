@@ -39,8 +39,8 @@ class TopContentTable extends TableWidget
             ->records(fn (): array => $this->rows())
             ->paginated(false)
             ->emptyStateHeading('Bu dönemde kayıt yok')
-            ->emptyStateDescription('Ziyaretçiler içerik açtıkça burada görünür.')
-            ->extraAttributes(['data-test' => 'istatistik-'.$this->group])
+            ->emptyStateDescription($metric === 'likes' ? 'Ziyaretçiler sözleri beğendikçe burada görünür.' : 'Ziyaretçiler içerik açtıkça burada görünür.')
+            ->extraAttributes(['data-test' => 'istatistik-'.str_replace('_', '-', $this->group)])
             ->columns([
                 TextColumn::make('rank')->label('#')->width('3rem'),
                 TextColumn::make('title')
@@ -48,7 +48,11 @@ class TopContentTable extends TableWidget
                     ->description(fn (array $record): string => $record['type_label'])
                     ->wrap(),
                 TextColumn::make($metric)
-                    ->label($metric === 'listens' ? 'Dinlenme' : 'Okunma')
+                    ->label(match ($metric) {
+                        'listens' => 'Dinlenme',
+                        'likes' => 'Beğeni',
+                        default => 'Okunma',
+                    })
                     ->alignEnd()
                     ->formatStateUsing(static fn (int $state): string => (string) Number::format($state, locale: 'tr')),
             ]);
@@ -69,6 +73,7 @@ class TopContentTable extends TableWidget
                 'type_label' => $row->type->label(),
                 'views' => $row->views,
                 'listens' => $row->listens,
+                'likes' => $row->likes,
             ];
         }
 

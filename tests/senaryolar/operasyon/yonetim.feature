@@ -39,3 +39,11 @@
     Eğer ki yönetici panele giriş yaparsa
     Ve yönetici istatistikler ekranını açarsa
     O zaman en çok okunan yazılarda "Sabır Üzerine" 2 okunmayla görünür
+
+  @TG-APP-25
+  Senaryo: Yönetici en çok beğenilen sözleri görür
+    Diyelim ki "Kalp Allah’ın nazargâhıdır." sözü bu hafta 4 kez beğenilmiş
+    Ve "Sabır vuslatın anahtarıdır." sözü bu hafta 1 kez beğenilmiş
+    Ve yönetici panele giriş yapmış
+    Eğer ki yönetici istatistikler ekranını açarsa
+    O zaman en çok beğenilen sözler "Kalp Allah’ın nazargâhıdır.", "Sabır vuslatın anahtarıdır." sırasıyla görünür

@@ -93,6 +93,7 @@ class Statistics extends BaseDashboard
             TopContentTable::make(['group' => 'siirler']),
             TopContentTable::make(['group' => 'risaleler']),
             TopContentTable::make(['group' => 'dinlenenler']),
+            TopContentTable::make(['group' => 'begenilen_sozler']),
             TopContentTable::make(['group' => 'diger']),
         ];
     }

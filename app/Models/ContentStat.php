@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $day
  * @property int $views
  * @property int $listens
+ * @property int $likes
  */
 #[Table(name: 'content_stats_daily')]
 #[WithoutTimestamps]
@@ -37,6 +38,7 @@ class ContentStat extends Model
             'day' => 'date',
             'views' => 'integer',
             'listens' => 'integer',
+            'likes' => 'integer',
         ];
     }
 }

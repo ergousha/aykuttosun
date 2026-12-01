@@ -66,7 +66,8 @@ test('dinleme isteği gün toplamını artırır; yanıt gövdesiz 204, no-store
     expect($row->content_type)->toBe(ContentType::Makale)
         ->and($row->day->toDateString())->toBe(Carbon::now('Europe/Istanbul')->toDateString())
         ->and($row->views)->toBe(0)
-        ->and(array_keys($row->getAttributes()))->toBe(['id', 'content_type', 'content_id', 'day', 'views', 'listens']);
+        ->and($row->likes)->toBe(0)
+        ->and(array_keys($row->getAttributes()))->toBe(['id', 'content_type', 'content_id', 'day', 'views', 'listens', 'likes']);
 })->group('TG-APP-25', 'TG-APP-21');
 
 test('gün İstanbul saatine göre ayrılır; artırma tek satırda toplanır', function (): void {

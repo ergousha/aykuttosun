@@ -149,6 +149,12 @@ final class MakaleSeeder extends ScenarioSeeder
             $blocks[] = ['type' => 'arabic', 'data' => ['text' => $item['arapca']]];
         }
 
+        foreach (is_array($item['dipnotlar'] ?? null) ? $item['dipnotlar'] : [] as $footnote) {
+            if (is_array($footnote) && is_int($footnote['no'] ?? null) && is_string($footnote['metin'] ?? null)) {
+                $blocks[] = ['type' => 'footnote', 'data' => ['number' => $footnote['no'], 'text' => $footnote['metin']]];
+            }
+        }
+
         return $blocks;
     }
 

@@ -196,3 +196,77 @@ Then('önceki makale bağlantısıyla ilk makaleye döner', () => {
     });
     cy.contains('Birinci Okuma Yazısı').should('be.visible');
 });
+
+Given('dipnotlu yayında bir makale var', () => {
+    const govde = [
+        'Kalbin huzuru sabır[1] ve şükür[2] ile korunur; sabrın tekrar hatırlanması[1] gerekir.',
+        UZUN_GOVDE,
+    ].join('\n\n');
+
+    cy.tohumla('makale', {
+        yazilar: [
+            {
+                baslik: 'Dipnotlu Okuma Yazısı',
+                tarih: '2026-11-22',
+                govde,
+                dipnotlar: [
+                    { no: 1, metin: '**Kuşeyrî**, *er-Risâle*, sabır bahsi.' },
+                    { no: 2, metin: 'Şükür nimeti vereni bilmektir.' },
+                ],
+            },
+        ],
+    }).then((veri) => {
+        cy.wrap(veri).as('okuyucuVeri');
+    });
+});
+
+When('ziyaretçi dipnotlu makalede ilk dipnot numarasına basarsa', () => {
+    cy.get('@okuyucuVeri').then((veri) => {
+        cy.visit(veri.yazilar['Dipnotlu Okuma Yazısı']);
+    });
+    cy.dt('yazi-okuma').should('be.visible');
+    cy.window().then((win) => {
+        cy.wrap(win.scrollY).as('dipnotOncekiScroll');
+    });
+    cy.dt('dipnot-ref').first().click({ scrollBehavior: false });
+});
+
+Then('dipnot baloncuğu sayfa kaymadan biçimli metinle ve dönüş oku olmadan açılır', () => {
+    cy.dt('dipnot-baloncuk').should('be.visible');
+    cy.location('hash').should('eq', '');
+    cy.dt('dipnot-baloncuk-baslik').should('contain', 'Dipnot 1');
+    cy.dt('dipnot-baloncuk-icerik')
+        .should('contain', 'Kuşeyrî')
+        .and('contain', 'er-Risâle')
+        .and('not.contain', '↩')
+        .then(($icerik) => {
+            expect($icerik[0].innerHTML).to.include('<strong>Kuşeyrî</strong>').and.include('<em>er-Risâle</em>');
+        });
+    cy.get('@dipnotOncekiScroll').then((onceki) => {
+        cy.window().then((win) => {
+            expect(Math.abs(win.scrollY - onceki)).to.be.lessThan(40);
+        });
+    });
+    cy.dt('dipnot-baloncuk').then(($pop) => {
+        const rect = $pop[0].getBoundingClientRect();
+        cy.window().then((win) => {
+            expect(rect.left).to.be.at.least(0);
+            expect(rect.right).to.be.at.most(win.innerWidth + 1);
+            expect(rect.top).to.be.at.least(0);
+            expect(rect.bottom).to.be.at.most(win.innerHeight + 1);
+        });
+    });
+});
+
+Then('Escape veya kapat düğmesi ile dipnot baloncuğu kapanır', () => {
+    cy.document().trigger('keydown', { key: 'Escape' });
+    cy.dt('dipnot-baloncuk').should('not.be.visible');
+});
+
+Then('aynı dipnota yapılan ikinci gönderme de baloncuğu açar', () => {
+    cy.dt('dipnot-ref').eq(2).click();
+    cy.dt('dipnot-baloncuk').should('be.visible');
+    cy.dt('dipnot-baloncuk-icerik').should('contain', 'Kuşeyrî');
+    cy.dt('dipnot-baloncuk-kapat').click();
+    cy.dt('dipnot-baloncuk').should('not.be.visible');
+});

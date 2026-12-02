@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * Özet ekranının sayı kutuları (TG-APP-05). Her sayı 60 saniye önbellekte tutulur (CACHE_TTL); kendiliğinden
- * yenileme (polling) kapalıdır: açık bırakılan sekme 30 dakikalık hareketsizlik sınırını (TG-SEC-04) aşmasın.
+ * yenileme (polling) kapalıdır: açık bırakılan sekme 12 saatlik (720 dk) hareketsizlik sınırını (TG-SEC-04) aşmasın.
  *
  * Yönetici: etkin kullanıcı, bugünkü işlem ve son 24 saatteki başarısız giriş sayısı. Editör: bugünkü kendi
  * işlemleri. Dalga D3 içerik sayılarını stats() listesine ekler (cachedCount ile).

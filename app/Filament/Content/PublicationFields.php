@@ -62,14 +62,13 @@ final class PublicationFields
     }
 
     /**
-     * Mevcut durumdan gidilebilen durumlar (mevcut durum dahil); yeni kayıtta Taslak'tan.
+     * Mevcut fiilî durumdan gidilebilen durumlar (fiilî durum dahil); yeni kayıtta Taslak'tan.
      *
      * @return array<string, string>
      */
     public static function statusOptions(?Model $record): array
     {
-        $current = $record?->getAttribute('status');
-        $from = $current instanceof ContentStatus ? $current : (ContentStatus::tryFrom(is_string($current) ? $current : '') ?? ContentStatus::Draft);
+        $from = self::effectiveStatus($record);
         $options = [];
 
         foreach (app(PublicationStateMachine::class)->allowedTargets($from) as $status) {
@@ -77,6 +76,26 @@ final class PublicationFields
         }
 
         return $options;
+    }
+
+    /**
+     * Panelde gösterilecek fiilî yayın durumu (tarihi gelmiş Zamanlanmış → Yayında); yeni kayıtta Taslak.
+     */
+    public static function effectiveStatus(?Model $record): ContentStatus
+    {
+        if ($record instanceof Model && method_exists($record, 'effectiveStatus')) {
+            $effective = $record->effectiveStatus();
+
+            if ($effective instanceof ContentStatus) {
+                return $effective;
+            }
+        }
+
+        $current = $record?->getAttribute('status');
+
+        return $current instanceof ContentStatus
+            ? $current
+            : (ContentStatus::tryFrom(is_string($current) ? $current : '') ?? ContentStatus::Draft);
     }
 
     private static function selected(mixed $state): ?ContentStatus

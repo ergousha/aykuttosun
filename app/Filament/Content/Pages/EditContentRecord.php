@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Content\Pages;
 
 use App\Filament\Content\Concerns\MapsPublicationErrors;
+use App\Filament\Content\PublicationFields;
 use App\Filament\Content\RevisionHistoryAction;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -62,6 +63,11 @@ abstract class EditContentRecord extends EditRecord
             unset($data[$attribute]);
         }
 
+        // Panelde fiilî yayın durumu gösterilir (tarihi gelmiş Zamanlanmış → Yayında): liste tablosuyla tutarlılık.
+        if (array_key_exists('status', $data)) {
+            $data['status'] = PublicationFields::effectiveStatus($this->getRecord())->value;
+        }
+
         return $data;
     }
 
@@ -74,13 +80,16 @@ abstract class EditContentRecord extends EditRecord
     }
 
     /**
-     * Kısa adres kayıtta HasTurkishSlug ile normalleştirilir; alan yenilenir ki editör gerçek adresi hemen görsün
-     * (K-CD-10).
+     * Kısa adres (HasTurkishSlug) ile yayın durumu ve tarihi (PublicationStateMachine) kayıtta normalleştirilebilir;
+     * alanlar yenilenir ki editör kaydedilen gerçek değerleri hemen görsün (K-CD-10).
      */
     protected function afterSave(): void
     {
-        if (array_key_exists('slug', $this->getRecord()->getAttributes())) {
-            $this->refreshFormData(['slug']);
+        $attributes = $this->getRecord()->getAttributes();
+        $fields = array_values(array_intersect(['slug', 'status', 'published_at'], array_keys($attributes)));
+
+        if ($fields !== []) {
+            $this->refreshFormData($fields);
         }
     }
 }

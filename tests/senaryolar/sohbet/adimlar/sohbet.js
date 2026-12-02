@@ -161,6 +161,7 @@ Then('sayfada gömülü oynatıcı yoktur', () => {
 
 Then('yayındaki seriyi listede görür', () => {
     cy.dt('sohbet-listesi').should('be.visible').and('contain', SERILER['oynatma listesi olan'].baslik);
+    cy.dt('sohbet-karti-dugme').should('be.visible').and('have.class', 'btn-gold');
 });
 
 Then('taslaktaki seriyi listede görmez', () => {

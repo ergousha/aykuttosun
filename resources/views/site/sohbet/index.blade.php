@@ -22,13 +22,16 @@
             @if ($series->isEmpty())
                 <p class="center muted" data-test="sohbet-yok">Yayında sohbet serisi henüz yok.</p>
             @else
-                <div class="grid g2" data-test="sohbet-listesi">
+                <div class="grid g2 card-grid" data-test="sohbet-listesi">
                     @foreach ($series as $item)
                         <a class="card" href="{{ $item->path() }}" data-test="sohbet-karti">
                             <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::PlayTriangle])</div>
                             <h2>{{ $item->title }}</h2>
                             <p>{{ $item->excerpt() }}</p>
-                            <span class="more">Sohbet sayfasına git @include('site.partials.icon', ['icon' => SiteIcon::Arrow])</span>
+                            <div class="card-btns">
+                                <span class="btn btn-gold sm"
+                                    data-test="sohbet-karti-dugme">@include('site.partials.icon', ['icon' => SiteIcon::Headphones])Sohbet sayfasına git</span>
+                            </div>
                         </a>
                     @endforeach
                 </div>

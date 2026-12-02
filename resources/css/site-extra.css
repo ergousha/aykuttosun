@@ -363,6 +363,25 @@ a.card.event-row {
     margin-top: 16px;
 }
 
+/* Kart düğme düzeni: /yazilar, /sohbetler ve /podcastler kartlarında düğmeleri .book-btns gibi kartın altına hizalar. */
+.card-grid .card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.card-grid .card-btns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 12px;
+}
+
+.card-grid .card-btns .btn {
+    margin-top: 0;
+}
+
 /* İndirme bağlantısı paragrafı (PDF olarak indir) */
 .download-row {
     margin-top: 24px;

@@ -49,16 +49,16 @@ function panelRequestWithSession(string $id): TestResponse
     }
 }
 
-test('oturum çerezi Secure, HttpOnly, SameSite=Lax ve 30 dk', function (): void {
+test('oturum çerezi Secure, HttpOnly, SameSite=Lax ve 12 saat (720 dk)', function (): void {
     $response = $this->get('/panel/login')->assertOk();
     $cookie = $response->getCookie(config('session.cookie'), decrypt: false);
 
-    expect(config('session.lifetime'))->toBe(30)
+    expect(config('session.lifetime'))->toBe(720)
         ->and(config('session.expire_on_close'))->toBeFalse()
         ->and($cookie?->isSecure())->toBeTrue()
         ->and($cookie?->isHttpOnly())->toBeTrue()
         ->and($cookie?->getSameSite())->toBe('lax')
-        ->and($cookie?->getMaxAge())->toBe(30 * 60);
+        ->and($cookie?->getMaxAge())->toBe(720 * 60);
 })->group('TG-SEC-04');
 
 test('Secure varsayılanı yalnızca local ortamda kapalıdır', function (string $env, bool $secure): void {
@@ -97,17 +97,17 @@ test('girişte oturum kimliği yenilenir', function (): void {
     $this->assertAuthenticated();
 })->group('TG-SEC-04');
 
-test('30 dk hareketsizlikte oturum kapanır', function (): void {
+test('12 saat (720 dk) hareketsizlikte oturum kapanır', function (): void {
     $user = User::factory()->editor()->create();
     $id = databaseSessionFor($user);
 
     panelRequestWithSession($id)->assertOk();
 
-    $this->travel(29)->minutes();
+    $this->travel(719)->minutes();
     panelRequestWithSession($id)->assertOk();
 
-    // Her istek süreyi yeniler; son istekten 31 dk sonra oturum geçersizdir.
-    $this->travel(31)->minutes();
+    // Her istek süreyi yeniler; son istekten 721 dk sonra oturum geçersizdir.
+    $this->travel(721)->minutes();
     panelRequestWithSession($id)->assertRedirect('/panel/login');
 })->group('TG-SEC-04');
 

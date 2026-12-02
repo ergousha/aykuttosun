@@ -61,6 +61,62 @@ test('durum seçimi yalnızca durum makinesinin izin verdiği hedefleri gösteri
     expect($archived->refresh()->status)->toBe(ContentStatus::Archived);
 })->group('TG-APP-02');
 
+test('tarihi gelmiş zamanlanmış kayıt düzenleme formunda Yayında görünür ve geçmiş tarihle kaydedilebilir', function (): void {
+    Carbon::setTestNow('2026-11-24 10:00:00');
+    $due = kitArticle([
+        'title' => 'Vakti gelmiş içerik',
+        'status' => ContentStatus::Scheduled,
+        'published_at' => Carbon::now()->addHour(),
+    ]);
+
+    Carbon::setTestNow('2026-11-24 12:00:00');
+
+    expect($due->effectiveStatus())->toBe(ContentStatus::Published)
+        ->and(PublicationFields::statusOptions($due))->toBe([
+            'published' => 'Yayında',
+            'draft' => 'Taslak',
+            'scheduled' => 'Zamanlanmış',
+            'archived' => 'Arşiv',
+        ]);
+
+    Livewire::test(EditTestArticle::class, ['record' => $due->getRouteKey()])
+        ->assertFormSet(['status' => 'published'])
+        ->assertFormFieldExists('status', fn (Select $field): bool => array_keys($field->getOptions()) === ['published', 'draft', 'scheduled', 'archived'])
+        ->fillForm(['published_at' => '2026-11-24 13:30'])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertFormSet(['status' => 'published']);
+
+    expect($due->refresh()->status)->toBe(ContentStatus::Published)
+        ->and($due->published_at?->toDateTimeString())->toBe('2026-11-24 10:30:00');
+})->group('TG-APP-02', 'TG-TST-10');
+
+test('düzenleme sayfasında kaydetme sonrası durum makinesinin güncellediği durum ve tarih forma yansır', function (): void {
+    Carbon::setTestNow('2026-11-24 12:00:00');
+    $draft = kitArticle(['title' => 'İleri tarihli yayında']);
+
+    Livewire::test(EditTestArticle::class, ['record' => $draft->getRouteKey()])
+        ->fillForm(['status' => 'published', 'published_at' => '2026-11-25 15:00'])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertSet('data.status', 'scheduled')
+        ->assertSet('data.published_at', '2026-11-25 15:00')
+        ->assertFormSet(['status' => 'scheduled']);
+
+    expect($draft->refresh()->status)->toBe(ContentStatus::Scheduled)
+        ->and($draft->published_at?->toDateTimeString())->toBe('2026-11-25 12:00:00');
+
+    // Tarihsiz Yayında kaydında otomatik atanan tarih de formda İstanbul saatiyle görünür.
+    $immediate = kitArticle(['title' => 'Tarihsiz yayında']);
+
+    Livewire::test(EditTestArticle::class, ['record' => $immediate->getRouteKey()])
+        ->fillForm(['status' => 'published', 'published_at' => null])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertSet('data.status', 'published')
+        ->assertSet('data.published_at', '2026-11-24 15:00');
+})->group('TG-APP-02', 'TG-TST-10');
+
 test('yayın kuralı ihlalinin Türkçe iletisi alanın altında görünür ve kayıt yazılmaz', function (): void {
     Livewire::test(CreateTestArticle::class)
         ->fillForm(['title' => 'Geçmişe zamanlama', 'status' => 'scheduled', 'published_at' => Carbon::now()->subHour()])

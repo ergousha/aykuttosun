@@ -149,6 +149,26 @@ test('âyet düzenleme sayfasında önizleme, sürüm geçmişi ve geri alma var
         ->and($verse->revisions()->reorder()->latest('version')->first()->event)->toBe('restored');
 })->group('TG-APP-03', 'TG-APP-04');
 
+test('tarihi gelmiş zamanlanmış âyet hem listede hem düzenleme sayfasında Yayında görünür', function (): void {
+    $this->actingAs($this->editor);
+    $verse = WisdomFactory::verse('Zamanlanmış âyet meali.', 'Bakara Sûresi, 255', [
+        'status' => ContentStatus::Scheduled,
+        'published_at' => Carbon::now()->addHour(),
+    ]);
+
+    $this->travel(2)->hours();
+
+    Livewire::test(ListVerses::class)
+        ->assertTableColumnStateSet('status', ContentStatus::Published, $verse);
+
+    Livewire::test(EditVerse::class, ['record' => $verse->getRouteKey()])
+        ->assertFormSet(['status' => ContentStatus::Published->value])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($verse->refresh()->status)->toBe(ContentStatus::Published);
+})->group('TG-APP-02', 'TG-TST-10');
+
 test('âyet ve hadis önizlemesi imzalıdır; taslak da önizlenir, çöp kutusundaki 404', function (): void {
     $draft = WisdomFactory::verse('Taslak meal.', 'Bakara Suresi, 255', ['status' => ContentStatus::Draft, 'published_at' => null]);
     $hadith = WisdomFactory::hadith('Önizlenen hadis.');

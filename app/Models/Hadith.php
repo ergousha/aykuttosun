@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\DailyWisdom\WisdomShareText;
 use App\Domain\Text\ExcerptGenerator;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasPublication;
@@ -58,6 +59,11 @@ class Hadith extends Model
     public function introExcerpt(): string
     {
         return ExcerptGenerator::generate((string) $this->intro, self::INTRO_LENGTH);
+    }
+
+    public function shareText(): string
+    {
+        return WisdomShareText::hadith($this->text, $this->source, $this->introExcerpt());
     }
 
     /**

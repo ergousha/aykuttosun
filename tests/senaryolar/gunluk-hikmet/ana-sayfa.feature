@@ -43,6 +43,20 @@
     Eğer ki ziyaretçi ana sayfaya girip günün sözünü paylaşırsa
     O zaman paylaşılan metin "“Niyet kalbin kıblesidir.” — Aykut Tosun" olur
 
+  @TG-APP-06
+  Senaryo: Günün âyeti Arapça metni, meali ve kaynağıyla paylaşılır
+    Diyelim ki bugün için takvime "قُلْ هَلْ يَسْتَوِي الَّذِينَ يَعْلَمُونَ" Arapça metinli "Zümer Sûresi, 39/9" kaynaklı "Hiç bilenlerle bilmeyenler bir olur mu?" âyeti atanmış
+    Eğer ki ziyaretçi ana sayfaya girip günün âyetini paylaşırsa
+    O zaman paylaşım başlığı "Günün Âyeti" olur ve metin "قُلْ هَلْ يَسْتَوِي الَّذِينَ يَعْلَمُونَ" ile "Hiç bilenlerle bilmeyenler bir olur mu?" bilgisini içerir
+    Ve paylaşılan metin "— Zümer Sûresi, 39/9" parçasını da içerir
+
+  @TG-APP-06
+  Senaryo: Günün hadîs-i şerîfi girişi, metni ve kaynağıyla paylaşılır
+    Diyelim ki bugün için takvime "T2645 Tirmizî, İlim, 1" kaynaklı "Allah her kimin iyiliğini dilerse onu dinde fakih kılar." hadisi atanmış
+    Eğer ki ziyaretçi ana sayfaya girip günün hadisini paylaşırsa
+    O zaman paylaşım başlığı "Günün Hadîs-i Şerîfi" olur ve metin "Resûlullah (sav) şöyle buyurmuştur:" ile "Allah her kimin iyiliğini dilerse onu dinde fakih kılar." bilgisini içerir
+    Ve paylaşılan metin "— T2645 Tirmizî, İlim, 1" parçasını da içerir
+
   Senaryo: Günlük hikmetli ana sayfada ciddi erişilebilirlik sorunu yoktur
     Diyelim ki bugün için takvime "Bakara Sûresi, 255" kaynaklı "Bugünün âyeti." âyeti atanmış
     Ve bugün için takvime "Niyet kalbin kıblesidir." sözü atanmış

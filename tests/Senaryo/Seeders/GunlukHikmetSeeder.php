@@ -20,7 +20,7 @@ use Tests\Senaryo\ScenarioSeeder;
  * `gunluk-hikmet`: günlük hikmet ve söz senaryolarının verisi (C1/C4). Her çağrı veritabanını sıfırlayıp
  * BÜTÜN veriyi yeniden kurar; adımlar biriken parametreleri her seferinde tam gönderir. Parametreler:
  *
- *   ayetler   [{metin, kaynak, gun?}]          gun: "2026-11-25" → o günün takvimine atanır
+ *   ayetler   [{metin, kaynak, arapca?, gun?}] gun: "2026-11-25" → o günün takvimine atanır
  *   hadisler  [{metin, kaynak, giris?, gun?}]
  *   sozler    [{metin, gun?, durum?}]          durum: published (varsayılan) | draft
  *   vitrin    bool                             true ise farklı uzunlukta iki sohbet serisi, bir makale ve bir deneme eklenir
@@ -42,6 +42,7 @@ final class GunlukHikmetSeeder extends ScenarioSeeder
         foreach ($this->items('ayetler') as $item) {
             $verse = Verse::query()->create([
                 'text' => $item['metin'],
+                'arabic_text' => $item['arapca'] ?? null,
                 ...Verse::sourceAttributes($item['kaynak'] ?? 'Bakara Sûresi, 255'),
                 'status' => ContentStatus::Published,
                 'published_at' => $published,

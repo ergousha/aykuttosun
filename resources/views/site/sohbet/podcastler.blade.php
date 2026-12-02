@@ -22,13 +22,13 @@
             @if ($series->isEmpty())
                 <p class="center muted" data-test="podcast-yok">Podcast olarak yayımlanan sohbet serisi henüz yok.</p>
             @else
-                <div class="grid g3" data-test="podcast-listesi">
+                <div class="grid g3 card-grid" data-test="podcast-listesi">
                     @foreach ($series as $item)
                         <div class="card" data-test="podcast-karti">
                             <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Mic])</div>
                             <h2>{{ $item->title }}</h2>
                             <p>Aykut Tosun</p>
-                            <div class="listen">
+                            <div class="listen card-btns">
                                 @if ($item->spotify_url !== null)
                                     <a class="btn btn-gold sm" target="_blank" rel="noopener"
                                         href="{{ $item->spotify_url }}" data-test="podcast-spotify">Spotify</a>

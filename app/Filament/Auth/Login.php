@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
  *   Bekleme süresince doğru parola da reddedilir; ileti hesabın varlığını belli etmez. Deneme parola denetiminden
  *   önce sayılır ve parola doğruysa geri alınır; eşzamanlı istekler beklemeyi aşamaz (K-BD-02).
  * - IP başına dakikalık "login" hız sınırı (TG-SEC-10).
- * - "Beni hatırla" yoktur: 30 dakikalık hareketsizlik sınırını (TG-SEC-04) aşan kalıcı giriş çerezi verilmez.
+ * - "Beni hatırla" yoktur: 12 saatlik (720 dk) hareketsizlik sınırını (TG-SEC-04) aşan kalıcı giriş çerezi verilmez.
  * Başarılı/başarısız giriş ve çıkış denetim kaydına SecurityServiceProvider'daki olay dinleyicileriyle yazılır.
  */
 class Login extends BaseLogin

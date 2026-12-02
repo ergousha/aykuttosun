@@ -148,7 +148,7 @@ yazılır.
 | `soz-hizli-ekle`, `soz-hizli-ekle-onay` | Panel › Sözler: "Hızlı ekle" düğmesi ve penceresinin "Ekle" düğmesi | C4 |
 | `gunun-sozu-ata` | Panel › Sözler: "Günün Sözü Olarak Ata" (satır ve düzenleme sayfası) | C4 |
 | `soz-toplu-aktar`, `toplu-sozler`, `toplu-aktar-ileri`, `toplu-onizleme`, `toplu-aktar-onay` | Panel › Sözler: "Toplu içe aktar", metin alanı, sihirbaz "İleri", önizleme listesi, "Seçilenleri ekle" | C4 |
-| `yazilar-kartlari`, `yazilar-makaleler`, `yazilar-denemeler`, `yazilar-siirler` | /yazilar: kart ızgarası ve makale/deneme/şiir kartları (şiir kartı yalnızca şiir modülü varsa) | C2 |
+| `yazilar-kartlari`, `yazilar-makaleler`, `yazilar-denemeler`, `yazilar-siirler`, `yazilar-kart-oku` | /yazilar: kart ızgarası, makale/deneme/şiir kartları ve alta hizalı altın "Oku" düğmesi | C2 |
 | `yazi-listesi`, `yazi-listesi-bos` | /makaleler, /denemeler: liste kapsayıcısı; liste boşken bilgi metni | C2 |
 | `yazi-satiri`, `yazi-satiri-baslik` | Liste satırı (bağlantı) ve satırdaki başlık (sıra denetimi) | C2 |
 | `yazi-okuma`, `yazi-metin`, `yazi-alt-baslik` | Okuma sayfası: `<article class="reader">`, yazının metni (`.prose`), alt başlık | C2 |
@@ -180,7 +180,7 @@ yazılır.
 | `bolum-ekle`, `bolum-basligi`, `bolum-metni` | Panel eser düzenleme: "Bölüm ekle" düğmesi ve penceredeki başlık / ilk paragraf alanları | C5 |
 | `bolum-basligi-duzenle`, `bolum-sil`, `esere-don` | Panel bölüm sayfası: bölüm başlığı alanı, "Bölümü sil", "Esere dön" | C5 |
 | `pdf-taslak-seri` | Panel "PDF'ten bölümlü taslak" penceresi: seri seçimi | C5 |
-| `sohbet-listesi`, `sohbet-karti`, `sohbet-yok` | /sohbetler: kart ızgarası, seri kartı (bağlantı), seri yokken bilgilendirme | C6 |
+| `sohbet-listesi`, `sohbet-karti`, `sohbet-karti-dugme`, `sohbet-yok` | /sohbetler: kart ızgarası, seri kartı (bağlantı), alta hizalı altın düğme, seri yokken bilgilendirme | C6 |
 | `podcast-olarak-dinle` | /sohbetler: "Podcast olarak dinle" bağlantısı | C6 |
 | `sohbet-oynatici`, `sohbet-oynatici-baslat` | Seri sayfası: YouTube oynatma listesi kutusu (`data-pl` = liste kimliği; dokununca içine youtube-nocookie çerçevesi gelir) ve yer tutucu düğmesi | C6 |
 | `sohbet-bilgi-karti` | Seri sayfası: oynatma listesi yokken YouTube kanalına yönlendiren bilgi kartı | C6 |

@@ -364,3 +364,27 @@ Then('sonuçlarda bu makaleyi görür', () => {
             .and('have.attr', 'href', veri.yazilar[baslik]);
     });
 });
+
+When('ziyaretçi yazılar sayfasını açarsa', () => {
+    cy.visit('/yazilar');
+});
+
+Then('kategori kartlarında {string} düğmeleri kartların altına hizalı görünür', (etiket) => {
+    cy.dt('yazilar-kart-oku')
+        .should('have.length', 3)
+        .each(($btn) => {
+            cy.wrap($btn).should('be.visible').and('have.class', 'btn-gold').and('contain.text', etiket);
+        })
+        .then(($btns) => {
+            const kartlar = [...$btns].map((btn) => btn.parentElement.parentElement);
+            const ustler = kartlar.map((kart) => Math.round(kart.getBoundingClientRect().top));
+
+            if (ustler[0] === ustler[1]) {
+                const altlar = [...$btns].map((btn) => btn.getBoundingClientRect().bottom);
+                expect(Math.abs(altlar[0] - altlar[1])).to.be.lessThan(2);
+                if (ustler[1] === ustler[2]) {
+                    expect(Math.abs(altlar[1] - altlar[2])).to.be.lessThan(2);
+                }
+            }
+        });
+});

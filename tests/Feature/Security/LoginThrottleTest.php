@@ -210,7 +210,7 @@ test('ilk denemeler için eksik sayaç satırları kilitlenmeden oluşturulur', 
         ->and($second->counted)->toHaveCount(2);
 })->group('TG-SEC-02', 'TG-TST-10');
 
-test('giriş formunda "beni hatırla" yoktur (30 dk hareketsizlik sınırı aşılmaz)', function (): void {
+test('giriş formunda "beni hatırla" yoktur (12 saatlik hareketsizlik sınırı aşılmaz)', function (): void {
     $this->get('/panel/login')->assertOk()->assertDontSee('Beni hatırla');
 
     Livewire::test(Login::class)->assertFormFieldDoesNotExist('remember');

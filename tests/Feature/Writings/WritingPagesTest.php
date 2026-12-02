@@ -347,15 +347,24 @@ test('Yazılar sayfası makale, deneme ve şiir kartlarını görünür kayıt s
         ->assertSeeInOrder([
             '<h1>Yazılar</h1>',
             '<p>Makaleler ve denemeler: kalbe, ahlâka ve tefekküre dair.</p>',
+            '<div class="grid g3 card-grid" data-test="yazilar-kartlari">',
             '<a class="card" href="/makaleler" data-test="yazilar-makaleler">',
             '<p>2 makale · İhlâs, affetmek, doğruluk, şükür, gaflet</p>',
+            '<div class="card-btns">',
+            'data-test="yazilar-kart-oku"',
             '<a class="card" href="/denemeler" data-test="yazilar-denemeler">',
             '<p>1 deneme · Gönül yolculuğundan kısa tefekkürler</p>',
         ], escape: false)
         ->assertSee('<title>Yazılar: Makaleler, Denemeler ve Şiirler | Aykut Tosun</title>', escape: false)
         ->assertSee('<p>0 şiir · Şiirler, Nutuklar ve Hikmetler Divânı</p>', escape: false);
 
-    expect(jsonLdGraph($response)[0]['@type'])->toBe('BreadcrumbList');
+    $html = (string) $response->getContent();
+
+    expect($html)
+        ->toContain('class="btn btn-gold sm"')
+        ->not->toContain('class="more"')
+        ->and(substr_count($html, 'data-test="yazilar-kart-oku"'))->toBe(3)
+        ->and(jsonLdGraph($response)[0]['@type'])->toBe('BreadcrumbList');
 });
 
 test('Yazılar sayfasındaki şiir kartı yalnızca görünür şiirleri sayar ve /siirler adresine gider', function (): void {

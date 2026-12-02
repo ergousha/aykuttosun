@@ -42,8 +42,8 @@ test('parolalar Argon2id ile özetlenir', function (): void {
         ->and(Hash::make('çok-gizli-bir-parola'))->toStartWith('$argon2id$');
 })->group('TG-SEC-01');
 
-test('oturum çerezi 30 dk, Secure, HttpOnly ve SameSite=Lax', function (): void {
-    expect(config('session.lifetime'))->toBe(30)
+test('oturum çerezi 12 saat (720 dk), Secure, HttpOnly ve SameSite=Lax', function (): void {
+    expect(config('session.lifetime'))->toBe(720)
         ->and(config('session.secure'))->toBeTrue()
         ->and(config('session.http_only'))->toBeTrue()
         ->and(config('session.same_site'))->toBe('lax');

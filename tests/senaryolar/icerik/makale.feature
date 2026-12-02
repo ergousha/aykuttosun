@@ -77,3 +77,10 @@
       | irfan |
       | İRFÂN |
       | irfân |
+
+  @TG-TST-10 @ziyaretci
+  Senaryo: Yazılar sayfasındaki kategori kartlarında Oku düğmeleri alta hizalı görünür
+    Diyelim ki ses dosyası yüklenmemiş yayında bir makale var
+    Eğer ki ziyaretçi yazılar sayfasını açarsa
+    O zaman kategori kartlarında "Oku" düğmeleri kartların altına hizalı görünür
+    Ve sayfada ciddi bir erişilebilirlik sorunu bulunmaz

@@ -235,7 +235,7 @@ Hedef seviye OWASP ASVS Seviye 2'dir; aşağıdaki sayısal eşikler varsayılan
 
 - **TG-SEC-03** Parola sıfırlama bağlantısı tek kullanımlıktır ve 60 dk geçerlidir. Sıfırlama sonrası tüm oturumlar kapatılır.
 
-- **TG-SEC-04** 30 dk hareketsizlikte oturum kapanır. Girişte oturum kimliği yenilenir. Oturum çerezi Secure, HttpOnly, SameSite=Lax.
+- **TG-SEC-04** 12 saat (720 dk) hareketsizlikte oturum kapanır. Girişte oturum kimliği yenilenir. Oturum çerezi Secure, HttpOnly, SameSite=Lax.
 
 - **TG-SEC-05** Admin rolü için TOTP tabanlı iki adımlı doğrulama desteklenir.
 

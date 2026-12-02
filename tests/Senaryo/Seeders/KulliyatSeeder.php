@@ -7,10 +7,12 @@ namespace Tests\Senaryo\Seeders;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
 use App\Domain\Publishing\ContentStatus;
+use App\Domain\Settings\Settings;
 use App\Models\Book;
 use App\Models\BookSeries;
 use App\Models\Media;
 use App\Support\Media\MediaUploader;
+use Database\Seeders\Modules\SiteShellSeeder;
 use Database\Seeders\Support\FixtureMedia;
 use Illuminate\Support\Carbon;
 use Tests\Senaryo\ScenarioSeeder;
@@ -35,6 +37,8 @@ final class KulliyatSeeder extends ScenarioSeeder
 
     public function run(): void
     {
+        app(SiteShellSeeder::class)->run(app(Settings::class));
+
         $series = $this->series($this->string('seri', 'İrfan Risaleleri'), 1);
         $books = [];
 

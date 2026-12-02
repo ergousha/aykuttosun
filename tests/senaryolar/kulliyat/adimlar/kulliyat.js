@@ -68,6 +68,21 @@ When('ziyaretçi kitaplar sayfasını açarsa', () => {
     cy.visit('/kitaplar');
 });
 
+When('ziyaretçi mobil genişlikte ana sayfadan yan menüde {string} bağlantısını seçerse', (etiket) => {
+    kur();
+    cy.viewport(375, 812);
+    cy.visit('/');
+    cy.dt('menu-open').click();
+    cy.dt('drawer').should('be.visible').contains('Kitaplar').should('be.visible');
+    cy.dt('drawer-link').contains(etiket).should('be.visible').click();
+});
+
+When('ziyaretçi aynı sayfada yan menüden {string} bağlantısını seçerse', (etiket) => {
+    cy.dt('menu-open').click();
+    cy.dt('drawer').should('be.visible');
+    cy.dt('drawer-link').contains(etiket).should('be.visible').click();
+});
+
 When('ziyaretçi {string} risalesini açarsa', (baslik) => {
     kur();
     eser(baslik).then(({ slug }) => cy.visit(`/risale/${slug}`));
@@ -186,4 +201,28 @@ Then('panelde {string} taslağının bölümleri {string}, {string} ve {string} 
     cy.location('pathname').should('match', /\/panel\/eserler\/\d+\/edit$/);
     cy.dt('yayin-durumu').should('contain', 'Taslak');
     cy.dt('eser-icindekiler').should('contain', bir).and('contain', iki).and('contain', uc);
+});
+
+Then('kitaplar sayfasında {string} bölümü görünür', (kimlik) => {
+    cy.location('pathname').should('eq', '/kitaplar');
+    cy.location('hash').should('eq', `#${kimlik}`);
+    cy.dt('kulliyat-seri')
+        .filter((_, oge) => oge.id === kimlik)
+        .should('be.visible');
+});
+
+Then('yan menü kapanır ve {string} bölümü görünür', (kimlik) => {
+    cy.document().should((belge) => {
+        expect(belge.body.classList.contains('menu-open')).to.eq(false);
+    });
+    cy.dt('drawer').should('have.attr', 'inert');
+    cy.location('pathname').should('eq', '/kitaplar');
+    cy.location('hash').should('eq', `#${kimlik}`);
+    cy.dt('kulliyat-seri')
+        .filter((_, oge) => oge.id === kimlik)
+        .should(($bolum) => {
+            const kutu = $bolum[0].getBoundingClientRect();
+
+            expect(kutu.top, 'bölümün üst kenarı sabit üst çubuğun altında').to.be.at.least(60);
+        });
 });

@@ -24,6 +24,12 @@
     font-size: 0.95rem;
 }
 
+/* Çapa (#irfan-risaleleri, #ilmi-ve-tasavvufi-eserler) ile atlandığında sabit üst çubuk başlığı örtmesin. */
+.kulliyat-seri,
+.kulliyat-seri-kart {
+    scroll-margin-top: 90px;
+}
+
 /* Birden çok eserli seri alt alta. */
 .kulliyat-seri + .kulliyat-seri {
     margin-top: 40px;

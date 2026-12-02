@@ -761,6 +761,7 @@ class ComposerStaticInitf32aa69c915a5a4bb68ae8d29f6c958f
         'App\\Domain\\DailyWisdom\\WisdomKind' => __DIR__ . '/../..' . '/app/Domain/DailyWisdom/WisdomKind.php',
         'App\\Domain\\DailyWisdom\\WisdomOrigin' => __DIR__ . '/../..' . '/app/Domain/DailyWisdom/WisdomOrigin.php',
         'App\\Domain\\DailyWisdom\\WisdomPick' => __DIR__ . '/../..' . '/app/Domain/DailyWisdom/WisdomPick.php',
+        'App\\Domain\\DailyWisdom\\WisdomShareText' => __DIR__ . '/../..' . '/app/Domain/DailyWisdom/WisdomShareText.php',
         'App\\Domain\\DailyWisdom\\WisdomSource' => __DIR__ . '/../..' . '/app/Domain/DailyWisdom/WisdomSource.php',
         'App\\Domain\\Events\\ApprovalMode' => __DIR__ . '/../..' . '/app/Domain/Events/ApprovalMode.php',
         'App\\Domain\\Events\\ApprovalOutcome' => __DIR__ . '/../..' . '/app/Domain/Events/ApprovalOutcome.php',

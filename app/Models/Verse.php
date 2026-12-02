@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Domain\DailyWisdom\VerseReference;
+use App\Domain\DailyWisdom\WisdomShareText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasPublication;
 use App\Models\Concerns\HasRevisions;
@@ -76,6 +77,11 @@ class Verse extends Model
     public function reference(): VerseReference
     {
         return new VerseReference($this->surah_name, $this->surah_number, $this->ayah);
+    }
+
+    public function shareText(): string
+    {
+        return WisdomShareText::verse($this->text, $this->source_label, $this->arabic_text);
     }
 
     /**

@@ -51,6 +51,7 @@ return array(
     'App\\Domain\\DailyWisdom\\WisdomKind' => $baseDir . '/app/Domain/DailyWisdom/WisdomKind.php',
     'App\\Domain\\DailyWisdom\\WisdomOrigin' => $baseDir . '/app/Domain/DailyWisdom/WisdomOrigin.php',
     'App\\Domain\\DailyWisdom\\WisdomPick' => $baseDir . '/app/Domain/DailyWisdom/WisdomPick.php',
+    'App\\Domain\\DailyWisdom\\WisdomShareText' => $baseDir . '/app/Domain/DailyWisdom/WisdomShareText.php',
     'App\\Domain\\DailyWisdom\\WisdomSource' => $baseDir . '/app/Domain/DailyWisdom/WisdomSource.php',
     'App\\Domain\\Events\\ApprovalMode' => $baseDir . '/app/Domain/Events/ApprovalMode.php',
     'App\\Domain\\Events\\ApprovalOutcome' => $baseDir . '/app/Domain/Events/ApprovalOutcome.php',

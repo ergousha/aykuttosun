@@ -55,7 +55,7 @@ Then('ertesi gün ana sayfada başka bir söz görür', () => {
     });
 });
 
-When('ziyaretçi ana sayfaya girip günün sözünü paylaşırsa', () => {
+function anaSayfayiPaylasimlaAc() {
     cy.visit('/', {
         onBeforeLoad(win) {
             Object.defineProperty(win.navigator, 'share', {
@@ -64,11 +64,42 @@ When('ziyaretçi ana sayfaya girip günün sözünü paylaşırsa', () => {
             });
         },
     });
+}
+
+When('ziyaretçi ana sayfaya girip günün sözünü paylaşırsa', () => {
+    anaSayfayiPaylasimlaAc();
     cy.dt('gunun-sozu-paylas').click();
+});
+
+When('ziyaretçi ana sayfaya girip günün âyetini paylaşırsa', () => {
+    anaSayfayiPaylasimlaAc();
+    cy.dt('gunun-ayeti-paylas').click();
+});
+
+When('ziyaretçi ana sayfaya girip günün hadisini paylaşırsa', () => {
+    anaSayfayiPaylasimlaAc();
+    cy.dt('gunun-hadisi-paylas').click();
 });
 
 Then('paylaşılan metin {string} olur', (metin) => {
     cy.get('@paylas').should('have.been.calledWithMatch', { text: metin });
+});
+
+Then('paylaşım başlığı {string} olur ve metin {string} ile {string} bilgisini içerir', (baslik, parca1, parca2) => {
+    cy.get('@paylas').should((stub) => {
+        expect(stub).to.have.been.calledOnce;
+        const [{ title, text }] = stub.firstCall.args;
+        expect(title).to.eq(baslik);
+        expect(text).to.include(parca1);
+        expect(text).to.include(parca2);
+    });
+});
+
+Then('paylaşılan metin {string} parçasını da içerir', (parca) => {
+    cy.get('@paylas').should((stub) => {
+        const [{ text }] = stub.firstCall.args;
+        expect(text).to.include(parca);
+    });
 });
 
 When('editör vitrinde özdeyişi {string} yapıp kaydederse', (ozdeyis) => {

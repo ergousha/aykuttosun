@@ -263,3 +263,56 @@ test('günün sözü âyet ve hadis bölümünden sonra, sohbetler bölümünden
         ->toContain('Oku</span>')
         ->not->toContain('class="more"');
 })->group('TG-APP-06', 'TG-TST-10');
+
+test('günün âyeti ve hadisi kartlarında yalnızca paylaşım ikonu bulunur; âyet Arapça metniyle paylaşılır', function (): void {
+    $arabic = 'قُلْ هَلْ يَسْتَوِي الَّذِينَ يَعْلَمُونَ وَالَّذِينَ لَا يَعْلَمُونَ';
+    $verse = WisdomFactory::verse(
+        'Hiç bilenlerle bilmeyenler bir olur mu?',
+        'Zümer Sûresi, 39/9',
+        ['arabic_text' => $arabic],
+    );
+    $hadith = WisdomFactory::hadith(
+        '“Ameller niyetlere göredir.”',
+        'Buhârî, Bed’ü’l-vahy, 1',
+        ['intro' => 'Resûlullah (sav) şöyle buyurmuştur:'],
+    );
+    $calendar = app(WisdomCalendar::class);
+    $calendar->assign(WisdomKind::Verse, $verse->id, '2026-11-24');
+    $calendar->assign(WisdomKind::Hadith, $hadith->id, '2026-11-24');
+
+    $html = homePage();
+
+    preg_match('/data-test="gunun-ayeti".*?data-test="gunun-hadisi"/s', $html, $verseSection);
+    preg_match('/data-test="gunun-hadisi".*?<\/section>/s', $html, $hadithSection);
+
+    expect($verseSection[0] ?? '')
+        ->toContain('data-share')
+        ->toContain('data-share-title="Günün Âyeti"')
+        ->toContain('data-share-text="'.e($arabic."\n\nHiç bilenlerle bilmeyenler bir olur mu?\n— Zümer Sûresi, 39/9").'"')
+        ->toContain('aria-label="Günün âyetini paylaş"')
+        ->toContain('data-test="gunun-ayeti-paylas"')
+        ->not->toContain('data-copy-text')
+        ->and($hadithSection[0] ?? '')
+        ->toContain('data-share')
+        ->toContain('data-share-title="Günün Hadîs-i Şerîfi"')
+        ->toContain('data-share-text="'.e("Resûlullah (sav) şöyle buyurmuştur:\n“Ameller niyetlere göredir.”\n— Buhârî, Bed’ü’l-vahy, 1").'"')
+        ->toContain('aria-label="Günün hadisini paylaş"')
+        ->toContain('data-test="gunun-hadisi-paylas"')
+        ->not->toContain('data-copy-text');
+})->group('TG-APP-06');
+
+test('Arapça metni olmayan âyet ve kaynağı olmayan hadis de paylaşım ikonuyla temiz metin üretir', function (): void {
+    $verse = WisdomFactory::verse('Namazı dosdoğru kılın.', 'Bakara Sûresi, 110', ['arabic_text' => null]);
+    $hadith = WisdomFactory::hadith('“Kolaylaştırınız, zorlaştırmayınız.”', '', ['intro' => null]);
+    $calendar = app(WisdomCalendar::class);
+    $calendar->assign(WisdomKind::Verse, $verse->id, '2026-11-24');
+    $calendar->assign(WisdomKind::Hadith, $hadith->id, '2026-11-24');
+
+    $html = homePage();
+
+    expect($html)
+        ->toContain('data-share-text="'.e("Namazı dosdoğru kılın.\n— Bakara Sûresi, 110").'"')
+        ->toContain('data-share-text="'.e('“Kolaylaştırınız, zorlaştırmayınız.”').'"')
+        ->toContain('data-test="gunun-ayeti-paylas"')
+        ->toContain('data-test="gunun-hadisi-paylas"');
+})->group('TG-APP-06');

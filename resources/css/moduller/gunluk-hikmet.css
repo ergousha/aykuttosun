@@ -8,6 +8,41 @@
     font-size: 1.35rem;
 }
 
+/* Âyet ve hadis kartlarında kaynak ve paylaşım ikonunu kartın altına hizalar. */
+.verse:has(.verse-foot) {
+    display: flex;
+    flex-direction: column;
+}
+
+.verse-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 10px;
+}
+
+.verse-foot .src {
+    margin-top: 0;
+}
+
+.verse-share {
+    flex: none;
+    margin-left: auto;
+    color: var(--muted);
+}
+
+.verse-share:hover,
+.verse-share:focus-visible {
+    color: var(--ink);
+}
+
+.verse-share:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
 /*
  * Günün Sözü kartındaki "Sesli Dinle" oynatıcısı (K-C0-02): kartın lacivert zemininde, kartın düğmeleriyle
  * (.quote-big .btn) aynı yarı saydam görünüm; açık ve koyu temada zemin aynı olduğu için tek kural.

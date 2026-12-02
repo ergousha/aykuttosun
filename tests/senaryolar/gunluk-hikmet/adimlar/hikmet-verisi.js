@@ -80,6 +80,14 @@ Given('bugün için takvime {string} kaynaklı {string} âyeti atanmış', (kayn
     veriyiKur();
 });
 
+Given(
+    'bugün için takvime {string} Arapça metinli {string} kaynaklı {string} âyeti atanmış',
+    (arapca, kaynak, metin) => {
+        durum.ayetler.push({ arapca, metin, kaynak, gun: durum.bugun });
+        veriyiKur();
+    },
+);
+
 Given('yarın için takvime {string} kaynaklı {string} âyeti planlanmış', (kaynak, metin) => {
     durum.ayetler.push({ metin, kaynak, gun: ertesiGun(durum.bugun) });
     veriyiKur();

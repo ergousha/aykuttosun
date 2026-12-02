@@ -128,8 +128,8 @@ yazılır.
 | `icerik-sil`, `icerik-geri-yukle`, `icerik-kalici-sil` | Panel düzenleme sayfası: çöp kutusuna at / geri yükle / kalıcı sil (yalnızca Admin) | C0 |
 | `vitrin-ozdeyis` | Ana sayfa karşılama özdeyişi (`<p class="lead">`) | C1 |
 | `vitrin-dugmesi` | Ana sayfa karşılama düğmeleri (birden çok) | C1 |
-| `gunun-ayeti`, `gunun-ayeti-kaynak` | Ana sayfa "Günün Âyeti" kartı ve kaynak satırı | C1 |
-| `gunun-hadisi`, `gunun-hadisi-kaynak` | Ana sayfa "Günün Hadîs-i Şerîfi" kartı ve kaynak satırı | C1 |
+| `gunun-ayeti`, `gunun-ayeti-kaynak`, `gunun-ayeti-paylas` | Ana sayfa "Günün Âyeti" kartı, kaynak satırı ve paylaşım ikonu | C1 |
+| `gunun-hadisi`, `gunun-hadisi-kaynak`, `gunun-hadisi-paylas` | Ana sayfa "Günün Hadîs-i Şerîfi" kartı, kaynak satırı ve paylaşım ikonu | C1 |
 | `gunun-sozu`, `gunun-sozu-metin`, `gunun-sozu-paylas` | Ana sayfa "Günün Sözü" kartı, söz metni (`<blockquote>`), imzalı paylaş düğmesi | C1 |
 | `okuma-kosesi`, `okuma-kosesi-karti`, `okuma-kosesi-oku` | Ana sayfa "Okuma Köşesi" bölümü, kartları ve altın "Oku" düğmesi | C1 |
 | `sohbet-kartlari`, `sohbet-dinle-dugmesi`, `risale-kartlari` | Ana sayfa "İrfan Meclisleri" (altın "Dinle" düğmesiyle) ve "İrfan Risaleleri" bölümleri (modül yoksa yok) | C1 |

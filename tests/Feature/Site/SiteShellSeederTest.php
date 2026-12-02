@@ -82,8 +82,15 @@ test('yeni veritabanında modül öğeleri rota olarak kurulur ve site menüleri
     $this->seed(SiteShellSeeder::class);
 
     expect(MenuItem::query()->where('link_type', MenuLinkType::Url->value)->orderBy('id')->pluck('url')->all())
-        ->toBe(['/sohbet/mesnevi', '/sohbet/irfan', '/sohbet/nutuklar', '/sohbet/kelam-i-kadim'])
-        ->and(MenuItem::query()->where('link_type', MenuLinkType::Route->value)->count())->toBe(29);
+        ->toBe([
+            '/sohbet/mesnevi',
+            '/sohbet/irfan',
+            '/sohbet/nutuklar',
+            '/sohbet/kelam-i-kadim',
+            '/kitaplar#irfan-risaleleri',
+            '/kitaplar#ilmi-ve-tasavvufi-eserler',
+        ])
+        ->and(MenuItem::query()->where('link_type', MenuLinkType::Route->value)->count())->toBe(28);
 
     $html = (string) $this->get('/sozler')->assertOk()->getContent();
 

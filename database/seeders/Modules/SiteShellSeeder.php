@@ -104,7 +104,10 @@ class SiteShellSeeder extends Seeder
                 ]],
                 ['label' => 'Podcastler', 'url' => '/podcastler'],
                 ['label' => 'Etkinlikler', 'url' => '/etkinlikler', 'match_paths' => ['/etkinlik']],
-                ['label' => 'Kitaplar · İrfan Risaleleri', 'url' => '/kitaplar'],
+                ['label' => 'Kitaplar', 'link_type' => MenuLinkType::Group, 'children' => [
+                    ['label' => 'İrfan Risaleleri', 'url' => '/kitaplar#irfan-risaleleri'],
+                    ['label' => 'İlmî ve Tasavvufî Eserler', 'url' => '/kitaplar#ilmi-ve-tasavvufi-eserler'],
+                ]],
                 ['label' => 'Yazılar', 'link_type' => MenuLinkType::Group, 'children' => [
                     ['label' => 'Makaleler', 'url' => '/makaleler'],
                     ['label' => 'Denemeler', 'url' => '/denemeler'],

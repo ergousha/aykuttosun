@@ -137,22 +137,22 @@ final class SiteNavigation
      */
     private function cachedHiddenPaths(Collection $items): array
     {
-        $paths = [];
+        $targets = [];
 
         foreach ($items as $item) {
             $href = $item->link_type === MenuLinkType::Group ? null : $this->href($item);
 
             if ($href !== null && LinkUrl::isInternal($href)) {
-                $paths[] = LinkUrl::normalizePath($href);
+                $targets[] = $this->visibilityKey($href);
             }
         }
 
-        $paths = array_values(array_unique($paths));
-        $key = 'site-nav-hidden:'.$this->pageCache->version().':'.hash('xxh128', implode("\n", $paths));
+        $targets = array_values(array_unique($targets));
+        $key = 'site-nav-hidden:'.$this->pageCache->version().':'.hash('xxh128', implode("\n", $targets));
         $hidden = $this->cache->get($key);
 
         if (! is_array($hidden)) {
-            $hidden = $this->hiddenContentPaths($paths);
+            $hidden = $this->hiddenContentPaths($targets);
             $this->cache->put($key, $hidden, self::HIDDEN_TTL);
         }
 
@@ -161,15 +161,17 @@ final class SiteNavigation
     }
 
     /**
-     * @param  list<string>  $paths
+     * @param  list<string>  $targets
      * @return array<string, true>
      */
-    private function hiddenContentPaths(array $paths): array
+    private function hiddenContentPaths(array $targets): array
     {
         $slugs = [];
         $templates = [];
 
-        foreach ($paths as $path) {
+        foreach ($targets as $target) {
+            $path = LinkUrl::normalizePath($target);
+            $fragment = parse_url($target, PHP_URL_FRAGMENT);
             $route = $this->matchRoute($path);
             $name = $route?->getName();
 
@@ -178,9 +180,11 @@ final class SiteNavigation
             }
 
             if (isset(self::DETAIL_ROUTES[$name]) && is_string($slug = $route->parameter('slug'))) {
-                $slugs[self::DETAIL_ROUTES[$name]->value][$slug][] = $path;
+                $slugs[self::DETAIL_ROUTES[$name]->value][$slug][] = $target;
+            } elseif ($name === 'site.kitaplar' && is_string($fragment) && $fragment !== '') {
+                $slugs[ContentType::KulliyatSerisi->value][$fragment][] = $target;
             } elseif (is_string($template = $route->defaults['template'] ?? null) && PageTemplate::tryFrom($template)?->routeName() === $name) {
-                $templates[$template][] = $path;
+                $templates[$template][] = $target;
             }
         }
 
@@ -277,13 +281,15 @@ final class SiteNavigation
             return null;
         }
 
-        $path = LinkUrl::isInternal($href) ? LinkUrl::normalizePath($href) : null;
+        $isInternal = LinkUrl::isInternal($href);
+        $path = $isInternal ? LinkUrl::normalizePath($href) : null;
+        $visibilityKey = $isInternal ? $this->visibilityKey($href) : null;
 
-        if ($path !== null && isset($this->hiddenPaths[$path])) {
+        if ($visibilityKey !== null && isset($this->hiddenPaths[$visibilityKey])) {
             return null;
         }
 
-        $isCurrent = $path !== null && $path === $current;
+        $isCurrent = $path !== null && ! str_contains($href, '#') && $path === $current;
 
         return new NavItem(
             label: $item->label,
@@ -294,6 +300,14 @@ final class SiteNavigation
             icon: $item->icon,
             children: $children,
         );
+    }
+
+    private function visibilityKey(string $href): string
+    {
+        $path = LinkUrl::normalizePath($href);
+        $fragment = parse_url($href, PHP_URL_FRAGMENT);
+
+        return is_string($fragment) && $fragment !== '' ? $path.'#'.$fragment : $path;
     }
 
     private function href(MenuItem $item): ?string

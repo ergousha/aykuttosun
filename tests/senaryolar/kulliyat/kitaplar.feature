@@ -28,3 +28,12 @@
     Ve henüz eseri olmayan "İlmî ve Tasavvufî Eserler" serisi var
     Eğer ki ziyaretçi kitaplar sayfasını açarsa
     O zaman sayfada ciddi bir erişilebilirlik sorunu bulunmaz
+
+  @TG-APP-20
+  Senaryo: Mobil yan menüdeki Kitaplar alt bağlantıları ilgili bölümlere gider ve çekmeceyi kapatır
+    Diyelim ki "İrfan Risaleleri" serisinde PDF dosyası olan "İhsan" risalesi yayında
+    Ve henüz eseri olmayan "İlmî ve Tasavvufî Eserler" serisi var
+    Eğer ki ziyaretçi mobil genişlikte ana sayfadan yan menüde "İlmî ve Tasavvufî Eserler" bağlantısını seçerse
+    O zaman kitaplar sayfasında "ilmi-ve-tasavvufi-eserler" bölümü görünür
+    Eğer ki ziyaretçi aynı sayfada yan menüden "İrfan Risaleleri" bağlantısını seçerse
+    O zaman yan menü kapanır ve "irfan-risaleleri" bölümü görünür

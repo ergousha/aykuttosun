@@ -28,7 +28,7 @@
                         @include('site.kulliyat.partials.books', ['books' => $series->visibleBooks])
                     </div>
                 @else
-                    <div class="card mt" id="{{ $series->slug }}" data-test="kulliyat-seri">
+                    <div class="card mt kulliyat-seri-kart" id="{{ $series->slug }}" data-test="kulliyat-seri">
                         <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Book])</div>
                         <h3>{{ $series->title }}</h3>
                         @if (filled($series->description))

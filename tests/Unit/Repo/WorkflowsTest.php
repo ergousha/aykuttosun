@@ -243,7 +243,9 @@ test('paket production dalına force push olmadan, deploy anahtarıyla yazılır
         ->and($script)->toContain('commit-tree "$tree" ${parent:+-p "$parent"}')
         ->and($script)->not->toContain('--force')
         ->and($script)->not->toMatch('/push[^\n]*\s\+/')
-        ->and($script)->toContain('StrictHostKeyChecking=yes');
+        ->and($script)->toContain('StrictHostKeyChecking=yes')
+        ->and($script)->toContain('Authorization: Bearer $GH_TOKEN')
+        ->and(workflowJob('deploy.yml', 'production'))->toMatch('/name: production dalına yaz\n\s+env:\n(?:\s+\w+:.*\n)*?\s+GH_TOKEN: \$\{\{ github\.token \}\}/');
 })->group('TG-GIT-08');
 
 test('paket taze paket listesini (packages.php) taşır; diğer önbellek dosyaları çıkarılır', function (): void {

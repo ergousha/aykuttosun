@@ -5,7 +5,8 @@
 #   - Yeni commit'in atası dalın mevcut ucudur: geçmiş doğrusaldır, force push yoktur; Hostinger `git pull`
 #     ile hızlı ileri alır.
 #   - Ağaç dalın ucuyla aynıysa (aynı paket) hiçbir şey yazılmaz (yeniden çalıştırmada idempotent).
-# Ortam: DEPLOY_KEY (özel anahtar), REPO (sahip/ad), RUN_URL (iş akışı çalıştırması adresi);
+# Ortam: DEPLOY_KEY (özel anahtar), REPO (sahip/ad), RUN_URL (iş akışı çalıştırması adresi),
+# GH_TOKEN (isteğe bağlı; api.github.com/meta hız sınırını aşmamak için);
 # REMOTE_URL yalnızca yerel deneme içindir (varsayılan git@github.com:$REPO.git).
 # Kullanım: paketi-yayimla.sh <paket-dizini> <dal> <kaynak-sha>
 set -euo pipefail
@@ -29,7 +30,11 @@ trap 'rm -rf -- "$work"' EXIT
 
 umask 077
 printf '%s\n' "$DEPLOY_KEY" >"$work/deploy_key"
-curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' >"$work/known_hosts"
+curl_args=(-fsS --retry 3 --retry-delay 2 -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28")
+if [ -n "${GH_TOKEN:-}" ]; then
+    curl_args+=(-H "Authorization: Bearer $GH_TOKEN")
+fi
+curl "${curl_args[@]}" https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' >"$work/known_hosts"
 export GIT_SSH_COMMAND="ssh -i $work/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$work/known_hosts -o StrictHostKeyChecking=yes"
 export GIT_AUTHOR_NAME="deploy.yml" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"

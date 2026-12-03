@@ -34,7 +34,7 @@ final readonly class ShowcaseCard
         'siir' => '/siir/{slug}',
         'eser' => '/risale/{slug}',
         'sohbet' => '/sohbet/{slug}',
-        'kulliyat-serisi' => '/kitaplar',
+        'kulliyat-serisi' => '/kitaplar/{slug}',
         'sayfa' => '/sayfa/{slug}',
     ];
 

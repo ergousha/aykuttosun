@@ -165,7 +165,8 @@ yazılır.
 | `siir-ekle` | Panel şiir listesi: "Yeni şiir" düğmesi | C3 |
 | `siir-basligi`, `siir-metni-alani`, `siir-imzasi` | Panel şiir formu: başlık, şiir metni (düz metin alanı), yazar imzası | C3 |
 | `siir-kaydet` | Panel şiir formu: oluştur / kaydet düğmesi | C3 |
-| `kulliyat-seri` | /kitaplar: bir serinin kapsayıcısı (eserli seri bölümü veya "Yakında" kartı) | C5 |
+| `kulliyat-sekmeler`, `kulliyat-sekme-{slug}` | /kitaplar ve /kitaplar/{slug}: görünür külliyat serilerinin sekme çubuğu (tek seride gizli) ve her seri sekmesi | C5 |
+| `kulliyat-seri` | /kitaplar: seçili serinin kapsayıcısı (eserli seri bölümü veya "Yakında" kartı) | C5 |
 | `kulliyat-yakinda` | /kitaplar: görünür eseri olmayan serinin "Yakında…" etiketi | C5 |
 | `kulliyat-bos` | /kitaplar: hiç seri yokken gösterilen kart | C5 |
 | `eser-karti`, `eser-kapak`, `eser-basligi`, `eser-oku` | /kitaplar: eser kartı, kapak bağlantısı, ad bağlantısı, "Oku" düğmesi (kartta PDF varsa `pdf-indir`) | C5 |

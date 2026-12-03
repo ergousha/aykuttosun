@@ -8,6 +8,7 @@ use App\Domain\Pages\PageTemplate;
 use App\Domain\Poetry\PoemCategory;
 use App\Models\Article;
 use App\Models\Book;
+use App\Models\BookSeries;
 use App\Models\Contracts\ShowcaseContent;
 use App\Models\Essay;
 use App\Models\Page;
@@ -73,6 +74,11 @@ final readonly class Sitemap
         }
 
         $entries[] = $this->entry('/kitaplar');
+
+        foreach (BookSeries::query()->visible()->scopes(['ordered'])->get(['id', 'slug', 'updated_at'])->slice(1) as $series) {
+            $entries[] = $this->entry('/kitaplar/'.$series->slug, '0.6', $series->updated_at);
+        }
+
         array_push($entries, ...$this->details(Book::query()->visible()->scopes(['inReadingOrder']), ['id', 'slug', 'series_id', 'updated_at']));
         $entries[] = $this->entry('/yazilar');
         $entries[] = $this->entry('/makaleler');

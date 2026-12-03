@@ -507,57 +507,60 @@ test('Tefekkürîlik alt sekme migration\'ı idempotenttir, geri alınabilir ve 
         ->and(Page::query()->ofTemplate(PageTemplate::TefekkurilikAlt)->count())->toBe(2);
 })->group('TG-APP-20', 'TG-DB-03', 'TG-TST-10');
 
-test('mobil yan menüde Kitaplar grubu altında İrfan Risaleleri ve İlmî ve Tasavvufî Eserler görünür; çapa bağlantıları çakışmaz ve taslak seri gizlenir', function (): void {
+test('mobil yan menüde Kitaplar grubu altında İrfan Risaleleri ve İlmî ve Tasavvufî Eserler sekme bağlantıları görünür; etkin durum ve taslak gizleme çalışır', function (): void {
     $html = siteHtml('/kitaplar');
 
     expect($html)
         ->toMatch('/<a href="\/kitaplar" class="on"\s+aria-current="page"\s+data-test="nav-header-link">Kitaplar<\/a>/')
         ->toContain('<p class="drawer-group">Kitaplar</p>')
-        ->toMatch('/<a href="\/kitaplar#irfan-risaleleri" class="sub"\s+data-test="drawer-link">İrfan Risaleleri<\/a>/')
-        ->toMatch('/<a href="\/kitaplar#ilmi-ve-tasavvufi-eserler" class="sub"\s+data-test="drawer-link">İlmî ve Tasavvufî Eserler<\/a>/')
+        ->toMatch('/<a href="\/kitaplar" class="sub on"\s+aria-current="page"\s+data-test="drawer-link">İrfan Risaleleri<\/a>/')
+        ->toMatch('/<a href="\/kitaplar\/ilmi-ve-tasavvufi-eserler" class="sub"\s+data-test="drawer-link">İlmî ve Tasavvufî Eserler<\/a>/')
         ->not->toContain('Kitaplar · İrfan Risaleleri');
 
-    $irfan = BookSeries::query()->create(['title' => 'İrfan Risaleleri', 'slug' => 'irfan-risaleleri', 'status' => ContentStatus::Published, 'sort_order' => 1]);
-    $ilmi = BookSeries::query()->create(['title' => 'İlmî ve Tasavvufî Eserler', 'slug' => 'ilmi-ve-tasavvufi-eserler', 'status' => ContentStatus::Draft, 'sort_order' => 2]);
+    BookSeries::query()->create(['title' => 'İrfan Risaleleri', 'slug' => 'irfan-risaleleri', 'status' => ContentStatus::Published, 'sort_order' => 1]);
+    $ilmi = BookSeries::query()->create(['title' => 'İlmî ve Tasavvufî Eserler', 'slug' => 'ilmi-ve-tasavvufi-eserler', 'status' => ContentStatus::Published, 'sort_order' => 2]);
 
+    $secondTabHtml = siteHtml('/kitaplar/ilmi-ve-tasavvufi-eserler');
+
+    expect($secondTabHtml)
+        ->toMatch('/<a href="\/kitaplar" class="on"\s+data-test="nav-header-link">Kitaplar<\/a>/')
+        ->toMatch('/<a href="\/kitaplar" class="sub"\s+data-test="drawer-link">İrfan Risaleleri<\/a>/')
+        ->toMatch('/<a href="\/kitaplar\/ilmi-ve-tasavvufi-eserler" class="sub on"\s+aria-current="page"\s+data-test="drawer-link">İlmî ve Tasavvufî Eserler<\/a>/');
+
+    $ilmi->update(['status' => ContentStatus::Draft]);
     $partial = siteHtml('/');
 
     expect($partial)->toContain('<p class="drawer-group">Kitaplar</p>')
         ->and(linkTexts($partial, 'drawer-link'))->toContain('İrfan Risaleleri')
         ->not->toContain('İlmî ve Tasavvufî Eserler');
 
-    $irfan->update(['status' => ContentStatus::Draft]);
-    $hidden = siteHtml('/');
-
-    expect($hidden)->not->toContain('<p class="drawer-group">Kitaplar</p>')
-        ->and(linkTexts($hidden, 'drawer-link'))->not->toContain('İrfan Risaleleri')
-        ->not->toContain('İlmî ve Tasavvufî Eserler');
-
-    $irfan->update(['status' => ContentStatus::Published]);
     $ilmi->update(['status' => ContentStatus::Published]);
 
     expect(linkTexts(siteHtml('/'), 'drawer-link'))->toContain('İrfan Risaleleri', 'İlmî ve Tasavvufî Eserler');
 })->group('TG-APP-02', 'TG-APP-20', 'TG-TST-10');
 
-test('var olan veritabanında mobil yan menüdeki Kitaplar öğesi gruba dönüşür; migration idempotent ve geri alınabilirdir', function (): void {
-    $migration = require database_path('migrations/2026_12_02_100000_update_kitaplar_drawer_menu.php');
+test('var olan veritabanında mobil yan menüdeki Kitaplar çapa bağlantıları sekme yollarına güncellenir; migration idempotent ve geri alınabilirdir', function (): void {
+    $legacyMigration = require database_path('migrations/2026_12_02_100000_update_kitaplar_drawer_menu.php');
+    $tabsMigration = require database_path('migrations/2026_12_03_090000_update_kitaplar_drawer_menu_for_tabs.php');
 
-    // Eski durumu kur: yan menüde tekil "Kitaplar · İrfan Risaleleri" (/kitaplar) öğesi.
-    $migration->down();
+    // Eski çapa durumuna geri al.
+    $tabsMigration->down();
 
-    $legacyHtml = siteHtml();
+    $anchorHtml = siteHtml();
 
-    expect($legacyHtml)->not->toContain('<p class="drawer-group">Kitaplar</p>')
-        ->and(linkTexts($legacyHtml, 'drawer-link'))
-        ->toContain('Kitaplar · İrfan Risaleleri')
-        ->not->toContain('İrfan Risaleleri')
-        ->not->toContain('İlmî ve Tasavvufî Eserler')
-        ->and(linkTexts($legacyHtml, 'nav-header-link'))
-        ->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Sözler', 'İletişim']);
+    expect($anchorHtml)
+        ->toContain('<p class="drawer-group">Kitaplar</p>')
+        ->toContain('href="/kitaplar#irfan-risaleleri"')
+        ->toContain('href="/kitaplar#ilmi-ve-tasavvufi-eserler"');
 
-    // İki kez çalıştırma idempotent olmalıdır.
-    $migration->up();
-    $migration->up();
+    // En eski tekil öğe durumundan iki migration'ı art arda çalıştırmak idempotent olmalıdır.
+    $legacyMigration->down();
+    expect(siteHtml())->not->toContain('<p class="drawer-group">Kitaplar</p>')
+        ->and(linkTexts(siteHtml(), 'drawer-link'))->toContain('Kitaplar · İrfan Risaleleri');
+
+    $legacyMigration->up();
+    $tabsMigration->up();
+    $tabsMigration->up();
 
     $updatedHtml = siteHtml();
     $drawer = Menu::query()->where('location', MenuLocation::Drawer->value)->firstOrFail();
@@ -565,20 +568,22 @@ test('var olan veritabanında mobil yan menüdeki Kitaplar öğesi gruba dönü�
 
     expect($updatedHtml)
         ->toContain('<p class="drawer-group">Kitaplar</p>')
-        ->toContain('href="/kitaplar#irfan-risaleleri"')
-        ->toContain('href="/kitaplar#ilmi-ve-tasavvufi-eserler"')
+        ->toContain('href="/kitaplar"')
+        ->toContain('href="/kitaplar/ilmi-ve-tasavvufi-eserler"')
+        ->not->toContain('href="/kitaplar#irfan-risaleleri"')
+        ->not->toContain('href="/kitaplar#ilmi-ve-tasavvufi-eserler"')
         ->and(linkTexts($updatedHtml, 'drawer-link'))
         ->toContain('İrfan Risaleleri', 'İlmî ve Tasavvufî Eserler')
-        ->not->toContain('Kitaplar · İrfan Risaleleri')
         ->and(MenuItem::query()->where('parent_id', $group->id)->count())->toBe(2)
         ->and(linkTexts($updatedHtml, 'nav-header-link'))
         ->toBe(['Ana Sayfa', 'Aykut Tosun', 'Tefekkürîlik', 'Sohbetler', 'Etkinlikler', 'Kitaplar', 'Yazılar', 'Sözler', 'İletişim']);
 
-    // Geri alma eski tekil bağlantıyı tekrar kurar.
-    $migration->down();
+    // Geri alma çapa bağlantılarını tekrar kurar.
+    $tabsMigration->down();
 
     $rolledBackHtml = siteHtml();
 
-    expect($rolledBackHtml)->not->toContain('<p class="drawer-group">Kitaplar</p>')
-        ->and(linkTexts($rolledBackHtml, 'drawer-link'))->toContain('Kitaplar · İrfan Risaleleri');
+    expect($rolledBackHtml)
+        ->toContain('href="/kitaplar#irfan-risaleleri"')
+        ->toContain('href="/kitaplar#ilmi-ve-tasavvufi-eserler"');
 })->group('TG-APP-20', 'TG-DB-03', 'TG-TST-10');

@@ -37,7 +37,7 @@ function kulliyatToc(string $html): array
     return array_map(static fn (array $match): string => $match[1].'|'.html_entity_decode($match[2], ENT_QUOTES), $matches);
 }
 
-test('/kitaplar eski görünümle serileri, kapakları ve eserleri listeler; eseri olmayan seri "Yakında"dır', function (): void {
+test('/kitaplar varsayılan olarak ilk görünür seriyi (İrfan Risaleleri) açar; sekmeler dinamik listelenir ve diğer seriler kendi yolunda görünür', function (): void {
     $series = KulliyatFixtures::series();
     $first = KulliyatFixtures::withMedia(KulliyatFixtures::book($series, ['title' => 'İnsan', 'subtitle' => 'Kendini Bilen']));
     KulliyatFixtures::withMedia(KulliyatFixtures::book($series, ['title' => 'Hakiki Tevhid', 'subtitle' => null]), pdf: false);
@@ -52,6 +52,9 @@ test('/kitaplar eski görünümle serileri, kapakları ve eserleri listeler; ese
         ->toContain('content="Tefekkür Denizi İrfan Külliyatı – İrfan Risaleleri: İnsan, Hakiki Tevhid. Sitede okuyun veya PDF olarak indirin."')
         ->toContain('<h1>Kitaplar</h1>')
         ->toContain('<p>Tefekkür Denizi İrfan Külliyatı</p>')
+        ->toContain('data-test="kulliyat-sekmeler"')
+        ->toMatch('/<a href="\/kitaplar" class="on"\s+aria-current="page"\s+data-test="kulliyat-sekme-irfan-risaleleri">İrfan Risaleleri<\/a>/')
+        ->toMatch('/<a href="\/kitaplar\/ilmi-ve-tasavvufi-eserler"(?:\s+class="")?\s+data-test="kulliyat-sekme-ilmi-ve-tasavvufi-eserler">İlmî ve Tasavvufî Eserler<\/a>/')
         ->toContain('<h2>İrfan Risaleleri</h2>')
         ->toContain('<div class="grid books">')
         ->toContain('alt="İrfan Risaleleri 1: İnsan"')
@@ -59,15 +62,77 @@ test('/kitaplar eski görünümle serileri, kapakları ve eserleri listeler; ese
         ->toContain('<small>Kendini Bilen</small>')
         ->toContain('<small>İrfan Risaleleri – 2</small>')
         ->toContain('"@type":"BookSeries","name":"İrfan Risaleleri","alternateName":"Tefekkür Denizi İrfan Külliyatı"')
-        ->toContain('<h3>İlmî ve Tasavvufî Eserler</h3>')
-        ->toContain('<p data-test="kulliyat-yakinda">Yakında…</p>')
+        ->not->toContain('<h2>İlmî ve Tasavvufî Eserler</h2>')
+        ->not->toContain('data-test="kulliyat-yakinda"')
         ->not->toContain('Taslak risale')
         ->not->toContain('Gizli seri')
         ->and(substr_count($html, 'data-test="eser-karti"'))->toBe(2)
         // PDF düğmesi yalnızca PDF'i olan eserde
         ->and(substr_count($html, 'data-test="pdf-indir"'))->toBe(1)
         ->and($html)->toContain('href="'.$first->firstMedia(MediaRole::Pdf)?->url().'"');
+
+    $secondHtml = kulliyatPage('/kitaplar/ilmi-ve-tasavvufi-eserler');
+
+    expect($secondHtml)
+        ->toContain('<title>Kitaplar: İlmî ve Tasavvufî Eserler | Aykut Tosun</title>')
+        ->toContain('<link rel="canonical" href="'.url('/kitaplar/ilmi-ve-tasavvufi-eserler').'">')
+        ->toContain('<a href="/kitaplar" data-test="breadcrumb-link">Kitaplar</a>')
+        ->toContain('data-test="kulliyat-sekmeler"')
+        ->toMatch('/<a href="\/kitaplar"(?:\s+class="")?\s+data-test="kulliyat-sekme-irfan-risaleleri">İrfan Risaleleri<\/a>/')
+        ->toMatch('/<a href="\/kitaplar\/ilmi-ve-tasavvufi-eserler" class="on"\s+aria-current="page"\s+data-test="kulliyat-sekme-ilmi-ve-tasavvufi-eserler">İlmî ve Tasavvufî Eserler<\/a>/')
+        ->toContain('<h2>İlmî ve Tasavvufî Eserler</h2>')
+        ->toContain('<p data-test="kulliyat-yakinda">Yakında…</p>')
+        ->not->toContain('data-test="eser-karti"')
+        ->not->toContain('<h2>İrfan Risaleleri</h2>');
 })->group('TG-APP-21');
+
+test('yalnızca tek görünür seri varsa sekme çubuğu gizlenir; ikincil seri kitaplı olduğunda yalnızca kendi kitaplarını listeler', function (): void {
+    $irfan = KulliyatFixtures::series(['title' => 'İrfan Risaleleri', 'sort_order' => 1]);
+    KulliyatFixtures::book($irfan, ['title' => 'İnsan']);
+
+    $soloHtml = kulliyatPage('/kitaplar');
+
+    expect($soloHtml)
+        ->not->toContain('data-test="kulliyat-sekmeler"')
+        ->toContain('<h2>İrfan Risaleleri</h2>')
+        ->toContain('İnsan');
+
+    $ilmi = KulliyatFixtures::series(['title' => 'İlmî ve Tasavvufî Eserler', 'description' => 'Şerhler ve incelemeler.', 'sort_order' => 2]);
+    KulliyatFixtures::book($ilmi, ['title' => 'Mesnevî Şerhi', 'slug' => 'mesnevi-serhi']);
+
+    $ilmiHtml = kulliyatPage('/kitaplar/ilmi-ve-tasavvufi-eserler');
+
+    expect($ilmiHtml)
+        ->toContain('data-test="kulliyat-sekmeler"')
+        ->toContain('<h2>İlmî ve Tasavvufî Eserler</h2>')
+        ->toContain('Şerhler ve incelemeler.')
+        ->toContain('Mesnevî Şerhi')
+        ->toContain('"@type":"BookSeries","name":"İlmî ve Tasavvufî Eserler"')
+        ->not->toContain('data-test="kulliyat-yakinda"')
+        ->not->toContain('href="/risale/insan"');
+})->group('TG-APP-21');
+
+test('varsayılan seri slug adresi /kitaplar yoluna 301 yönlendirir; gizli veya olmayan seri slug 404 döner', function (): void {
+    KulliyatFixtures::series(['title' => 'İrfan Risaleleri', 'slug' => 'irfan-risaleleri', 'sort_order' => 1]);
+    KulliyatFixtures::series(['title' => 'İlmî ve Tasavvufî Eserler', 'slug' => 'ilmi-ve-tasavvufi-eserler', 'sort_order' => 2]);
+    KulliyatFixtures::series(['title' => 'Taslak Seri', 'slug' => 'taslak-seri', 'status' => ContentStatus::Draft, 'published_at' => null]);
+    KulliyatFixtures::series(['title' => 'Yarınki Seri', 'slug' => 'yarinki-seri', 'status' => ContentStatus::Scheduled, 'published_at' => Carbon::now()->addDay()]);
+    KulliyatFixtures::series(['title' => 'Silinen Seri', 'slug' => 'silinen-seri'])->delete();
+
+    $redirect = $this->get('/kitaplar/irfan-risaleleri');
+
+    expect($redirect->getStatusCode())->toBe(301)
+        ->and($redirect->headers->get('Location'))->toBe(url('/kitaplar'));
+
+    foreach (['/kitaplar/taslak-seri', '/kitaplar/yarinki-seri', '/kitaplar/silinen-seri', '/kitaplar/olmayan-seri'] as $path) {
+        $this->get($path)->assertNotFound();
+    }
+
+    $trailing = app(Kernel::class)->handle(Request::create('http://localhost/kitaplar/ilmi-ve-tasavvufi-eserler/'));
+
+    expect($trailing->getStatusCode())->toBe(301)
+        ->and($trailing->headers->get('Location'))->toBe('/kitaplar/ilmi-ve-tasavvufi-eserler');
+})->group('TG-APP-02');
 
 test('hiç seri yoksa sayfa boş kalmaz', function (): void {
     expect(kulliyatPage('/kitaplar'))->toContain('data-test="kulliyat-bos"')
@@ -221,7 +286,15 @@ test('önizleme: imzasız 403; imzalı adres taslak eseri ve seriyi noindex ile 
         ->and($bookResponse->headers->get('Cache-Control'))->toContain('no-store');
 
     $seriesHtml = (string) $this->get($preview->generate(ContentType::KulliyatSerisi->value, $series->id))->assertOk()->getContent();
-    expect($seriesHtml)->toContain('<h3>Taslak seri</h3>')->toContain('Yakında…');
+    expect($seriesHtml)->toContain('<h2>Taslak seri</h2>')->toContain('Yakında…')
+        ->not->toContain('data-test="kulliyat-sekmeler"');
+
+    KulliyatFixtures::series(['title' => 'İrfan Risaleleri', 'sort_order' => 1]);
+    $series->update(['sort_order' => 2]);
+    $tabbedPreview = (string) $this->get($preview->generate(ContentType::KulliyatSerisi->value, $series->id))->assertOk()->getContent();
+    expect($tabbedPreview)
+        ->toContain('data-test="kulliyat-sekmeler"')
+        ->toMatch('/<a href="\/kitaplar\/taslak-seri" class="on"\s+aria-current="page"\s+data-test="kulliyat-sekme-taslak-seri">Taslak seri<\/a>/');
 
     $this->get($preview->generate(ContentType::Eser->value, 999999))->assertNotFound();
     $this->get($preview->generate(ContentType::KulliyatSerisi->value, 999999))->assertNotFound();
@@ -239,7 +312,7 @@ test('külliyat sayfaları katı CSP ile uyumludur ve etkileşimli öğeler data
         ->and($html)->not->toMatch('/<[^>]+\sstyle\s*=/i')
         ->and($html)->not->toContain('<style')
         ->and(array_values(array_filter($elements[0], static fn (string $tag): bool => ! str_contains($tag, 'data-test='))))->toBe([]);
-})->with(['/kitaplar', '/risale/ihsan'])->group('TG-SEC-08', 'TG-TST-04');
+})->with(['/kitaplar', '/kitaplar/yakinda-serisi', '/risale/ihsan'])->group('TG-SEC-08', 'TG-TST-04');
 
 test('okuyucu ve liste sabit sayıda sorguyla çizilir (N+1 yok); uzun risale hızlı çizilir', function (): void {
     $series = KulliyatFixtures::series();
@@ -262,6 +335,8 @@ test('okuyucu ve liste sabit sayıda sorguyla çizilir (N+1 yok); uzun risale h�
 
     $count('/kitaplar');
     $listQueries = $count('/kitaplar');
+    $count('/kitaplar/yakinda');
+    $tabQueries = $count('/kitaplar/yakinda');
     $count('/risale/risale-3');
     $readerQueries = $count('/risale/risale-3');
 
@@ -271,6 +346,7 @@ test('okuyucu ve liste sabit sayıda sorguyla çizilir (N+1 yok); uzun risale h�
 
     // Kabuk (ayarlar, menüler) + seriler + eserler + medya; okuyucu: eser + seri + medya + komşular.
     expect($listQueries)->toBeLessThanOrEqual(8)
+        ->and($tabQueries)->toBeLessThanOrEqual(8)
         ->and($readerQueries)->toBeLessThanOrEqual(8)
         ->and(Book::query()->where('slug', 'risale-3')->sole()->tableOfContents())->toHaveCount(180)
         ->and($elapsedMs)->toBeLessThan(1500);

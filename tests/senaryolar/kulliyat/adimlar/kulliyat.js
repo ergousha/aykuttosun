@@ -68,6 +68,10 @@ When('ziyaretçi kitaplar sayfasını açarsa', () => {
     cy.visit('/kitaplar');
 });
 
+When('ziyaretçi {string} sekmesini seçerse', (sekme) => {
+    cy.dt('kulliyat-sekmeler').contains(sekme).should('be.visible').click();
+});
+
 When('ziyaretçi mobil genişlikte ana sayfadan yan menüde {string} bağlantısını seçerse', (etiket) => {
     kur();
     cy.viewport(375, 812);
@@ -203,26 +207,38 @@ Then('panelde {string} taslağının bölümleri {string}, {string} ve {string} 
     cy.dt('eser-icindekiler').should('contain', bir).and('contain', iki).and('contain', uc);
 });
 
-Then('kitaplar sayfasında {string} bölümü görünür', (kimlik) => {
-    cy.location('pathname').should('eq', '/kitaplar');
-    cy.location('hash').should('eq', `#${kimlik}`);
+Then('kitaplar sekme çubuğu görünmez', () => {
+    cy.dt('kulliyat-sekmeler').should('not.exist');
+});
+
+Then('{string} sekmesi etkindir', (sekme) => {
+    cy.dt('kulliyat-sekmeler')
+        .should('be.visible')
+        .contains(sekme)
+        .should('have.class', 'on')
+        .and('have.attr', 'aria-current', 'page');
+});
+
+Then('kitaplar sayfasında {string} sekmesi açılır', (kimlik) => {
+    const beklenenYol = kimlik === 'irfan-risaleleri' ? '/kitaplar' : `/kitaplar/${kimlik}`;
+
+    cy.location('pathname').should('eq', beklenenYol);
+    cy.dt(`kulliyat-sekme-${kimlik}`).should('have.class', 'on').and('have.attr', 'aria-current', 'page');
     cy.dt('kulliyat-seri')
         .filter((_, oge) => oge.id === kimlik)
         .should('be.visible');
 });
 
-Then('yan menü kapanır ve {string} bölümü görünür', (kimlik) => {
+Then('yan menü kapanır ve {string} sekmesi açılır', (kimlik) => {
+    const beklenenYol = kimlik === 'irfan-risaleleri' ? '/kitaplar' : `/kitaplar/${kimlik}`;
+
     cy.document().should((belge) => {
         expect(belge.body.classList.contains('menu-open')).to.eq(false);
     });
     cy.dt('drawer').should('have.attr', 'inert');
-    cy.location('pathname').should('eq', '/kitaplar');
-    cy.location('hash').should('eq', `#${kimlik}`);
+    cy.location('pathname').should('eq', beklenenYol);
+    cy.dt(`kulliyat-sekme-${kimlik}`).should('have.class', 'on').and('have.attr', 'aria-current', 'page');
     cy.dt('kulliyat-seri')
         .filter((_, oge) => oge.id === kimlik)
-        .should(($bolum) => {
-            const kutu = $bolum[0].getBoundingClientRect();
-
-            expect(kutu.top, 'bölümün üst kenarı sabit üst çubuğun altında').to.be.at.least(60);
-        });
+        .should('be.visible');
 });

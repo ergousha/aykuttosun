@@ -1,6 +1,7 @@
 {{--
-    /kitaplar (eski P.kitaplar()): her görünür seri için başlık + eser kartları; görünür eseri olmayan seri
-    "Yakında…" kartıdır (İG §4.5). Seri önizlemesi (/onizleme/kulliyat-serisi/{id}) aynı görünümü kullanır.
+    /kitaplar ve /kitaplar/{slug}: görünür külliyat serileri için dinamik sekme çubuğu ve seçili serinin
+    başlık + eser kartları; görünür eseri olmayan seri "Yakında…" kartıdır (İG §4.5). Seri önizlemesi
+    (/onizleme/kulliyat-serisi/{id}) aynı görünümü kullanır.
 --}}
 @php
     use App\Domain\Site\SiteIcon;
@@ -12,38 +13,43 @@
     @include('site.partials.page-head', [
         'title' => 'Kitaplar',
         'subtitle' => BookSeries::COLLECTION_NAME,
-        'crumbs' => [['Ana Sayfa', '/'], ['Kitaplar', null]],
+        'crumbs' => $crumbs,
     ])
     <section class="section">
         <div class="wrap">
-            @forelse ($shelves as $series)
-                @if ($series->visibleBooks->isNotEmpty())
-                    <div class="kulliyat-seri" id="{{ $series->slug }}" data-test="kulliyat-seri">
+            @include('site.kulliyat.partials.tabs', [
+                'tabs' => $tabs,
+                'active' => $active,
+                'defaultSeries' => $defaultSeries,
+            ])
+            @if ($active !== null)
+                @if ($active->visibleBooks->isNotEmpty())
+                    <div class="kulliyat-seri" id="{{ $active->slug }}" data-test="kulliyat-seri">
                         <div class="sec-head">
-                            <h2>{{ $series->title }}</h2>
+                            <h2>{{ $active->title }}</h2>
                         </div>
-                        @if (filled($series->description))
-                            <p class="kulliyat-seri-aciklama">{{ $series->description }}</p>
+                        @if (filled($active->description))
+                            <p class="kulliyat-seri-aciklama">{{ $active->description }}</p>
                         @endif
-                        @include('site.kulliyat.partials.books', ['books' => $series->visibleBooks])
+                        @include('site.kulliyat.partials.books', ['books' => $active->visibleBooks])
                     </div>
                 @else
-                    <div class="card mt kulliyat-seri-kart" id="{{ $series->slug }}" data-test="kulliyat-seri">
+                    <div class="card kulliyat-seri-kart" id="{{ $active->slug }}" data-test="kulliyat-seri">
                         <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Book])</div>
-                        <h3>{{ $series->title }}</h3>
-                        @if (filled($series->description))
-                            <p class="kulliyat-seri-aciklama">{{ $series->description }}</p>
+                        <h2>{{ $active->title }}</h2>
+                        @if (filled($active->description))
+                            <p class="kulliyat-seri-aciklama">{{ $active->description }}</p>
                         @endif
                         <p data-test="kulliyat-yakinda">Yakında…</p>
                     </div>
                 @endif
-            @empty
+            @else
                 <div class="card" data-test="kulliyat-bos">
                     <div class="card-ico">@include('site.partials.icon', ['icon' => SiteIcon::Book])</div>
-                    <h3>Eserler hazırlanıyor</h3>
+                    <h2>Eserler hazırlanıyor</h2>
                     <p>Yakında…</p>
                 </div>
-            @endforelse
+            @endif
         </div>
     </section>
 @endsection

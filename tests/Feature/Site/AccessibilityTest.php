@@ -8,6 +8,7 @@ use App\Domain\Pages\TefekkurilikPage;
 use App\Domain\Publishing\ContentStatus;
 use App\Filament\Pages\EventMessagesPage;
 use App\Filament\WhatsApp\WhatsAppColumns;
+use App\Models\BookSeries;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\Page;
@@ -60,8 +61,22 @@ test('ziyaretçi sayfalarında başlık sırası h1 ardından h2 olarak ilerler 
     Event::factory()->published()->startingAt(Carbon::now()->addDays(2))->create([
         'medium' => EventMedium::Zoom,
     ]);
+    BookSeries::query()->create([
+        'title' => 'İrfan Risaleleri',
+        'slug' => 'irfan-risaleleri',
+        'status' => ContentStatus::Published,
+        'published_at' => Carbon::now()->subDay(),
+        'sort_order' => 1,
+    ]);
+    BookSeries::query()->create([
+        'title' => 'İlmî ve Tasavvufî Eserler',
+        'slug' => 'ilmi-ve-tasavvufi-eserler',
+        'status' => ContentStatus::Published,
+        'published_at' => Carbon::now()->subDay(),
+        'sort_order' => 2,
+    ]);
 
-    foreach (['/yazilar', '/sohbetler', '/podcastler', '/etkinlikler', '/tefekkurilik', '/tefekkurilik/tefekkuriligin-sembolu', '/tefekkurilik/tefekkur-denizi-irfan-okulu', '/iletisim', '/uygulama'] as $path) {
+    foreach (['/kitaplar', '/kitaplar/ilmi-ve-tasavvufi-eserler', '/yazilar', '/sohbetler', '/podcastler', '/etkinlikler', '/tefekkurilik', '/tefekkurilik/tefekkuriligin-sembolu', '/tefekkurilik/tefekkur-denizi-irfan-okulu', '/iletisim', '/uygulama'] as $path) {
         $html = (string) $this->get($path)->assertOk()->getContent();
 
         preg_match_all('/<h([1-6])\b/i', $html, $matches);

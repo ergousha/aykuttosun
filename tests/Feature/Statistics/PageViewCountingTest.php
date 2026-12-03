@@ -79,6 +79,17 @@ test('her içerik sayfası türü kendi kaydına sayılır', function (ContentTy
     [ContentType::Etkinlik, '/etkinlik/'],
 ])->group('TG-APP-25');
 
+test('ikincil külliyat serisi sekmesi kendi kaydına sayılır; /kitaplar kök listesi sayılmaz', function (): void {
+    ContentFixtures::make(ContentType::KulliyatSerisi, 'İrfan Risaleleri');
+    $second = ContentFixtures::make(ContentType::KulliyatSerisi, 'İlmî ve Tasavvufî Eserler');
+
+    $this->withHeader('User-Agent', BROWSER)->get('/kitaplar')->assertOk();
+    $this->withHeader('User-Agent', BROWSER)->get('/kitaplar/'.$second->slug)->assertOk();
+
+    expect(views(ContentType::KulliyatSerisi, (int) $second->id))->toBe(1)
+        ->and(ContentStat::query()->count())->toBe(1);
+})->group('TG-APP-25');
+
 test('sistem sayfaları (biyografi, Tefekkürîlik, iletişim, uygulama) sayfa kaydına sayılır', function (): void {
     $biography = Page::query()->create([
         'template' => PageTemplate::Biography,

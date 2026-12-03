@@ -36,12 +36,13 @@ test('site haritası eski sıralamayla sabit sayfaları ve her modülün görün
     $this->seed(PageSeeder::class);
     $talk = ContentFixtures::make(ContentType::Sohbet, 'Mesnevî Sohbetleri');
     $book = ContentFixtures::make(ContentType::Eser, 'İhsan');
+    $secondSeries = ContentFixtures::make(ContentType::KulliyatSerisi, 'İlmî ve Tasavvufî Eserler');
     $article = ContentFixtures::make(ContentType::Makale, 'Şükür');
     $essay = ContentFixtures::make(ContentType::Deneme, 'Naz ve Niyaz');
     $poem = ContentFixtures::make(ContentType::Siir, 'Edeb Yâ Hû');
     $page = ContentFixtures::make(ContentType::Sayfa, 'Sıkça Sorulan Sorular');
     $event = ContentFixtures::make(ContentType::Etkinlik, 'İrfan Sohbetleri');
-    foreach ([ContentType::Ayet, ContentType::Hadis, ContentType::Soz, ContentType::KulliyatSerisi] as $type) {
+    foreach ([ContentType::Ayet, ContentType::Hadis, ContentType::Soz] as $type) {
         ContentFixtures::make($type, 'Sayfası olmayan '.$type->label());
     }
     ContentFixtures::make(ContentType::Makale, 'Taslak', attributes: ['status' => ContentStatus::Draft, 'published_at' => null]);
@@ -63,6 +64,7 @@ test('site haritası eski sıralamayla sabit sayfaları ve her modülün görün
         $base.'/etkinlikler',
         $base.'/etkinlik/'.$event->slug,
         $base.'/kitaplar',
+        $base.'/kitaplar/'.$secondSeries->slug,
         $base.'/risale/'.$book->slug,
         $base.'/yazilar',
         $base.'/makaleler',

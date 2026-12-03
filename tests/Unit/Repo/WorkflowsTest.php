@@ -81,7 +81,6 @@ test('her iş akışı salt okunur varsayılan yetkiyle başlar; yazma yalnızca
         preg_match_all('/^\s+contents: write$/m', $contents, $writes);
         $expected = match (basename($file)) {
             'deploy.yml' => 1,                 // yalnızca production işi: etiket ve sürüm notu
-            'sync-tefekkurdenizi.yml' => 1,    // legacy dalını eşitleyen geçici iş (plan §2)
             default => 0,
         };
 
@@ -431,15 +430,11 @@ test('is-akislarini-bekle tek döngüde hızlı başarısız olur ve etiketle ye
         ->toContain('published=true');
 })->group('TG-CI-04', 'TG-GIT-09', 'TG-TST-10');
 
-test('sync-tefekkurdenizi.yml kimlik bilgisini saklamaz ve zizmor artipacked istisnası içermez', function (): void {
-    $sync = repoFile('.github/workflows/sync-tefekkurdenizi.yml');
+test('sync-tefekkurdenizi.yml kaldırılmıştır ve zizmor artipacked istisnası içermez', function (): void {
     $zizmor = repoFile('.github/zizmor.yml');
 
-    expect($sync)
-        ->toContain('persist-credentials: false')
-        ->toContain('--force-with-lease')
-        ->and($zizmor)
-        ->not->toContain('artipacked');
+    expect(is_file(repoPath('.github/workflows/sync-tefekkurdenizi.yml')))->toBeFalse()
+        ->and($zizmor)->not->toContain('artipacked');
 })->group('TG-CI-02', 'TG-CI-05', 'TG-TST-10');
 
 test('mobil zengin metin araç çubuğu taşmaz ve bin/senaryo Linux çıktı izinlerini düzeltir', function (): void {

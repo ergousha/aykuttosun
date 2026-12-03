@@ -33,6 +33,8 @@
             <directory>tests/Feature/Audit</directory>
             <directory>tests/Feature/Settings</directory>
             <directory>tests/Feature/Senaryo</directory>
+            <directory>tests/Feature/Writings</directory>
+            <directory>tests/Feature/Operations</directory>
         </testsuite>
         <testsuite name="FeatureB">
             <directory>tests/Feature</directory>
@@ -48,6 +50,8 @@
             <exclude>tests/Feature/Audit</exclude>
             <exclude>tests/Feature/Settings</exclude>
             <exclude>tests/Feature/Senaryo</exclude>
+            <exclude>tests/Feature/Writings</exclude>
+            <exclude>tests/Feature/Operations</exclude>
         </testsuite>
     </testsuites>
     <source>

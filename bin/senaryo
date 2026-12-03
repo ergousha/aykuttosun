@@ -73,6 +73,7 @@ if [ -n "$hedef" ]; then
     fi
     echo "[duman] $hedef: $tags" >&2
     at_ensure_network
+    at_ensure_image "$cypress_image"
     exec docker run --rm --network "$AT_NETWORK" \
         -v "$AT_TOP:$AT_TOP" -w "$AT_TOP" \
         -e "CYPRESS_BASE_URL=$hedef" \
@@ -85,12 +86,18 @@ cleanup() {
     docker rm -f "$container" >/dev/null 2>&1 || true
     docker rm -f "$mock" >/dev/null 2>&1 || true
     at_drop_database "$db_name" >/dev/null 2>&1 || true
+    # Linux'ta cypress/included root olarak çalıştığından indirilenler (0700) gibi çıktı dizinleri
+    # upload-artifact tarafından okunabilsin diye sahiplik/izin düzeltilir.
+    if [ "$(uname -s)" = "Linux" ] && [ -d "$results" ]; then
+        docker run --rm -v "$results:/sonuclar" "$AT_NODE_IMAGE" chmod -R a+rX /sonuclar >/dev/null 2>&1 || true
+    fi
 }
 trap cleanup EXIT
 
 at_ensure_network
 at_ensure_db
 at_ensure_app_image
+at_ensure_image "$cypress_image"
 
 if [ ! -f "$AT_TOP/vendor/autoload.php" ]; then
     echo "Hata: vendor/ yok. Önce: bin/composer install (worktree'de: bin/worktree-setup)." >&2

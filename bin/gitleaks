@@ -6,6 +6,7 @@
 source "$(dirname "$0")/_lib.sh"
 
 image="$(at_tool_image gitleaks)"
+at_ensure_image "$image"
 at_mount_flags
 
 exec docker run --rm -i \

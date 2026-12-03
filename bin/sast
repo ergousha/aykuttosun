@@ -15,7 +15,9 @@ mkdir -p "$out"
 
 case "${1:-}" in
     semgrep)
-        docker run --rm -v "$AT_TOP:/src" -w /src "$(at_tool_image semgrep)" \
+        image="$(at_tool_image semgrep)"
+        at_ensure_image "$image"
+        docker run --rm -v "$AT_TOP:/src" -w /src "$image" \
             semgrep scan --config p/php --config p/javascript --metrics=off --error \
             --exclude vendor --exclude node_modules --exclude public --exclude database/legacy \
             --exclude storage --exclude tests/senaryolar/sonuclar --exclude sast \
@@ -24,7 +26,7 @@ case "${1:-}" in
     psalm)
         # Psalm tür bulgularını da raporlar; kapı yalnızca Tainted* bulgularıyla kapanır (tests/psalm-taint.php).
         "$AT_TOP/bin/tool" psalm --taint-analysis --no-progress --no-cache --monochrome \
-            --report=sast/psalm-tumu.sarif --threads=1 >"$out/psalm.log" 2>&1 || true
+            --report=sast/psalm-tumu.sarif --threads=2 >"$out/psalm.log" 2>&1 || true
         if [ ! -s "$out/psalm-tumu.sarif" ]; then
             cat "$out/psalm.log" >&2
             echo "Psalm çalışmadı (sast/psalm.log)." >&2
@@ -33,18 +35,23 @@ case "${1:-}" in
         exec "$AT_TOP/bin/php" tests/psalm-taint.php sast/psalm-tumu.sarif sast/psalm.sarif
         ;;
     trivy)
-        docker run --rm -v "$AT_TOP:/src:ro" -v "$out:/out" "$(at_tool_image trivy)" \
+        image="$(at_tool_image trivy)"
+        at_ensure_image "$image"
+        docker run --rm -v "$AT_TOP:/src:ro" -v "$out:/out" "$image" \
             config --quiet --ignorefile /src/.trivyignore.yaml --skip-dirs vendor --skip-dirs node_modules --exit-code 1 --severity HIGH,CRITICAL \
             --format sarif --output /out/trivy.sarif /src
         ;;
     zap)
+        image="$(at_tool_image zap)"
         at_ensure_network
+        at_ensure_image "$image"
         at_compose up -d --wait app
         "$AT_TOP/bin/npm" run --silent build >/dev/null
         "$AT_TOP/bin/artisan" migrate --force --seed --no-interaction
         mkdir -p "$out/zap"
         chmod 0777 "$out/zap"
-        docker run --rm --network "$AT_NETWORK" -v "$out/zap:/zap/wrk:rw" "$(at_tool_image zap)" \
+        trap 'chmod 0755 "$out/zap" 2>/dev/null || true' EXIT
+        docker run --rm --network "$AT_NETWORK" -v "$out/zap:/zap/wrk:rw" "$image" \
             zap-baseline.py -t http://app -I -j -r zap-raporu.html -J zap-raporu.json
         ;;
     *)

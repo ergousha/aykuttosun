@@ -1,7 +1,7 @@
 # CI hazırlığı: yerelle AYNI araçlar (TG-CI-08). PHP ve MariaDB doğrudan runner'a kurulmaz; bin/* betikleri
 # yereldeki gibi aykuttosun-app:dev imajını ve docker-compose.yml'deki mariadb:11.8 servisini kullanır.
 # İmaj katmanları GitHub Actions önbelleğinden, Composer ve npm indirmeleri actions/cache'ten gelir (TG-CI-07);
-# bin/_lib.sh Actions'ta önbellek dizinlerini $RUNNER_TEMP/{composer,npm}-cache olarak kullanır.
+# bin/_lib.sh Actions'ta önbellek dizinlerini $RUNNER_TEMP/{composer,npm,rector}-cache olarak kullanır.
 name: Hazırlık
 description: Uygulama imajı, .env, Composer ve npm bağımlılıkları
 inputs:
@@ -14,9 +14,12 @@ inputs:
   composer-install:
     description: composer install çalıştır (php true iken)
     default: 'true'
-  cache-write:
-    description: İmaj katmanlarını önbelleğe yaz (deploy gibi yayın iş akışlarında false)
+  deps-cache:
+    description: Composer ve npm önbelleklerini kullan (deploy gibi yayın iş akışlarında false)
     default: 'true'
+  cache-write:
+    description: İmaj katmanlarını ve bağımlılık önbelleklerini yaz (yalnızca belirlenen işlerde true)
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -27,25 +30,44 @@ runs:
     - name: Uygulama imajı (aykuttosun-app:dev)
       if: inputs.php == 'true'
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      env:
+        DOCKER_BUILD_SUMMARY: 'false'
       with:
         context: .
         file: docker/Dockerfile
         tags: aykuttosun-app:dev
         load: true
+        provenance: false
         cache-from: type=gha,scope=app-image
         cache-to: ${{ inputs.cache-write == 'true' && 'type=gha,scope=app-image,mode=max' || '' }}
 
     - name: Composer önbelleği
-      if: inputs.php == 'true' && inputs.cache-write == 'true'
+      if: inputs.php == 'true' && inputs.deps-cache == 'true' && inputs.cache-write == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/composer-cache
         key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
         restore-keys: composer-${{ runner.os }}-
 
+    - name: Composer önbelleğini yükle
+      if: inputs.php == 'true' && inputs.deps-cache == 'true' && inputs.cache-write != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/composer-cache
+        key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+        restore-keys: composer-${{ runner.os }}-
+
     - name: npm önbelleği
-      if: inputs.node == 'true' && inputs.cache-write == 'true'
+      if: inputs.node == 'true' && inputs.deps-cache == 'true' && inputs.cache-write == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/npm-cache
+        key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+        restore-keys: npm-${{ runner.os }}-
+
+    - name: npm önbelleğini yükle
+      if: inputs.node == 'true' && inputs.deps-cache == 'true' && inputs.cache-write != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/npm-cache
         key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}

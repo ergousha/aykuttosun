@@ -8,6 +8,11 @@ set -euo pipefail
 
 site="${1:?site adresi gerekli}"
 sha="${2:?commit kimliği gerekli}"
+if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "::error::Geçersiz commit kimliği (40 karakterlik hex bekleniyor): $sha"
+    exit 1
+fi
+
 deadline=$((SECONDS + ${3:-300}))
 auth=()
 if [ -n "${TEMEL_KIMLIK:-}" ]; then

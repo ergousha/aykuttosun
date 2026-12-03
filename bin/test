@@ -43,6 +43,16 @@ if [ "${BIN_TEST_PLAN:-}" = "1" ]; then
 fi
 
 db_name="$(at_test_db_name)"
+pest_cli_args=()
+
+if [ -n "${TEST_TOKEN:-}" ]; then
+    if [[ ! "$TEST_TOKEN" =~ ^[A-Za-z0-9_]+$ ]]; then
+        echo "Hata: TEST_TOKEN yalnızca [A-Za-z0-9_] karakterleri içerebilir." >&2
+        exit 64
+    fi
+    db_name="$(printf '%s_%s' "$(printf '%s' "$db_name" | cut -c1-48)" "$TEST_TOKEN" | cut -c1-58)"
+    pest_cli_args+=(--cache-directory=".phpunit.cache/$TEST_TOKEN")
+fi
 
 at_ensure_network
 at_ensure_db
@@ -57,6 +67,9 @@ docker exec -i "$AT_DB_CONTAINER" sh -c '
     "' sh "$db_name"
 
 AT_EXTRA_ENV=(-e "APP_ENV=testing" -e "DB_DATABASE=$db_name")
+if [ -n "${TEST_TOKEN:-}" ]; then
+    AT_EXTRA_ENV+=(-e "TEST_TOKEN=$TEST_TOKEN")
+fi
 
 ARCH_MEMORY_LIMIT=1G
 
@@ -86,7 +99,7 @@ if [ "${runs[0]}" = "" ]; then
     if targets_arch "$@"; then
         pest_args+=(-d "memory_limit=$ARCH_MEMORY_LIMIT")
     fi
-    at_php_run runtime php ${pest_args[@]+"${pest_args[@]}"} vendor/bin/pest "$@"
+    at_php_run runtime php ${pest_args[@]+"${pest_args[@]}"} vendor/bin/pest ${pest_cli_args[@]+"${pest_cli_args[@]}"} "$@"
 fi
 
 status=0
@@ -96,6 +109,6 @@ for suite in "${runs[@]}"; do
     if [ "$suite" = "Arch" ]; then
         suite_args+=(-d "memory_limit=$ARCH_MEMORY_LIMIT")
     fi
-    (at_php_run runtime php ${suite_args[@]+"${suite_args[@]}"} vendor/bin/pest --testsuite="$suite" "$@") || status=$?
+    (at_php_run runtime php ${suite_args[@]+"${suite_args[@]}"} vendor/bin/pest --testsuite="$suite" ${pest_cli_args[@]+"${pest_cli_args[@]}"} "$@") || status=$?
 done
 exit "$status"

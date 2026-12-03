@@ -3,7 +3,7 @@
 set -euo pipefail
 
 site="${1:?site adresi gerekli}"
-headers="$(curl -fsS -D - -o /dev/null --max-time 20 "${site%/}/" | tr -d '\r' | tr '[:upper:]' '[:lower:]')"
+headers="$(curl -fsS --retry 3 --retry-delay 2 --retry-connrefused -D - -o /dev/null --max-time 20 "${site%/}/" | tr -d '\r' | tr '[:upper:]' '[:lower:]')"
 fail=0
 
 need() {
@@ -27,7 +27,7 @@ if grep -Eq '^(x-powered-by|server: .*[0-9])' <<<"$headers"; then
     fail=1
 fi
 
-http_status="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "http://${site#https://}/")"
+http_status="$(curl -s --retry 3 --retry-delay 2 --retry-connrefused -o /dev/null -w '%{http_code}' --max-time 20 "http://${site#https://}/")"
 case "$http_status" in
     301 | 308) echo "✓ HTTP → HTTPS yönlendirmesi ($http_status)" ;;
     *) echo "::error::HTTP isteği HTTPS'e kalıcı yönlendirilmiyor (durum $http_status)."; fail=1 ;;

@@ -14,14 +14,14 @@ gh auth status                    # yönetici yetkili hesapla oturum açık olma
 > birleştirilmiş ve iş akışlarının en az bir kez çalışmış olması önerilir; aksi hâlde ilk PR'da denetimler
 > "bekleniyor" görünür.
 
-## 1. Depo ayarları: yalnızca squash merge (TG-GIT-04, TG-GIT-05)
+## 1. Depo ayarları: yalnızca rebase merge (TG-GIT-04, TG-GIT-05)
 
-PR başlığı (Conventional Commits) squash commit mesajı olur.
+PR başlığı ve commit mesajları Conventional Commits biçimindedir; birleştirmeler doğrusal geçmişi koruyan
+rebase merge ile yapılır.
 
 ```sh
 gh api -X PATCH "repos/$REPO" \
-  -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false \
-  -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY \
+  -F allow_squash_merge=false -F allow_merge_commit=false -F allow_rebase_merge=true \
   -F delete_branch_on_merge=true -F allow_auto_merge=false -F allow_update_branch=true
 ```
 
@@ -71,7 +71,7 @@ Kurallar `.github/rulesets/*.json` dosyalarındadır (TG-GIT-10):
 
 | Dosya | Hedef | Kural |
 |---|---|---|
-| `main.json` | `main` | Yalnızca PR; 0 onay (TG-GIT-03); açık inceleme konuşması varken merge yok; yalnızca squash; doğrusal geçmiş; force push ve silme yok; zorunlu denetimler yeşil ve dal güncel (strict); **bypass yok** (yöneticiler dahil, TG-GIT-01, TG-GIT-07) |
+| `main.json` | `main` | Yalnızca PR; 0 onay (TG-GIT-03); açık inceleme konuşması varken merge yok; yalnızca rebase; doğrusal geçmiş; force push ve silme yok; zorunlu denetimler yeşil ve dal güncel (strict); **bypass yok** (yöneticiler dahil, TG-GIT-01, TG-GIT-07) |
 | `deploy-dallari-koruma.json` | `production` | Silme, force push ve doğrusal olmayan geçmiş yok; **bypass yok** |
 | `deploy-dallari-yazma.json` | `production` | Dalı oluşturma ve güncelleme yalnızca **deploy anahtarıyla** (bypass: DeployKey). PR merge'ü de bir güncelleme olduğundan bu dal PR hedefi olamaz (TG-GIT-08) |
 | `surum-etiketleri.json` | `v*` etiketleri | Etiket silinemez, taşınamaz (TG-GIT-09) |

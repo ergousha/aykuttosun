@@ -21,9 +21,6 @@ siteden yalnızca şunlar taşındı:
 | `icons/` | `public/icons/` | PWA simgeleri |
 | `logo/` | `public/brand/` | varsayılan logo dosyaları |
 
-`.github/workflows/sync-tefekkurdenizi.yml` bilerek burada kalır: zamanlanmış iş akışları varsayılan daldaki
-dosyadan çalışır ve bu iş `legacy` dalını checkout edip oraya yazar.
-
 ## Yerelde çalıştırma
 
 Bilgisayarda yalnızca **Docker Desktop**, `git`, `make` ve `openssl` gerekir. PHP, Composer ve Node kurulmaz;

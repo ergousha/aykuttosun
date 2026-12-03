@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Komponent (feature) testlerini ve migration gidiş-dönüşünü koşar (TG-DB-03, K-DE-02).
+# FeatureA, FeatureB ve bin/migrate-roundtrip birbirinden yalıtılmış veritabanları (TEST_TOKEN=a,
+# TEST_TOKEN=b, migrate_) kullandığı için varsayılan olarak paralel çalışır; TEST_SERI=1 ile sıralı koşar.
+source "$(dirname "$0")/_lib.sh"
+
+at_ensure_network
+at_ensure_app_image
+at_ensure_db
+
+mkdir -p "$AT_TOP/coverage"
+
+if [ "${TEST_SERI:-0}" = "1" ]; then
+    TEST_TOKEN=a "$AT_TOP/bin/test" --testsuite=FeatureA --coverage-clover=coverage/feature-a.xml "$@"
+    TEST_TOKEN=b "$AT_TOP/bin/test" --testsuite=FeatureB --coverage-clover=coverage/feature-b.xml "$@"
+    "$AT_TOP/bin/migrate-roundtrip"
+    exit 0
+fi
+
+log_dir="$(mktemp -d)"
+trap 'rm -rf -- "$log_dir"' EXIT
+
+(
+    TEST_TOKEN=a "$AT_TOP/bin/test" --testsuite=FeatureA --coverage-clover=coverage/feature-a.xml "$@"
+) >"$log_dir/feature-a.log" 2>&1 &
+pid_a=$!
+
+(
+    TEST_TOKEN=b "$AT_TOP/bin/test" --testsuite=FeatureB --coverage-clover=coverage/feature-b.xml "$@"
+) >"$log_dir/feature-b.log" 2>&1 &
+pid_b=$!
+
+(
+    "$AT_TOP/bin/migrate-roundtrip"
+) >"$log_dir/migrate.log" 2>&1 &
+pid_m=$!
+
+status=0
+wait "$pid_a" || status=$?
+echo "=== FeatureA (TEST_TOKEN=a) ===" >&2
+cat "$log_dir/feature-a.log"
+
+wait "$pid_b" || status=$?
+echo "=== FeatureB (TEST_TOKEN=b) ===" >&2
+cat "$log_dir/feature-b.log"
+
+wait "$pid_m" || status=$?
+echo "=== migrate-roundtrip ===" >&2
+cat "$log_dir/migrate.log"
+
+exit "$status"

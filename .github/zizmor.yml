@@ -1,10 +1,5 @@
 # zizmor ayarı (bin/workflow-lint). İstisnalar gerekçesiyle yazılır.
 rules:
-  # sync-tefekkurdenizi.yml legacy dalına ve eşitleme dalına push eder; checkout kimlik bilgisi bilerek saklanır.
-  # Yüklenen artefakt yalnızca assets/data.js ve rapordur (.git yüklenmez).
-  artipacked:
-    ignore:
-      - sync-tefekkurdenizi.yml
   # "$/" öz-depo sözdizimi yerine yerel eylem "./.github/actions/…" ile çağrılır: actionlint 1.7.12 yeni
   # sözdizimini tanımıyor; davranış aynıdır.
   self-repository:

@@ -1,0 +1,10 @@
+# docker/Dockerfile yalnızca Apache ve PHP ayar dosyalarını kopyalar; uygulama kodu çalışma anında bağlanır.
+*
+!docker/
+docker/*
+!docker/Dockerfile
+!docker/apache/
+!docker/apache/app.conf
+!docker/php/
+!docker/php/app.ini
+!docker/php/tools.ini

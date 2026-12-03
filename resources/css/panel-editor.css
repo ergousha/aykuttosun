@@ -4,6 +4,12 @@
  * tek akışkan editörde canlı olarak yansıtılır.
  */
 
+/* Dar mobil ekranlarda (390px) etiketli özel blok düğmeleri taşmasın ve tıklanabilir kalsın. */
+.fi-fo-rich-editor .fi-fo-rich-editor-toolbar-group {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+}
+
 .fi-fo-rich-editor-content .at-ed-arabic,
 .fi-fo-rich-editor-content .at-ed-couplet,
 .fi-fo-rich-editor-content .at-ed-quote,

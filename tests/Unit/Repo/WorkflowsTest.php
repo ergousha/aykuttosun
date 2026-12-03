@@ -148,12 +148,14 @@ test('Dependabot haftalık olarak Composer, npm, GitHub Actions ve Docker için 
 
 test('CI Composer, npm ve Cypress önbelleklerini kullanır ve işler paralel koşar', function (): void {
     $action = repoFile('.github/actions/hazirlik/action.yml');
+    $cypressAction = repoFile('.github/actions/cypress-imaji/action.yml');
     $ci = repoFile('.github/workflows/ci.yml');
 
     expect($action)->toContain('composer-${{ runner.os }}-${{ hashFiles(\'composer.lock\') }}')
         ->and($action)->toContain('npm-${{ runner.os }}-${{ hashFiles(\'package-lock.json\') }}')
         ->and($action)->toContain('cache-from: type=gha')
-        ->and($ci)->toContain('cypress-image-${{ hashFiles(\'docker/araclar/Dockerfile\') }}')
+        ->and($cypressAction)->toContain('cypress-image-${{ hashFiles(\'docker/araclar/Dockerfile\') }}')
+        ->and($ci)->toContain('./.github/actions/cypress-imaji')
         // Yalnızca kapsam işi diğerlerini bekler.
         ->and(substr_count($ci, 'needs:'))->toBe(1)
         ->and(repoFile('bin/_lib.sh'))->toContain('$RUNNER_TEMP/composer-cache');
@@ -245,7 +247,7 @@ test('paket production dalına force push olmadan, deploy anahtarıyla yazılır
         ->and($script)->not->toMatch('/push[^\n]*\s\+/')
         ->and($script)->toContain('StrictHostKeyChecking=yes')
         ->and($script)->toContain('Authorization: Bearer $GH_TOKEN')
-        ->and(workflowJob('deploy.yml', 'production'))->toMatch('/name: production dalına yaz\n\s+env:\n(?:\s+\w+:.*\n)*?\s+GH_TOKEN: \$\{\{ github\.token \}\}/');
+        ->and(workflowJob('deploy.yml', 'production'))->toMatch('/name: production dalına yaz\n(?:\s+id: yayimla\n)?\s+env:\n(?:\s+\w+:.*\n)*?\s+GH_TOKEN: \$\{\{ github\.token \}\}/');
 })->group('TG-GIT-08');
 
 test('paket taze paket listesini (packages.php) taşır; diğer önbellek dosyaları çıkarılır', function (): void {
@@ -273,7 +275,10 @@ test('bin/test test seçmeyen argümanlarla (--compact, --coverage) da dört sü
         ->and($check)->toContain("expect_plan \"\$(default_runs '--compact')\" --compact")
         ->toContain("expect_plan \"\$(default_runs '--coverage')\" --coverage")
         ->and(repoFile('Makefile'))->toContain("\tbin/test --testsuite=Unit --coverage-clover=coverage/unit.xml\n\tbin/test --testsuite=Arch\n")
-        ->and(repoFile('Makefile'))->toContain("\tbin/test --testsuite=FeatureA --coverage-clover=coverage/feature-a.xml\n\tbin/test --testsuite=FeatureB --coverage-clover=coverage/feature-b.xml\n")
+        ->and(repoFile('Makefile'))->toContain("\tbin/test-component\n")
+        ->and(repoFile('bin/test-component'))->toContain('--testsuite=FeatureA --coverage-clover=coverage/feature-a.xml')
+        ->and(repoFile('bin/test-component'))->toContain('--testsuite=FeatureB --coverage-clover=coverage/feature-b.xml')
+        ->and(repoFile('bin/test-component'))->toContain('bin/migrate-roundtrip')
         ->and(repoFile('Makefile'))->toContain('tests/kapsam.php coverage/unit.xml coverage/feature-a.xml coverage/feature-b.xml')
         ->and(repoFile('.github/workflows/ci.yml'))->toContain("coverage/feature-a.xml\n            coverage/feature-b.xml")
         ->and(repoFile('Makefile'))->toMatch('/^lint-meta:.*(?:\n\t.*)*\n\tbin\/test-plan-check$/m')
@@ -365,3 +370,82 @@ test('package-lock.json içinde savunmasız glob ve minimatch sürümü bulunmaz
             ->toBeTrue("{$path} savunmasız minimatch sürümü taşıyor: {$version}");
     }
 })->group('TG-SEC-17', 'TG-TST-10');
+
+test('.dockerignore derleme bağlamını yalnızca Dockerfile tarafından kopyalanan ayarlarla sınırlar', function (): void {
+    $dockerignore = repoFile('.dockerignore');
+
+    expect($dockerignore)
+        ->toContain('*')
+        ->toContain('!docker/Dockerfile')
+        ->toContain('!docker/apache/app.conf')
+        ->toContain('!docker/php/app.ini')
+        ->toContain('!docker/php/tools.ini');
+})->group('TG-CI-07', 'TG-TST-10');
+
+test('hazirlik yalnızca cache-write=true iken önbelleğe yazar ve deploy bağımlılık önbelleğini kapatır', function (): void {
+    $hazirlik = repoFile('.github/actions/hazirlik/action.yml');
+    $deploy = repoFile('.github/workflows/deploy.yml');
+
+    expect($hazirlik)
+        ->toContain("default: 'false'")
+        ->toContain("DOCKER_BUILD_SUMMARY: 'false'")
+        ->toContain('provenance: false')
+        ->toContain('uses: actions/cache/restore@')
+        ->and($deploy)
+        ->toContain("deps-cache: 'false'")
+        ->toContain("cache-write: 'false'");
+})->group('TG-CI-05', 'TG-CI-07', 'TG-TST-10');
+
+test('cypress-imaji eylemi ci, nightly ve deploy iş akışlarında paylaşılır', function (): void {
+    expect(repoFile('.github/workflows/ci.yml'))->toContain('./.github/actions/cypress-imaji')
+        ->and(repoFile('.github/workflows/nightly.yml'))->toContain('./.github/actions/cypress-imaji')
+        ->and(repoFile('.github/workflows/deploy.yml'))->toContain('./.github/actions/cypress-imaji');
+})->group('TG-CI-07', 'TG-TST-10');
+
+test('bin/test paralel işçiler için DB_DATABASE, TEST_TOKEN ve PHPUnit önbelleğini yalıtır', function (): void {
+    $test = repoFile('bin/test');
+    $component = repoFile('bin/test-component');
+
+    expect($test)
+        ->toContain('TEST_TOKEN=')
+        ->toContain('--cache-directory=".phpunit.cache/$TEST_TOKEN"')
+        ->and($component)
+        ->toContain('TEST_TOKEN=a')
+        ->toContain('TEST_TOKEN=b');
+})->group('TG-CI-08', 'TG-TST-10');
+
+test('is-akislarini-bekle tek döngüde hızlı başarısız olur ve etiketle yeniden çalıştırmada mükerrer etiket basmaz', function (): void {
+    $wait = repoFile('.github/scripts/is-akislarini-bekle.sh');
+    $tag = repoFile('.github/scripts/etiketle.sh');
+    $publish = repoFile('.github/scripts/paketi-yayimla.sh');
+
+    expect($wait)
+        ->toContain('ci_done=0')
+        ->toContain('security_done=0')
+        ->toContain('^[0-9a-f]{40}$')
+        ->and($tag)
+        ->toContain('PUBLISHED:-true')
+        ->toContain('matching-refs/tags/v')
+        ->and($publish)
+        ->toContain('published=false')
+        ->toContain('published=true');
+})->group('TG-CI-04', 'TG-GIT-09', 'TG-TST-10');
+
+test('sync-tefekkurdenizi.yml kimlik bilgisini saklamaz ve zizmor artipacked istisnası içermez', function (): void {
+    $sync = repoFile('.github/workflows/sync-tefekkurdenizi.yml');
+    $zizmor = repoFile('.github/zizmor.yml');
+
+    expect($sync)
+        ->toContain('persist-credentials: false')
+        ->toContain('--force-with-lease')
+        ->and($zizmor)
+        ->not->toContain('artipacked');
+})->group('TG-CI-02', 'TG-CI-05', 'TG-TST-10');
+
+test('mobil zengin metin araç çubuğu taşmaz ve bin/senaryo Linux çıktı izinlerini düzeltir', function (): void {
+    expect(repoFile('resources/css/panel-editor.css'))
+        ->toContain('.fi-fo-rich-editor .fi-fo-rich-editor-toolbar-group')
+        ->toContain('flex-wrap: wrap')
+        ->and(repoFile('bin/senaryo'))
+        ->toContain('chmod -R a+rX /sonuclar');
+})->group('TG-TST-07', 'TG-TST-10');

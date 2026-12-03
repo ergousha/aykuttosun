@@ -4,7 +4,7 @@ name: Sync tefekkurdenizi.com
 # Hedef dal TARGET (legacy) dalıdır; main artık otomatik eşitlenmez. Zamanlanmış çalıştırmalar her zaman
 # varsayılan daldaki (main) bu dosyayı kullanır, bu yüzden iş TARGET dalını checkout edip oraya yazar.
 #  1) Ana sayfadaki günün ayeti / hadisi / sözü doğrudan TARGET'a işlenir (küçük, otomatik doğrulanır).
-#  2) Yeni makale / deneme / şiir / söz / etkinlik varsa TARGET'a karşı tek bir PR açılır/güncellenir (incelemeli).
+#  2) Yeni makale / deneme / şiir / söz / etkinlik varsa TARGET'a karşı tek bir PR açılır/güncelleştirilir (incelemeli).
 # Elle çalıştırırken "dry_run" seçilirse (ya da main/TARGET dışındaki bir dalda çalışırsa) hiçbir şey
 # push edilmez; rapor iş özetine yazılır ve güncellenmiş data.js artefakt olarak yüklenir.
 on:
@@ -46,11 +46,10 @@ jobs:
       pull-requests: write
     timeout-minutes: 30
     steps:
-      # Kimlik bilgisi bilerek saklanır: iş, legacy dalına ve eşitleme dalına push eder. Artefakt yalnızca
-      # assets/data.js ve raporu içerir (.git yüklenmez).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TARGET }}
+          persist-credentials: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -67,6 +66,7 @@ jobs:
       - name: Günün ayeti / hadisi / sözü (doğrudan hedef dala)
         env:
           REPORT_FILE: ${{ runner.temp }}/daily-report.md
+          GH_TOKEN: ${{ github.token }}
         run: |
           node tools/sync-tefekkur.js --daily | tee "$RUNNER_TEMP/daily.log"
           cat "$REPORT_FILE" >> "$GITHUB_STEP_SUMMARY"
@@ -74,8 +74,9 @@ jobs:
             node tools/build.js
             git add -A
             git commit -m "Update verse, hadith and quote of the day from tefekkurdenizi.com" -m "$(sed 1,2d "$REPORT_FILE")"
-            git pull --rebase origin "$TARGET"
-            git push origin "HEAD:$TARGET"
+            auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" pull --rebase origin "$TARGET"
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "HEAD:$TARGET"
           fi
 
       - name: Kaynak siteyi karşılaştır ve data.js'i güncelle
@@ -96,6 +97,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sync-result
+          retention-days: 7
           path: |
             assets/data.js
             ${{ runner.temp }}/sync-report.md
@@ -109,7 +111,9 @@ jobs:
           git checkout -B "$BRANCH"
           git add -A
           git commit -m "Sync new content from tefekkurdenizi.com"
-          git push --force origin "$BRANCH"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch origin "$BRANCH" 2>/dev/null || true
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --force-with-lease origin "$BRANCH"
           BODY="$(cat "$REPORT")
 
           ---

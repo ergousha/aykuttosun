@@ -15,6 +15,11 @@ package="${1:?paket dizini gerekli}"
 branch="${2:?dal gerekli}"
 sha="${3:?kaynak commit kimliği gerekli}"
 
+if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "::error::Geçersiz kaynak commit kimliği (40 karakterlik hex bekleniyor): $sha"
+    exit 1
+fi
+
 case "$branch" in
     production) ;;
     *) echo "::error::Yalnızca production dalına yazılır: $branch"; exit 1 ;;
@@ -26,7 +31,13 @@ if [ -z "${DEPLOY_KEY:-}" ]; then
 fi
 
 work="$(mktemp -d)"
-trap 'rm -rf -- "$work"' EXIT
+cleanup() {
+    if [ -f "$work/deploy_key" ]; then
+        rm -P "$work/deploy_key" 2>/dev/null || rm -f "$work/deploy_key"
+    fi
+    rm -rf -- "$work"
+}
+trap cleanup EXIT
 
 umask 077
 printf '%s\n' "$DEPLOY_KEY" >"$work/deploy_key"
@@ -55,6 +66,7 @@ tree="$(git --git-dir="$git_dir" write-tree)"
 
 if [ -n "$parent" ] && [ "$(git --git-dir="$git_dir" rev-parse "$parent^{tree}")" = "$tree" ]; then
     echo "$branch zaten bu paketi içeriyor ($parent); yazılacak bir şey yok."
+    echo "published=false" >>"${GITHUB_OUTPUT:-/dev/null}"
     exit 0
 fi
 
@@ -66,3 +78,4 @@ Kaynak: https://github.com/$REPO/commit/$sha
 commit="$(git --git-dir="$git_dir" commit-tree "$tree" ${parent:+-p "$parent"} -m "$message")"
 git --git-dir="$git_dir" push -q origin "$commit:refs/heads/$branch"
 echo "$branch ← $commit (kaynak $sha, ağaç $tree)"
+echo "published=true" >>"${GITHUB_OUTPUT:-/dev/null}"

@@ -1,0 +1,48 @@
+# Cypress Docker imajını (docker/araclar/Dockerfile) Actions önbelleğinden yükler veya çeker (TG-CI-07).
+name: Cypress İmajı
+description: Sabitlenmiş cypress/included Docker imajını önbellekten yükle veya yeniden denemeyle indir
+inputs:
+  cache-write:
+    description: İmaj arşivini Actions önbelleğine yaz (yalnızca belirlenen işte true)
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Cypress imajı önbelleği anahtarı
+      id: cypress
+      shell: bash
+      run: echo "image=$(source bin/_lib.sh && at_tool_image cypress)" >> "$GITHUB_OUTPUT"
+
+    - name: Cypress önbelleği
+      if: inputs.cache-write == 'true'
+      id: cypress-cache-rw
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/cypress-image.tar.zst
+        key: cypress-image-${{ hashFiles('docker/araclar/Dockerfile') }}
+
+    - name: Cypress önbelleğini yükle
+      if: inputs.cache-write != 'true'
+      id: cypress-cache-ro
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/cypress-image.tar.zst
+        key: cypress-image-${{ hashFiles('docker/araclar/Dockerfile') }}
+
+    - name: Cypress imajını yükle veya indir
+      shell: bash
+      env:
+        IMAGE: ${{ steps.cypress.outputs.image }}
+        CACHE_HIT: ${{ steps.cypress-cache-rw.outputs.cache-hit || steps.cypress-cache-ro.outputs.cache-hit }}
+        CACHE_WRITE: ${{ inputs.cache-write }}
+        ARCHIVE: ${{ runner.temp }}/cypress-image.tar.zst
+      run: |
+        if [ "$CACHE_HIT" = "true" ] && [ -s "$ARCHIVE" ]; then
+          zstd -dc "$ARCHIVE" | docker load
+        else
+          source bin/_lib.sh
+          at_ensure_image "$IMAGE"
+          if [ "$CACHE_WRITE" = "true" ]; then
+            docker save "$IMAGE" | zstd -T0 -3 -q -o "$ARCHIVE"
+          fi
+        fi

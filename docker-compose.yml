@@ -35,6 +35,8 @@ services:
       - --collation-server=utf8mb4_unicode_ci
       - --default-storage-engine=InnoDB
       - --default-time-zone=+00:00
+      - --skip-log-bin
+      - --innodb-flush-log-at-trx-commit=2
     environment:
       MARIADB_DATABASE: ${DB_DATABASE:-aykuttosun}
       MARIADB_USER: ${DB_USERNAME:-aykuttosun}

@@ -53,9 +53,7 @@ test-unit: ## Unit (kapsam: coverage/unit.xml) ve mimari testler, ayrı süreçl
 	bin/test --testsuite=Arch
 
 test-component: ## Komponent (feature) testleri iki süreçte (K-DE-02), gerçek MariaDB ile (kapsam: coverage/feature-a.xml, feature-b.xml) + migration gidiş-dönüşü
-	bin/test --testsuite=FeatureA --coverage-clover=coverage/feature-a.xml
-	bin/test --testsuite=FeatureB --coverage-clover=coverage/feature-b.xml
-	bin/migrate-roundtrip
+	bin/test-component
 
 kapsam: ## Satır kapsamı eşiği: genel %80, app/Domain %90 (TG-TST-02)
 	bin/php tests/kapsam.php coverage/unit.xml coverage/feature-a.xml coverage/feature-b.xml

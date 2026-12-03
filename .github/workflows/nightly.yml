@@ -35,6 +35,9 @@ jobs:
       - uses: ./.github/actions/hazirlik
         with:
           node: 'true'
+      - uses: ./.github/actions/cypress-imaji
+        with:
+          cache-write: 'false'
       # Mobil görünümde gece TÜM senaryolar koşar (PR'da yalnızca @ziyaretci).
       - name: Senaryolar (${{ matrix.gorunum }})
         env:
@@ -56,29 +59,93 @@ jobs:
 
   lighthouse:
     name: lighthouse
-    if: vars.PRODUCTION_URL != ''
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/hazirlik
+        with:
+          node: 'true'
+      - name: Üretim kipinde yerel uygulamayı başlat ve önbelleği ısıt
+        run: |
+          source bin/_lib.sh
+          at_ensure_network
+          at_ensure_db
+          at_ensure_app_image
+          "$AT_TOP/bin/npm" run --silent build >/dev/null
+          at_create_database lighthouse_aykuttosun fresh
+          docker rm -f aykuttosun-lighthouse >/dev/null 2>&1 || true
+          docker run -d --name aykuttosun-lighthouse --network "$AT_NETWORK" \
+            -p 127.0.0.1:18080:80 \
+            -v "$AT_TOP:/var/www/html" \
+            -v "$AT_TOP/docker/php/app.ini:/usr/local/etc/php/conf.d/zz-app.ini:ro" \
+            --tmpfs /var/www/html/storage:rw,mode=1777 \
+            --tmpfs /var/www/html/bootstrap/cache:rw,mode=1777 \
+            --tmpfs /var/www/html/public/media:rw,mode=1777 \
+            -e APP_ENV=production \
+            -e APP_DEBUG=false \
+            -e FORCE_HTTPS=false \
+            -e APP_URL=http://127.0.0.1:18080 \
+            -e LOG_CHANNEL=stderr \
+            -e LOG_LEVEL=warning \
+            -e DB_HOST=db \
+            -e DB_DATABASE=lighthouse_aykuttosun \
+            -e CACHE_STORE=file \
+            -e PAGE_CACHE_STORE=database \
+            -e SESSION_DRIVER=database \
+            -e SESSION_SECURE_COOKIE=false \
+            -e QUEUE_CONNECTION=sync \
+            -e MAIL_MAILER=array \
+            -e APP_MAINTENANCE_DRIVER=file \
+            "$AT_APP_IMAGE" \
+            sh -c 'mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
+              && chown -R www-data:www-data storage bootstrap/cache public/media \
+              && exec apache2-foreground' >/dev/null
+          for _ in $(seq 1 60); do
+            if docker exec aykuttosun-lighthouse bash -c 'exec 3<>/dev/tcp/127.0.0.1/80' 2>/dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+          docker exec -u www-data -w /var/www/html aykuttosun-lighthouse php artisan app:prepare-directories --no-interaction >/dev/null
+          docker exec -u www-data -w /var/www/html aykuttosun-lighthouse php artisan migrate --force --seed --no-interaction >/dev/null
+          docker exec -u www-data -w /var/www/html aykuttosun-lighthouse php artisan config:cache --no-interaction >/dev/null
+          docker exec -u www-data -w /var/www/html aykuttosun-lighthouse php artisan route:cache --no-interaction >/dev/null
+          docker exec -u www-data -w /var/www/html aykuttosun-lighthouse php artisan view:cache --no-interaction >/dev/null
+          curl -fsS --max-time 10 http://127.0.0.1:18080/health >/dev/null
+          for path in / /makaleler /sozler /kitaplar /siirler /etkinlikler /uygulama; do
+            curl -fsS --max-time 15 "http://127.0.0.1:18080$path" >/dev/null
+          done
       - name: Denetlenecek adresler
         id: adresler
-        env:
-          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
         run: |
           {
             echo 'urls<<EOF'
-            for path in / /makaleler /sozler /kitaplar /etkinlikler; do echo "${PRODUCTION_URL%/}$path"; done
+            for path in / /makaleler /sozler /kitaplar /siirler /etkinlikler /uygulama; do echo "http://127.0.0.1:18080$path"; done
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
       - uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
         with:
           urls: ${{ steps.adresler.outputs.urls }}
           configPath: ./.lighthouserc.json
-          uploadArtifacts: true
+          uploadArtifacts: false
           temporaryPublicStorage: false
+      - name: Lighthouse raporu
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-raporu
+          path: .lighthouseci/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Lighthouse konteynerini temizle
+        if: always()
+        run: |
+          source bin/_lib.sh
+          docker rm -f aykuttosun-lighthouse >/dev/null 2>&1 || true
+          at_drop_database lighthouse_aykuttosun >/dev/null 2>&1 || true
 
   baglantilar:
     name: kırık bağlantılar
@@ -89,9 +156,13 @@ jobs:
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: >-
-            --no-progress --max-concurrency 4 --accept 200..=299,403,429
+            --no-progress --max-concurrency 4 --retry-wait-time 2 --max-retries 2
+            --accept 200..=299,403,429
+            --exclude '^https://(www\.)?(youtube\.com|youtu\.be)/'
             ${{ vars.PRODUCTION_URL }} ${{ vars.PRODUCTION_URL }}/makaleler ${{ vars.PRODUCTION_URL }}/sozler
-            ${{ vars.PRODUCTION_URL }}/kitaplar ${{ vars.PRODUCTION_URL }}/aykut-tosun
+            ${{ vars.PRODUCTION_URL }}/kitaplar ${{ vars.PRODUCTION_URL }}/siirler ${{ vars.PRODUCTION_URL }}/sohbetler
+            ${{ vars.PRODUCTION_URL }}/podcastler ${{ vars.PRODUCTION_URL }}/etkinlikler
+            ${{ vars.PRODUCTION_URL }}/tefekkurilik ${{ vars.PRODUCTION_URL }}/aykut-tosun
           fail: true
           jobSummary: true
 

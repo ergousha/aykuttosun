@@ -154,5 +154,5 @@ jobs:
         with:
           name: zap-raporu
           path: sast/zap/
-          retention-days: 30
+          retention-days: 14
           if-no-files-found: ignore

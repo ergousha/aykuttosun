@@ -57,8 +57,14 @@ jobs:
         env:
           SURUM: ${{ inputs.surum }}
         run: |
+          if [ -n "${SURUM:-}" ]; then
+            if [[ "$SURUM" == -* ]] || [[ ! "$SURUM" =~ ^[A-Za-z0-9._/-]{1,128}$ ]]; then
+              echo "::error::Geçersiz sürüm referansı: $SURUM"
+              exit 1
+            fi
+          fi
           ref="${SURUM:-$GITHUB_SHA}"
-          sha="$(git rev-parse --verify "$ref^{commit}")"
+          sha="$(git rev-parse --verify --end-of-options "$ref^{commit}")"
           # Yalnızca main geçmişindeki bir commit yayımlanabilir.
           git merge-base --is-ancestor "$sha" origin/main
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
@@ -86,6 +92,7 @@ jobs:
       - uses: ./.github/actions/hazirlik
         with:
           composer-install: 'false'
+          deps-cache: 'false'
           cache-write: 'false'
       - name: Paket (kaynak + vendor + public/build + RELEASE)
         env:
@@ -97,7 +104,7 @@ jobs:
         with:
           name: paket-${{ needs.dogrula.outputs.sha }}
           path: ${{ runner.temp }}/paket.tar
-          retention-days: 30
+          retention-days: 14
           if-no-files-found: error
 
   production:
@@ -106,7 +113,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
-      # Yalnızca main'i etiketlemek ve sürüm notunu yayımlamak için (TG-CI-02, TG-GIT-09).
+      # Yalnızca main'i etiketlemek ve sürüm notu yayımlamak için (TG-CI-02, TG-GIT-09).
       contents: write
     environment:
       name: production
@@ -123,6 +130,7 @@ jobs:
       - name: Paketi aç
         run: mkdir "$RUNNER_TEMP/paket" && tar -C "$RUNNER_TEMP/paket" -xf "$RUNNER_TEMP/paket.tar"
       - name: production dalına yaz
+        id: yayimla
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
           GH_TOKEN: ${{ github.token }}
@@ -133,6 +141,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ needs.dogrula.outputs.sha }}
+          PUBLISHED: ${{ steps.yayimla.outputs.published }}
         run: .github/scripts/etiketle.sh "$SHA"
       - name: /health yeni sürümü gösteriyor (en çok 5 dk)
         env:
@@ -143,6 +152,10 @@ jobs:
         with:
           php: 'false'
           node: 'true'
+          deps-cache: 'false'
+          cache-write: 'false'
+      - uses: ./.github/actions/cypress-imaji
+        with:
           cache-write: 'false'
       - name: Duman senaryoları (@duman, yalnızca okuma)
         env:

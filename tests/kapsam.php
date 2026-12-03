@@ -10,7 +10,7 @@ declare(strict_types=1);
 
 use Tests\Support\CoverageGate;
 
-require __DIR__.'/../vendor/autoload.php';
+require_once __DIR__.'/Support/CoverageGate.php';
 
 const THRESHOLDS = ['app/' => 80.0, 'app/Domain/' => 90.0];
 

@@ -22,7 +22,8 @@ AT_DB_CONTAINER="${AT_DB_CONTAINER:-aykuttosun-db-1}"
 if [ -n "${RUNNER_TEMP:-}" ] && [ "${GITHUB_ACTIONS:-}" = "true" ]; then
     AT_COMPOSER_CACHE="${AT_COMPOSER_CACHE:-$RUNNER_TEMP/composer-cache}"
     AT_NPM_CACHE="${AT_NPM_CACHE:-$RUNNER_TEMP/npm-cache}"
-    mkdir -p "$AT_COMPOSER_CACHE" "$AT_NPM_CACHE"
+    AT_RECTOR_CACHE="${AT_RECTOR_CACHE:-$RUNNER_TEMP/rector-cache}"
+    mkdir -p "$AT_COMPOSER_CACHE" "$AT_NPM_CACHE" "$AT_RECTOR_CACHE"
 fi
 
 AT_TOP="$(git rev-parse --show-toplevel 2>/dev/null)" || {
@@ -100,7 +101,7 @@ at_php_run() {
         -v "$AT_TOP/docker/php/app.ini:/usr/local/etc/php/conf.d/zz-app.ini:ro"
         -v "$AT_TOP/docker/php/tools.ini:/usr/local/etc/php/conf.d-tools/zz-tools.ini:ro"
         -v "${AT_COMPOSER_CACHE:-aykuttosun-composer-cache}:/composer/cache"
-        -v "aykuttosun-rector-cache:/rector-cache"
+        -v "${AT_RECTOR_CACHE:-aykuttosun-rector-cache}:/rector-cache"
         -e "GIT_CONFIG_COUNT=1" -e "GIT_CONFIG_KEY_0=safe.directory" -e "GIT_CONFIG_VALUE_0=*"
     )
     if [ "$mode" = "tools" ]; then
@@ -170,4 +171,20 @@ at_tool_image() {
         return 1
     fi
     printf '%s' "$image"
+}
+
+# Araç imajı yerelde yoksa geçici ağ/registry hatalarına karşı yeniden denemeyle indirir.
+at_ensure_image() {
+    local image="$1" attempt
+    if docker image inspect "$image" >/dev/null 2>&1; then
+        return 0
+    fi
+    for attempt in 1 2 3; do
+        if docker pull -q "$image" >/dev/null; then
+            return 0
+        fi
+        echo "Uyarı: $image indirilemedi (deneme $attempt/3); bekleniyor..." >&2
+        sleep $((attempt * 3))
+    done
+    return 1
 }

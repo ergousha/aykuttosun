@@ -1,6 +1,6 @@
 <!--
-PR başlığı Conventional Commits biçiminde olmalıdır (TG-GIT-05), ör. "feat(etkinlik): başvuru formu".
-Squash merge'de commit mesajı bu başlık olur.
+PR başlığı ve commit mesajları Conventional Commits biçiminde olmalıdır (TG-GIT-05), ör. "feat(etkinlik): başvuru formu".
+Birleştirme rebase merge ile yapılır.
 -->
 
 ## Ne ve neden

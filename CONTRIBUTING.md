@@ -15,8 +15,8 @@ Bu depo tek geliştiricilidir ama kurallar herkes (ve yapay zekâ ajanları) iç
    make senaryo    # Cypress senaryoları, masaüstü ve mobil
    ```
 
-3. PR açın. Başlık Conventional Commits biçimindedir (TG-GIT-05): `feat(etkinlik): başvuru formu`,
-   `fix: giriş sayfasında boş parola`. Squash merge'de commit mesajı bu başlık olur. PR şablonunu doldurun
+3. PR açın. Başlık ve commit mesajları Conventional Commits biçimindedir (TG-GIT-05): `feat(etkinlik): başvuru formu`,
+   `fix: giriş sayfasında boş parola`. Birleştirme rebase merge ile yapılır. PR şablonunu doldurun
    (TG-GIT-06).
 4. Tüm zorunlu denetimler yeşil olmadan ve açık inceleme konuşması varken merge edilemez (TG-GIT-02, TG-GIT-04).
    Acil düzeltmeler de aynı yoldan geçer (TG-GIT-07).

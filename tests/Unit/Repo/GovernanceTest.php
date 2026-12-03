@@ -76,10 +76,10 @@ test('main: 0 onay (tek geliştirici), açık konuşma varken merge yok', functi
         ->and(is_file(repoPath('.github/CODEOWNERS')))->toBeTrue();
 })->group('TG-GIT-03');
 
-test('main: yalnızca squash, doğrusal geçmiş, force push ve silme yok', function (): void {
+test('main: yalnızca rebase, doğrusal geçmiş, force push ve silme yok', function (): void {
     $rules = rules(ruleset('main'));
 
-    expect($rules['pull_request']['allowed_merge_methods'])->toBe(['squash'])
+    expect($rules['pull_request']['allowed_merge_methods'])->toBe(['rebase'])
         ->and($rules)->toHaveKeys(['required_linear_history', 'non_fast_forward', 'deletion']);
 })->group('TG-GIT-04');
 

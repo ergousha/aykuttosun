@@ -125,6 +125,7 @@ jobs:
       - name: production dalına yaz
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
           SHA: ${{ needs.dogrula.outputs.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: .github/scripts/paketi-yayimla.sh "$RUNNER_TEMP/paket" production "$SHA"

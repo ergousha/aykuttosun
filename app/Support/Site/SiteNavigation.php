@@ -45,6 +45,7 @@ final class SiteNavigation
         'site.deneme' => ContentType::Deneme,
         'site.siir' => ContentType::Siir,
         'site.risale' => ContentType::Eser,
+        'site.kitaplar.seri' => ContentType::KulliyatSerisi,
         'site.sayfa' => ContentType::Sayfa,
         'site.tefekkurilik.alt' => ContentType::Sayfa,
     ];

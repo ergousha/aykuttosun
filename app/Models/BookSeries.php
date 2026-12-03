@@ -141,8 +141,15 @@ class BookSeries extends Model implements ShowcaseContent
         return ExcerptGenerator::generate((string) $this->description, $length);
     }
 
+    public function tabPath(?self $defaultSeries = null): string
+    {
+        return $defaultSeries instanceof self && $this->is($defaultSeries)
+            ? '/kitaplar'
+            : '/kitaplar/'.$this->slug;
+    }
+
     public function showcaseUrl(): string
     {
-        return '/kitaplar';
+        return '/kitaplar/'.$this->slug;
     }
 }

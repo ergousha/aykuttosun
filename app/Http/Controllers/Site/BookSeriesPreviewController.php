@@ -22,6 +22,6 @@ final class BookSeriesPreviewController extends Controller
 
         abort_unless($series instanceof BookSeries, 404);
 
-        return $pages->shelves($series, preview: true);
+        return $pages->previewSeries($series);
     }
 }

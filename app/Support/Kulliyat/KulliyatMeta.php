@@ -28,37 +28,70 @@ final readonly class KulliyatMeta
     ) {}
 
     /**
-     * /kitaplar: "Kitaplar: İrfan Risaleleri | Aykut Tosun"; her eserli seri bir BookSeries düğümü.
-     *
-     * @param  iterable<BookSeries>  $shelves
+     * /kitaplar ve /kitaplar/{slug}: "Kitaplar: İrfan Risaleleri | Aykut Tosun"; eserli seride BookSeries düğümü.
      */
-    public function index(iterable $shelves, bool $preview = false): PageMeta
+    public function index(?BookSeries $series, bool $isDefault = true, bool $preview = false): PageMeta
     {
-        $withBooks = Collection::make($shelves)->filter(static fn (BookSeries $series): bool => $series->visibleBooks->isNotEmpty())->values();
-        $seriesTitles = $withBooks->map(static fn (BookSeries $series): string => $series->title)->implode(', ');
-        $bookTitles = $withBooks->flatMap(static fn (BookSeries $series): Collection => $series->visibleBooks->pluck('title'))->implode(', ');
+        $canonicalPath = $series instanceof BookSeries && ! $isDefault
+            ? '/kitaplar/'.$series->slug
+            : '/kitaplar';
+        $books = $series instanceof BookSeries ? $series->visibleBooks : Collection::make();
+        $hasBooks = $books->isNotEmpty();
 
-        $graph = $withBooks->map(fn (BookSeries $series): array => [
-            '@type' => 'BookSeries',
-            'name' => $series->title,
-            'alternateName' => BookSeries::COLLECTION_NAME,
-            'author' => $this->structuredData->author(),
-            'inLanguage' => 'tr-TR',
-            'url' => $this->shell->canonicalUrl('/kitaplar'),
-            'hasPart' => $series->visibleBooks->map(fn (Book $book): array => [
-                '@type' => 'Book',
-                'name' => $book->title,
-                'url' => $this->shell->canonicalUrl('/risale/'.$book->slug),
-            ])->values()->all(),
-        ])->values()->all();
+        $graph = [];
+
+        if ($series instanceof BookSeries && $hasBooks) {
+            $graph[] = [
+                '@type' => 'BookSeries',
+                'name' => $series->title,
+                'alternateName' => BookSeries::COLLECTION_NAME,
+                'author' => $this->structuredData->author(),
+                'inLanguage' => 'tr-TR',
+                'url' => $this->shell->canonicalUrl($canonicalPath),
+                'hasPart' => array_map(fn (Book $book): array => [
+                    '@type' => 'Book',
+                    'name' => $book->title,
+                    'url' => $this->shell->canonicalUrl('/risale/'.$book->slug),
+                ], $books->all()),
+            ];
+        }
+
+        $breadcrumbs = $series instanceof BookSeries && ! $isDefault
+            ? [['Kitaplar', '/kitaplar'], [$series->title, $canonicalPath]]
+            : [['Kitaplar', '/kitaplar']];
+
+        $title = $series instanceof BookSeries ? 'Kitaplar: '.$series->title : 'Kitaplar';
+        $description = $this->seriesDescription($series, $books);
 
         return new PageMeta(
-            title: 'Kitaplar'.($seriesTitles === '' ? '' : ': '.$seriesTitles),
-            description: BookSeries::COLLECTION_NAME.($seriesTitles === '' ? '.' : ' – '.$seriesTitles.': '.$bookTitles.'.').' Sitede okuyun veya PDF olarak indirin.',
-            canonicalPath: '/kitaplar',
+            title: $title,
+            description: $description,
+            canonicalPath: $canonicalPath,
             noindex: $preview,
-            jsonLd: [...$graph, $this->structuredData->breadcrumbs([['Kitaplar', '/kitaplar']])],
+            jsonLd: [...$graph, $this->structuredData->breadcrumbs($breadcrumbs)],
         );
+    }
+
+    /**
+     * @param  Collection<int, Book>  $books
+     */
+    private function seriesDescription(?BookSeries $series, Collection $books): string
+    {
+        if (! $series instanceof BookSeries) {
+            return BookSeries::COLLECTION_NAME.'. Sitede okuyun veya PDF olarak indirin.';
+        }
+
+        if ($books->isNotEmpty()) {
+            $bookTitles = $books->pluck('title')->implode(', ');
+
+            return BookSeries::COLLECTION_NAME.' – '.$series->title.': '.$bookTitles.'. Sitede okuyun veya PDF olarak indirin.';
+        }
+
+        $summary = trim((string) $series->description);
+
+        return $summary !== ''
+            ? BookSeries::COLLECTION_NAME.' – '.$series->title.': '.$summary
+            : BookSeries::COLLECTION_NAME.' – '.$series->title.'. Sitede okuyun veya PDF olarak indirin.';
     }
 
     /**

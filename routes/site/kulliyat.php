@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Route;
 // RedirectTrailingSlash ile 301. Görünmeyen eser 404.
 Route::middleware('site')->group(static function (): void {
     Route::get('/kitaplar', [KulliyatController::class, 'index'])->name('site.kitaplar');
+    Route::get('/kitaplar/{slug}', [KulliyatController::class, 'index'])
+        ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
+        ->name('site.kitaplar.seri');
     Route::get('/risale/{slug}', [KulliyatController::class, 'show'])
         ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
         ->name('site.risale');

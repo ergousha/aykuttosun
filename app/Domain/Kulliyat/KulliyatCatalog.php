@@ -22,6 +22,34 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 final class KulliyatCatalog
 {
     /**
+     * Ziyaretçiye görünen külliyat serileri (sırasıyla, kitap yüklemeden — sekme çubuğu ve seri seçimi için).
+     *
+     * @return Collection<int, BookSeries>
+     */
+    public function visibleSeries(): Collection
+    {
+        return BookSeries::query()
+            ->scopes(['visible', 'ordered'])
+            ->get(['id', 'title', 'description', 'slug', 'sort_order']);
+    }
+
+    /**
+     * Tek bir serinin görünür eserlerini kapak/PDF medyalarıyla yükler (N+1 yok).
+     */
+    public function loadVisibleBooks(BookSeries $series): BookSeries
+    {
+        $series->load(['visibleBooks' => static function (HasMany $books): void {
+            $books->with('media.variants');
+        }]);
+
+        foreach ($series->visibleBooks as $book) {
+            $book->setRelation('series', $series);
+        }
+
+        return $series;
+    }
+
+    /**
      * Görünür seriler (sırasıyla) ve her birinin görünür eserleri; eseri olmayan seri "Yakında"dır.
      *
      * @return Collection<int, BookSeries>

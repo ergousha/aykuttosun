@@ -102,6 +102,7 @@ final readonly class EventCatalog
         return EventRegistration::query()
             ->where('member_id', $member->id)
             ->whereIn('event_id', $eventIds)
+            ->with('joinPass')
             ->get()
             ->keyBy('event_id')
             ->all();
@@ -111,6 +112,7 @@ final readonly class EventCatalog
     {
         return EventRegistration::query()
             ->forMember($event->id, $member->id)
+            ->with('joinPass')
             ->first();
     }
 
@@ -124,7 +126,10 @@ final readonly class EventCatalog
         return EventRegistration::query()
             ->where('member_id', $member->id)
             ->whereNull('anonymized_at')
-            ->with(['event' => static fn ($events) => $events->with(self::WITH)])
+            ->with([
+                'event' => static fn ($events) => $events->with(self::WITH),
+                'joinPass',
+            ])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit($limit)

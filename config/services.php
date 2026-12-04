@@ -65,6 +65,25 @@ return [
     ],
 
     /*
+    | Zoom Server-to-Server OAuth + Meeting SDK (#66, Epic #41).
+    | Birincil kaynak paneldeki şifreli `settings` tablosudur (Site › Zoom Ayarları, TG-CFG-09);
+    | aşağıdaki ortam değişkenleri .env yedeği olarak kullanılır.
+    */
+    'zoom' => [
+        'enabled' => (bool) env('ZOOM_ENABLED', false),
+        'account_id' => env('ZOOM_ACCOUNT_ID'),
+        'client_id' => env('ZOOM_CLIENT_ID'),
+        'client_secret' => env('ZOOM_CLIENT_SECRET'),
+        'host_user_id' => (string) env('ZOOM_HOST_USER_ID', 'me'),
+        'sdk_client_id' => env('ZOOM_SDK_CLIENT_ID'),
+        'sdk_client_secret' => env('ZOOM_SDK_CLIENT_SECRET'),
+        'join_window_minutes' => (int) env('ZOOM_JOIN_WINDOW_MINUTES', 15),
+        'oauth_base_url' => (string) env('ZOOM_OAUTH_BASE_URL', 'https://zoom.us'),
+        'api_base_url' => (string) env('ZOOM_API_BASE_URL', 'https://api.zoom.us'),
+        'timeout' => (int) env('ZOOM_TIMEOUT', 10),
+    ],
+
+    /*
     | Giden HTTP istekleri yalnızca bu adreslere yapılabilir (TG-SEC-16, docs/uygulama-plani.md §4.10).
     | App\Support\Http\OutboundAllowlist uygular; biçimler o sınıfın açıklamasındadır. Yeni bir dış servis
     | ekleyen modül adresini buraya gerekçesiyle ekler. OUTBOUND_ALLOWLIST_EXTRA (virgülle ayrılmış) yalnızca
@@ -77,6 +96,9 @@ return [
         'challenges.cloudflare.com',
         // Yönetim › İş Kuyruğu (K-ED-09): herkese açık deponun salt okunur GitHub Issues listesi.
         'api.github.com',
+        // Zoom Server-to-Server OAuth ve Meetings/Registrants API (#66, TG-SEC-16).
+        'zoom.us',
+        'api.zoom.us',
         ...explode(',', (string) env('OUTBOUND_ALLOWLIST_EXTRA', '')),
     ])),
 

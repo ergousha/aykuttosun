@@ -1,4 +1,10 @@
 {
+  "node_modules/@zoom/meetingsdk/dist/esm/component-view.es.min.js": {
+    "file": "assets/component-view.es.min-BDSCfpAB.js",
+    "name": "component-view.es.min",
+    "src": "node_modules/@zoom/meetingsdk/dist/esm/component-view.es.min.js",
+    "isDynamicEntry": true
+  },
   "resources/css/panel-editor.css": {
     "file": "assets/panel-editor-BkeY3ZEg.css",
     "name": "panel-editor",
@@ -9,7 +15,7 @@
     "isEntry": true
   },
   "resources/css/site-extra.css": {
-    "file": "assets/site-extra-B8Bbim25.css",
+    "file": "assets/site-extra-WB1Pnpif.css",
     "name": "site-extra",
     "names": [
       "site-extra.css"
@@ -40,6 +46,15 @@
       "site.css"
     ],
     "src": "resources/css/site.css",
+    "isEntry": true
+  },
+  "resources/css/zoom-room.css": {
+    "file": "assets/zoom-room-BmLISh3T.css",
+    "name": "zoom-room",
+    "names": [
+      "zoom-room.css"
+    ],
+    "src": "resources/css/zoom-room.css",
     "isEntry": true
   },
   "resources/fonts/amiri-normal-arabic-700.woff2": {
@@ -109,5 +124,14 @@
     "name": "site",
     "src": "resources/js/site.js",
     "isEntry": true
+  },
+  "resources/js/zoom-room.js": {
+    "file": "assets/zoom-room-KzEw2sgG.js",
+    "name": "zoom-room",
+    "src": "resources/js/zoom-room.js",
+    "isEntry": true,
+    "dynamicImports": [
+      "node_modules/@zoom/meetingsdk/dist/esm/component-view.es.min.js"
+    ]
   }
 }

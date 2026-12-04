@@ -324,6 +324,7 @@
                             @php
                                 $regEvent = $registration->event;
                                 $eventVisible = $regEvent !== null && !$regEvent->trashed() && $regEvent->isVisible();
+                                $regJoinButton = $joinButtons[$registration->id] ?? null;
                             @endphp
                             <li class="tevhidhane-basvuru-satiri" data-test="uyelik-basvuru-satiri">
                                 <div>
@@ -337,19 +338,35 @@
                                             {{ $regEvent->timeLabel()->timeRange() }} ·
                                             {{ $regEvent->placeName() }}</small>
                                     @endif
+                                    @if ($regJoinButton?->isEarly())
+                                        <small class="muted"
+                                            data-test="uyelik-basvuru-katil-bekleme">{{ $regJoinButton->earlyMessage() }}.</small>
+                                    @elseif ($regJoinButton?->isLocked())
+                                        <small class="muted" data-test="uyelik-basvuru-katil-kilitli">Oda giriş hakkı
+                                            kullanıldı.</small>
+                                    @elseif ($regJoinButton?->isRevoked())
+                                        <small class="muted" data-test="uyelik-basvuru-katil-iptal">Oda erişimi iptal
+                                            edildi.</small>
+                                    @endif
                                 </div>
-                                <span @class([
-                                    'tevhidhane-rozet',
-                                    'tevhidhane-rozet-onayli' =>
-                                        $registration->status === RegistrationStatus::Approved,
-                                    'tevhidhane-rozet-bekliyor' =>
-                                        $registration->status === RegistrationStatus::Pending,
-                                    'tevhidhane-rozet-red' =>
-                                        $registration->status === RegistrationStatus::Rejected,
-                                    'tevhidhane-rozet-iptal' =>
-                                        $registration->status === RegistrationStatus::Cancelled,
-                                ])
-                                    data-test="uyelik-basvuru-durumu">{{ $registration->status->memberBadgeLabel() }}</span>
+                                <div class="tevhidhane-basvuru-eylemler">
+                                    @if ($regJoinButton?->isOpen())
+                                        <a class="btn btn-gold sm" href="{{ $regJoinButton->joinPath }}"
+                                            data-test="uyelik-basvuru-katil">@include('site.partials.icon', ['icon' => SiteIcon::Play])Katıl</a>
+                                    @endif
+                                    <span @class([
+                                        'tevhidhane-rozet',
+                                        'tevhidhane-rozet-onayli' =>
+                                            $registration->status === RegistrationStatus::Approved,
+                                        'tevhidhane-rozet-bekliyor' =>
+                                            $registration->status === RegistrationStatus::Pending,
+                                        'tevhidhane-rozet-red' =>
+                                            $registration->status === RegistrationStatus::Rejected,
+                                        'tevhidhane-rozet-iptal' =>
+                                            $registration->status === RegistrationStatus::Cancelled,
+                                    ])
+                                        data-test="uyelik-basvuru-durumu">{{ $registration->status->memberBadgeLabel() }}</span>
+                                </div>
                             </li>
                         @endforeach
                     </ul>

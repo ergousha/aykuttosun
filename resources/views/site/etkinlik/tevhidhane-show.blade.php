@@ -107,8 +107,30 @@
                                 $registration->status === RegistrationStatus::Cancelled,
                         ])>{{ $registration->status->memberBadgeLabel() }}</span>
                         @if ($registration->status === RegistrationStatus::Approved)
-                            <p class="muted">Başvurunuz onaylandı. Katılım bilgilendirmesi ve hatırlatma e-postası
-                                kayıtlı e-posta adresinize iletilir.</p>
+                            @if ($joinButton->isOpen())
+                                <p class="muted">Toplantı odası açılmıştır. Aşağıdaki butonla doğrudan site içinden
+                                    katılabilirsiniz.</p>
+                                <div class="listen mt-sm">
+                                    <a class="btn btn-gold" href="{{ $joinButton->joinPath }}"
+                                        data-test="tevhidhane-katil">@include('site.partials.icon', ['icon' => SiteIcon::Play])Katıl</a>
+                                </div>
+                            @elseif ($joinButton->isEarly())
+                                <p class="muted" data-test="tevhidhane-katil-bekleme"
+                                    data-opens-at="{{ $joinButton->opensAt->toIso8601String() }}">Başvurunuz onaylandı.
+                                    {{ $joinButton->earlyMessage() }}
+                                    ({{ $joinButton->opensAt->setTimezone($event->time->startsAt->getTimezone())->format('d.m.Y H:i') }}).
+                                </p>
+                            @elseif ($joinButton->isLocked())
+                                <p class="muted" data-test="tevhidhane-katil-kilitli">Bu etkinlik için oda giriş
+                                    hakkınız kullanılmıştır. Yeniden giriş gerekiyorsa yönetim ekibiyle iletişime
+                                    geçebilirsiniz.</p>
+                            @elseif ($joinButton->isRevoked())
+                                <p class="muted" data-test="tevhidhane-katil-iptal">Bu etkinlik için toplantı odası
+                                    erişiminiz yönetici tarafından iptal edilmiştir.</p>
+                            @else
+                                <p class="muted">Başvurunuz onaylandı. Katılım bilgilendirmesi ve hatırlatma e-postası
+                                    kayıtlı e-posta adresinize iletilir.</p>
+                            @endif
                         @elseif ($registration->status === RegistrationStatus::Pending)
                             <p class="muted">Başvurunuz alındı ve inceleniyor. Onaylandığında e-posta ile
                                 bilgilendirileceksiniz.</p>

@@ -11,11 +11,13 @@ use App\Domain\Events\EventSettings;
 use App\Domain\Events\RegistrationRule;
 use App\Domain\Media\MediaRole;
 use App\Domain\Settings\Settings;
+use App\Domain\Zoom\ZoomMode;
 use App\Filament\Content\PublicationFields;
 use App\Filament\Forms\Components\MediaPicker;
 use App\Models\Event;
 use App\Models\User;
 use App\Support\Members\MemberRegistrar;
+use App\Support\Zoom\ZoomConfig;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -156,23 +158,43 @@ final class EventForm
                 ->columns(2)
                 ->visible(static fn (Get $get, ?Event $record): bool => self::canSeeJoinDetails($record) && self::medium($get)?->registrationRule() !== RegistrationRule::Never)
                 ->schema([
+                    Select::make('zoom_mode')
+                        ->label('Zoom katılım biçimi')
+                        ->options(ZoomMode::options())
+                        ->default(static fn (): string => ZoomMode::defaultFor(app(ZoomConfig::class)->isFullyConfigured())->value)
+                        ->selectablePlaceholder(false)
+                        ->required(static fn (Get $get): bool => self::medium($get) === EventMedium::Zoom)
+                        ->live()
+                        ->visible(static fn (Get $get): bool => self::medium($get) === EventMedium::Zoom)
+                        ->helperText('Site içi gömülü oda kipi Zoom API üzerinden güvenli toplantı açar; elle paylaşılan bağlantı acil durum yedeğidir.')
+                        ->columnSpanFull()
+                        ->extraAttributes(['data-test' => 'etkinlik-alan-zoom-modu']),
+                    Text::make(static fn (?Event $record): string => self::zoomSyncSummary($record))
+                        ->visible(static fn (Get $get): bool => self::medium($get) === EventMedium::Zoom && self::zoomMode($get) === ZoomMode::ApiEmbedded)
+                        ->color(static fn (?Event $record): string => match (true) {
+                            $record?->zoom_external_id !== null => 'success',
+                            $record instanceof Event && $record->exists => 'warning',
+                            ! app(ZoomConfig::class)->isFullyConfigured() => 'warning',
+                            default => 'info',
+                        })
+                        ->columnSpanFull(),
                     TextInput::make('zoom_url')
                         ->label('Zoom katılım bağlantısı')
                         ->url()
                         ->maxLength(500)
                         ->placeholder('https://us02web.zoom.us/j/…')
-                        ->visible(static fn (Get $get): bool => self::medium($get) === EventMedium::Zoom)
+                        ->visible(static fn (Get $get): bool => self::medium($get) === EventMedium::Zoom && self::zoomMode($get) === ZoomMode::ManualShared)
                         ->extraInputAttributes(['data-test' => 'etkinlik-alan-zoom-baglantisi']),
                     TextInput::make('zoom_meeting_id')
                         ->label('Toplantı kimliği')
                         ->maxLength(50)
-                        ->visible(static fn (Get $get): bool => self::medium($get) === EventMedium::Zoom),
+                        ->visible(static fn (Get $get): bool => self::medium($get) === EventMedium::Zoom && self::zoomMode($get) === ZoomMode::ManualShared),
                     TextInput::make('zoom_passcode')
                         ->label('Toplantı şifresi')
                         ->password()
                         ->revealable()
                         ->maxLength(50)
-                        ->visible(static fn (Get $get): bool => self::medium($get) === EventMedium::Zoom),
+                        ->visible(static fn (Get $get): bool => self::medium($get) === EventMedium::Zoom && self::zoomMode($get) === ZoomMode::ManualShared),
                     Textarea::make('joining_note')
                         ->label('Katılım notu (onay ve hatırlatma e-postalarında iletilir)')
                         ->rows(2)
@@ -229,5 +251,35 @@ final class EventForm
         $state = $get('medium');
 
         return $state instanceof EventMedium ? $state : EventMedium::tryFrom(is_string($state) ? $state : '');
+    }
+
+    private static function zoomMode(Get $get): ZoomMode
+    {
+        $state = $get('zoom_mode');
+
+        if ($state instanceof ZoomMode) {
+            return $state;
+        }
+
+        return ZoomMode::tryFrom(is_string($state) ? $state : '') ?? ZoomMode::ManualShared;
+    }
+
+    private static function zoomSyncSummary(?Event $record): string
+    {
+        if ($record instanceof Event && $record->zoom_external_id !== null) {
+            $synced = $record->zoom_settings_synced_at?->setTimezone('Europe/Istanbul')->format('d.m.Y H:i') ?? 'henüz eşitlenmedi';
+
+            return "Zoom API toplantısı bağlı (Kimlik: {$record->zoom_external_id}, son eşitleme: {$synced}). Tarih/saat veya iptal değişiklikleri Zoom'a otomatik yansıtılır.";
+        }
+
+        if (! app(ZoomConfig::class)->isEnabled() || ! app(ZoomConfig::class)->hasOAuthCredentials()) {
+            return 'Zoom API henüz etkin veya yapılandırılmış değil (Site › Zoom Ayarları). Etkinleştirilmeden bu etkinlik için Zoom toplantısı açılmaz.';
+        }
+
+        if ($record instanceof Event && $record->exists) {
+            return 'Bu etkinlik için henüz Zoom toplantısı oluşturulmamış. Kaydederek veya üstteki "Zoom Toplantısı Oluştur" düğmesiyle toplantıyı açabilirsiniz.';
+        }
+
+        return 'Kaydedildiğinde Zoom API üzerinden güvenli toplantı (manuel onay, tek cihaz, Zoom onay e-postası kapalı) otomatik oluşturulacaktır.';
     }
 }

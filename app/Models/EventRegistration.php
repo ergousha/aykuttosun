@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -193,6 +194,14 @@ class EventRegistration extends Model
     public function emailDeliveries(): HasMany
     {
         return $this->hasMany(EmailDelivery::class, 'event_registration_id');
+    }
+
+    /**
+     * @return HasOne<EventJoinPass, $this>
+     */
+    public function joinPass(): HasOne
+    {
+        return $this->hasOne(EventJoinPass::class, 'event_registration_id');
     }
 
     /**

@@ -28,8 +28,9 @@ final readonly class ContentSecurityPolicy
 
     /**
      * @param  array<string, list<string>>  $additions  yönergelere EKLENEN kaynaklar (ör. security.csp.bot_challenge)
+     * @param  array<string, list<string>>  $overrides  yönergenin tamamının ÜZERİNE yazılan kaynaklar (ör. style-src)
      */
-    public function forSite(string $nonce, bool $frameableBySelf = false, array $additions = []): string
+    public function forSite(string $nonce, bool $frameableBySelf = false, array $additions = [], array $overrides = []): string
     {
         $directives = $this->site;
 
@@ -39,6 +40,10 @@ final readonly class ContentSecurityPolicy
 
         foreach ($additions as $name => $sources) {
             $directives[$name] = [...($directives[$name] ?? []), ...$sources];
+        }
+
+        foreach ($overrides as $name => $sources) {
+            $directives[$name] = $sources;
         }
 
         return $this->render($directives, $nonce);

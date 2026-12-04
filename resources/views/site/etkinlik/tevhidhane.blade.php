@@ -117,6 +117,9 @@
                                             <span class="tevhidhane-rozet tevhidhane-rozet-iptal"
                                                 data-test="tevhidhane-durum">İptal Edildi</span>
                                         @elseif ($registration !== null)
+                                            @php
+                                                $joinButton = $joinButtons[$event->id] ?? null;
+                                            @endphp
                                             <span @class([
                                                 'tevhidhane-rozet',
                                                 'tevhidhane-rozet-onayli' =>
@@ -129,6 +132,22 @@
                                                     $registration->status === RegistrationStatus::Cancelled,
                                             ])
                                                 data-test="tevhidhane-basvuru-durumu">{{ $registration->status->memberBadgeLabel() }}</span>
+                                            @if ($joinButton?->isOpen())
+                                                <a class="btn btn-gold sm" href="{{ $joinButton->joinPath }}"
+                                                    data-test="tevhidhane-katil">@include('site.partials.icon', [
+                                                        'icon' => SiteIcon::Play,
+                                                    ])Katıl</a>
+                                            @elseif ($joinButton?->isEarly())
+                                                <span class="tevhidhane-katil-bilgi" data-test="tevhidhane-katil-bekleme"
+                                                    data-opens-at="{{ $joinButton->opensAt->toIso8601String() }}">{{ $joinButton->earlyMessage() }}</span>
+                                            @elseif ($joinButton?->isLocked())
+                                                <span class="tevhidhane-katil-bilgi"
+                                                    data-test="tevhidhane-katil-kilitli">Giriş
+                                                    hakkı kullanıldı</span>
+                                            @elseif ($joinButton?->isRevoked())
+                                                <span class="tevhidhane-katil-bilgi" data-test="tevhidhane-katil-iptal">Oda
+                                                    erişimi iptal edildi</span>
+                                            @endif
                                         @elseif ($event->registrationOpen)
                                             @if ($needsExtraFields)
                                                 <a class="btn btn-gold sm" href="{{ $event->path }}"

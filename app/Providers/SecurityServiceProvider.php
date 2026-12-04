@@ -55,6 +55,8 @@ class SecurityServiceProvider extends ServiceProvider
         'member-mfa' => 10,
         'member-verification' => 6,
         'member-password-reset' => 5,
+        // Site içi Zoom oda oturumu başlatma (POST /etkinlikler/tevhidhane/{slug}/katil/oturum, #66).
+        'zoom-session' => 10,
     ];
 
     /** Parola sızıntı servisi (api.pwnedpasswords.com) için en uzun bekleme, saniye. */
@@ -115,7 +117,16 @@ class SecurityServiceProvider extends ServiceProvider
         Password::defaults(static fn (): Password => Password::min(12)->max(255)->uncompromised());
 
         foreach (self::RATE_LIMITS as $name => $perMinute) {
-            RateLimiter::for($name, static fn (Request $request): Limit => Limit::perMinute($perMinute)->by((string) $request->ip()));
+            RateLimiter::for($name, static function (Request $request) use ($name, $perMinute): Limit {
+                if ($name === 'zoom-session') {
+                    $memberId = $request->user('member')?->getAuthIdentifier();
+                    $key = $memberId !== null ? 'member:'.(is_scalar($memberId) ? (string) $memberId : '') : (string) $request->ip();
+
+                    return Limit::perMinute($perMinute)->by($key);
+                }
+
+                return Limit::perMinute($perMinute)->by((string) $request->ip());
+            });
         }
 
         // TG-SEC-16: Http facade'ıyla yapılan her giden istek izin listesinden geçer.

@@ -10,14 +10,20 @@ use App\Support\Events\ConsentNotice;
 use App\Support\Events\EventCatalog;
 use App\Support\Http\Turnstile;
 use App\Support\Site\PageMeta;
+use App\Support\Zoom\JoinButtonState;
+use App\Support\Zoom\ZoomConfig;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
 
 /**
  * Site üyelik ve hesap yönetimi görünümlerini hazırlar (#64, #65). Tüm sayfalar noindex taşır.
  */
 final readonly class MemberPages
 {
-    public function __construct(private EventCatalog $events) {}
+    public function __construct(
+        private EventCatalog $events,
+        private ZoomConfig $zoomConfig,
+    ) {}
 
     public function register(?ConsentNotice $notice, Turnstile $turnstile): View
     {
@@ -102,6 +108,23 @@ final readonly class MemberPages
      */
     public function account(Member $member, ?array $mfaSetup, ?array $freshRecoveryCodes): View
     {
+        $now = Carbon::now();
+        $windowMinutes = $this->zoomConfig->joinWindowMinutes();
+        $registrations = $this->events->registrationsForMember($member);
+        $joinButtons = [];
+
+        foreach ($registrations as $registration) {
+            $event = $registration->event;
+            $eventVisible = $event !== null && ! $event->trashed() && $event->isVisible();
+            $joinButtons[$registration->id] = JoinButtonState::forEventModel(
+                $event,
+                $eventVisible,
+                $registration,
+                $windowMinutes,
+                $now,
+            );
+        }
+
         return view('site.uyelik.hesabim', [
             'meta' => new PageMeta(
                 title: 'Hesabım',
@@ -113,7 +136,8 @@ final readonly class MemberPages
             'mfaSetup' => $mfaSetup,
             'freshRecoveryCodes' => $freshRecoveryCodes,
             'remainingRecoveryCount' => count($member->recoveryCodes()),
-            'registrations' => $this->events->registrationsForMember($member),
+            'registrations' => $registrations,
+            'joinButtons' => $joinButtons,
         ]);
     }
 

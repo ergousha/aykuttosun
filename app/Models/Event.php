@@ -46,7 +46,7 @@ use Illuminate\Validation\ValidationException;
  *   Event::query()->visible()->upcoming()->ordered()->withApprovedCount()->get()   // /etkinlikler
  *   EventPublicView::fromModel($event)                                              // ziyaretçiye giden TEK biçim
  *   $event->availability()->closure()                                               // form kapalı mı, neden
- *   $event->zoomAccess()                                                            // yalnızca panel ve WhatsApp
+ *   $event->zoomAccess()                                                            // yalnızca panel ve yetkili gönderim
  *
  * Mecra kuralları (EventMedium) kayıtta uygulanır: YouTube'da kayıt kapalı, Zoom'da zorunlu; Zoom dışındaki
  * mecrada Zoom bilgileri silinir; izleme bağlantısı yalnızca YouTube/Diğer'de. Zoom bilgileri şifreli
@@ -238,7 +238,7 @@ class Event extends Model implements ShowcaseContent
     }
 
     /**
-     * Zoom katılım bilgileri (çözülmüş). YALNIZCA panel ve WhatsApp gönderimi kullanır; ziyaretçi kodu kullanmaz
+     * Zoom katılım bilgileri (çözülmüş). YALNIZCA panel ve yetkili gönderim kullanır; ziyaretçi kodu kullanmaz
      * (mimari test: tests/Arch/EventPrivacyTest.php).
      */
     public function zoomAccess(): ?ZoomAccess

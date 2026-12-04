@@ -35,9 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustHosts();
 
         // CSRF (TG-SEC-07): "web" grubu ve panel PreventRequestForgery kullanır; istisna listesi BOŞTUR ve
-        // preventRequestForgery(except: …) kullanılmaz. Tek izinli istisna, imzası doğrulanan WhatsApp
-        // webhook'udur (Dalga D2): o rota "web" grubuna değil, oturumsuz "site" grubuna X-Hub-Signature-256
-        // doğrulayan ara katmanla konur (tests/Feature/Security/CsrfTest.php).
+        // preventRequestForgery(except: …) kullanılmaz (tests/Feature/Security/CsrfTest.php).
 
         // Ziyaretçi sayfaları: oturum, çerez ve CSRF yok; tam sayfa önbelleği (TG-APP-24).
         $middleware->group('site', [

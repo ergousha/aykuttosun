@@ -14,18 +14,18 @@ use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Etkinlik ekranlarının başka paketlerce genişletilmesi (docs/kararlar.md K-D1-10). WhatsApp gönderimi (Dalga D2)
- * bu ekranlara kendi işlemlerini, kolonlarını ve ilişki yöneticisini D1'in dosyalarına dokunmadan, servis
- * sağlayıcısının boot() metodunda kaydeder:
+ * Etkinlik ekranlarının başka modüllerce genişletilmesi (docs/kararlar.md K-D1-10). Diğer modüller bu ekranlara
+ * kendi işlemlerini, kolonlarını ve ilişki yöneticisini D1'in dosyalarına dokunmadan servis sağlayıcısının
+ * boot() metodunda kaydedebilir:
  *
  *   $extensions = app(EventPanelExtensions::class);
- *   $extensions->relationManager(MessageDeliveriesRelationManager::class);              // etkinlik düzenleme sayfası
- *   $extensions->eventHeaderActions('whatsapp', fn (): array => [SendZoomLinkAction::make()]);
- *   $extensions->registrationRecordActions('whatsapp', fn (): array => [ResendAction::make()]);
- *   $extensions->registrationBulkActions('whatsapp', fn (): array => [SendToSelectedAction::make()]);
- *   $extensions->registrationColumns('whatsapp', fn (): array => [DeliveryStatusColumn::make()]);
- *   $extensions->registrationFilters('whatsapp', fn (): array => [DeliveryStatusFilter::make()]);
- *   $extensions->registrationQuery('whatsapp', fn (Builder $query): Builder => $query->addSelect(…));  // kolonların verisi
+ *   $extensions->relationManager(CustomRelationManager::class);                 // etkinlik düzenleme sayfası
+ *   $extensions->eventHeaderActions('modul', fn (): array => [CustomAction::make()]);
+ *   $extensions->registrationRecordActions('modul', fn (): array => [CustomRecordAction::make()]);
+ *   $extensions->registrationBulkActions('modul', fn (): array => [CustomBulkAction::make()]);
+ *   $extensions->registrationColumns('modul', fn (): array => [CustomColumn::make()]);
+ *   $extensions->registrationFilters('modul', fn (): array => [CustomFilter::make()]);
+ *   $extensions->registrationQuery('modul', fn (Builder $query): Builder => $query->addSelect(…));  // kolonların verisi
  *
  * Başvuru tablosu (RegistrationTable) hem etkinliğin "Başvurular" ilişki yöneticisinde hem de genel Başvurular
  * listesinde aynı genişletmeleri gösterir. Kayıtlar anahtarlıdır: aynı anahtar ikinci kez kaydedilirse öncekinin
@@ -100,7 +100,7 @@ final class EventPanelExtensions
     }
 
     /**
-     * Başvuru tablosunun sorgusuna ek (ör. kişi başına son WhatsApp denemesinin durumu, K-DE-03).
+     * Başvuru tablosunun sorgusuna ek (ör. kişi başına son gönderim durumu, K-DE-03).
      *
      * @param  Closure(Builder<EventRegistration>): Builder<EventRegistration>  $modifier
      */

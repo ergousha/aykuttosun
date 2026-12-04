@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Events;
 
 /**
- * Zoom katılım bilgileri (İG §4.7.1). Yalnızca panelde ve WhatsApp gönderiminde (şablon doldurucu, D2) kullanılır;
+ * Zoom katılım bilgileri (İG §4.7.1). Yalnızca panelde ve yetkili gönderimde kullanılır;
  * hiçbir herkese açık yanıta girmez (TG-APP-14). App\Models\Event::zoomAccess() verir; veritabanında şifrelidir
  * (TG-CFG-09). Hata ayıklama çıktısında ve var_dump'ta değerler gizlenir.
  */

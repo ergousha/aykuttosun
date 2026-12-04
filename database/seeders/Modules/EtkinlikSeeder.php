@@ -15,7 +15,6 @@ use App\Domain\Events\RegistrationStatus;
 use App\Domain\Pages\PageTemplate;
 use App\Domain\Publishing\ContentStatus;
 use App\Domain\Settings\Settings;
-use App\Domain\WhatsApp\WhatsAppSettings;
 use App\Models\BlockedNumber;
 use App\Models\ConsentText;
 use App\Models\Event;
@@ -33,8 +32,7 @@ use LogicException;
  * Etkinlik ve başvuru temeli (Dalga D0; docs/kararlar.md K-D0-07).
  *
  * Her ortamda (gerçek başvuru verisi değil, çalışmak için gereken başlangıç değerleri):
- *   - events.* ve whatsapp.* ayar varsayılanları (EventSettings, WhatsAppSettings; şifreli anahtarlar şifreli satır
- *     olarak açılır). Var olan değere dokunulmaz.
+ *   - events.* ayar varsayılanları (EventSettings). Var olan değere dokunulmaz.
  *   - Aydınlatma metni sayfası (C7 genel sayfa, /sayfa/aydinlatma-metni) yoksa TASLAK olarak bir şablonla; Admin hukuki
  *     metni tamamlayıp yayınlar (yerelde yayında).
  *   - Açık rıza onay kutusu metninin ilk sürümü (v1), hiç sürüm yoksa.
@@ -45,7 +43,7 @@ use LogicException;
  */
 class EtkinlikSeeder extends Seeder
 {
-    public const string CONSENT_TEXT = 'Zoom bağlantısının ve etkinlik bilgilendirmelerinin WhatsApp Business hesabı üzerinden tarafıma mesaj olarak gönderilmesini kabul ediyorum. Aydınlatma Metni’ni okudum.';
+    public const string CONSENT_TEXT = 'Etkinlik katılım bilgilendirmelerinin tarafıma iletilmesini ve kişisel verilerimin bu kapsamda işlenmesini kabul ediyorum. Aydınlatma Metni’ni okudum.';
 
     public const string PRIVACY_TITLE = 'Kişisel Verilerin Korunması Aydınlatma Metni';
 
@@ -82,12 +80,6 @@ class EtkinlikSeeder extends Seeder
         foreach (EventSettings::DEFAULTS as $key => $value) {
             $settings->setDefault($key, $value);
         }
-
-        foreach (WhatsAppSettings::DEFAULTS as $key => $value) {
-            $settings->setDefault($key, $value, encrypted: in_array($key, WhatsAppSettings::ENCRYPTED, true));
-        }
-
-        $settings->setDefault(WhatsAppSettings::GRAPH_BASE_URL, WhatsAppSettings::graphBaseUrlFor((string) app()->environment()));
     }
 
     private function privacyPage(): Page
@@ -105,7 +97,7 @@ class EtkinlikSeeder extends Seeder
             'slug' => EventSettings::PRIVACY_PAGE_DEFAULT_SLUG,
             'title' => self::PRIVACY_TITLE,
             'nav_label' => 'Aydınlatma Metni',
-            'subtitle' => 'Etkinlik katılım talepleri ve WhatsApp bilgilendirmeleri hakkında.',
+            'subtitle' => 'Etkinlik katılım talepleri ve bilgilendirmeleri hakkında.',
             'body' => $this->privacyBody(),
             'status' => $local ? ContentStatus::Published : ContentStatus::Draft,
             'published_at' => $local ? Carbon::now() : null,
@@ -125,9 +117,9 @@ class EtkinlikSeeder extends Seeder
         return [
             $paragraph('Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında etkinlik katılım talebi formu ile toplanan kişisel verilerin işlenmesine ilişkin olarak hazırlanmıştır.'),
             $heading('İşlenen veriler'),
-            $paragraph('Ad ve soyad, WhatsApp kullanılan cep telefonu numarası; isteğe bağlı olarak e-posta adresi, şehir/ülke ve katılım notu.'),
+            $paragraph('Ad ve soyad, cep telefonu numarası; isteğe bağlı olarak e-posta adresi, şehir/ülke ve katılım notu.'),
             $heading('İşleme amacı'),
-            $paragraph('Katılım talebinin değerlendirilmesi, onaylanan katılımcılara Zoom bağlantısının ve etkinlik bilgilendirmelerinin WhatsApp Business hesabı üzerinden bireysel mesajla iletilmesi.'),
+            $paragraph('Katılım talebinin değerlendirilmesi ve onaylanan katılımcılara etkinlik bilgilendirmelerinin iletilmesi.'),
             $heading('Saklama süresi'),
             $paragraph('Veriler, başvurulan son etkinlikten 12 ay sonra anonimleştirilir; yalnızca sayısal özet saklanır.'),
             $heading('Haklarınız'),
@@ -145,7 +137,7 @@ class EtkinlikSeeder extends Seeder
         $samples = [
             [self::SAMPLE_SLUGS[0], [
                 'title' => 'Kelâm-ı Kadîm Dersi',
-                'summary' => 'Haftalık Zoom dersi. Katılım talebiniz onaylanınca bağlantı WhatsApp ile gönderilir.',
+                'summary' => 'Haftalık Zoom dersi. Katılım talebiniz onaylanınca katılım bilgileri etkinlik öncesinde iletilir.',
                 'talk_series_id' => $series['kelam-i-kadim'] ?? null,
                 'medium' => EventMedium::Zoom,
                 'starts_at' => $now->addDays(3)->setTime(19, 0),

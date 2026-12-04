@@ -12,7 +12,7 @@ use JsonException;
 
 /**
  * Önbellekli anahtar-değer ayarları (settings tablosu). Kullanım: settings('site.motto'),
- * settings()->bool('whatsapp.enabled'), settings()->set('whatsapp.token', $token, encrypted: true).
+ * settings()->bool('page_cache.enabled'), settings()->set('zoom.secret', $secret, encrypted: true).
  *
  * - Değerler JSON olarak saklanır (dizgi, sayı, mantıksal, dizi).
  * - Hassas değerler (encrypted: true) uygulama anahtarıyla şifrelenir (TG-CFG-09); önbellekte de şifreli

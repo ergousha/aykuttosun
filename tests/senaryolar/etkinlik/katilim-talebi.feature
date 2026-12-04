@@ -2,8 +2,8 @@
 @ziyaretci @etkinlik
 Özellik: Zoom etkinliğine katılım talebi
   Ziyaretçi Zoom etkinliğine sitedeki formla katılım talebi oluşturur. Zoom bağlantısı ve şifresi sitede hiçbir yerde
-  yer almaz; onaylanan katılımcıya WhatsApp ile iletilir. Aynı numarayla ikinci talep, kapalı form ve geçersiz numara
-  kayıt açmaz.
+  yer almaz; onaylanan katılımcıya etkinlik öncesinde iletilir. Aynı numarayla ikinci talep, kapalı form ve geçersiz
+  numara kayıt açmaz.
 
   Geçmiş:
     Diyelim ki "Kelâm-ı Kadîm Dersi" adlı başvuruya açık bir Zoom etkinliği var

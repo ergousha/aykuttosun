@@ -15,10 +15,10 @@ use App\Support\Events\TransferSummary;
 | seçimi, onay kutusu metni, dışa aktarmada formül koruması, aktarma özeti.
 */
 
-test('sonuç iletileri: Zoom’da bağlantı WhatsApp ile; başarılı sonuçlar ayrılır', function (): void {
+test('sonuç iletileri: Zoom’da katılım bilgileri etkinlik öncesinde iletilir; başarılı sonuçlar ayrılır', function (): void {
     expect(RegistrationResult::Received->title())->toBe('Katılım talebiniz alınmıştır.')
-        ->and(RegistrationResult::Received->message(EventMedium::Zoom))->toBe('Talebiniz onaylandığında Zoom bağlantısı etkinlik öncesinde WhatsApp üzerinden size iletilecektir.')
-        ->and(RegistrationResult::Received->message(EventMedium::InPerson))->toBe('Talebiniz onaylandığında etkinlikle ilgili bilgilendirme WhatsApp üzerinden size iletilecektir.')
+        ->and(RegistrationResult::Received->message(EventMedium::Zoom))->toBe('Talebiniz onaylandığında Zoom katılım bilgileri etkinlik öncesinde tarafınıza iletilecektir.')
+        ->and(RegistrationResult::Received->message(EventMedium::InPerson))->toBe('Talebiniz onaylandığında etkinlikle ilgili bilgilendirme tarafınıza iletilecektir.')
         ->and(RegistrationResult::Approved->title())->toContain('onaylanmıştır')
         ->and(RegistrationResult::Waitlisted->title())->toContain('yedek listedesiniz')
         ->and(RegistrationResult::Duplicate->message(EventMedium::Zoom))->toBe('Bu etkinlik için katılım talebiniz zaten alınmıştır.')

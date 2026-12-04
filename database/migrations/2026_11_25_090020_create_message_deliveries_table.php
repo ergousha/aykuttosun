@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domain\WhatsApp\DeliveryStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -32,7 +31,7 @@ return new class extends Migration
             $table->foreignId('message_template_id')->nullable()->constrained('message_templates')->nullOnDelete();
             $table->string('template_type', 32);
             $table->unsignedSmallInteger('attempt_group')->default(1);
-            $table->string('status', 16)->default(DeliveryStatus::Pending->value);
+            $table->string('status', 16)->default('pending');
             $table->string('wamid', 191)->nullable()->unique();
             $table->string('recipient_masked', 32)->nullable();
             $table->unsignedTinyInteger('attempts')->default(0);

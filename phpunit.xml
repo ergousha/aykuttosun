@@ -22,7 +22,6 @@
         -->
         <testsuite name="FeatureA">
             <directory>tests/Feature/Events</directory>
-            <directory>tests/Feature/WhatsApp</directory>
             <directory>tests/Feature/Security</directory>
             <directory>tests/Feature/Site</directory>
             <directory>tests/Feature/Media</directory>
@@ -39,7 +38,6 @@
         <testsuite name="FeatureB">
             <directory>tests/Feature</directory>
             <exclude>tests/Feature/Events</exclude>
-            <exclude>tests/Feature/WhatsApp</exclude>
             <exclude>tests/Feature/Security</exclude>
             <exclude>tests/Feature/Site</exclude>
             <exclude>tests/Feature/Media</exclude>

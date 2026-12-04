@@ -3,7 +3,6 @@
 #   db             localhost:33060         MariaDB 11.8 (TG-ENV-02: sürüm sabit, latest yok)
 #   node           http://localhost:5173   Vite geliştirme sunucusu
 #   mailpit        http://localhost:8025   giden e-postaları yakalar (SMTP: mailpit:1025)
-#   whatsapp-mock  http://localhost:8090   WhatsApp Cloud API taklidi
 # Kimlik bilgileri yalnızca .env.example'daki sahte değerlerdir (TG-ENV-04).
 name: aykuttosun
 
@@ -22,8 +21,6 @@ services:
       db:
         condition: service_healthy
       mailpit:
-        condition: service_started
-      whatsapp-mock:
         condition: service_started
     networks:
       - aykuttosun
@@ -72,28 +69,6 @@ services:
     image: axllent/mailpit:v1.34.0
     ports:
       - '8025:8025'
-    networks:
-      - aykuttosun
-
-  whatsapp-mock:
-    image: node:26-alpine
-    working_dir: /mock
-    command: ['node', 'server.mjs']
-    environment:
-      PORT: '8090'
-      # Durum webhook'ları (sent → delivered → read) uygulamaya imzalı gönderilir (K-D2-10). Sır, uygulamadaki
-      # whatsapp.app_secret ile aynı olmalıdır (.env WHATSAPP_APP_SECRET; panelde değiştirilirse burası da).
-      WEBHOOK_URL: http://app/whatsapp/webhook
-      APP_SECRET: ${WHATSAPP_APP_SECRET:-sahte-whatsapp-uygulama-sirri}
-    ports:
-      - '8090:8090'
-    volumes:
-      - ./docker/whatsapp-mock:/mock:ro
-    healthcheck:
-      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8090/health']
-      interval: 5s
-      timeout: 3s
-      retries: 10
     networks:
       - aykuttosun
 

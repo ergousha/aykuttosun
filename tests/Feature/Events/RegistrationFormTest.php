@@ -95,7 +95,7 @@ test('geçerli başvuru: Onay Bekliyor, E.164 telefon, katılımcı, rıza sür�
     $this->followRedirects($this->post($this->formUrl, EventFixtures::form(2)))
         ->assertOk()
         ->assertSee('Katılım talebiniz alınmıştır.')
-        ->assertSee('Talebiniz onaylandığında Zoom bağlantısı etkinlik öncesinde WhatsApp üzerinden size iletilecektir.');
+        ->assertSee('Talebiniz onaylandığında Zoom katılım bilgileri etkinlik öncesinde tarafınıza iletilecektir.');
 
     // Başarı sayfası doğrudan açılırsa etkinliğe döner (yenileme formu yeniden göndermez).
     $this->get($this->event->path().'/katilim/alindi')->assertRedirect($this->event->path());

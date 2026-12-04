@@ -94,7 +94,7 @@ final class EtkinlikSeeder extends ScenarioSeeder
         $event = Event::query()->create([
             'title' => is_string($item['baslik'] ?? null) ? $item['baslik'] : 'Kelâm-ı Kadîm Dersi',
             'summary' => 'Senaryo testi için örnek etkinlik.',
-            'description' => [['type' => 'paragraph', 'data' => ['text' => 'Ders Zoom üzerinden yapılır; bağlantı onaylı katılımcılara WhatsApp ile gönderilir.']]],
+            'description' => [['type' => 'paragraph', 'data' => ['text' => 'Ders Zoom üzerinden yapılır; katılım bilgileri onaylı katılımcılara etkinlik öncesinde iletilir.']]],
             'medium' => $medium,
             'location' => $medium === EventMedium::InPerson ? 'Konya, Mevlânâ Kültür Merkezi' : null,
             'public_url' => $medium === EventMedium::YouTube ? 'https://www.youtube.com/@aykuttosunofficial/live' : null,

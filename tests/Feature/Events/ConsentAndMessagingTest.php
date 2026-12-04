@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Domain\Events\ConsentMethod;
-use App\Domain\Events\MessagingBlock;
 use App\Models\BlockedNumber;
 use App\Models\ConsentText;
 use App\Models\Event;
@@ -11,20 +10,18 @@ use App\Models\EventRegistration;
 use App\Models\Page;
 use App\Models\User;
 use App\Support\Events\ConsentRecorder;
-use App\Support\Events\MessagingGate;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /*
-| Açık rıza kaydı (TG-SEC-14) ve mesaj kapısı: rızasız veya engelli numaraya mesaj gönderilemez
-| (docs/kararlar.md K-D0-04).
+| Açık rıza kaydı (TG-SEC-14) ve engellenen numaralar (docs/kararlar.md K-D0-04).
 */
 
 test('rıza onay metninin sürümü ve zaman damgasıyla saklanır; sürümler yalnızca eklenir', function (): void {
     $recorder = app(ConsentRecorder::class);
     $page = Page::factory()->published()->create(['title' => 'Aydınlatma Metni']);
-    $v1 = $recorder->publishText('  Zoom bağlantısının WhatsApp ile gönderilmesini kabul ediyorum.  ', $page);
+    $v1 = $recorder->publishText('  Etkinlik bilgilendirmelerinin tarafıma iletilmesini kabul ediyorum.  ', $page);
 
     Carbon::setTestNow(Carbon::parse('2026-11-25 12:00:00', 'UTC'));
     $registration = EventRegistration::factory()->for(Event::factory()->published())->make();
@@ -33,7 +30,7 @@ test('rıza onay metninin sürümü ve zaman damgasıyla saklanır; sürümler y
     Carbon::setTestNow();
 
     expect($v1->version)->toBe('v1')
-        ->and($v1->checkbox_text)->toBe('Zoom bağlantısının WhatsApp ile gönderilmesini kabul ediyorum.')
+        ->and($v1->checkbox_text)->toBe('Etkinlik bilgilendirmelerinin tarafıma iletilmesini kabul ediyorum.')
         ->and($v1->privacy_page_id)->toBe($page->id)
         ->and($v1->privacy_page_revision)->toBe(1)
         ->and($v1->privacyPage?->is($page))->toBeTrue()
@@ -74,36 +71,6 @@ test('elle eklenen kişide editör beyanı kaydedilir; var olan başvuruda kayı
 
     expect($registration->refresh()->consent_method)->toBe(ConsentMethod::Attested)
         ->and($registration->consent_version)->toBe($text->version);
-})->group('TG-SEC-14');
-
-test('rızasız, rızasını geri almış, engelli veya anonim kişiye mesaj gönderilemez', function (): void {
-    $event = Event::factory()->published()->create();
-    $ok = EventRegistration::factory()->for($event)->phone(1)->consented()->create();
-    $noConsent = EventRegistration::factory()->for($event)->phone(2)->create();
-    $withdrawn = EventRegistration::factory()->for($event)->phone(3)->consented()->create();
-    $blocked = EventRegistration::factory()->for($event)->phone(4)->consented()->create();
-    $anonymized = EventRegistration::factory()->for($event)->phone(5)->consented()->create();
-
-    app(ConsentRecorder::class)->withdraw($withdrawn);
-    BlockedNumber::query()->create(['phone_e164' => '0555 000 00 04', 'reason' => 'Kurallara uymayan mesajlar.']);
-    $anonymized->forceFill(['anonymized_at' => now(), 'phone_e164' => null, 'full_name' => null])->save();
-
-    $gate = app(MessagingGate::class);
-
-    expect($gate->canMessage($ok))->toBeTrue()
-        ->and($gate->reason($noConsent))->toBe(MessagingBlock::NoConsent)
-        ->and($gate->reason($withdrawn->refresh()))->toBe(MessagingBlock::ConsentWithdrawn)
-        ->and($gate->reason($blocked))->toBe(MessagingBlock::Blocked)
-        ->and($gate->canMessage($blocked))->toBeFalse()
-        ->and($gate->reason($anonymized->refresh()))->toBe(MessagingBlock::Anonymized)
-        ->and($gate->reasonsFor([$ok, $noConsent, $withdrawn, $blocked, $anonymized]))->toBe([
-            $ok->id => null,
-            $noConsent->id => MessagingBlock::NoConsent,
-            $withdrawn->id => MessagingBlock::ConsentWithdrawn,
-            $blocked->id => MessagingBlock::Blocked,
-            $anonymized->id => MessagingBlock::Anonymized,
-        ])
-        ->and($gate->reasonsFor([]))->toBe([]);
 })->group('TG-SEC-14');
 
 test('engellenen numara her yazımda E.164 saklanır, tekildir ve geçersiz numara reddedilir', function (): void {

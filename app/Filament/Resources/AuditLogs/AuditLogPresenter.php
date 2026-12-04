@@ -15,7 +15,6 @@ use App\Models\HomeFeaturedItem;
 use App\Models\Media;
 use App\Models\Menu;
 use App\Models\MenuItem;
-use App\Models\MessageTemplate;
 use App\Models\Participant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -44,7 +43,6 @@ final class AuditLogPresenter
         Participant::class => 'Katılımcı',
         BlockedNumber::class => 'Engellenen numara',
         ConsentText::class => 'Onay metni',
-        MessageTemplate::class => 'Mesaj şablonu',
     ];
 
     /** @var array<string, string> */

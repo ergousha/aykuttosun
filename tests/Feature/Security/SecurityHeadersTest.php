@@ -173,10 +173,6 @@ test('panel sayfalarında nonce\'suz betik, satır içi olay işleyicisi veya ja
     '/panel/iletisim-kanallari',
     '/panel/iletisim-kanallari/create',
     '/panel/ayarlar',
-    '/panel/mesaj-sablonlari',
-    '/panel/mesaj-sablonlari/create',
-    '/panel/whatsapp-gonderimi',
-    '/panel/whatsapp-ayarlari',
 ])->group('TG-SEC-09');
 
 test('giriş ve parola sıfırlama sayfalarında nonce\'suz betik yoktur', function (string $url): void {

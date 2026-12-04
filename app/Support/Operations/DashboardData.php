@@ -6,13 +6,11 @@ namespace App\Support\Operations;
 
 use App\Domain\Backups\BackupPolicy;
 use App\Domain\Content\ContentType;
-use App\Domain\Events\EventMedium;
 use App\Domain\Events\ParticipantRetention;
 use App\Domain\Events\RegistrationStatus;
 use App\Domain\Publishing\ContentStatus;
 use App\Domain\Settings\Settings;
 use App\Domain\Statistics\StatsPeriod;
-use App\Domain\WhatsApp\TemplateType;
 use App\Models\Concerns\HasPublication;
 use App\Models\Event;
 use App\Models\EventRegistration;
@@ -24,7 +22,6 @@ use App\Support\Backups\BackupStore;
 use App\Support\Content\ContentModels;
 use App\Support\Statistics\ContentStatsReport;
 use App\Support\Trash\TrashBin;
-use App\Support\WhatsApp\EventMessaging;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
@@ -142,15 +139,13 @@ final readonly class DashboardData
     }
 
     /**
-     * Yaklaşan etkinlikler: onaylı, bekleyen başvuru ve kontenjan; Zoom etkinliğinde onaylılara giden Zoom bağlantısı
-     * mesajlarının durumu (İG §3 "yaklaşan Zoom dersinin WhatsApp bağlantı gönderim durumu"; K-D2-09, K-DE-04).
+     * Yaklaşan etkinlikler: onaylı, bekleyen başvuru ve kontenjan (İG §3).
      *
-     * @return list<array{key: string, id: int, title: string, starts_at: string, status: string, cancelled: bool, approved: int, pending: int, capacity: int|null, registration_required: bool, whatsapp: array{delivered: int, failed: int, in_progress: int, not_sent: int}|null}>
+     * @return list<array{key: string, id: int, title: string, starts_at: string, status: string, cancelled: bool, approved: int, pending: int, capacity: int|null, registration_required: bool}>
      */
     public function upcomingEvents(int $limit = 5): array
     {
         return $this->remember('upcoming-events', static function () use ($limit): array {
-            $messaging = app(EventMessaging::class);
             $events = Event::query()
                 ->upcoming()
                 ->ordered()
@@ -161,22 +156,9 @@ final readonly class DashboardData
                 ->limit($limit)
                 ->get(['id', 'title', 'slug', 'status', 'published_at', 'starts_at', 'ends_at', 'medium', 'capacity', 'registration_required', 'cancelled_at']);
 
-            $zoomEventIds = array_values(array_map(
-                static fn (Event $event): int => $event->id,
-                array_filter($events->all(), static fn (Event $event): bool => $event->medium === EventMedium::Zoom && $event->cancelled_at === null),
-            ));
-            $summaries = $messaging->summaries($zoomEventIds, TemplateType::ZoomLink);
             $rows = [];
 
             foreach ($events as $event) {
-                $summary = $summaries[$event->id] ?? null;
-                $whatsapp = $summary === null ? null : [
-                    'delivered' => $summary->delivered(),
-                    'failed' => $summary->failed(),
-                    'in_progress' => $summary->inProgress(),
-                    'not_sent' => $summary->notSent(),
-                ];
-
                 $rows[] = [
                     'key' => 'etkinlik:'.$event->id,
                     'id' => $event->id,
@@ -188,7 +170,6 @@ final readonly class DashboardData
                     'pending' => (int) $event->getAttribute('pending_registrations_count'),
                     'capacity' => $event->capacity,
                     'registration_required' => (bool) $event->registration_required,
-                    'whatsapp' => $whatsapp,
                 ];
             }
 

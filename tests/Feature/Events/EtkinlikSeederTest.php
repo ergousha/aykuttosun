@@ -6,7 +6,6 @@ use App\Domain\Events\EventSettings;
 use App\Domain\Events\EventStatus;
 use App\Domain\Publishing\ContentStatus;
 use App\Domain\Settings\Settings;
-use App\Domain\WhatsApp\WhatsAppSettings;
 use App\Models\BlockedNumber;
 use App\Models\ConsentText;
 use App\Models\Event;
@@ -22,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 | v1; yalnızca yerelde örnek etkinlikler ve yalnızca test numaralı başvurular (TG-TST-06). Tekrar çalıştırılabilir.
 */
 
-test('her ortamda: ayarlar, şifreli WhatsApp anahtarları, taslak aydınlatma sayfası ve onay metni v1; örnek yok', function (): void {
+test('her ortamda: etkinlik ayarları, taslak aydınlatma sayfası ve onay metni v1; whatsapp ayarı ve örnek yok', function (): void {
     $this->seed(EtkinlikSeeder::class);
     $this->seed(EtkinlikSeeder::class);
 
@@ -33,10 +32,7 @@ test('her ortamda: ayarlar, şifreli WhatsApp anahtarları, taslak aydınlatma s
     expect($settings->string(EventSettings::EMPTY_MESSAGE))->toBe('Şu an planlanmış etkinlik yok.')
         ->and($settings->int(EventSettings::DEFAULT_CAPACITY))->toBe(0)
         ->and($settings->string(EventSettings::DEFAULT_APPROVAL_MODE))->toBe('manual')
-        ->and($settings->bool(WhatsAppSettings::ENABLED, true))->toBeFalse()
-        ->and($settings->string(WhatsAppSettings::GRAPH_BASE_URL))->toBe('http://whatsapp-mock:8090')
-        ->and($settings->array(WhatsAppSettings::BACKOFF_SECONDS))->toBe([60, 300, 900, 3600])
-        ->and(Setting::query()->whereIn('key', WhatsAppSettings::ENCRYPTED)->where('is_encrypted', true)->count())->toBe(3)
+        ->and(Setting::query()->where('key', 'like', 'whatsapp.%')->count())->toBe(0)
         ->and($page->status)->toBe(ContentStatus::Draft)
         ->and($page->title)->toBe(EtkinlikSeeder::PRIVACY_TITLE)
         ->and(ConsentText::query()->count())->toBe(1)

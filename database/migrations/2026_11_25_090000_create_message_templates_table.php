@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domain\WhatsApp\TemplateCategory;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -24,7 +23,7 @@ return new class extends Migration
             $table->string('label', 120);
             $table->string('name', 191);
             $table->string('language', 15)->default('tr');
-            $table->string('category', 20)->default(TemplateCategory::Utility->value);
+            $table->string('category', 20)->default('UTILITY');
             $table->string('type', 32);
             $table->json('variables');
             $table->text('body')->nullable();

@@ -47,9 +47,10 @@ test('adı olan zamanlanmış işin başlama, başarı ve hata anları kaydedili
         ->and(ScheduledTaskRuns::label('participants-anonymize'))->toBe('Katılımcı anonimleştirme')
         ->and(ScheduledTaskRuns::label('baska-is'))->toBe('baska-is');
 
-    // routes/console.php'deki her adlı işin Türkçe adı var (D1 anonimleştirme, D2 WhatsApp işleri dahil; K-DE-04).
+    // routes/console.php'deki her adlı işin Türkçe adı var; kaldırılan WhatsApp işleri zamanlayıcıda yoktur.
     $names = collect(app(Schedule::class)->events())->map(static fn ($event): ?string => $event->description)->filter()->values()->all();
-    expect($names)->toContain('participant-anonymization', 'whatsapp-scheduled-sends', 'whatsapp-prune-webhooks', 'backup', 'trash-purge')
+    expect($names)->toContain('participant-anonymization', 'backup', 'trash-purge')
+        ->not->toContain('whatsapp-scheduled-sends', 'whatsapp-prune-webhooks')
         ->and(array_diff($names, array_keys(ScheduledTaskRuns::LABELS)))->toBe([]);
 
     // Adsız iş kaydedilmez.

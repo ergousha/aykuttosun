@@ -1,6 +1,6 @@
 // Etkinlikler ve katılım talebi (tests/senaryolar/etkinlik/*.feature, D1). Veri `etkinlik` tohumuyla kurulur
-// (tests/Senaryo/Seeders/EtkinlikSeeder.php); bot doğrulaması test ortamında sahte sürücüdedir: gerçek Turnstile,
-// Zoom veya WhatsApp çağrılmaz (TG-TST-06). Telefonlar yalnızca +90 555 000 00 0X.
+// (tests/Senaryo/Seeders/EtkinlikSeeder.php); bot doğrulaması test ortamında sahte sürücüdedir: gerçek Turnstile
+// veya Zoom çağrılmaz (TG-TST-06). Telefonlar yalnızca +90 555 000 00 0X.
 import { Before, Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
 
 const TEST_NUMARALARI = { A: '0555 000 00 05', B: '0555 000 00 06' };
@@ -242,10 +242,6 @@ Then('özet ekranında {int} onay bekleyen katılım talebi görünür', (sayi) 
 
 Then('özet ekranının yaklaşan etkinliklerinde {string} yer alır', (baslik) => {
     cy.dt('ozet-yaklasan-etkinlikler').should('contain', baslik);
-});
-
-Then('özet ekranında etkinliğin WhatsApp durumu {string} olarak görünür', (metin) => {
-    cy.dt('ozet-whatsapp').first().scrollIntoView().should('contain', metin);
 });
 
 When('admin ilk katılımcının verisini silerse', () => {

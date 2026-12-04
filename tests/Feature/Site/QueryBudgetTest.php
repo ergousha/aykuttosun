@@ -10,16 +10,11 @@ use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
 use App\Domain\Pages\PageTemplate;
 use App\Domain\Publishing\ContentStatus;
-use App\Domain\WhatsApp\DeliveryStatus;
-use App\Domain\WhatsApp\TemplateType;
 use App\Models\Book;
 use App\Models\BookSeries;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\HomeFeaturedItem;
-use App\Models\MessageDelivery;
-use App\Models\MessageSend;
-use App\Models\MessageTemplate;
 use App\Models\Page;
 use App\Models\Saying;
 use App\Models\TalkSeries;
@@ -66,8 +61,6 @@ function countQueriesDuring(callable $callback): int
 function seedScaleBatch(
     int $batchSize,
     BookSeries $series,
-    MessageTemplate $template,
-    User $admin,
     int $offset,
 ): Book {
     $largestBook = null;
@@ -110,29 +103,9 @@ function seedScaleBatch(
         ]);
         $event->syncMedia(MediaRole::Cover, CreatesMedia::make(MediaType::Image));
 
-        $approved = EventRegistration::factory()->for($event)->phone(1)->approved()->create();
+        EventRegistration::factory()->for($event)->phone(1)->approved()->create();
         EventRegistration::factory()->for($event)->phone(2)->approved()->create();
         EventRegistration::factory()->for($event)->phone(3)->create(['status' => RegistrationStatus::Pending]);
-
-        $send = MessageSend::query()->create([
-            'event_id' => $event->id,
-            'message_template_id' => $template->id,
-            'template_type' => TemplateType::ZoomLink,
-            'audience' => 'approved',
-            'created_by' => $admin->id,
-        ]);
-
-        MessageDelivery::query()->forceCreate([
-            'message_send_id' => $send->id,
-            'message_template_id' => $template->id,
-            'event_id' => $event->id,
-            'event_registration_id' => $approved->id,
-            'template_type' => TemplateType::ZoomLink,
-            'attempt_group' => 1,
-            'recipient_masked' => '+90555***0001',
-            'status' => DeliveryStatus::Delivered,
-            'requested_by' => $admin->id,
-        ]);
     }
 
     assert($largestBook instanceof Book);
@@ -171,9 +144,8 @@ test('ana sayfa, risale, sözler, etkinlikler ve panel özeti 1x -> 10x içerikt
     }
 
     $series = KulliyatFixtures::series(['title' => 'İrfan Risaleleri']);
-    $template = MessageTemplate::factory()->create();
 
-    $largest1x = seedScaleBatch(2, $series, $template, $admin, offset: 0);
+    $largest1x = seedScaleBatch(2, $series, offset: 0);
 
     app(ContentStatsRecorder::class)->recordView(ContentType::Makale, (int) $article->getKey());
 
@@ -203,7 +175,7 @@ test('ana sayfa, risale, sözler, etkinlikler ve panel özeti 1x -> 10x içerikt
     $queries1x = $measure($largest1x->slug);
 
     // 10x içerik ekle (+18 kayıt daha -> toplam 20x ölçekli kayıt kümesi)
-    $largest10x = seedScaleBatch(18, $series, $template, $admin, offset: 100);
+    $largest10x = seedScaleBatch(18, $series, offset: 100);
 
     $queries10x = $measure($largest10x->slug);
 

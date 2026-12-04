@@ -217,8 +217,6 @@ function curatedCodeMap(): array
         'TG-APP-14' => ['app/Domain/Events/ZoomAccess.php', 'app/Support/Events/EventPublicView.php'],
         'TG-APP-15' => ['app/Support/Events/VisitorRegistrar.php', 'app/Http/Controllers/Site/EventRegistrationController.php'],
         'TG-APP-16' => ['app/Domain/Events/RegistrationStateMachine.php', 'app/Support/Events/CapacityGuard.php', 'app/Support/Events/RegistrationExport.php'],
-        'TG-APP-17' => ['app/Jobs/SendWhatsAppMessage.php', 'app/Support/WhatsApp/MessageDispatcher.php', 'app/Support/WhatsApp/ScheduledSends.php'],
-        'TG-APP-18' => ['app/Http/Controllers/WhatsApp/WebhookController.php', 'app/Support/WhatsApp/WebhookProcessor.php'],
         'TG-APP-19' => ['app/Support/Media/MediaUploader.php', 'app/Support/Media/ImageProcessor.php', 'app/Jobs/ProcessMedia.php'],
         'TG-APP-20' => ['app/Models/MenuItem.php', 'app/Support/Site/SiteShell.php', 'app/Domain/Settings/Settings.php'],
         'TG-APP-21' => ['app/View/Components/Site/SesliDinle.php', 'resources/js/moduller/sesli-dinle.js'],
@@ -236,7 +234,7 @@ function curatedCodeMap(): array
         'TG-CFG-05' => ['app/Providers/SecurityServiceProvider.php', 'app/Http/Controllers/HealthController.php', 'app/Support/Health/HealthCheck.php'],
         'TG-CFG-06' => ['.githooks/pre-commit', '.gitleaks.toml', '.github/workflows/security.yml'],
         'TG-CFG-09' => ['app/Models/Setting.php', 'app/Models/Event.php', 'app/Models/User.php'],
-        'TG-CFG-10' => ['app/Domain/WhatsApp/WhatsAppSettings.php', 'config/services.php'],
+        'TG-CFG-10' => ['config/services.php'],
         'TG-CI-01' => ['.github/workflows/ci.yml', 'docker/araclar/Dockerfile'],
         'TG-CI-02' => ['.github/workflows/ci.yml', '.github/workflows/security.yml', '.github/workflows/deploy.yml'],
         'TG-CI-03' => ['.github/workflows/deploy.yml'],
@@ -252,12 +250,11 @@ function curatedCodeMap(): array
         'TG-DB-05' => ['app/Support/Search/SiteSearch.php'],
         'TG-DB-06' => ['app/Domain/Text/TurkishNormalizer.php', 'app/Models/Concerns/HasSearchText.php'],
         'TG-DB-07' => ['database/migrations/2026_11_25_080030_create_event_registrations_table.php', 'app/Domain/Events/PhoneNumber.php'],
-        'TG-DB-08' => ['database/migrations/2026_11_25_090020_create_message_deliveries_table.php'],
         'TG-DB-09' => ['app/Models/AuditLog.php', 'app/Models/Revision.php'],
         'TG-DB-10' => ['app/Support/Trash/TrashBin.php', 'routes/console.php'],
         'TG-DB-11' => ['app/Support/Backups/BackupRunner.php', 'app/Console/Commands/BackupRestoreCommand.php'],
         'TG-DB-12' => ['app/Support/Legacy', 'app/Console/Commands/ImportLegacyCommand.php'],
-        'TG-ENV-01' => ['docker-compose.yml', 'docker/Dockerfile', 'docker/whatsapp-mock'],
+        'TG-ENV-01' => ['docker-compose.yml', 'docker/Dockerfile'],
         'TG-ENV-02' => ['docker-compose.yml'],
         'TG-ENV-03' => ['docker/php/app.ini'],
         'TG-ENV-04' => ['.env.example', 'database/seeders/DatabaseSeeder.php'],
@@ -284,16 +281,16 @@ function curatedCodeMap(): array
         'TG-SEC-04' => ['config/session.php', 'app/Support/Auth/SessionTerminator.php'],
         'TG-SEC-05' => ['app/Providers/Filament/AdminPanelProvider.php'],
         'TG-SEC-06' => ['app/Domain/Audit/AuditLogger.php', 'app/Models/Concerns/Auditable.php', 'app/Support/Auth/AuthenticationAuditor.php'],
-        'TG-SEC-07' => ['bootstrap/app.php', 'routes/site/whatsapp.php'],
+        'TG-SEC-07' => ['bootstrap/app.php'],
         'TG-SEC-08' => ['app/Domain/Security/HtmlSanitizer.php', 'app/Support/Site/LinkUrl.php'],
         'TG-SEC-09' => ['app/Http/Middleware/SecurityHeaders.php', 'app/Http/Middleware/ForceHttps.php', 'config/security.php'],
         'TG-SEC-10' => ['app/Http/Middleware/StrictThrottle.php', 'app/Support/Http/NamedRateLimit.php', 'app/Providers/SecurityServiceProvider.php'],
         'TG-SEC-11' => ['app/Domain/Media/FileInspector.php', 'app/Domain/Media/PolyglotScanner.php', 'app/Domain/Media/MediaFormat.php'],
         'TG-SEC-12' => ['app/Domain/Media/MediaPath.php', 'app/Policies/MediaPolicy.php'],
         'TG-SEC-13' => ['app/Domain/Events/PhoneMasker.php', 'app/Support/Logging/MaskPhoneNumbers.php'],
-        'TG-SEC-14' => ['app/Domain/Events/MessagingEligibility.php', 'app/Support/Events/ConsentRecorder.php'],
+        'TG-SEC-14' => ['app/Support/Events/ConsentRecorder.php'],
         'TG-SEC-15' => ['app/Domain/Events/ParticipantRetention.php', 'app/Support/Events/ParticipantAnonymizer.php', 'app/Support/Events/ParticipantDataExport.php'],
-        'TG-SEC-16' => ['app/Domain/WhatsApp/WebhookSignature.php', 'app/Support/Http/OutboundAllowlist.php', 'app/Http/Middleware/VerifyWhatsAppSignature.php'],
+        'TG-SEC-16' => ['app/Support/Http/OutboundAllowlist.php'],
         'TG-SEC-17' => ['Makefile', '.github/workflows/security.yml'],
         'TG-SEC-18' => ['app/Providers/SecurityServiceProvider.php', 'resources/views/errors'],
         'TG-TST-01' => ['tests/Unit/Altyapi/RequirementTraceabilityTest.php', 'tests/gereksinim-matrisi.php'],
@@ -315,6 +312,14 @@ function curatedCodeMap(): array
 function nonTestStatuses(): array
 {
     return [
+        'TG-APP-17' => [
+            'status' => 'kapsam dışı',
+            'reason' => 'WhatsApp Business Cloud API gönderim altyapısı #63 / K-ED-16 ile kaldırıldı.',
+        ],
+        'TG-APP-18' => [
+            'status' => 'kapsam dışı',
+            'reason' => 'WhatsApp Business Cloud API webhook ve iletim takibi #63 / K-ED-16 ile kaldırıldı.',
+        ],
         'TG-CFG-01' => [
             'status' => 'elle doğrulanacak',
             'reason' => '.env.example ve .gitignore depoda bulunur; canlı .env dosyalarının sunucudaki boşluk/izin durumu kurulumda doğrulanır.',
@@ -331,9 +336,13 @@ function nonTestStatuses(): array
             'status' => 'kapsam dışı',
             'reason' => 'İleri/geri uyumlu migration yazım disiplini kod inceleme ve geliştirme sürecine aittir.',
         ],
+        'TG-DB-08' => [
+            'status' => 'kapsam dışı',
+            'reason' => 'WhatsApp message_deliveries tablosu #63 / K-ED-16 ile kaldırıldı.',
+        ],
         'TG-ENV-01' => [
             'status' => 'elle doğrulanacak',
-            'reason' => 'docker-compose.yml beş servisi (app, db, node, mailpit, whatsapp-mock) tanımlar; tam `docker compose up` entegrasyonu yerel/CI Docker ortamında doğrulanır.',
+            'reason' => 'docker-compose.yml dört servisi (app, db, node, mailpit) tanımlar; tam `docker compose up` entegrasyonu yerel/CI Docker ortamında doğrulanır.',
         ],
         'TG-ENV-02' => [
             'status' => 'karşılandı',
@@ -505,11 +514,6 @@ function catalogueRows(): array
             'komponent' => '`tests/Feature/Events/RegistrationPanelTest.php`, `CapacityGuardTest.php` (tekli/toplu/otomatik onay, engelli numara, önceki haftadan aktarma, elle ekleme, arama/filtre, CSV/XLSX dışa aktarma, müdavim bilgisi); `tests/senaryolar/etkinlik/basvuru-yonetimi.feature`.',
         ],
         [
-            'modul' => 'WhatsApp',
-            'unit' => '`tests/Unit/WhatsApp/TemplateMessageTest.php`, `MessagingRulesTest.php`, `WebhookTest.php`, `DeliveryStatusTest.php`, `RetryPolicyTest.php`.',
-            'komponent' => '`tests/Feature/WhatsApp/SendingTest.php`, `ScheduledSendsTest.php`, `PanelTest.php`, `WebhookEndpointTest.php`, `EventPanelWiringTest.php`; `tests/Feature/Events/ConsentAndMessagingTest.php`; `tests/senaryolar/whatsapp/gonderim.feature`.',
-        ],
-        [
             'modul' => 'Medya',
             'unit' => '`tests/Unit/Media/FileInspectorTest.php`, `MediaFormatTest.php`, `AudioReadersTest.php` (dosya türü denetleyici, boyut/süre hesaplayıcı).',
             'komponent' => '`tests/Feature/Media/MediaUploadTest.php`, `MediaPanelTest.php`, `MediaLibraryTest.php`, `MediaPickerTest.php`, `PictureComponentTest.php` (çoklu/sürükle-bırak yükleme, reddetme, boyut küçültme/WebP/EXIF, türe göre filtre, tekrar kullanım).',
@@ -526,7 +530,7 @@ function catalogueRows(): array
         ],
         [
             'modul' => 'Güvenlik ve altyapı',
-            'unit' => '`tests/Arch/ArchTest.php`, `ArchRulesTest.php`, `EventPrivacyTest.php`, `WhatsAppPrivacyTest.php`; `tests/Unit/Security/HtmlSanitizerTest.php`, `OutboundAllowlistTest.php`.',
+            'unit' => '`tests/Arch/ArchTest.php`, `ArchRulesTest.php`, `EventPrivacyTest.php`; `tests/Unit/Security/HtmlSanitizerTest.php`, `OutboundAllowlistTest.php`.',
             'komponent' => '`tests/Feature/Security/SecurityHeadersTest.php`, `CsrfTest.php`, `HealthTest.php`, `ErrorDisclosureTest.php`, `RateLimitTest.php`; `tests/Feature/Senaryo/TestingEndpointsTest.php`; `tests/Feature/Media/MediaDirectoryTest.php`; `tests/senaryolar/guvenlik/gizli-yollar.feature`.',
         ],
     ];
@@ -636,7 +640,7 @@ $lines[] = '| §9.2 Örneği | Depodaki Dosya | Denetim Sonucu |';
 $lines[] = '|---|---|---|';
 $lines[] = '| `tests/senaryolar/kimlik/giris.feature` | `tests/senaryolar/kimlik/giris.feature` | Karşılandı: doğru/yanlış giriş, kayıtlı olmayan e-posta, 5 hatalı denemede 1 dk bekleme ve süre dolunca girişin açılması (`@TG-SEC-02`) eklendi ve doğrulandı. |';
 $lines[] = '| `tests/senaryolar/etkinlik/katilim-talebi.feature` | `tests/senaryolar/etkinlik/katilim-talebi.feature`, `tests/senaryolar/etkinlik/kapali-form.feature` | Karşılandı: Zoom gizliliği (`@TG-APP-14`), geçerli/mükerrer/geçersiz numara, onay kutusu ve bot doğrulama `katilim-talebi.feature` içinde; kontenjan dolunca kapanma `kapali-form.feature` içinde. |';
-$lines[] = '| `tests/senaryolar/etkinlik/whatsapp-gonderim.feature` | `tests/senaryolar/whatsapp/gonderim.feature` | Karşılandı: ayrı `whatsapp/` modül dizininde bireysel gönderim, sonradan onaylanana tekil gönderim, iletilemeyen hata filtresi ve açık rıza kontrolü kapsanır. |';
+$lines[] = '| `tests/senaryolar/etkinlik/whatsapp-gonderim.feature` | *(kaldırıldı — #63)* | Kapsam dışı: WhatsApp Cloud API gönderim altyapısı #63 / K-ED-16 ile kaldırıldı. |';
 $lines[] = '| `tests/senaryolar/icerik/makale.feature` | `tests/senaryolar/icerik/makale.feature` | Karşılandı: ileri tarihli yayın (`@TG-APP-02`), Sesli Dinle varlığı/yokluğu (`@TG-APP-21`), şapkalı/büyük-küçük harf araması (`@TG-APP-22`) ve ek editör/okuyucu senaryoları kapsanır. |';
 
 $lines[] = '';

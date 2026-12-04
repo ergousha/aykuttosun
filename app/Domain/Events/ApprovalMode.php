@@ -7,8 +7,8 @@ namespace App\Domain\Events;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Etkinliğin başvuru onay biçimi (İG §4.7.3 "Gelen Başvuruları Otomatik Onayla").
- * Otomatikte başvuru alınınca CapacityGuard::approve() çağrılır; yer yoksa Yedek Liste.
+ * Etkinliğin başvuru onay biçimi (İG §4.7.3 "Gelen Başvuruları Otomatik Onayla", #65).
+ * Otomatikte başvuru alınınca hemen onaylanır ve onay e-postası kuyruğa alınır.
  */
 enum ApprovalMode: string implements HasLabel
 {

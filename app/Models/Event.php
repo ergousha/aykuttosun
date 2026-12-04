@@ -23,6 +23,7 @@ use App\Models\Concerns\HasSearchText;
 use App\Models\Concerns\HasTurkishSlug;
 use App\Models\Concerns\TracksAuthors;
 use App\Models\Contracts\ShowcaseContent;
+use App\Support\Events\EventEmailDispatcher;
 use App\Support\PageCache\PageCache;
 use Carbon\CarbonImmutable;
 use Database\Factories\EventFactory;
@@ -66,7 +67,6 @@ use Illuminate\Validation\ValidationException;
  * @property bool $registration_required
  * @property CarbonImmutable|null $registration_opens_at
  * @property CarbonImmutable|null $registration_closes_at
- * @property int|null $capacity
  * @property ApprovalMode $approval_mode
  * @property bool $note_required
  * @property bool $offers_continuation
@@ -89,7 +89,7 @@ use Illuminate\Validation\ValidationException;
  */
 #[Fillable([
     'title', 'summary', 'description', 'talk_series_id', 'copied_from_id', 'medium', 'location', 'public_url',
-    'starts_at', 'ends_at', 'registration_required', 'registration_opens_at', 'registration_closes_at', 'capacity',
+    'starts_at', 'ends_at', 'registration_required', 'registration_opens_at', 'registration_closes_at',
     'approval_mode', 'note_required', 'offers_continuation', 'zoom_url', 'zoom_meeting_id', 'zoom_passcode',
     'joining_note', 'cancelled_at', 'cancellation_note', 'slug', 'status', 'published_at', 'sort_order',
 ])]
@@ -147,6 +147,31 @@ class Event extends Model implements ShowcaseContent
                 PageCache::bumpAt($moment);
             }
         });
+
+        static::updated(static function (self $event): void {
+            if ($event->eventSchedule()->isOver(Carbon::now())) {
+                return;
+            }
+
+            $cancelledNow = $event->wasChanged('cancelled_at')
+                && $event->cancelled_at !== null
+                && $event->getOriginal('cancelled_at') === null;
+
+            if ($cancelledNow) {
+                app(EventEmailDispatcher::class)->queueCancellationIfAuto($event);
+
+                return;
+            }
+
+            if ($event->wasChanged('starts_at') && $event->isVisible() && ! $event->isCancelled()) {
+                $original = $event->getOriginal('starts_at');
+                $previous = $original instanceof DateTimeInterface
+                    ? CarbonImmutable::instance($original)->utc()
+                    : (is_string($original) && $original !== '' ? CarbonImmutable::parse($original, 'UTC') : null);
+
+                app(EventEmailDispatcher::class)->queueScheduleChangeIfAuto($event, $previous);
+            }
+        });
     }
 
     /**
@@ -168,11 +193,13 @@ class Event extends Model implements ShowcaseContent
     }
 
     /**
-     * Ziyaretçi adresi (D1 rotası).
+     * Etkinlik adresi: açık etkinlik /etkinlik/{slug}, Tevhidhâne /etkinlikler/tevhidhane/{slug} (#65).
      */
     public function path(): string
     {
-        return '/etkinlik/'.$this->slug;
+        return $this->registration_required
+            ? '/etkinlikler/tevhidhane/'.$this->slug
+            : '/etkinlik/'.$this->slug;
     }
 
     public function eventSchedule(): EventSchedule
@@ -181,7 +208,7 @@ class Event extends Model implements ShowcaseContent
     }
 
     /**
-     * Verilen andaki durum ve başvuru penceresi. Onaylı sayısı withApprovedCount() ile yüklenmişse sorgu atılmaz.
+     * Verilen andaki durum ve başvuru penceresi (#65; kontenjan kontrolü kaldırılmıştır).
      */
     public function availability(?DateTimeInterface $now = null): EventAvailability
     {
@@ -190,8 +217,6 @@ class Event extends Model implements ShowcaseContent
             $this->registration_required,
             $this->isCancelled(),
             $this->eventSchedule(),
-            $this->capacity,
-            $this->approvedCount(),
             $now ?? Carbon::now(),
         );
     }
@@ -279,6 +304,36 @@ class Event extends Model implements ShowcaseContent
     public function registrations(): HasMany
     {
         return $this->hasMany(EventRegistration::class);
+    }
+
+    /**
+     * @return HasMany<EmailDelivery, $this>
+     */
+    public function emailDeliveries(): HasMany
+    {
+        return $this->hasMany(EmailDelivery::class);
+    }
+
+    /**
+     * Açık etkinlikler (kayıt gerektirmez; /etkinlikler sekmesi ve sitemap).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function open(Builder $query): void
+    {
+        $query->where($this->qualifyColumn('registration_required'), false);
+    }
+
+    /**
+     * Tevhidhâne etkinlikleri (kayıt gerektirir; /etkinlikler/tevhidhane sekmesi).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function tevhidhane(Builder $query): void
+    {
+        $query->where($this->qualifyColumn('registration_required'), true);
     }
 
     /**
@@ -392,7 +447,6 @@ class Event extends Model implements ShowcaseContent
             'registration_required' => 'boolean',
             'note_required' => 'boolean',
             'offers_continuation' => 'boolean',
-            'capacity' => 'integer',
             'sort_order' => 'integer',
             'zoom_url' => 'encrypted',
             'zoom_meeting_id' => 'encrypted',
@@ -423,10 +477,6 @@ class Event extends Model implements ShowcaseContent
 
         if (! $this->medium->allowsPublicUrl()) {
             $this->public_url = null;
-        }
-
-        if ($this->capacity !== null && $this->capacity <= 0) {
-            $this->capacity = null;
         }
 
         if ($this->cancelled_at === null) {

@@ -5,75 +5,59 @@ declare(strict_types=1);
 namespace App\Domain\Events;
 
 /**
- * Ziyaretçinin katılım talebi formunu göndermesinin sonucu (İG §4.7.2, TG-APP-15; docs/kararlar.md K-D1-03).
- * App\Support\Events\VisitorRegistrar üretir; denetleyici sonuca göre başarı sayfasına yönlendirir ya da formu
- * iletiyle yeniden gösterir.
- *
- * Engellenen numaranın talebi ve bal küpü dolu (bot) gönderim ziyaretçiye "alındı" (Received) görünür: kişi
- * engellendiğini, bot da yakalandığını öğrenmez. Engellenen numaranın kaydı panelde "Reddedildi" durumundadır.
+ * Doğrulanmış üyenin Tevhidhâne etkinliğine başvurmasının sonucu (#65, TG-APP-15).
  */
 enum RegistrationResult: string
 {
-    /** Kayıt açıldı, Onay Bekliyor (veya engelli numara: Reddedildi; ya da bal küpü: kayıt yok). */
+    /** Kayıt açıldı, Onay Bekliyor. */
     case Received = 'received';
 
-    /** Otomatik onaylı etkinlikte yer vardı: Onaylandı. */
+    /** Otomatik onaylı etkinlikte başvuru hemen onaylandı. */
     case Approved = 'approved';
 
-    /** Otomatik onaylı etkinlikte yer kalmamıştı (eşzamanlı başvuru): Yedek Liste. */
-    case Waitlisted = 'waitlisted';
-
-    /** Aynı numarayla bu etkinliğe daha önce başvurulmuş (TG-DB-07); yeni kayıt açılmadı. */
+    /** Üye bu etkinliğe daha önce başvurmuş (TG-DB-07); yeni kayıt açılmadı. */
     case Duplicate = 'duplicate';
 
-    /** Form o arada kapandı (kontenjan, son başvuru, iptal …); neden etkinliğin RegistrationClosure'ındadır. */
+    /** Başvuru penceresi kapalı (son başvuru geçti, henüz açılmadı, iptal vb.). */
     case Closed = 'closed';
 
-    /** Bot doğrulaması (Cloudflare Turnstile) geçmedi. */
-    case BotCheckFailed = 'bot_check_failed';
-
-    /** Form açıldıktan sonra onay metninin yeni sürümü yayımlandı; ziyaretçi güncel metni görüp yeniden onaylamalı. */
-    case ConsentOutdated = 'consent_outdated';
+    /** Üye pasif veya e-posta adresi engellenenler listesinde. */
+    case Blocked = 'blocked';
 
     /**
-     * Talep kaydedildi (ziyaretçi açısından başarılı) mı?
+     * Talep kaydedildi (üye açısından başarılı) mı?
      */
     public function isSuccessful(): bool
     {
-        return in_array($this, [self::Received, self::Approved, self::Waitlisted], true);
+        return in_array($this, [self::Received, self::Approved], true);
     }
 
     /**
-     * Başarı sayfasının başlığı.
+     * Üyeye gösterilen özet başlık.
      */
     public function title(): string
     {
         return match ($this) {
-            self::Approved => 'Katılım talebiniz alınmıştır ve onaylanmıştır.',
-            self::Waitlisted => 'Katılım talebiniz alınmıştır; yedek listedesiniz.',
-            default => 'Katılım talebiniz alınmıştır.',
+            self::Approved => 'Başvurunuz alındı ve onaylandı.',
+            default => 'Başvurunuz alındı.',
         };
     }
 
     /**
-     * Ziyaretçiye gösterilen açıklama (İG §4.7.2 "Başvuru Alındı Bilgilendirmesi"). Zoom bağlantısı ve şifresi
-     * hiçbir zaman ekranda yer almaz.
+     * Üyeye gösterilen açıklama. Ham Zoom bağlantısı ve şifresi hiçbir zaman yer almaz.
      */
     public function message(EventMedium $medium): string
     {
         $delivery = $medium->hasPrivateJoinDetails()
-            ? 'Zoom katılım bilgileri etkinlik öncesinde tarafınıza iletilecektir.'
-            : 'etkinlikle ilgili bilgilendirme tarafınıza iletilecektir.';
+            ? 'katılım bilgilendirmesi e-posta ile tarafınıza iletilecektir.'
+            : 'etkinlikle ilgili bilgilendirme e-posta ile tarafınıza iletilecektir.';
 
         return match ($this) {
-            self::Approved => 'Talebiniz onaylandı; '.$delivery,
-            self::Waitlisted => 'Kontenjan dolduğu için yedek listeye alındınız. Yer açılır ve talebiniz onaylanırsa '.$delivery,
-            // App\Models\EventRegistration::DUPLICATE_MESSAGE ile aynı (test eder).
+            self::Approved => 'Başvurunuz onaylandı; '.$delivery,
             self::Duplicate => 'Bu etkinlik için katılım talebiniz zaten alınmıştır.',
             self::Closed => 'Bu etkinlik için başvurular şu an alınmıyor.',
-            self::BotCheckFailed => 'Güvenlik doğrulaması tamamlanamadı. Lütfen doğrulamayı yeniden yapıp formu tekrar gönderin.',
-            self::ConsentOutdated => 'Onay metni güncellendi. Lütfen güncel metni okuyup onay kutusunu yeniden işaretleyin.',
-            self::Received => 'Talebiniz onaylandığında '.$delivery,
+            self::Blocked => 'Hesabınız şu an etkinlik başvurusu yapmaya uygun değildir.',
+            self::Received => 'Başvurunuz inceleniyor; onaylandığında '.$delivery,
         };
     }
 }

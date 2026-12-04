@@ -7,22 +7,23 @@ namespace App\Support\Events;
 use App\Domain\Events\ConsentMethod;
 use App\Domain\Events\RegistrationSource;
 use App\Domain\Events\RegistrationStatus;
+use App\Models\BlockedEmail;
 use App\Models\BlockedNumber;
 use App\Models\ConsentText;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\Member;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
- * Başvuruyu başka bir etkinliğe aktarma (İG §4.7.3 "Önceki Haftadan Katılımcı Aktarma", TG-APP-16; docs/kararlar.md
- * K-D1-06). Kaynak başvuru olduğu gibi kalır; hedefte yeni bir başvuru açılır:
- *   - kaynak: RegistrationSource::Transfer, transferred_from_id = kaynak başvuru;
- *   - ad, telefon, e-posta, şehir ve devamlılık tercihi kopyalanır (katılım notu etkinliğe özeldir, kopyalanmaz);
- *   - rıza (TG-SEC-14) kaynakla aynı sürüm, yöntem ve zamanla taşınır; geri alınmışsa geri alınmış kalır;
- *   - hedefte aynı numara varsa (TG-DB-07), numara engelliyse veya kayıt anonimse atlanır;
- *   - "onayla" seçilirse aktarılanlar CapacityGuard ile başvuru sırasıyla onaylanır (yer yoksa Yedek Liste).
+ * Başvuruyu başka bir etkinliğe aktarma ("Önceki haftadan aktar", #65, TG-APP-16).
+ *
+ * - Üyeye bağlı başvurularda (member_id) aktarım member_id üzerinden yapılır; pasif/engelli/anonim üyeler ve
+ *   blocked_emails listesindeki adresler atlanır.
+ * - Eski (member_id = null) satırlarda e-posta ve telefon üzerinden geriye uyumlu aktarım desteklenir.
+ * - Kontenjan ve yedek liste kaldırılmıştır; "onayla" seçilirse aktarılanların tümü onaylanır ve onay e-postası kuyruğa alınır.
  */
 final readonly class RegistrationTransfer
 {
@@ -40,7 +41,7 @@ final readonly class RegistrationTransfer
     ];
 
     public function __construct(
-        private CapacityGuard $capacity,
+        private RegistrationApprover $approver,
         private ConsentRecorder $consents,
     ) {}
 
@@ -55,30 +56,77 @@ final readonly class RegistrationTransfer
         $skipped = 0;
 
         foreach ($registrations as $source) {
-            if ($source->event_id === $target->id || $source->isAnonymized() || $source->phone_e164 === null) {
+            if ($source->event_id === $target->id || $source->isAnonymized()) {
                 $skipped++;
 
                 continue;
             }
 
-            if (BlockedNumber::isBlocked($source->phone_e164)) {
-                $blocked++;
+            if ($source->member_id !== null) {
+                $member = $source->member ?? Member::query()->find($source->member_id);
 
-                continue;
-            }
+                if (! $member instanceof Member || $member->isAnonymized()) {
+                    $skipped++;
 
-            if (EventRegistration::query()->where('event_id', $target->id)->where('phone_e164', $source->phone_e164)->exists()) {
-                $duplicates++;
+                    continue;
+                }
 
-                continue;
+                if (! $member->canSignIn() || BlockedEmail::isBlocked($member->email)) {
+                    $blocked++;
+
+                    continue;
+                }
+
+                if (EventRegistration::query()->forMember($target->id, $member->id)->exists()) {
+                    $duplicates++;
+
+                    continue;
+                }
+
+                $fullName = $member->full_name ?? $source->full_name;
+                $email = $member->email ?? $source->email;
+                $phone = $member->phone_e164 ?? $source->phone_e164;
+                $city = $member->city ?? $source->city;
+                $memberId = $member->id;
+            } else {
+                if ($source->email === null || trim($source->email) === '') {
+                    $skipped++;
+
+                    continue;
+                }
+
+                if (BlockedEmail::isBlocked($source->email) || ($source->phone_e164 !== null && BlockedNumber::isBlocked($source->phone_e164))) {
+                    $blocked++;
+
+                    continue;
+                }
+
+                $duplicateExists = $source->phone_e164 !== null
+                    ? EventRegistration::query()->where('event_id', $target->id)->where(static function ($query) use ($source): void {
+                        $query->where('phone_e164', $source->phone_e164)->orWhere('email', $source->email);
+                    })->exists()
+                    : EventRegistration::query()->where('event_id', $target->id)->where('email', $source->email)->exists();
+
+                if ($duplicateExists) {
+                    $duplicates++;
+
+                    continue;
+                }
+
+                $fullName = $source->full_name;
+                $email = $source->email;
+                $phone = $source->phone_e164;
+                $city = $source->city;
+                $memberId = null;
             }
 
             $copy = new EventRegistration([
                 'event_id' => $target->id,
-                'full_name' => $source->full_name,
-                'phone_e164' => $source->phone_e164,
-                'email' => $source->email,
-                'city' => $source->city,
+                'member_id' => $memberId,
+                'full_name' => $fullName,
+                'phone_e164' => $phone,
+                'email' => $email,
+                'city' => $city,
                 'wants_continuation' => $source->wants_continuation,
                 'status' => RegistrationStatus::Pending,
                 'source' => RegistrationSource::Transfer,
@@ -98,15 +146,13 @@ final readonly class RegistrationTransfer
         }
 
         $approved = 0;
-        $waitlisted = 0;
 
         if ($approve && $created !== []) {
-            $summary = $this->capacity->approveMany($target, $created, $by, 'Önceki etkinlikten aktarıldı.');
-            $approved = $summary->approved();
-            $waitlisted = $summary->waitlisted();
+            $summary = $this->approver->approveMany($target, $created, $by, 'Önceki etkinlikten aktarıldı.');
+            $approved = $summary['approved'];
         }
 
-        return new TransferSummary($created, $approved, $waitlisted, $duplicates, $blocked, $skipped);
+        return new TransferSummary($created, $approved, $duplicates, $blocked, $skipped);
     }
 
     /**
@@ -116,9 +162,14 @@ final readonly class RegistrationTransfer
      */
     public function candidates(Event $source, string $scope): Collection
     {
-        $query = EventRegistration::query()->where('event_id', $source->id)->whereNull('anonymized_at')->orderBy('created_at')->orderBy('id');
+        $query = EventRegistration::query()
+            ->with('member')
+            ->where('event_id', $source->id)
+            ->whereNull('anonymized_at')
+            ->orderBy('created_at')
+            ->orderBy('id');
 
-        $active = [RegistrationStatus::Pending->value, RegistrationStatus::Approved->value, RegistrationStatus::Waitlisted->value];
+        $active = [RegistrationStatus::Pending->value, RegistrationStatus::Approved->value];
 
         match ($scope) {
             self::SCOPE_APPROVED => $query->where('status', RegistrationStatus::Approved->value),

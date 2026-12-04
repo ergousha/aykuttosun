@@ -45,8 +45,8 @@ class EventSettingsPage extends Page
     public const array FIELDS = [
         'empty_message' => EventSettings::EMPTY_MESSAGE,
         'info_text' => EventSettings::INFO_TEXT,
-        'default_capacity' => EventSettings::DEFAULT_CAPACITY,
         'default_approval_mode' => EventSettings::DEFAULT_APPROVAL_MODE,
+        'reminder_minutes' => EventSettings::REMINDER_MINUTES,
         'privacy_page_slug' => EventSettings::PRIVACY_PAGE_SLUG,
         'anonymize_after_months' => EventSettings::ANONYMIZE_AFTER_MONTHS,
     ];
@@ -115,21 +115,22 @@ class EventSettingsPage extends Page
                             ->maxLength(600)
                             ->helperText('Listenin altındaki kart (Instagram ve WhatsApp düğmeleriyle).'),
                     ]),
-                Section::make('Yeni etkinliklerin varsayılanları')
+                Section::make('Yeni etkinliklerin varsayılanları ve e-posta hatırlatma')
                     ->columns(2)
                     ->schema([
-                        TextInput::make('default_capacity')
-                            ->label('Varsayılan kontenjan')
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(100000)
-                            ->required()
-                            ->helperText('0: sınırsız.'),
                         Select::make('default_approval_mode')
                             ->label('Varsayılan onay')
                             ->options(collect(ApprovalMode::cases())->mapWithKeys(static fn (ApprovalMode $mode): array => [$mode->value => $mode->getLabel()])->all())
                             ->selectablePlaceholder(false)
                             ->required(),
+                        TextInput::make('reminder_minutes')
+                            ->label('Hatırlatma e-postası süresi (dakika)')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(1440)
+                            ->required()
+                            ->helperText('Etkinlikten kaç dakika önce onaylı katılımcılara otomatik hatırlatma gönderilsin (0: kapalı).')
+                            ->extraInputAttributes(['data-test' => 'etkinlik-ayar-hatirlatma']),
                     ]),
                 Section::make('Kişisel veri (yalnızca Admin)')
                     ->columns(2)
@@ -185,7 +186,7 @@ class EventSettingsPage extends Page
 
             $value = $state[$field];
             $value = match ($field) {
-                'default_capacity' => max(0, (int) $value),
+                'reminder_minutes' => min(1440, max(0, (int) $value)),
                 'anonymize_after_months' => ParticipantRetention::months($value),
                 default => is_string($value) ? trim($value) : $value,
             };

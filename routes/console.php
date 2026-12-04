@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Support\Backups\BackupScheduler;
 use App\Support\Deployment\PostDeploy;
+use App\Support\Events\EventReminderScheduler;
 use App\Support\Events\ParticipantAnonymizer;
 use App\Support\Trash\TrashBin;
 use Illuminate\Support\Facades\Artisan;
@@ -33,6 +34,16 @@ Schedule::call(static function (): void {
         '--tries' => 3,
     ]);
 })->name('queue-work')->everyMinute()->withoutOverlapping(5);
+
+// Etkinlik hatırlatma e-postaları (#65): EventSettingsPage üzerinden ayarlanan dakika (varsayılan 60)
+// içine giren yaklaşan Tevhidhâne etkinliklerinin onaylılarına otomatik hatırlatma kuyruğa alınır.
+Schedule::call(static function (EventReminderScheduler $reminders): void {
+    $count = $reminders->dispatchDue();
+
+    if ($count > 0) {
+        Log::info('Etkinlik hatırlatma e-postaları kuyruğa alındı.', ['count' => $count]);
+    }
+})->name('event-reminders')->everyFiveMinutes()->withoutOverlapping(10);
 
 // Katılımcı verisinin anonimleştirilmesi (TG-SEC-15, docs/kararlar.md K-D1-09): son etkinliğinden
 // participants.anonymize_after_months ay (varsayılan 12) geçen kişilerin adı, telefonu ve e-postası silinir; sayısal

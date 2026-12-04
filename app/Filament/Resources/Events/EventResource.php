@@ -9,6 +9,7 @@ use App\Filament\NavigationGroup;
 use App\Filament\Resources\Events\Pages\CreateEvent;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\Pages\ListEvents;
+use App\Filament\Resources\Events\RelationManagers\EmailDeliveriesRelationManager;
 use App\Filament\Resources\Events\RelationManagers\RegistrationsRelationManager;
 use App\Filament\Resources\Events\Schemas\EventForm;
 use App\Filament\Resources\Events\Tables\EventsTable;
@@ -71,7 +72,11 @@ class EventResource extends ContentResource
     public static function getRelations(): array
     {
         /** @var array<class-string<RelationManager>> */
-        return array_values(array_unique([RegistrationsRelationManager::class, ...app(EventPanelExtensions::class)->relationManagers()]));
+        return array_values(array_unique([
+            RegistrationsRelationManager::class,
+            EmailDeliveriesRelationManager::class,
+            ...app(EventPanelExtensions::class)->relationManagers(),
+        ]));
     }
 
     public static function getPages(): array

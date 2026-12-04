@@ -1,7 +1,6 @@
 {{--
-    /etkinlikler (eski P.etkinlikler): yaklaşan etkinlikler başlangıç sırasıyla (biten etkinlik kendiliğinden düşer,
-    geçmiş arşivi panelde); hiç yoksa ayarlardaki bilgilendirme metni (İG §4.7.1). Altta eski sitenin bilgilendirme
-    kartı (metin ayarlardan, düğmeler okulun Instagram ve WhatsApp kanallarından).
+    /etkinlikler — Sekme 1: Açık Etkinlikler (#65, "site" grubu — tam sayfa önbellekli).
+    Yalnızca registration_required = false olan yaklaşan görünür etkinlikler listelenir.
     Değişkenler: $meta, $events (list<EventPublicView>), $emptyMessage, $infoText, $channels (list<ContactChannel>).
 --}}
 @php
@@ -19,13 +18,15 @@
     ])
     <section class="section">
         <div class="wrap narrow">
+            @include('site.etkinlik.partials.tabs', ['active' => 'acik'])
+
             @if ($events === [])
                 <div class="card center" data-test="etkinlik-yok">
-                    <h2>Yaklaşan etkinlikler</h2>
+                    <h2>Yaklaşan açık etkinlikler</h2>
                     <p>{{ $emptyMessage }}</p>
                 </div>
             @else
-                <h2 class="etkinlik-bolum-baslik">Yaklaşan etkinlikler</h2>
+                <h2 class="etkinlik-bolum-baslik">Yaklaşan açık etkinlikler</h2>
                 <div data-test="etkinlik-listesi">
                     @foreach ($events as $event)
                         @include('site.etkinlik.partials.kart', ['event' => $event])

@@ -37,7 +37,6 @@ class EditEvent extends EditContentRecord
         'registration_required' => 'Katılım talebi',
         'registration_opens_at' => 'Başvuruların açılışı',
         'registration_closes_at' => 'Son başvuru',
-        'capacity' => 'Kontenjan',
         'approval_mode' => 'Onay',
         'note_required' => 'Katılım notu zorunlu',
         'offers_continuation' => 'Devamlılık tercihi',

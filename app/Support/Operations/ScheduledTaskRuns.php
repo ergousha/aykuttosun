@@ -20,6 +20,7 @@ final class ScheduledTaskRuns
     public const array LABELS = [
         'post-deploy' => 'Deploy sonrası adımlar',
         'queue-work' => 'Kuyruk',
+        'event-reminders' => 'Etkinlik hatırlatma e-postaları',
         'backup' => 'Yedek',
         'trash-purge' => 'Çöp kutusu temizliği',
         'participant-anonymization' => 'Katılımcı anonimleştirme',

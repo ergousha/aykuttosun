@@ -66,6 +66,7 @@ class MemberResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->scopes(['withApprovedCount']))
             ->columns([
                 TextColumn::make('full_name')
                     ->label('Ad soyad')
@@ -89,6 +90,11 @@ class MemberResource extends Resource
                     ->label('Durum')
                     ->state(static fn (Member $record): MemberStatus => $record->status())
                     ->badge(),
+                TextColumn::make('approved_registrations_count')
+                    ->label('Onaylı etkinlik')
+                    ->badge()
+                    ->color(static fn (mixed $state): string => (int) $state > 0 ? 'success' : 'gray')
+                    ->sortable(),
                 TextColumn::make('city')
                     ->label('Şehir')
                     ->placeholder('—')
@@ -150,6 +156,9 @@ class MemberResource extends Resource
                     ->formatStateUsing(static fn (?string $state): string => PhoneNumber::tryParse($state)?->international() ?? '—')
                     ->placeholder('—'),
                 TextEntry::make('last_login_at')->label('Son giriş')->dateTime('d.m.Y H:i')->placeholder('Hiç giriş yapmadı'),
+                TextEntry::make('approved_registrations_count')
+                    ->label('Onaylandığı etkinlik sayısı')
+                    ->state(static fn (Member $record): int => $record->approved_registrations_count ?? $record->registrations()->approved()->count()),
                 IconEntry::make('email_verified')
                     ->label('E-posta doğrulandı')
                     ->state(static fn (Member $record): bool => $record->hasVerifiedEmail())

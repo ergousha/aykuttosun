@@ -10,9 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Başvurular (İG §4.7.3, plan §4.9). Etkin Editör ve Admin listeler, elle ekler, durumunu değiştirir (onay,
- * red, yedek, iptal; onay CapacityGuard ile), aktarır ve listeyi dışa aktarır (CSV/XLSX). Başvuruyu SİLMEK kişisel
- * verinin silinmesidir ve yalnızca Admin'indir (TG-SEC-15); editör "İptal Edildi" durumunu kullanır. Anonimleştirilmiş
- * başvuru düzenlenemez.
+ * red, iptal), aktarır ve listeyi dışa aktarır (CSV/XLSX). Başvuruyu SİLMEK kişisel verinin silinmesidir ve
+ * yalnızca Admin'indir (TG-SEC-15); editör "İptal Edildi" durumunu kullanır. Anonimleştirilmiş başvuru
+ * düzenlenemez.
  */
 final class EventRegistrationPolicy
 {

@@ -10,8 +10,8 @@ use App\Models\BlockedNumber;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\Participant;
-use App\Support\Events\CapacityGuard;
 use App\Support\Events\ParticipantAnonymizer;
+use App\Support\Events\RegistrationApprover;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event as EventBus;
 
@@ -62,7 +62,7 @@ test('anonimleştirme kişisel veriyi siler, durum ve sayıları bırakır, olay
     EventBus::fake([ParticipantAnonymized::class]);
 
     $registration = registrationOn('2025-10-01 19:00', 1, ['email' => 'ayse@ornek.test', 'city' => 'Konya', 'note' => 'Merhaba']);
-    app(CapacityGuard::class)->approve($registration);
+    app(RegistrationApprover::class)->approve($registration);
     BlockedNumber::query()->create(['phone_e164' => '+905550000001']);
     $participant = $registration->participant;
 

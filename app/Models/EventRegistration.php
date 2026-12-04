@@ -12,9 +12,9 @@ use App\Domain\Events\RegistrationSource;
 use App\Domain\Events\RegistrationStateMachine;
 use App\Domain\Events\RegistrationStatus;
 use App\Models\Concerns\Auditable;
+use App\Support\Events\EventEmailDispatcher;
 use App\Support\PageCache\PageCache;
 use Carbon\CarbonImmutable;
-use Closure;
 use Database\Factories\EventRegistrationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -22,25 +22,21 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use LogicException;
 
 /**
  * Katılım talebi / başvuru (İG §4.7.2–4.7.3; docs/kararlar.md K-D0-02).
  *
  * Değişmezler (kayıtta zorlanır; kim yazarsa yazsın — form, panel, aktarma, tohum):
- * - Telefon E.164'e çevrilir; geçerli bir cep telefonu olmalıdır (PhoneNumber::parseMobile, TG-APP-15).
- * - (event_id, phone_e164) veritabanında benzersizdir (TG-DB-07): ikinci başvuru Illuminate\Database\
- *   UniqueConstraintViolationException fırlatır → "Bu etkinlik için katılım talebiniz zaten alınmıştır".
- * - Kişi telefonuyla bir katılımcıya (participants) bağlanır; katılımcının adı/e-postası en son başvurudan güncellenir.
+ * - E-posta zorunludur; telefon isteğe bağlıdır ve yazılırsa E.164 cep telefonu olarak doğrulanır (TG-APP-15).
+ * - (event_id, member_id) ve (event_id, phone_e164) veritabanında benzersizdir (TG-DB-07).
  * - Durum geçişleri RegistrationStateMachine'e uyar; ihlal ValidationException('status').
- * - Onaylandı'ya YALNIZCA App\Support\Events\CapacityGuard geçirir (kontenjan, satır kilidi; TG-APP-16). Başka yoldan
- *   onay LogicException'dır.
+ * - Onaylandı durumuna geçen başvurular için EventRegistrationApprovedMail otomatik kuyruğa alınır (#65).
  * - Rıza alanları (consent_*) yalnızca App\Support\Events\ConsentRecorder ile yazılır (TG-SEC-14).
  * - Karar zamanı/kişisi durum değişince yazılır (Onay Bekliyor'a dönünce silinir).
- * - Onaylı sayısını değiştiren her kayıt tam sayfa önbelleğini yeniler ("Kontenjan dolmuştur" anında görünsün).
  *
  * Kişisel veri: ad, telefon, e-posta yalnızca panelde yetkili kullanıcıya gösterilir; günlüğe maskedPhone()
  * (TG-SEC-13). Silme gerçek silmedir ve yalnızca Admin'indir (EventRegistrationPolicy).
@@ -48,6 +44,7 @@ use LogicException;
  * @property int $id
  * @property int $event_id
  * @property int|null $participant_id
+ * @property int|null $member_id
  * @property string|null $full_name
  * @property string|null $phone_e164
  * @property string|null $email
@@ -70,9 +67,10 @@ use LogicException;
  * @property Carbon|null $updated_at
  * @property-read Event $event
  * @property-read Participant|null $participant
+ * @property-read Member|null $member
  */
 #[Fillable([
-    'event_id', 'full_name', 'phone_e164', 'email', 'city', 'note', 'wants_continuation', 'status', 'source',
+    'event_id', 'member_id', 'full_name', 'phone_e164', 'email', 'city', 'note', 'wants_continuation', 'status', 'source',
     'transferred_from_id', 'decision_note',
 ])]
 class EventRegistration extends Model
@@ -91,8 +89,6 @@ class EventRegistration extends Model
         'wants_continuation' => false,
     ];
 
-    private static int $capacityLockDepth = 0;
-
     protected static function booted(): void
     {
         static::saving(static function (self $registration): void {
@@ -101,7 +97,7 @@ class EventRegistration extends Model
             $registration->linkParticipant();
 
             if ($registration->created_by === null && ! $registration->exists) {
-                $userId = Auth::id();
+                $userId = Auth::guard('web')->id();
                 $registration->created_by = is_numeric($userId) ? (int) $userId : null;
             }
         });
@@ -109,6 +105,13 @@ class EventRegistration extends Model
         static::saved(static function (self $registration): void {
             if ($registration->touchesSeats()) {
                 PageCache::bump();
+            }
+
+            $becameApproved = $registration->status === RegistrationStatus::Approved
+                && ($registration->wasRecentlyCreated || $registration->wasChanged('status'));
+
+            if ($becameApproved && ! $registration->isAnonymized()) {
+                app(EventEmailDispatcher::class)->queueApprovalIfAuto($registration);
             }
         });
 
@@ -120,37 +123,12 @@ class EventRegistration extends Model
     }
 
     /**
-     * Onay yalnızca bu geri çağrı içinde (CapacityGuard'ın etkinlik satırı kilidi altında) yazılabilir.
-     *
-     * @internal App\Support\Events\CapacityGuard
-     *
-     * @template TReturn
-     *
-     * @param  Closure(): TReturn  $callback
-     * @return TReturn
-     */
-    public static function underCapacityLock(Closure $callback): mixed
-    {
-        self::$capacityLockDepth++;
-
-        try {
-            return $callback();
-        } finally {
-            self::$capacityLockDepth--;
-        }
-    }
-
-    /**
-     * Durumu ayarlar (kaydetmez). Onay için CapacityGuard::approve() kullanılır.
+     * Durumu ayarlar (kaydetmez).
      *
      * @throws InvalidRegistrationTransition
      */
     public function transitionTo(RegistrationStatus $status, ?string $note = null): static
     {
-        if ($status === RegistrationStatus::Approved && $this->status !== RegistrationStatus::Approved) {
-            throw new LogicException('Başvuru onayı App\Support\Events\CapacityGuard ile verilir (kontenjan kilidi, TG-APP-16).');
-        }
-
         RegistrationStateMachine::assertCanTransition($this->status, $status);
 
         $this->status = $status;
@@ -199,6 +177,22 @@ class EventRegistration extends Model
     public function participant(): BelongsTo
     {
         return $this->belongsTo(Participant::class);
+    }
+
+    /**
+     * @return BelongsTo<Member, $this>
+     */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
+
+    /**
+     * @return HasMany<EmailDelivery, $this>
+     */
+    public function emailDeliveries(): HasMany
+    {
+        return $this->hasMany(EmailDelivery::class, 'event_registration_id');
     }
 
     /**
@@ -265,6 +259,17 @@ class EventRegistration extends Model
     }
 
     /**
+     * Aynı etkinlikte bu üyenin başvurusu.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function forMember(Builder $query, int $eventId, int $memberId): void
+    {
+        $query->where($this->qualifyColumn('event_id'), $eventId)->where($this->qualifyColumn('member_id'), $memberId);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -317,15 +322,22 @@ class EventRegistration extends Model
             $errors['full_name'] = 'Ad ve soyad zorunludur.';
         }
 
-        if ($this->isDirty('phone_e164') || ! $this->exists) {
+        if (is_string($this->phone_e164)) {
+            $trimmedPhone = trim($this->phone_e164);
+            $this->phone_e164 = $trimmedPhone === '' ? null : $trimmedPhone;
+        }
+
+        if ($this->phone_e164 !== null && ($this->isDirty('phone_e164') || ! $this->exists)) {
             try {
-                $this->phone_e164 = PhoneNumber::parseMobile((string) $this->phone_e164)->e164();
+                $this->phone_e164 = PhoneNumber::parseMobile($this->phone_e164)->e164();
             } catch (InvalidPhoneNumber $exception) {
                 $errors['phone_e164'] = $exception->getMessage();
             }
         }
 
-        if ($this->email !== null) {
+        if ($this->email === null) {
+            $errors['email'] = 'E-posta adresi zorunludur.';
+        } else {
             $this->email = mb_strtolower($this->email);
 
             if (filter_var($this->email, FILTER_VALIDATE_EMAIL) === false) {
@@ -351,10 +363,6 @@ class EventRegistration extends Model
             throw ValidationException::withMessages(['status' => InvalidRegistrationTransition::between($from, $this->status)->getMessage()]);
         }
 
-        if ($this->status === RegistrationStatus::Approved && self::$capacityLockDepth === 0) {
-            throw new LogicException('Başvuru onayı App\Support\Events\CapacityGuard ile verilir (kontenjan kilidi, TG-APP-16).');
-        }
-
         if ($this->status === RegistrationStatus::Pending) {
             $this->decided_at = null;
             $this->decided_by = null;
@@ -367,7 +375,7 @@ class EventRegistration extends Model
         }
 
         if (! $this->isDirty('decided_by')) {
-            $userId = Auth::id();
+            $userId = Auth::guard('web')->id();
             $this->decided_by = is_numeric($userId) ? (int) $userId : null;
         }
     }

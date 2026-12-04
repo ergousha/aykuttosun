@@ -5,14 +5,13 @@ declare(strict_types=1);
 use App\Domain\Content\ContentType;
 use App\Domain\Events\EventMedium;
 use App\Domain\Events\EventStatus;
-use App\Domain\Events\RegistrationClosure;
 use App\Domain\Publishing\ContentStatus;
 use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\TalkSeries;
 use App\Support\Content\ContentModels;
-use App\Support\Events\CapacityGuard;
+use App\Support\Events\RegistrationApprover;
 use App\Support\PageCache\PageCache;
 use Database\Factories\EventFactory;
 use Illuminate\Support\Carbon;
@@ -42,7 +41,7 @@ test('"etkinlik" içerik türüne ve morph takma adına bağlıdır; sürüm ve 
         ->and($event->latestRevision()?->revisionable_type)->toBe('etkinlik')
         ->and(AuditLog::query()->where('auditable_type', 'etkinlik')->where('auditable_id', $event->id)->exists())->toBeTrue()
         ->and($event->slug)->toBe('kelam-i-kadim-dersi-2026-12-02')
-        ->and($event->path())->toBe('/etkinlik/kelam-i-kadim-dersi-2026-12-02');
+        ->and($event->path())->toBe('/etkinlikler/tevhidhane/kelam-i-kadim-dersi-2026-12-02');
 });
 
 test('haftalık aynı adlı etkinliklerin kısa adları İstanbul tarihiyle ayrışır; kayıtlı adres değişmez', function (): void {
@@ -106,11 +105,10 @@ test('geçersiz bağlantı, eksik yer ve zaman hataları Türkçe alan hatası o
     'başlangıçsız' => [['starts_at' => null], 'starts_at'],
 ]);
 
-test('kontenjan 0 sınırsız sayılır; iptal kaldırılınca iptal notu da silinir', function (): void {
-    $event = Event::factory()->cancelled()->create(['capacity' => 0]);
+test('iptal kaldırılınca iptal notu da silinir', function (): void {
+    $event = Event::factory()->cancelled()->create();
 
-    expect($event->capacity)->toBeNull()
-        ->and($event->cancellation_note)->not->toBeNull();
+    expect($event->cancellation_note)->not->toBeNull();
 
     $event->update(['cancelled_at' => null]);
 
@@ -136,20 +134,20 @@ test('yaklaşan ve geçmiş etkinlikler sorgu anında ayrılır; bitişsiz etkin
         ->and(Event::query()->past()->pluck('id')->all())->toEqualCanonicalizing([$past->id, $openEnded->id]);
 });
 
-test('durum ve form kapanma nedeni onaylı sayısına ve zamana göre hesaplanır; listede N+1 yok', function (): void {
-    $event = Event::factory()->published()->capacity(1)->create();
+test('durum ve form kapanma nedeni zamana göre hesaplanır; onaylı sayısı N+1 olmadan yüklenir', function (): void {
+    $event = Event::factory()->published()->create();
 
     expect($event->eventStatus())->toBe(EventStatus::RegistrationOpen)
         ->and($event->availability()->closure())->toBeNull();
 
     $registration = EventRegistration::factory()->for($event)->create();
-    app(CapacityGuard::class)->approve($registration);
+    app(RegistrationApprover::class)->approve($registration);
 
     $loaded = Event::query()->withApprovedCount()->findOrFail($event->id);
 
     expect($loaded->approved_registrations_count)->toBe(1)
-        ->and($loaded->eventStatus())->toBe(EventStatus::Full)
-        ->and($loaded->availability()->closure())->toBe(RegistrationClosure::Full)
+        ->and($loaded->eventStatus())->toBe(EventStatus::RegistrationOpen)
+        ->and($loaded->availability()->closure())->toBeNull()
         ->and($event->refresh()->approvedCount())->toBe(1)
         ->and(new Event(['title' => 'Kaydedilmemiş'])->approvedCount())->toBe(0)
         ->and($event->eventStatus(Carbon::parse('2026-12-03', 'UTC')))->toBe(EventStatus::Completed);

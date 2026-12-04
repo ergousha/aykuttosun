@@ -7,15 +7,18 @@ namespace App\Support\Members;
 use App\Domain\Events\PhoneCountries;
 use App\Models\Member;
 use App\Support\Events\ConsentNotice;
+use App\Support\Events\EventCatalog;
 use App\Support\Http\Turnstile;
 use App\Support\Site\PageMeta;
 use Illuminate\Contracts\View\View;
 
 /**
- * Site üyelik ve hesap yönetimi görünümlerini hazırlar (#64). Tüm sayfalar noindex taşır.
+ * Site üyelik ve hesap yönetimi görünümlerini hazırlar (#64, #65). Tüm sayfalar noindex taşır.
  */
 final readonly class MemberPages
 {
+    public function __construct(private EventCatalog $events) {}
+
     public function register(?ConsentNotice $notice, Turnstile $turnstile): View
     {
         return view('site.uyelik.kayit', [
@@ -110,6 +113,7 @@ final readonly class MemberPages
             'mfaSetup' => $mfaSetup,
             'freshRecoveryCodes' => $freshRecoveryCodes,
             'remainingRecoveryCount' => count($member->recoveryCodes()),
+            'registrations' => $this->events->registrationsForMember($member),
         ]);
     }
 

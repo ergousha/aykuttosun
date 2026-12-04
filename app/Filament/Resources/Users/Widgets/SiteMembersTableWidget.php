@@ -46,7 +46,7 @@ class SiteMembersTableWidget extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(Member::query())
+            ->query(Member::query()->scopes(['withApprovedCount']))
             ->heading('Site Üyeleri')
             ->description('Site üzerinden kayıt olan normal kullanıcılar. Yönetim paneline erişimleri yoktur.')
             ->columns([
@@ -77,6 +77,11 @@ class SiteMembersTableWidget extends TableWidget
                     ->label('Durum')
                     ->state(static fn (Member $record): MemberStatus => $record->status())
                     ->badge(),
+                TextColumn::make('approved_registrations_count')
+                    ->label('Onaylı etkinlik')
+                    ->badge()
+                    ->color(static fn (mixed $state): string => (int) $state > 0 ? 'success' : 'gray')
+                    ->sortable(),
                 TextColumn::make('last_login_at')
                     ->label('Son giriş')
                     ->dateTime('d.m.Y H:i')

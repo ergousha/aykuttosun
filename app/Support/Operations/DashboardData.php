@@ -6,6 +6,7 @@ namespace App\Support\Operations;
 
 use App\Domain\Backups\BackupPolicy;
 use App\Domain\Content\ContentType;
+use App\Domain\Events\EmailDeliveryStatus;
 use App\Domain\Events\ParticipantRetention;
 use App\Domain\Events\RegistrationStatus;
 use App\Domain\Publishing\ContentStatus;
@@ -139,9 +140,9 @@ final readonly class DashboardData
     }
 
     /**
-     * Yaklaşan etkinlikler: onaylı, bekleyen başvuru ve kontenjan (İG §3).
+     * Yaklaşan etkinlikler: onaylı, bekleyen başvuru ve e-posta gönderim özeti (#65, İG §3).
      *
-     * @return list<array{key: string, id: int, title: string, starts_at: string, status: string, cancelled: bool, approved: int, pending: int, capacity: int|null, registration_required: bool}>
+     * @return list<array{key: string, id: int, title: string, starts_at: string, status: string, cancelled: bool, approved: int, pending: int, registration_required: bool, email_sent: int, email_queued: int, email_failed: int}>
      */
     public function upcomingEvents(int $limit = 5): array
     {
@@ -150,11 +151,22 @@ final readonly class DashboardData
                 ->upcoming()
                 ->ordered()
                 ->withApprovedCount()
-                ->withCount(['registrations as pending_registrations_count' => static function (Builder $registrations): void {
-                    $registrations->where('status', RegistrationStatus::Pending->value);
-                }])
+                ->withCount([
+                    'registrations as pending_registrations_count' => static function (Builder $registrations): void {
+                        $registrations->where('status', RegistrationStatus::Pending->value);
+                    },
+                    'emailDeliveries as email_sent_count' => static function (Builder $deliveries): void {
+                        $deliveries->where('status', EmailDeliveryStatus::Sent->value);
+                    },
+                    'emailDeliveries as email_queued_count' => static function (Builder $deliveries): void {
+                        $deliveries->where('status', EmailDeliveryStatus::Queued->value);
+                    },
+                    'emailDeliveries as email_failed_count' => static function (Builder $deliveries): void {
+                        $deliveries->where('status', EmailDeliveryStatus::Failed->value);
+                    },
+                ])
                 ->limit($limit)
-                ->get(['id', 'title', 'slug', 'status', 'published_at', 'starts_at', 'ends_at', 'medium', 'capacity', 'registration_required', 'cancelled_at']);
+                ->get(['id', 'title', 'slug', 'status', 'published_at', 'starts_at', 'ends_at', 'medium', 'registration_required', 'cancelled_at']);
 
             $rows = [];
 
@@ -168,8 +180,10 @@ final readonly class DashboardData
                     'cancelled' => $event->cancelled_at !== null,
                     'approved' => (int) $event->getAttribute('approved_registrations_count'),
                     'pending' => (int) $event->getAttribute('pending_registrations_count'),
-                    'capacity' => $event->capacity,
                     'registration_required' => (bool) $event->registration_required,
+                    'email_sent' => (int) $event->getAttribute('email_sent_count'),
+                    'email_queued' => (int) $event->getAttribute('email_queued_count'),
+                    'email_failed' => (int) $event->getAttribute('email_failed_count'),
                 ];
             }
 

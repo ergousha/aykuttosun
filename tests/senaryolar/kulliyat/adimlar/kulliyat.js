@@ -77,14 +77,14 @@ When('ziyaretçi mobil genişlikte ana sayfadan yan menüde {string} bağlantıs
     cy.viewport(375, 812);
     cy.visit('/');
     cy.dt('menu-open').click();
-    cy.dt('drawer').should('be.visible').contains('Kitaplar').should('be.visible');
-    cy.dt('drawer-link').contains(etiket).should('be.visible').click();
+    cy.dt('drawer').should('be.visible').contains('Kitaplar').scrollIntoView().should('be.visible');
+    cy.dt('drawer-link').contains(etiket).scrollIntoView().should('be.visible').click();
 });
 
 When('ziyaretçi aynı sayfada yan menüden {string} bağlantısını seçerse', (etiket) => {
     cy.dt('menu-open').click();
     cy.dt('drawer').should('be.visible');
-    cy.dt('drawer-link').contains(etiket).should('be.visible').click();
+    cy.dt('drawer-link').contains(etiket).scrollIntoView().should('be.visible').click();
 });
 
 When('ziyaretçi {string} risalesini açarsa', (baslik) => {

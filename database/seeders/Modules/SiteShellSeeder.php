@@ -45,6 +45,7 @@ class SiteShellSeeder extends Seeder
         '/sohbetler' => 'site.sohbetler',
         '/podcastler' => 'site.podcastler',
         '/etkinlikler' => 'site.etkinlikler',
+        '/etkinlikler/tevhidhane' => 'site.etkinlikler.tevhidhane',
         '/kitaplar' => 'site.kitaplar',
         '/yazilar' => 'site.yazilar',
         '/makaleler' => 'site.makaleler',
@@ -103,7 +104,10 @@ class SiteShellSeeder extends Seeder
                     ['label' => 'Kelâm-ı Kadîm', 'url' => '/sohbet/kelam-i-kadim'],
                 ]],
                 ['label' => 'Podcastler', 'url' => '/podcastler'],
-                ['label' => 'Etkinlikler', 'url' => '/etkinlikler', 'match_paths' => ['/etkinlik']],
+                ['label' => 'Etkinlikler', 'link_type' => MenuLinkType::Group, 'children' => [
+                    ['label' => 'Açık Etkinlikler', 'url' => '/etkinlikler', 'match_paths' => ['/etkinlik']],
+                    ['label' => 'Tevhidhâne', 'url' => '/etkinlikler/tevhidhane', 'match_paths' => ['/etkinlikler/tevhidhane']],
+                ]],
                 ['label' => 'Kitaplar', 'link_type' => MenuLinkType::Group, 'children' => [
                     ['label' => 'İrfan Risaleleri', 'url' => '/kitaplar'],
                     ['label' => 'İlmî ve Tasavvufî Eserler', 'url' => '/kitaplar/ilmi-ve-tasavvufi-eserler'],

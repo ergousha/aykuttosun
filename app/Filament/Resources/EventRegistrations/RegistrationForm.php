@@ -9,12 +9,14 @@ use App\Domain\Events\InvalidPhoneNumber;
 use App\Domain\Events\PhoneNumber;
 use App\Domain\Events\RegistrationSource;
 use App\Domain\Events\RegistrationStatus;
+use App\Models\BlockedEmail;
 use App\Models\BlockedNumber;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\Member;
 use App\Models\User;
-use App\Support\Events\CapacityGuard;
 use App\Support\Events\ConsentRecorder;
+use App\Support\Events\RegistrationApprover;
 use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -22,18 +24,17 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Başvuru formu (panel): elle kayıt ekleme ve kişi bilgilerinin düzeltilmesi (İG §4.7.3 "Site dışından ulaşan
- * kişiler de editör tarafından katılımcı listesine elle eklenebilmelidir"; docs/kararlar.md K-D1-06). Durum burada
- * değil, satır işlemleriyle (Onayla, Reddet …) değişir: onay yalnızca CapacityGuard ile verilir (TG-APP-16).
+ * Başvuru formu (panel, #65): elle kayıt ekleme (kayıtlı üye seçerek veya e-posta ile) ve kişi bilgilerini düzenleme.
+ * E-posta zorunlu, telefon isteğe bağlıdır; engellenen e-posta ve pasif/engelli üye kontrolü uygulanır.
  */
 final class RegistrationForm
 {
     /**
-     * Kişi alanları (oluşturma ve düzenleme). Yeni kayıtta etkinlik biliniyorsa telefon alanı aynı etkinlikteki
-     * numarayı ve engelli numarayı alanın altında reddeder.
+     * Kişi alanları (oluşturma ve düzenleme).
      *
      * @param  (Closure(Get): ?int)|null  $newRegistrationEvent
      * @return list<mixed>
@@ -41,22 +42,91 @@ final class RegistrationForm
     public static function contactFields(?Closure $newRegistrationEvent = null): array
     {
         return [
+            Select::make('member_id')
+                ->label('Kayıtlı üye (isteğe bağlı)')
+                ->searchable()
+                ->getSearchResultsUsing(static fn (string $search): array => Member::query()
+                    ->whereNull('anonymized_at')
+                    ->where(static function ($query) use ($search): void {
+                        $query->where('full_name', 'like', '%'.$search.'%')
+                            ->orWhere('email', 'like', '%'.$search.'%');
+                    })
+                    ->orderBy('full_name')
+                    ->limit(25)
+                    ->get(['id', 'full_name', 'email'])
+                    ->mapWithKeys(static fn (Member $member): array => [
+                        $member->id => trim(($member->full_name ?? 'Üye').' ('.($member->email ?? '—').')'),
+                    ])
+                    ->all())
+                ->getOptionLabelUsing(static function (mixed $value): ?string {
+                    $member = is_numeric($value) ? Member::query()->find((int) $value) : null;
+
+                    return $member instanceof Member
+                        ? trim(($member->full_name ?? 'Üye').' ('.($member->email ?? '—').')')
+                        : null;
+                })
+                ->live()
+                ->afterStateUpdated(static function (mixed $state, Set $set): void {
+                    if (! is_numeric($state)) {
+                        return;
+                    }
+
+                    $member = Member::query()->find((int) $state);
+
+                    if (! $member instanceof Member) {
+                        return;
+                    }
+
+                    $set('full_name', $member->full_name);
+                    $set('email', $member->email);
+                    $set('city', $member->city);
+
+                    if ($member->phone_e164 !== null) {
+                        $set('phone_e164', PhoneNumber::tryParse($member->phone_e164)?->international() ?? $member->phone_e164);
+                    }
+                })
+                ->helperText('Seçilirse ad soyad, e-posta, şehir ve telefon üye profilinden otomatik doldurulur.')
+                ->columnSpanFull(),
             TextInput::make('full_name')
                 ->label('Ad ve soyad')
                 ->required()
                 ->maxLength(120)
                 ->extraInputAttributes(['data-test' => 'basvuru-alan-ad']),
-            TextInput::make('phone_e164')
-                ->label('Cep telefonu')
+            TextInput::make('email')
+                ->label('E-posta')
                 ->required()
+                ->email()
+                ->maxLength(190)
+                ->rule(static fn (Get $get): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($get, $newRegistrationEvent): void {
+                    $email = is_string($value) ? mb_strtolower(trim($value)) : '';
+
+                    if ($email === '') {
+                        return;
+                    }
+
+                    $eventId = $newRegistrationEvent instanceof Closure ? $newRegistrationEvent($get) : null;
+
+                    if ($eventId !== null && BlockedEmail::isBlocked($email)) {
+                        $fail('Bu e-posta adresi Engellenenler listesinde; önce listeden çıkarın.');
+                    }
+                })
+                ->extraInputAttributes(['data-test' => 'basvuru-alan-eposta']),
+            TextInput::make('phone_e164')
+                ->label('Cep telefonu (isteğe bağlı)')
                 ->tel()
                 ->maxLength(PhoneNumber::MAX_INPUT_LENGTH)
                 ->placeholder('0555 000 00 01 veya +49 151 2345 6789')
-                ->helperText('Ülke kodu yazılmazsa Türkiye kabul edilir. Kaydedilince +90… biçimine çevrilir.')
+                ->helperText('İsteğe bağlı. Yazılırsa kaydedilince +90… biçimine çevrilir.')
                 ->formatStateUsing(static fn (?string $state): ?string => PhoneNumber::tryParse($state)?->international() ?? $state)
                 ->rule(static fn (Get $get): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($get, $newRegistrationEvent): void {
+                    $raw = is_string($value) ? trim($value) : '';
+
+                    if ($raw === '') {
+                        return;
+                    }
+
                     try {
-                        $phone = PhoneNumber::parseMobile(is_string($value) ? $value : '');
+                        $phone = PhoneNumber::parseMobile($raw);
                     } catch (InvalidPhoneNumber $exception) {
                         $fail($exception->getMessage());
 
@@ -72,10 +142,6 @@ final class RegistrationForm
                     }
                 })
                 ->extraInputAttributes(['data-test' => 'basvuru-alan-telefon']),
-            TextInput::make('email')
-                ->label('E-posta')
-                ->email()
-                ->maxLength(190),
             TextInput::make('city')
                 ->label('Şehir / ülke')
                 ->maxLength(120),
@@ -114,41 +180,75 @@ final class RegistrationForm
                 ->columnSpanFull()
                 ->schema([
                     Toggle::make('consent_attested')
-                        ->label('Kişi, etkinlik bilgilendirmelerinin iletilmesini ve kişisel verilerinin bu kapsamda işlenmesini kabul etti')
-                        ->helperText('Telefonla veya yüz yüze alınan onayın editör beyanı (TG-SEC-14).')
+                        ->label('Kişi, etkinlik bilgilendirmelerinin e-posta ile iletilmesini ve kişisel verilerinin bu kapsamda işlenmesini kabul etti')
+                        ->helperText('Editör beyanı (TG-SEC-14).')
                         ->default(false),
                     Toggle::make('approve_now')
                         ->label('Hemen onayla')
-                        ->helperText('Kontenjan doluysa kişi Yedek Liste’ye alınır.')
+                        ->helperText('Onaylandığında onay e-postası otomatik olarak kuyruğa alınır.')
                         ->default(true),
                 ]),
         ];
     }
 
     /**
-     * Elle kayıt oluşturur (kaynak: Elle eklendi). Aynı etkinlikte aynı numara veya engelli numara alanın altında
-     * hata verir.
+     * Elle kayıt oluşturur (kaynak: Elle eklendi).
      *
      * @param  array<string, mixed>  $data
      */
     public static function createManual(Event $event, array $data, ?User $by): EventRegistration
     {
-        $phone = PhoneNumber::parseMobile(is_string($data['phone_e164'] ?? null) ? $data['phone_e164'] : '');
+        $memberId = is_numeric($data['member_id'] ?? null) ? (int) $data['member_id'] : null;
+        $member = $memberId !== null ? Member::query()->find($memberId) : null;
 
-        if (EventRegistration::query()->forPhone($event->id, $phone)->exists()) {
-            throw ValidationException::withMessages(['data.phone_e164' => 'Bu numara bu etkinliğe zaten kayıtlı.']);
+        $rawEmail = is_string($data['email'] ?? null) ? mb_strtolower(trim($data['email'])) : ($member instanceof Member ? (string) $member->email : '');
+
+        if ($rawEmail === '' || filter_var($rawEmail, FILTER_VALIDATE_EMAIL) === false) {
+            throw ValidationException::withMessages(['data.email' => 'Geçerli bir e-posta adresi girin.']);
         }
 
-        if (BlockedNumber::isBlocked($phone)) {
-            throw ValidationException::withMessages(['data.phone_e164' => 'Bu numara Engellenenler listesinde; önce listeden çıkarın.']);
+        if (! $member instanceof Member) {
+            $member = Member::query()->where('email', $rawEmail)->whereNull('anonymized_at')->first();
+        }
+
+        if ($member instanceof Member) {
+            if (! $member->canSignIn()) {
+                throw ValidationException::withMessages(['data.member_id' => 'Bu üye hesabı pasif veya engelli olduğu için başvuru açılamaz.']);
+            }
+
+            if (EventRegistration::query()->forMember($event->id, $member->id)->exists()) {
+                throw ValidationException::withMessages(['data.member_id' => 'Bu üye bu etkinliğe zaten kayıtlı.']);
+            }
+        }
+
+        if (BlockedEmail::isBlocked($rawEmail)) {
+            throw ValidationException::withMessages(['data.email' => 'Bu e-posta adresi Engellenenler listesinde; önce listeden çıkarın.']);
+        }
+
+        $rawPhone = is_string($data['phone_e164'] ?? null) ? trim($data['phone_e164']) : '';
+        $phoneE164 = null;
+
+        if ($rawPhone !== '') {
+            $phone = PhoneNumber::parseMobile($rawPhone);
+
+            if (EventRegistration::query()->forPhone($event->id, $phone)->exists()) {
+                throw ValidationException::withMessages(['data.phone_e164' => 'Bu numara bu etkinliğe zaten kayıtlı.']);
+            }
+
+            if (BlockedNumber::isBlocked($phone)) {
+                throw ValidationException::withMessages(['data.phone_e164' => 'Bu numara Engellenenler listesinde; önce listeden çıkarın.']);
+            }
+
+            $phoneE164 = $phone->e164();
         }
 
         $registration = new EventRegistration([
             'event_id' => $event->id,
-            'full_name' => $data['full_name'] ?? null,
-            'phone_e164' => $phone->e164(),
-            'email' => $data['email'] ?? null,
-            'city' => $data['city'] ?? null,
+            'member_id' => $member?->id,
+            'full_name' => $data['full_name'] ?? $member?->full_name,
+            'phone_e164' => $phoneE164,
+            'email' => $rawEmail,
+            'city' => $data['city'] ?? $member?->city,
             'note' => $data['note'] ?? null,
             'wants_continuation' => (bool) ($data['wants_continuation'] ?? false),
             'status' => RegistrationStatus::Pending,
@@ -162,7 +262,7 @@ final class RegistrationForm
         $registration->save();
 
         if (($data['approve_now'] ?? false) === true) {
-            app(CapacityGuard::class)->approve($registration, $by, 'Elle eklendi.');
+            app(RegistrationApprover::class)->approve($registration, $by, 'Elle eklendi.');
         }
 
         return $registration;

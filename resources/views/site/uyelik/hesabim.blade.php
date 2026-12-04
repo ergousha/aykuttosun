@@ -5,6 +5,7 @@
 --}}
 @php
     use App\Domain\Events\PhoneNumber;
+    use App\Domain\Events\RegistrationStatus;
     use App\Domain\Site\SiteIcon;
     use App\Http\Requests\MemberRegisterRequest;
 
@@ -312,14 +313,52 @@
                 @endif
             </section>
 
-            {{-- 4. Başvurularım özeti (Faz 3'te Tevhidhâne başvurularıyla dolacak bölüm) --}}
+            {{-- 4. Başvurularım listesi (#65) --}}
             <section class="card uyelik-kart" data-test="uyelik-basvurularim">
                 <h2>Başvurularım</h2>
-                <p class="muted">Tevhidhâne ve diğer kayıtlı etkinlik başvurularınız burada görüntülenecektir.</p>
+                @if ($registrations->isEmpty())
+                    <p class="muted">Henüz bir Tevhidhâne etkinliğine başvurunuz bulunmuyor.</p>
+                @else
+                    <ul class="tevhidhane-basvuru-listesi" data-test="uyelik-basvuru-listesi">
+                        @foreach ($registrations as $registration)
+                            @php
+                                $regEvent = $registration->event;
+                                $eventVisible = $regEvent !== null && !$regEvent->trashed() && $regEvent->isVisible();
+                            @endphp
+                            <li class="tevhidhane-basvuru-satiri" data-test="uyelik-basvuru-satiri">
+                                <div>
+                                    @if ($eventVisible)
+                                        <a href="{{ $regEvent->path() }}"><b>{{ $regEvent->title }}</b></a>
+                                    @else
+                                        <b>{{ $regEvent?->title ?? 'Etkinlik' }}</b>
+                                    @endif
+                                    @if ($regEvent !== null)
+                                        <small class="muted">{{ $regEvent->timeLabel()->longDate() }} ·
+                                            {{ $regEvent->timeLabel()->timeRange() }} ·
+                                            {{ $regEvent->placeName() }}</small>
+                                    @endif
+                                </div>
+                                <span @class([
+                                    'tevhidhane-rozet',
+                                    'tevhidhane-rozet-onayli' =>
+                                        $registration->status === RegistrationStatus::Approved,
+                                    'tevhidhane-rozet-bekliyor' =>
+                                        $registration->status === RegistrationStatus::Pending,
+                                    'tevhidhane-rozet-red' =>
+                                        $registration->status === RegistrationStatus::Rejected,
+                                    'tevhidhane-rozet-iptal' =>
+                                        $registration->status === RegistrationStatus::Cancelled,
+                                ])
+                                    data-test="uyelik-basvuru-durumu">{{ $registration->status->memberBadgeLabel() }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
                 <div class="listen uyelik-eylemler">
-                    <a class="btn sm" href="{{ route('site.etkinlikler') }}">
-                        @include('site.partials.icon', ['icon' => SiteIcon::Calendar])Etkinlikleri İncele
+                    <a class="btn sm btn-gold" href="{{ route('site.etkinlikler.tevhidhane') }}">
+                        @include('site.partials.icon', ['icon' => SiteIcon::Calendar])Tevhidhâne Etkinlikleri
                     </a>
+                    <a class="btn sm" href="{{ route('site.etkinlikler') }}">Açık Etkinlikler</a>
                 </div>
             </section>
 

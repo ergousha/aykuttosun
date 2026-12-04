@@ -11,9 +11,9 @@ use App\Support\Events\EventPages;
 use Illuminate\Contracts\View\View;
 
 /**
- * Etkinlikler (İG §4.7.1, plan §4.12): /etkinlikler (yaklaşanlar; bitenler kendiliğinden düşer) ve /etkinlik/{slug}.
- * Görünmeyen (taslak, zamanlanmış, arşiv, çöp kutusu) etkinlik 404. Sayfalar "site" grubundadır (tam sayfa önbelleği);
- * katılım formu ayrı adrestedir (EventRegistrationController, "web" grubu). Docs: K-D1-01, K-D1-02.
+ * Açık Etkinlikler (#65): /etkinlikler (kayıt gerektirmeyen yaklaşan görünür etkinlikler) ve /etkinlik/{slug}.
+ * Sayfalar "site" grubundadır (tam sayfa önbelleği, JSON-LD ve sitemap.xml dâhil). Tevhidhâne (kayıtlı) etkinlikler
+ * bu rotalarda gösterilmez (404).
  */
 final class EventController extends Controller
 {
@@ -24,7 +24,7 @@ final class EventController extends Controller
 
     public function show(string $slug, EventCatalog $catalog, EventPages $pages): View
     {
-        $event = $catalog->findVisible($slug);
+        $event = $catalog->findVisibleOpen($slug);
 
         abort_unless($event instanceof Event, 404);
 

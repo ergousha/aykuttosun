@@ -48,6 +48,8 @@ test('Zoom bilgileri hata ayıklama çıktısında görünmez', function (): voi
 })->group('TG-APP-14');
 
 test('ayar anahtarları: etkinlik varsayılanları tanımlıdır', function (): void {
-    expect(EventSettings::DEFAULTS)->toHaveKeys(['events.default_capacity', 'events.default_approval_mode', 'events.empty_message', 'events.info_text', 'events.privacy_page_slug', 'participants.anonymize_after_months'])
+    expect(EventSettings::DEFAULTS)->toHaveKeys(['events.default_approval_mode', 'events.reminder_minutes', 'events.empty_message', 'events.info_text', 'events.privacy_page_slug', 'participants.anonymize_after_months'])
+        ->and(EventSettings::DEFAULTS)->not->toHaveKey('events.default_capacity')
+        ->and(EventSettings::DEFAULTS['events.reminder_minutes'])->toBe(60)
         ->and(EventSettings::DEFAULTS['events.empty_message'])->toBe('Şu an planlanmış etkinlik yok.');
 })->group('TG-CFG-09', 'TG-CFG-10');

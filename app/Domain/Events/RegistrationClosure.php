@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Events;
 
 /**
- * Katılım talebi formunun neden kapalı olduğu (İG §4.7.2: "Kontenjan dolmuş veya son başvuru saati geçmişse form
- * kapanmalı ve uygun bilgilendirme gösterilmelidir"). İletiler ziyaretçiye gösterilir.
+ * Başvurunun neden kapalı olduğu (#65; kontenjan kontrolü kaldırılmıştır). İletiler üyeye gösterilir.
  */
 enum RegistrationClosure: string
 {
@@ -15,7 +14,6 @@ enum RegistrationClosure: string
     case Completed = 'completed';
     case NotYetOpen = 'not_yet_open';
     case DeadlinePassed = 'deadline_passed';
-    case Full = 'full';
 
     public function message(): string
     {
@@ -25,7 +23,6 @@ enum RegistrationClosure: string
             self::Completed => 'Bu etkinlik tamamlanmıştır.',
             self::NotYetOpen => 'Başvurular henüz açılmadı.',
             self::DeadlinePassed => 'Son başvuru tarihi geçmiştir.',
-            self::Full => 'Kontenjan dolmuştur.',
         };
     }
 }

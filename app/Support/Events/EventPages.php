@@ -8,15 +8,13 @@ use App\Domain\Blocks\BlockRenderer;
 use App\Domain\Events\EventMedium;
 use App\Domain\Events\EventSettings;
 use App\Domain\Events\EventStatus;
-use App\Domain\Events\PhoneCountries;
-use App\Domain\Events\RegistrationResult;
 use App\Domain\Settings\Settings;
 use App\Domain\Site\ContactChannelType;
 use App\Domain\Site\ContactGroup;
 use App\Domain\Text\ExcerptGenerator;
 use App\Models\ContactChannel;
 use App\Models\Event;
-use App\Support\Http\Turnstile;
+use App\Models\Member;
 use App\Support\Site\PageMeta;
 use App\Support\Site\SiteShell;
 use App\Support\Site\StructuredData;
@@ -24,9 +22,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 
 /**
- * Etkinlik ziyaretçi sayfalarının görünüm verisi (docs/kararlar.md K-D1-01, K-D1-02): /etkinlikler,
- * /etkinlik/{slug}, önizleme, katılım talebi formu ve başarı sayfası. Görünümlere yalnızca EventPublicView gider
- * (TG-APP-14); JSON-LD (schema.org Event) da ondan üretilir: Zoom etkinliğinde "konum" etkinliğin kendi sayfasıdır.
+ * Etkinlik sayfalarının görünüm verisi (#65):
+ * - Açık Etkinlikler: /etkinlikler ve /etkinlik/{slug} ("site" grubu, tam sayfa önbellekli, JSON-LD ve sitemap dâhil).
+ * - Tevhidhâne: /etkinlikler/tevhidhane ve /etkinlikler/tevhidhane/{slug} ("web" grubu, no-store, noindex).
+ * Görünümlere yalnızca EventPublicView gider (TG-APP-14).
  */
 final readonly class EventPages
 {
@@ -36,6 +35,10 @@ final readonly class EventPages
     public const string LIST_SUBTITLE = 'Seminerler, sohbet meclisleri ve eğitim programları.';
 
     public const string LIST_DESCRIPTION = 'Aykut Tosun seminerleri, sohbet meclisleri ve eğitim programları hakkında güncel duyurular.';
+
+    public const string TEVHIDHANE_TITLE = 'Tevhidhâne';
+
+    public const string TEVHIDHANE_SUBTITLE = 'Üyelere açık sohbet meclisleri ve canlı dersler.';
 
     private const int DESCRIPTION_LENGTH = 158;
 
@@ -75,7 +78,9 @@ final readonly class EventPages
                 canonicalPath: $view->path,
                 image: $view->cover?->url(),
                 noindex: $preview,
-                jsonLd: [$this->eventNode($view), $this->schema->breadcrumbs([[self::LIST_TITLE, '/etkinlikler'], [$view->title, $view->path]])],
+                jsonLd: $preview || $view->registrationRequired
+                    ? []
+                    : [$this->eventNode($view), $this->schema->breadcrumbs([[self::LIST_TITLE, '/etkinlikler'], [$view->title, $view->path]])],
             ),
             'event' => $view,
             'descriptionHtml' => new BlockRenderer()->render($view->description),
@@ -83,39 +88,83 @@ final readonly class EventPages
         ]);
     }
 
-    /**
-     * Katılım talebi formu (web grubu; önbelleğe girmez). $notice null ise aydınlatma metni yayında değildir ve
-     * form gösterilmez.
-     */
-    public function form(Event $event, ?ConsentNotice $notice, Turnstile $turnstile): View
+    public function tevhidhaneGuest(): View
     {
-        $view = EventPublicView::fromModel($event);
-
-        return view('site.etkinlik.katilim', [
-            'meta' => new PageMeta(title: 'Katılım Talebi: '.$view->title, description: $this->description($view), canonicalPath: $view->path.'/katilim', noindex: true),
-            'event' => $view,
-            'notice' => $notice,
-            'countries' => ['Sık kullanılanlar' => PhoneCountries::preferred(), 'Diğer ülkeler' => PhoneCountries::others()],
-            'botFake' => $turnstile->usesFake(),
-            'botSiteKey' => $turnstile->siteKey(),
+        return view('site.etkinlik.tevhidhane', [
+            'meta' => new PageMeta(
+                title: self::TEVHIDHANE_TITLE.' – '.self::LIST_TITLE,
+                description: self::TEVHIDHANE_SUBTITLE,
+                canonicalPath: '/etkinlikler/tevhidhane',
+                noindex: true,
+            ),
+            'gate' => 'guest',
+            'member' => null,
+            'events' => [],
+            'registrations' => [],
+            'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
         ]);
     }
 
-    public function received(Event $event, RegistrationResult $result): View
+    public function tevhidhaneUnverified(Member $member): View
+    {
+        return view('site.etkinlik.tevhidhane', [
+            'meta' => new PageMeta(
+                title: self::TEVHIDHANE_TITLE.' – '.self::LIST_TITLE,
+                description: self::TEVHIDHANE_SUBTITLE,
+                canonicalPath: '/etkinlikler/tevhidhane',
+                noindex: true,
+            ),
+            'gate' => 'unverified',
+            'member' => $member,
+            'events' => [],
+            'registrations' => [],
+            'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
+        ]);
+    }
+
+    public function tevhidhaneIndex(Member $member): View
+    {
+        $events = $this->catalog->upcomingTevhidhane();
+        $eventIds = array_map(static fn (EventPublicView $event): int => $event->id, $events);
+        $registrations = $this->catalog->memberRegistrationsForEvents($member, $eventIds);
+
+        return view('site.etkinlik.tevhidhane', [
+            'meta' => new PageMeta(
+                title: self::TEVHIDHANE_TITLE.' – '.self::LIST_TITLE,
+                description: self::TEVHIDHANE_SUBTITLE,
+                canonicalPath: '/etkinlikler/tevhidhane',
+                noindex: true,
+            ),
+            'gate' => 'verified',
+            'member' => $member,
+            'events' => $events,
+            'registrations' => $registrations,
+            'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
+        ]);
+    }
+
+    public function tevhidhaneShow(Event $event, Member $member): View
     {
         $view = EventPublicView::fromModel($event);
+        $registration = $this->catalog->memberRegistrationForEvent($member, $event);
 
-        return view('site.etkinlik.alindi', [
-            'meta' => new PageMeta(title: 'Katılım Talebi Alındı', canonicalPath: $view->path.'/katilim', noindex: true),
+        return view('site.etkinlik.tevhidhane-show', [
+            'meta' => new PageMeta(
+                title: $view->title.' – '.self::TEVHIDHANE_TITLE,
+                description: $this->description($view),
+                canonicalPath: $view->path,
+                image: $view->cover?->url(),
+                noindex: true,
+            ),
             'event' => $view,
-            'result' => $result,
-            'message' => $result->message($view->medium),
+            'member' => $member,
+            'registration' => $registration,
+            'descriptionHtml' => new BlockRenderer()->render($view->description),
         ]);
     }
 
     /**
-     * schema.org Event (Google "Event" zengin sonucu). Çevrim içi etkinlikte konum VirtualLocation'dır: YouTube'da
-     * herkese açık izleme adresi, Zoom'da etkinliğin kendi sayfası (katılım bağlantısı hiçbir zaman).
+     * schema.org Event (Google "Event" zengin sonucu — yalnızca Açık Etkinlikler).
      *
      * @return array<string, mixed>
      */

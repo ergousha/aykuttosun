@@ -10,28 +10,24 @@ use App\Domain\Events\RegistrationStateMachine;
 use App\Domain\Events\RegistrationStatus;
 
 /*
-| Başvuru durumları ve geçişleri (TG-APP-16, İG §4.7.3; docs/kararlar.md K-D0-02).
+| Sadeleştirilmiş dört başvuru durumu ve geçişleri (#65, TG-APP-16).
 */
 
-test('beş başvuru durumu Türkçe etiket, renk ve simgeyle', function (): void {
+test('dört başvuru durumu Türkçe etiket, üye rozeti, renk ve simgeyle', function (): void {
     expect(RegistrationStatus::options())->toBe([
         'pending' => 'Onay Bekliyor',
         'approved' => 'Onaylandı',
         'rejected' => 'Reddedildi',
-        'waitlisted' => 'Yedek Liste',
         'cancelled' => 'İptal Edildi',
     ])
+        ->and(array_map(static fn (RegistrationStatus $s): string => $s->memberBadgeLabel(), RegistrationStatus::cases()))
+        ->toBe(['Başvurunuz inceleniyor', 'Onaylandı', 'Reddedildi', 'İptal'])
         ->and(array_map(static fn (RegistrationStatus $s): string => $s->getColor(), RegistrationStatus::cases()))
-        ->toBe(['warning', 'success', 'danger', 'info', 'gray'])
+        ->toBe(['warning', 'success', 'danger', 'gray'])
         ->and(array_map(static fn (RegistrationStatus $s): string => $s->getIcon(), RegistrationStatus::cases()))
-        ->each->toStartWith('heroicon-o-');
-})->group('TG-APP-16');
-
-test('yalnızca onaylı başvuru kontenjandan yer tutar; etkin durumlar', function (): void {
-    expect(array_map(static fn (RegistrationStatus $s): bool => $s->occupiesSeat(), RegistrationStatus::cases()))
-        ->toBe([false, true, false, false, false])
+        ->each->toStartWith('heroicon-o-')
         ->and(array_map(static fn (RegistrationStatus $s): bool => $s->isActive(), RegistrationStatus::cases()))
-        ->toBe([true, true, false, true, false]);
+        ->toBe([true, true, false, false]);
 })->group('TG-APP-16');
 
 test('izinli geçişler', function (RegistrationStatus $from, RegistrationStatus $to, bool $allowed): void {
@@ -39,17 +35,14 @@ test('izinli geçişler', function (RegistrationStatus $from, RegistrationStatus
 })->with([
     'bekliyor → onay' => [RegistrationStatus::Pending, RegistrationStatus::Approved, true],
     'bekliyor → red' => [RegistrationStatus::Pending, RegistrationStatus::Rejected, true],
-    'bekliyor → yedek' => [RegistrationStatus::Pending, RegistrationStatus::Waitlisted, true],
     'bekliyor → iptal' => [RegistrationStatus::Pending, RegistrationStatus::Cancelled, true],
-    'yedek → onay' => [RegistrationStatus::Waitlisted, RegistrationStatus::Approved, true],
-    'yedek → bekliyor' => [RegistrationStatus::Waitlisted, RegistrationStatus::Pending, true],
     'onay → iptal' => [RegistrationStatus::Approved, RegistrationStatus::Cancelled, true],
     'onay → red' => [RegistrationStatus::Approved, RegistrationStatus::Rejected, true],
-    'onay → yedek' => [RegistrationStatus::Approved, RegistrationStatus::Waitlisted, true],
     'onay → bekliyor' => [RegistrationStatus::Approved, RegistrationStatus::Pending, false],
     'red → bekliyor' => [RegistrationStatus::Rejected, RegistrationStatus::Pending, true],
     'red → onay' => [RegistrationStatus::Rejected, RegistrationStatus::Approved, true],
     'red → iptal' => [RegistrationStatus::Rejected, RegistrationStatus::Cancelled, false],
+    'iptal → bekliyor' => [RegistrationStatus::Cancelled, RegistrationStatus::Pending, true],
     'iptal → onay' => [RegistrationStatus::Cancelled, RegistrationStatus::Approved, true],
     'iptal → red' => [RegistrationStatus::Cancelled, RegistrationStatus::Rejected, false],
     'aynı durum' => [RegistrationStatus::Cancelled, RegistrationStatus::Cancelled, true],
@@ -59,18 +52,14 @@ test('izinsiz geçiş Türkçe iletiyle reddedilir; hedef listesi mevcut durumu 
     expect(fn () => RegistrationStateMachine::assertCanTransition(RegistrationStatus::Approved, RegistrationStatus::Pending))
         ->toThrow(InvalidRegistrationTransition::class, '“Onaylandı” durumundaki başvuru “Onay Bekliyor” durumuna alınamaz.')
         ->and(RegistrationStateMachine::allowedTargets(RegistrationStatus::Approved))
-        ->toBe([RegistrationStatus::Approved, RegistrationStatus::Cancelled, RegistrationStatus::Rejected, RegistrationStatus::Waitlisted]);
+        ->toBe([RegistrationStatus::Approved, RegistrationStatus::Cancelled, RegistrationStatus::Rejected]);
 
     RegistrationStateMachine::assertCanTransition(RegistrationStatus::Pending, RegistrationStatus::Approved);
 })->group('TG-APP-16');
 
-test('yeni başvuru bekler, engelli numara reddedilir; onay hedefi kontenjana göre', function (): void {
+test('yeni başvuru bekler, engelli hesap reddedilir', function (): void {
     expect(RegistrationStateMachine::initialStatus(blocked: false))->toBe(RegistrationStatus::Pending)
-        ->and(RegistrationStateMachine::initialStatus(blocked: true))->toBe(RegistrationStatus::Rejected)
-        ->and(RegistrationStateMachine::approvalTarget(null, 500))->toBe(RegistrationStatus::Approved)
-        ->and(RegistrationStateMachine::approvalTarget(2, 1))->toBe(RegistrationStatus::Approved)
-        ->and(RegistrationStateMachine::approvalTarget(2, 2))->toBe(RegistrationStatus::Waitlisted)
-        ->and(RegistrationStateMachine::approvalTarget(0, 0))->toBe(RegistrationStatus::Waitlisted);
+        ->and(RegistrationStateMachine::initialStatus(blocked: true))->toBe(RegistrationStatus::Rejected);
 })->group('TG-APP-16');
 
 test('onay biçimi, kaynak ve rıza yolu Türkçe etiketlidir', function (): void {

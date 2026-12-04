@@ -15,7 +15,7 @@ use App\Filament\Content\PublicationFields;
 use App\Filament\Forms\Components\MediaPicker;
 use App\Models\Event;
 use App\Models\User;
-use App\Support\Events\VisitorRegistrar;
+use App\Support\Members\MemberRegistrar;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -137,14 +137,6 @@ final class EventForm
                         ->label('Son başvuru')
                         ->seconds(false)
                         ->helperText('Boşsa etkinlik başlayınca kapanır.'),
-                    TextInput::make('capacity')
-                        ->label('Kontenjan')
-                        ->numeric()
-                        ->minValue(0)
-                        ->maxValue(100000)
-                        ->default(static fn (): ?int => self::defaultCapacity())
-                        ->helperText('Boş veya 0: sınırsız. Yalnızca onaylananlar yer tutar; dolunca form kapanır.')
-                        ->extraInputAttributes(['data-test' => 'etkinlik-alan-kontenjan']),
                     Select::make('approval_mode')
                         ->label('Onay')
                         ->options(collect(ApprovalMode::cases())->mapWithKeys(static fn (ApprovalMode $mode): array => [$mode->value => $mode->getLabel()])->all())
@@ -182,7 +174,7 @@ final class EventForm
                         ->maxLength(50)
                         ->visible(static fn (Get $get): bool => self::medium($get) === EventMedium::Zoom),
                     Textarea::make('joining_note')
-                        ->label('Katılım notu (mesajda iletilir)')
+                        ->label('Katılım notu (onay ve hatırlatma e-postalarında iletilir)')
                         ->rows(2)
                         ->maxLength(1000)
                         ->placeholder('Derse 5 dakika önce giriş yapınız.')
@@ -227,8 +219,8 @@ final class EventForm
      */
     public static function privacyWarning(): string
     {
-        return app(VisitorRegistrar::class)->consentNotice() === null
-            ? 'Aydınlatma metni sayfası yayında olmadığı (veya onay metni tanımlanmadığı) için sitedeki katılım talebi formları kapalıdır. Site › Sayfalar’dan aydınlatma metnini yayımlayın.'
+        return app(MemberRegistrar::class)->consentNotice() === null
+            ? 'Aydınlatma metni sayfası yayında olmadığı (veya onay metni tanımlanmadığı) için yeni üye kaydı kapalıdır. Site › Sayfalar’dan aydınlatma metnini yayımlayın.'
             : '';
     }
 
@@ -237,12 +229,5 @@ final class EventForm
         $state = $get('medium');
 
         return $state instanceof EventMedium ? $state : EventMedium::tryFrom(is_string($state) ? $state : '');
-    }
-
-    private static function defaultCapacity(): ?int
-    {
-        $capacity = app(Settings::class)->int(EventSettings::DEFAULT_CAPACITY, 0);
-
-        return $capacity > 0 ? $capacity : null;
     }
 }

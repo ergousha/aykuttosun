@@ -96,7 +96,7 @@ function seedScaleBatch(
             'published_at' => Carbon::now()->subDay(),
         ]);
 
-        $event = Event::factory()->published()->capacity(50)->startingAt(Carbon::now()->addDays(2 + $n))->create([
+        $event = Event::factory()->published()->startingAt(Carbon::now()->addDays(2 + $n))->create([
             'title' => 'Ölçek Etkinlik '.$n,
             'medium' => EventMedium::Zoom,
             'talk_series_id' => $talk->id,

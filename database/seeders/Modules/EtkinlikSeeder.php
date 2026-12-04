@@ -21,8 +21,9 @@ use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\Page;
 use App\Models\TalkSeries;
-use App\Support\Events\CapacityGuard;
 use App\Support\Events\ConsentRecorder;
+use App\Support\Events\EventEmailDispatcher;
+use App\Support\Events\RegistrationApprover;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -143,18 +144,16 @@ class EtkinlikSeeder extends Seeder
                 'talk_series_id' => $series['kelam-i-kadim'] ?? null,
                 'medium' => EventMedium::Zoom,
                 'starts_at' => $now->addDays(3)->setTime(19, 0),
-                'capacity' => 30,
                 'note_required' => true,
                 'offers_continuation' => true,
             ], [[0, RegistrationStatus::Approved], [1, RegistrationStatus::Pending], [2, RegistrationStatus::Pending], [3, RegistrationStatus::Rejected]]],
             [self::SAMPLE_SLUGS[1], [
                 'title' => 'İrfan Sohbetleri (Zoom)',
-                'summary' => 'Sınırlı kontenjanlı Zoom sohbeti.',
+                'summary' => 'Haftalık Tevhidhâne sohbeti.',
                 'talk_series_id' => $series['irfan'] ?? null,
                 'medium' => EventMedium::Zoom,
                 'starts_at' => $now->addDays(5)->setTime(19, 0),
-                'capacity' => 3,
-            ], [[0, RegistrationStatus::Approved], [4, RegistrationStatus::Approved], [5, RegistrationStatus::Approved], [6, RegistrationStatus::Waitlisted], [7, RegistrationStatus::Pending]]],
+            ], [[0, RegistrationStatus::Approved], [4, RegistrationStatus::Approved], [5, RegistrationStatus::Approved], [7, RegistrationStatus::Pending]]],
             [self::SAMPLE_SLUGS[2], [
                 'title' => 'Mesnevî-i Şerîf Dersi (Zoom)',
                 'summary' => 'Son başvuru tarihi geçmiş ders.',
@@ -188,7 +187,6 @@ class EtkinlikSeeder extends Seeder
                 'starts_at' => $now->addDays(10)->setTime(16, 0),
                 'registration_required' => true,
                 'approval_mode' => ApprovalMode::Automatic,
-                'capacity' => 50,
             ], [[3, RegistrationStatus::Approved], [5, RegistrationStatus::Approved]]],
             [self::SAMPLE_SLUGS[6], [
                 'title' => 'Kelâm-ı Kadîm Dersi',
@@ -254,6 +252,7 @@ class EtkinlikSeeder extends Seeder
         $registration = new EventRegistration([
             'event_id' => $event->id,
             'full_name' => $names[$index],
+            'email' => 'ornek'.($index + 1).'@ornek.test',
             'phone_e164' => $this->phone($index),
             'city' => $index % 2 === 0 ? 'İstanbul' : 'Konya',
             'note' => $event->note_required ? 'Derslere düzenli katılmak istiyorum.' : null,
@@ -265,7 +264,9 @@ class EtkinlikSeeder extends Seeder
         $registration->save();
 
         if ($status === RegistrationStatus::Approved) {
-            app(CapacityGuard::class)->approve($registration);
+            EventEmailDispatcher::withoutAutoDispatch(static function () use ($registration): void {
+                app(RegistrationApprover::class)->approve($registration);
+            });
         }
     }
 

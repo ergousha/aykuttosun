@@ -49,9 +49,12 @@ class UpcomingEvents extends TableWidget
                 TextColumn::make('title')->label('Etkinlik')->wrap()
                     ->description(fn (array $record): string => $record['cancelled'] ? 'İptal edildi' : (string) $record['status']),
                 TextColumn::make('starts_at')->label('Tarih')->dateTime('d.m.Y H:i'),
-                TextColumn::make('seats')->label('Onaylı / kontenjan'),
+                TextColumn::make('approved_summary')->label('Onaylı'),
                 TextColumn::make('pending')->label('Bekleyen')->badge()
                     ->color(static fn (int $state): string => $state > 0 ? 'warning' : 'gray'),
+                TextColumn::make('email_summary')->label('E-posta (Gönderildi / Bekleyen / Hata)')
+                    ->badge()
+                    ->color(static fn (array $record): string => $record['email_failed'] > 0 ? 'danger' : ($record['email_queued'] > 0 ? 'warning' : 'gray')),
             ]);
     }
 
@@ -63,11 +66,15 @@ class UpcomingEvents extends TableWidget
         $rows = [];
 
         foreach (app(DashboardData::class)->upcomingEvents() as $event) {
+            $hasEmails = ($event['email_sent'] + $event['email_queued'] + $event['email_failed']) > 0;
             $rows[$event['key']] = [
                 ...$event,
-                'seats' => $event['registration_required']
-                    ? $event['approved'].' / '.($event['capacity'] ?? 'sınırsız')
-                    : 'Başvurusuz',
+                'approved_summary' => $event['registration_required']
+                    ? (string) $event['approved']
+                    : 'Açık etkinlik',
+                'email_summary' => $event['registration_required'] || $hasEmails
+                    ? sprintf('%d / %d / %d', $event['email_sent'], $event['email_queued'], $event['email_failed'])
+                    : '—',
             ];
         }
 

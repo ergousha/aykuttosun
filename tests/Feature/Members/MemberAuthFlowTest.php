@@ -89,7 +89,7 @@ test('kayıt, e-posta doğrulama ve panel izolasyonu tam çalışır', function 
     $this->get('/eposta-dogrula/'.$member->id.'/'.hash('sha256', (string) $member->email))->assertForbidden();
 
     // İmzalı bağlantı e-postayı doğrular.
-    $this->get((string) $verifyUrl)->assertRedirect('/hesabim');
+    $this->get((string) $verifyUrl)->assertRedirect('/etkinlikler/tevhidhane');
     expect($member->fresh()->hasVerifiedEmail())->toBeTrue();
 })->group('TG-SEC-01', 'TG-SEC-07', 'TG-SEC-14');
 

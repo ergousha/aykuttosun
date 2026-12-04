@@ -93,9 +93,9 @@ test('değerler 60 saniye önbellekte', function (): void {
     expect(app(DashboardData::class)->contentCounts()['makale']['published'])->toBe(2);
 })->group('TG-APP-05');
 
-test('yaklaşan etkinlikler kontenjan ve bekleyen başvuru sayısıyla; geçmiş etkinliğin başvurusu sayılmaz', function (): void {
+test('yaklaşan etkinlikler onaylı, bekleyen başvuru ve e-posta özetiyle; geçmiş etkinliğin başvurusu sayılmaz', function (): void {
     $this->actingAs(User::factory()->editor()->create());
-    $event = Event::factory()->published()->capacity(20)->startingAt(Carbon::now()->addDays(3))->create(['title' => 'Kelâm-ı Kadîm Dersi']);
+    $event = Event::factory()->published()->startingAt(Carbon::now()->addDays(3))->create(['title' => 'Kelâm-ı Kadîm Dersi']);
     EventRegistration::factory()->for($event)->phone(1)->create();
     EventRegistration::factory()->for($event)->phone(2)->create();
     EventRegistration::factory()->for($event)->phone(3)->approved()->create();
@@ -105,13 +105,13 @@ test('yaklaşan etkinlikler kontenjan ve bekleyen başvuru sayısıyla; geçmiş
     $events = app(DashboardData::class)->upcomingEvents();
 
     expect($events)->toHaveCount(1)
-        ->and($events[0])->toMatchArray(['title' => 'Kelâm-ı Kadîm Dersi', 'approved' => 1, 'pending' => 2, 'capacity' => 20])
+        ->and($events[0])->toMatchArray(['title' => 'Kelâm-ı Kadîm Dersi', 'approved' => 1, 'pending' => 2, 'email_sent' => 0, 'email_queued' => 0, 'email_failed' => 0])
         ->and(app(DashboardData::class)->pendingRegistrations())->toBe(2)
         ->and(EventRegistration::query()->where('status', RegistrationStatus::Pending)->count())->toBe(3);
 
     Livewire::test(UpcomingEvents::class)
         ->assertSee('Kelâm-ı Kadîm Dersi')
-        ->assertSee('1 / 20')
+        ->assertSee('0 / 0 / 0')
         ->assertDontSee('Geçmiş Ders')
         ->assertDontSee('WhatsApp (Zoom bağlantısı)');
 })->group('TG-APP-05', 'TG-APP-16');

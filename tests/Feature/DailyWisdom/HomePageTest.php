@@ -172,35 +172,38 @@ test('ana sayfa sorgu sayısı içerik sayısından bağımsızdır', function (
 });
 
 test('ana sayfada yaklaşan ilk 3 görünür etkinlik gösterilir; geçmiş, taslak ve Zoom bilgileri çıkmaz', function (): void {
-    Event::factory()->published()->startingAt(Carbon::now()->subDay())->create(['title' => 'Geçmiş Etkinlik']);
-    Event::factory()->startingAt(Carbon::now()->addDays(2))->create([
+    Event::factory()->published()->youtube()->startingAt(Carbon::now()->subDay())->create(['title' => 'Geçmiş Etkinlik']);
+    Event::factory()->youtube()->startingAt(Carbon::now()->addDays(2))->create([
         'title' => 'Taslak Etkinlik',
         'status' => ContentStatus::Draft,
         'published_at' => null,
     ]);
-
-    $first = Event::factory()->published()->startingAt(Carbon::now()->addDays(1))->create([
-        'title' => 'Birinci Zoom Dersi',
+    Event::factory()->published()->startingAt(Carbon::now()->addHours(12))->create([
+        'title' => 'Gizli Tevhidhâne Dersi',
         'medium' => EventMedium::Zoom,
         'zoom_url' => 'https://zoom.us/j/999888777',
         'zoom_meeting_id' => '999 888 777',
         'zoom_passcode' => 'GIZLI-SIFRE',
     ]);
-    Event::factory()->published()->startingAt(Carbon::now()->addDays(2))->create(['title' => 'İkinci Ders']);
-    Event::factory()->published()->startingAt(Carbon::now()->addDays(3))->create(['title' => 'Üçüncü Ders']);
-    Event::factory()->published()->startingAt(Carbon::now()->addDays(4))->create(['title' => 'Dördüncü Ders']);
+
+    $first = Event::factory()->published()->youtube()->startingAt(Carbon::now()->addDays(1))->create([
+        'title' => 'Birinci Açık Yayın',
+    ]);
+    Event::factory()->published()->youtube()->startingAt(Carbon::now()->addDays(2))->create(['title' => 'İkinci Açık Yayın']);
+    Event::factory()->published()->youtube()->startingAt(Carbon::now()->addDays(3))->create(['title' => 'Üçüncü Açık Yayın']);
+    Event::factory()->published()->youtube()->startingAt(Carbon::now()->addDays(4))->create(['title' => 'Dördüncü Açık Yayın']);
 
     $html = homePage();
 
     expect($html)
         ->toContain('data-test="yaklasan-etkinlikler"')
         ->toContain('data-test="yaklasan-etkinlikler-tumu">Tümü →</a>')
-        ->toContain('Birinci Zoom Dersi')
-        ->toContain('href="'.$first->path().'/katilim"')
-        ->toContain('Katılım Talebi Oluştur')
-        ->toContain('İkinci Ders')
-        ->toContain('Üçüncü Ders')
-        ->not->toContain('Dördüncü Ders')
+        ->toContain('Birinci Açık Yayın')
+        ->toContain('href="'.$first->path().'"')
+        ->toContain('İkinci Açık Yayın')
+        ->toContain('Üçüncü Açık Yayın')
+        ->not->toContain('Dördüncü Açık Yayın')
+        ->not->toContain('Gizli Tevhidhâne Dersi')
         ->not->toContain('Geçmiş Etkinlik')
         ->not->toContain('Taslak Etkinlik')
         ->not->toContain('zoom.us/j/999888777')
@@ -224,7 +227,7 @@ test('günün sözü âyet ve hadis bölümünden sonra, sohbetler bölümünden
         'status' => ContentStatus::Published,
         'published_at' => Carbon::now()->subDay(),
     ]);
-    Event::factory()->published()->startingAt(Carbon::now()->addDays(2))->create(['title' => 'Haftalık Sohbet']);
+    Event::factory()->published()->youtube()->startingAt(Carbon::now()->addDays(2))->create(['title' => 'Haftalık Sohbet']);
     ContentFixtures::make(ContentType::Makale, 'Tevbe ve Rahmet', 'İlâhî rahmet üzerine.');
 
     $html = homePage();

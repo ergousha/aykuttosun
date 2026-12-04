@@ -11,20 +11,20 @@ use App\Support\Events\RegistrationExport;
 use App\Support\Events\TransferSummary;
 
 /*
-| Katılım talebi formunun saf parçaları (TG-APP-15, TG-SEC-14; docs/kararlar.md K-D1-03): sonuç iletileri, ülke kodu
-| seçimi, onay kutusu metni, dışa aktarmada formül koruması, aktarma özeti.
+| Başvuru ve aktarım alanının saf parçaları (#65, TG-APP-15, TG-SEC-14).
 */
 
-test('sonuç iletileri: Zoom’da katılım bilgileri etkinlik öncesinde iletilir; başarılı sonuçlar ayrılır', function (): void {
-    expect(RegistrationResult::Received->title())->toBe('Katılım talebiniz alınmıştır.')
-        ->and(RegistrationResult::Received->message(EventMedium::Zoom))->toBe('Talebiniz onaylandığında Zoom katılım bilgileri etkinlik öncesinde tarafınıza iletilecektir.')
-        ->and(RegistrationResult::Received->message(EventMedium::InPerson))->toBe('Talebiniz onaylandığında etkinlikle ilgili bilgilendirme tarafınıza iletilecektir.')
-        ->and(RegistrationResult::Approved->title())->toContain('onaylanmıştır')
-        ->and(RegistrationResult::Waitlisted->title())->toContain('yedek listedesiniz')
+test('sonuç iletileri e-posta bilgilendirmesine göredir ve başarılı sonuçlar ayrılır', function (): void {
+    expect(RegistrationResult::Received->title())->toBe('Başvurunuz alındı.')
+        ->and(RegistrationResult::Received->message(EventMedium::Zoom))->toBe('Başvurunuz inceleniyor; onaylandığında katılım bilgilendirmesi e-posta ile tarafınıza iletilecektir.')
+        ->and(RegistrationResult::Received->message(EventMedium::InPerson))->toBe('Başvurunuz inceleniyor; onaylandığında etkinlikle ilgili bilgilendirme e-posta ile tarafınıza iletilecektir.')
+        ->and(RegistrationResult::Approved->title())->toContain('onaylandı')
+        ->and(RegistrationResult::Approved->message(EventMedium::Zoom))->toContain('e-posta ile')
         ->and(RegistrationResult::Duplicate->message(EventMedium::Zoom))->toBe('Bu etkinlik için katılım talebiniz zaten alınmıştır.')
         ->and(RegistrationResult::Closed->message(EventMedium::Zoom))->toContain('başvurular şu an alınmıyor')
+        ->and(RegistrationResult::Blocked->message(EventMedium::Zoom))->toContain('uygun değildir')
         ->and(array_map(static fn (RegistrationResult $result): bool => $result->isSuccessful(), RegistrationResult::cases()))
-        ->toBe([true, true, true, false, false, false, false]);
+        ->toBe([true, true, false, false, false]);
 })->group('TG-APP-15');
 
 test('ülke kodu listesi: Türkiye başta, adlar Türkçe ve Türkçe sırada; seçilen ülkeye göre numara okunur', function (): void {
@@ -65,7 +65,7 @@ test('CSV formül koruması ve aktarma özeti', function (): void {
         ->and(RegistrationExport::escapeCsv('Ayşe'))->toBe('Ayşe')
         ->and(RegistrationExport::escapeCsv(''))->toBe('')
         ->and(RegistrationExport::escapeCsv(3))->toBe(3)
-        ->and(new TransferSummary([1, 2, 3], 2, 1, 1, 1, 1)->message())
-        ->toBe('3 kişi aktarıldı · 2 kişi onaylandı · 1 kişi yedek listeye alındı (kontenjan dolu) · 1 kişi bu etkinliğe zaten başvurmuştu · 1 engelli numara atlandı · 1 kayıt atlandı (anonimleştirilmiş veya aynı etkinlik).')
+        ->and(new TransferSummary([1, 2, 3], 2, 1, 1, 1)->message())
+        ->toBe('3 kişi aktarıldı · 2 kişi onaylandı · 1 kişi bu etkinliğe zaten başvurmuştu · 1 engelli veya pasif üye atlandı · 1 kayıt atlandı (anonimleştirilmiş, e-postasız veya aynı etkinlik).')
         ->and(new TransferSummary()->message())->toBe('0 kişi aktarıldı.');
 })->group('TG-APP-16');

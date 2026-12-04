@@ -7,6 +7,7 @@ namespace App\Support\Events;
 use App\Domain\Events\RegistrationStatus;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\Member;
 use App\Models\Participant;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -64,7 +65,11 @@ final readonly class RegistrationExport
         $writer->openToFile($path);
         $writer->addRow(Row::fromValues(self::HEADINGS));
 
-        $query->with(['event' => static fn ($events) => $events->select(['id', 'title', 'starts_at']), 'participant' => static fn ($participants) => $participants->withApprovedCount()])
+        $query->with([
+            'event' => static fn ($events) => $events->select(['id', 'title', 'starts_at']),
+            'participant' => static fn ($participants) => $participants->withApprovedCount(),
+            'member' => static fn ($members) => $members->withApprovedCount(),
+        ])
             ->orderBy('event_id')->orderBy('created_at')->orderBy('id')
             ->chunk(self::CHUNK, function ($registrations) use ($writer, $format): void {
                 foreach ($registrations as $registration) {
@@ -82,7 +87,13 @@ final readonly class RegistrationExport
      */
     public function row(EventRegistration $registration): array
     {
+        $member = $registration->member;
         $participant = $registration->participant;
+        $approvedHistory = match (true) {
+            $member instanceof Member => (int) $member->approved_registrations_count,
+            $participant instanceof Participant => (int) $participant->approved_registrations_count,
+            default => $registration->status === RegistrationStatus::Approved ? 1 : 0,
+        };
 
         return [
             $registration->event->title,
@@ -98,7 +109,7 @@ final readonly class RegistrationExport
             $this->local($registration->created_at),
             $this->local($registration->decided_at),
             (string) $registration->decision_note,
-            $participant instanceof Participant ? (int) $participant->approved_registrations_count : ($registration->status === RegistrationStatus::Approved ? 1 : 0),
+            $approvedHistory,
             (string) $registration->consent_version,
             $this->local($registration->consented_at),
             $this->local($registration->consent_withdrawn_at),

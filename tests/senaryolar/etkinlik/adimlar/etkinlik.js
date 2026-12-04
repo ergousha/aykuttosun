@@ -1,9 +1,6 @@
-// Etkinlikler ve katılım talebi (tests/senaryolar/etkinlik/*.feature, D1). Veri `etkinlik` tohumuyla kurulur
-// (tests/Senaryo/Seeders/EtkinlikSeeder.php); bot doğrulaması test ortamında sahte sürücüdedir: gerçek Turnstile
-// veya Zoom çağrılmaz (TG-TST-06). Telefonlar yalnızca +90 555 000 00 0X.
+// İki sekmeli Etkinlikler (Açık Etkinlikler / Tevhidhâne) ve başvuru yönetimi senaryoları (#65).
+// Veri `etkinlik` tohumuyla kurulur (tests/Senaryo/Seeders/EtkinlikSeeder.php); dış ağ çağrısı yoktur (TG-TST-06).
 import { Before, Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
-
-const TEST_NUMARALARI = { A: '0555 000 00 05', B: '0555 000 00 06' };
 
 let kurulum = {};
 
@@ -17,38 +14,23 @@ function tohumla() {
     });
 }
 
-function etkinlikEkle(etkinlik) {
-    kurulum.etkinlikler.push({ anahtar: 'ders', ...etkinlik });
-    tohumla();
+function etkinlikEkle(etkinlik, anahtar = 'ders') {
+    kurulum.etkinlikler.push({ anahtar, ...etkinlik });
+    return tohumla();
 }
 
-function etkinlik() {
-    return cy.get('@etkinlikVerisi').its('etkinlikler.ders');
+function etkinlik(anahtar = 'ders') {
+    return cy.get('@etkinlikVerisi').its(`etkinlikler.${anahtar}`);
 }
 
-function formuAc() {
-    etkinlik().then(({ yol }) => cy.visit(`${yol}/katilim`));
-    cy.dt('katilim-formu').should('be.visible');
-}
-
-function formuDoldur({ ad = 'Ayşe Yılmaz', telefon = TEST_NUMARALARI.A, sehir = 'Konya', onay = true } = {}) {
-    cy.dt('katilim-ad').clear().type(ad, { delay: 0 });
-    cy.dt('katilim-telefon').clear().type(telefon, { delay: 0 });
-    cy.dt('katilim-sehir').clear().type(sehir, { delay: 0 });
-
-    if (onay) {
-        cy.dt('katilim-onay').check();
-    }
-}
-
-function gonder() {
-    cy.dt('katilim-gonder').click();
-}
-
-function basvur(secenekler) {
-    formuAc();
-    formuDoldur(secenekler);
-    gonder();
+function uyeGirisiYap() {
+    cy.get('@etkinlikVerisi').then(({ uye }) => {
+        cy.visit('/giris');
+        cy.dt('uyelik-giris-eposta').clear().type(uye.eposta, { delay: 0 });
+        cy.dt('uyelik-giris-parola').clear().type(uye.parola, { delay: 0, log: false });
+        cy.dt('uyelik-giris-gonder').click();
+        cy.location('pathname').should('eq', '/etkinlikler/tevhidhane');
+    });
 }
 
 function paneleGir(rol) {
@@ -63,91 +45,64 @@ function paneleGir(rol) {
 
 function basvurulariAc() {
     etkinlik().then(({ id }) => cy.visit(`/panel/etkinlikler/${id}/edit`));
-    // Başvurular bölümü uzun formun altındadır; panel sayfası yük altında yavaş çizilebilir.
     cy.get('[data-test="basvuru-durumu"]', { timeout: 30000 }).should('exist');
 }
 
-Given('{string} adlı başvuruya açık bir Zoom etkinliği var', (baslik) => {
-    etkinlikEkle({ baslik });
-});
-
-Given('kontenjanı {int} kişi olan ve {int} onaylı katılımcısı bulunan bir Zoom etkinliği var', (kontenjan, onayli) => {
-    etkinlikEkle({ kontenjan, onayli });
-});
-
 Given(
-    'kontenjanı {int} kişi olan ve {int} bekleyen başvurusu bulunan bir Zoom etkinliği var',
-    (kontenjan, bekleyen) => {
-        etkinlikEkle({ kontenjan, bekleyen });
+    '{string} adlı açık bir YouTube etkinliği ve {string} adlı bir Tevhidhâne etkinliği var',
+    (acikBaslik, tevhidhaneBaslik) => {
+        kurulum.etkinlikler.push({ anahtar: 'acik', baslik: acikBaslik, mecra: 'youtube' });
+        kurulum.etkinlikler.push({ anahtar: 'ders', baslik: tevhidhaneBaslik, mecra: 'zoom' });
+        tohumla();
     },
 );
 
-Given('son başvuru saati geçmiş bir Zoom etkinliği var', () => {
-    etkinlikEkle({ son_basvuru_gecti: true });
+Given('{string} adlı başvuruya açık bir Tevhidhâne etkinliği ve doğrulanmış bir üye var', (baslik) => {
+    kurulum.uye = { ad: 'Ayşe Yılmaz', eposta: 'ayse.tevhidhane@ornek.test', dogrulanmis: true };
+    etkinlikEkle({ baslik, mecra: 'zoom' });
+});
+
+Given('son başvuru saati geçmiş bir Tevhidhâne etkinliği ve doğrulanmış bir üye var', () => {
+    kurulum.uye = { ad: 'Ayşe Yılmaz', eposta: 'ayse.kapali@ornek.test', dogrulanmis: true };
+    etkinlikEkle({ son_basvuru_gecti: true, mecra: 'zoom' });
+});
+
+Given('{int} onaylı katılımcısı bulunan bir Zoom etkinliği var', (onayli) => {
+    etkinlikEkle({ onayli });
+});
+
+Given('{int} bekleyen başvurusu bulunan bir Zoom etkinliği var', (bekleyen) => {
+    etkinlikEkle({ bekleyen });
 });
 
 Given(/^(editör|admin) etkinlik yönetimine giriş yapmış$/, (rol) => {
     paneleGir(rol === 'editör' ? 'editor' : 'admin');
 });
 
-Given('test numarası {string} ile bu etkinliğe başvurulmuş', (numara) => {
-    basvur({ telefon: TEST_NUMARALARI[numara] });
-    cy.contains('Katılım talebiniz alınmıştır').should('be.visible');
-    cy.wrap(numara).as('numara');
-});
-
 When('ziyaretçi etkinlikler sayfasını açarsa', () => {
     cy.visit('/etkinlikler');
 });
 
-When('ziyaretçi etkinlik kartını açarsa', () => {
-    cy.visit('/etkinlikler');
-    cy.dt('etkinlik-baglanti').first().click();
-    cy.dt('etkinlik-bilgileri').should('be.visible');
+When('ziyaretçi Tevhidhâne sekmesini açarsa', () => {
+    cy.visit('/etkinlikler/tevhidhane');
 });
 
-When('ziyaretçi katılım talebi formunu açarsa', () => {
-    cy.visit('/etkinlikler');
-    cy.dt('katilim-talebi-olustur').first().click();
-    cy.dt('katilim-formu').should('be.visible');
+When('doğrulanmış üye giriş yapıp Tevhidhâne sekmesini açarsa', () => {
+    uyeGirisiYap();
 });
 
-When(
-    'ziyaretçi adını ve geçerli bir cep telefonu numarasını girip onay kutusunu işaretleyerek formu gönderirse',
-    () => {
-        basvur();
-    },
-);
-
-When('aynı numarayla tekrar başvurulursa', () => {
-    cy.get('@numara').then((numara) => basvur({ ad: 'Başka Bir Ad', telefon: TEST_NUMARALARI[numara] }));
+When('doğrulanmış üye giriş yapıp Tevhidhâne etkinlik sayfasını açarsa', () => {
+    uyeGirisiYap();
+    etkinlik().then(({ yol }) => cy.visit(yol));
+    cy.dt('tevhidhane-etkinlik-bilgileri').should('be.visible');
 });
 
-When('ziyaretçi onay kutusunu işaretlemeden formu gönderirse', () => {
-    formuAc();
-    formuDoldur({ onay: false });
-    // Tarayıcının kendi "zorunlu alan" uyarısı yerine sunucu doğrulaması sınanır.
-    cy.dt('katilim-formu').invoke('attr', 'novalidate', 'novalidate');
-    gonder();
-});
-
-When('ziyaretçi bot doğrulamasını geçemeden formu gönderirse', () => {
-    formuAc();
-    formuDoldur();
-    cy.dt('bot-dogrulama').invoke('val', 'senaryo-dogrulama-kalir');
-    gonder();
-});
-
-When('ziyaretçi telefon alanına {string} yazıp formu gönderirse', (numara) => {
-    formuAc();
-    formuDoldur({ telefon: numara });
-    cy.dt('katilim-formu').invoke('attr', 'novalidate', 'novalidate');
-    gonder();
+When('üye etkinliğe başvurursa', () => {
+    cy.dt('tevhidhane-basvur').first().click();
 });
 
 When('editör etkinliğin başvurularında ilk başvuruyu onaylarsa', () => {
     basvurulariAc();
-    // Mobilde tablo yatay kayar: satır işlemi görünür alana getirilir.
     cy.dt('basvuru-onayla').first().scrollIntoView().click();
     cy.contains('Başvuru onaylandı').should('exist');
 });
@@ -165,12 +120,27 @@ When('admin etkinliğin başvurularını CSV olarak dışa aktarırsa', () => {
     cy.dt('disari-aktar-indir').filter(':visible').click();
 });
 
-Then('etkinlik kartında {string} butonunu görür', (metin) => {
-    cy.dt('etkinlik-karti')
-        .first()
-        .find('[data-test="katilim-talebi-olustur"]')
-        .should('be.visible')
-        .and('contain', metin);
+Then('Tevhidhâne misafir giriş kapısı görünür', () => {
+    cy.dt('tevhidhane-misafir-kapi').should('be.visible');
+    cy.dt('tevhidhane-giris-yap').should('be.visible');
+    cy.dt('tevhidhane-kayit-ol').should('be.visible');
+});
+
+Then('sayfada {string} etkinliği görünmez', (baslik) => {
+    cy.contains(baslik).should('not.exist');
+});
+
+Then('Tevhidhâne listesinde {string} etkinliği görünür', (baslik) => {
+    cy.dt('tevhidhane-listesi').should('be.visible').and('contain', baslik);
+});
+
+Then('Tevhidhâne kartında {string} rozeti görünür', (metin) => {
+    cy.dt('tevhidhane-basvuru-durumu').first().should('be.visible').and('contain', metin);
+});
+
+Then('hesabım sayfasındaki başvurularımda {string} yer alır', (baslik) => {
+    cy.visit('/hesabim');
+    cy.dt('uyelik-basvuru-listesi').should('be.visible').and('contain', baslik);
 });
 
 Then('sayfanın hiçbir yerinde Zoom bağlantısı veya toplantı şifresi yer almaz', () => {
@@ -189,19 +159,9 @@ Then('panelde bu etkinlik için {string} durumunda {int} başvuru listelenir', (
     cy.dt('basvuru-durumu').should('have.length', sayi).and('contain', durum);
 });
 
-Then('{string} mesajı gösterilir', (metin) => {
-    cy.dt('katilim-uyari').should('be.visible').and('contain', metin);
-});
-
-Then('panelde bu numaraya ait yalnızca {int} başvuru bulunur', (sayi) => {
-    paneleGir('editor');
-    basvurulariAc();
-    cy.dt('basvuru-ad').should('have.length', sayi).and('contain', 'Ayşe Yılmaz');
-});
-
 Then('başvuru formu yerine {string} bilgisini görür', (metin) => {
     cy.dt('basvuru-kapali').should('be.visible').and('contain', metin);
-    cy.dt('katilim-talebi-olustur').should('not.exist');
+    cy.dt('tevhidhane-basvuru-formu').should('not.exist');
 });
 
 Then('başvurunun durumu {string} olur', (durum) => {
@@ -212,12 +172,12 @@ Then('{string} bildirimini görür', (metin) => {
     cy.contains(metin).should('exist');
 });
 
-Then(/^başvurulardan (\d+)'si "([^"]+)", (\d+)'i "([^"]+)" durumundadır$/, (sayi1, durum1, sayi2, durum2) => {
+Then('başvuruların tamamı {string} durumundadır', (durum) => {
     cy.dt('basvuru-durumu').should(($hucreler) => {
         const metinler = [...$hucreler].map((hucre) => hucre.textContent.trim());
 
-        expect(metinler.filter((metin) => metin.includes(durum1))).to.have.length(Number(sayi1));
-        expect(metinler.filter((metin) => metin.includes(durum2))).to.have.length(Number(sayi2));
+        expect(metinler.length).to.be.greaterThan(0);
+        metinler.forEach((metin) => expect(metin).to.contain(durum));
     });
 });
 
@@ -235,7 +195,6 @@ Then('indirilen dosyada başvuranların adı ve telefonu yer alır', () => {
     });
 });
 
-// Özet ekranı ve katılımcı verisi (ozet-ve-kisisel-veri.feature; K-DE-06). Panel girişi özet ekranında biter.
 Then('özet ekranında {int} onay bekleyen katılım talebi görünür', (sayi) => {
     cy.dt('ozet-bekleyen-basvuru').should('be.visible').and('contain', String(sayi));
 });
@@ -257,15 +216,6 @@ Then('katılımcının adı yerine {string} görünür', (metin) => {
 
 Then('ana sayfadaki yaklaşan etkinliklerde {string} etkinliğini görür', (baslik) => {
     cy.dt('yaklasan-etkinlikler').scrollIntoView().should('be.visible').and('contain', baslik);
-    cy.dt('yaklasan-etkinlikler').find('[data-test="katilim-talebi-olustur"]').should('be.visible');
-});
-
-When('ziyaretçi ana sayfadaki etkinlikten katılım talebi formunu açarsa', () => {
-    cy.dt('yaklasan-etkinlikler').find('[data-test="katilim-talebi-olustur"]').first().click();
-});
-
-Then('katılım talebi formu görünür', () => {
-    cy.dt('katilim-formu').should('be.visible');
 });
 
 When('ziyaretçi menüden etkinlikler sayfasına giderse', () => {
@@ -276,7 +226,7 @@ When('ziyaretçi menüden etkinlikler sayfasına giderse', () => {
             cy.dt('nav-header-link').contains('Etkinlikler').should('be.visible').click();
         } else {
             cy.dt('menu-open').click();
-            cy.dt('drawer-link').contains('Etkinlikler').should('be.visible').click();
+            cy.dt('drawer-link').contains('Açık Etkinlikler').should('be.visible').click();
         }
     });
 });

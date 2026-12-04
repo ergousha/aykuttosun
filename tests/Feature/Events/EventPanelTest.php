@@ -116,7 +116,6 @@ test('yeni Zoom etkinliği: İstanbul saati UTC yazılır, Zoom bilgileri şifre
             'medium' => 'zoom',
             'starts_at' => '2026-12-09 22:00',
             'ends_at' => '2026-12-09 23:30',
-            'capacity' => 25,
             'approval_mode' => 'automatic',
             'zoom_url' => 'https://us02web.zoom.us/j/81234567890?pwd=YeniParola',
             'zoom_passcode' => 'gizli123',
@@ -131,7 +130,6 @@ test('yeni Zoom etkinliği: İstanbul saati UTC yazılır, Zoom bilgileri şifre
     expect($event->slug)->toBe('irfan-sohbetleri-2026-12-09')
         ->and($event->starts_at->toIso8601String())->toBe('2026-12-09T19:00:00+00:00')
         ->and($event->registration_required)->toBeTrue()
-        ->and($event->capacity)->toBe(25)
         ->and($event->zoomAccess()?->passcode)->toBe('gizli123')
         ->and(DB::table('events')->value('zoom_passcode'))->not->toBe('gizli123')
         ->and($event->created_by)->toBe($this->editor->id);
@@ -189,8 +187,8 @@ test('sonraki haftaya kopyala: taslak kopya, kaymış tarihler, kaynak bağlant�
         ->and($copy->registrations()->count())->toBe(0);
 })->group('TG-APP-16');
 
-test('liste sekmeleri: yaklaşan ve geçmiş arşiv; tablo onaylı/kontenjan ve bekleyeni gösterir', function (): void {
-    $upcoming = Event::factory()->published()->capacity(10)->create(['title' => 'Gelecek Ders']);
+test('liste sekmeleri: yaklaşan ve geçmiş arşiv; tablo onaylı ve bekleyeni gösterir', function (): void {
+    $upcoming = Event::factory()->published()->create(['title' => 'Gelecek Ders']);
     EventRegistration::factory()->for($upcoming)->phone(1)->approved()->create();
     EventRegistration::factory()->for($upcoming)->phone(2)->create();
     $past = Event::factory()->published()->past()->create(['title' => 'Geçen Ders']);
@@ -198,7 +196,6 @@ test('liste sekmeleri: yaklaşan ve geçmiş arşiv; tablo onaylı/kontenjan ve 
     Livewire::test(ListEvents::class)
         ->assertCanSeeTableRecords([$upcoming])
         ->assertCanNotSeeTableRecords([$past])
-        ->assertSee('1 / 10')
         ->set('activeTab', 'gecmis')
         ->assertCanSeeTableRecords([$past])
         ->assertCanNotSeeTableRecords([$upcoming])
@@ -216,10 +213,10 @@ test('önizleme işlemi imzalı etkinlik adresini açar', function (): void {
 
 test('aydınlatma metni yayında değilse etkinlik formunda uyarı görünür', function (): void {
     $event = Event::factory()->published()->create();
-    $this->get(EventResource::getUrl('edit', ['record' => $event]))->assertDontSee('sitedeki katılım talebi formları kapalıdır');
+    $this->get(EventResource::getUrl('edit', ['record' => $event]))->assertDontSee('yeni üye kaydı kapalıdır');
 
     Page::query()->where('slug', 'aydinlatma-metni')->update(['status' => 'draft']);
-    $this->get(EventResource::getUrl('edit', ['record' => $event]))->assertSee('sitedeki katılım talebi formları kapalıdır');
+    $this->get(EventResource::getUrl('edit', ['record' => $event]))->assertSee('yeni üye kaydı kapalıdır');
 })->group('TG-SEC-15');
 
 test('Engellenenler: numara E.164 yazılır, aynı numara ikinci kez eklenemez', function (): void {
@@ -259,15 +256,16 @@ test('Onay Metinleri: yalnızca Admin yeni sürüm açar; sürüm ve sayfa sür�
     Livewire::test(CreateConsentText::class)->assertForbidden();
 })->group('TG-SEC-14');
 
-test('Etkinlik Ayarları: Editör metinleri değiştirir, saklama süresini değiştiremez; Admin değiştirir', function (): void {
+test('Etkinlik Ayarları: Editör metinleri ve hatırlatma süresini değiştirir, saklama süresini değiştiremez; Admin değiştirir', function (): void {
     Livewire::test(EventSettingsPage::class)
-        ->fillForm(['empty_message' => 'Yakında yeni dersler.', 'anonymize_after_months' => 3])
+        ->fillForm(['empty_message' => 'Yakında yeni dersler.', 'reminder_minutes' => 45, 'anonymize_after_months' => 3])
         ->call('save')
         ->assertHasNoFormErrors();
 
     expect(settings(EventSettings::EMPTY_MESSAGE))->toBe('Yakında yeni dersler.')
+        ->and(app(Settings::class)->int(EventSettings::REMINDER_MINUTES))->toBe(45)
         ->and(app(Settings::class)->get(EventSettings::ANONYMIZE_AFTER_MONTHS, 12))->toBe(12)
-        ->and(AuditLog::query()->whereNotNull('summary')->latest('id')->first()?->summary['settings'] ?? [])->toContain(EventSettings::EMPTY_MESSAGE)->not->toContain(EventSettings::ANONYMIZE_AFTER_MONTHS);
+        ->and(AuditLog::query()->whereNotNull('summary')->latest('id')->first()?->summary['settings'] ?? [])->toContain(EventSettings::EMPTY_MESSAGE, EventSettings::REMINDER_MINUTES)->not->toContain(EventSettings::ANONYMIZE_AFTER_MONTHS);
 
     $this->actingAs($this->admin);
     Livewire::test(EventSettingsPage::class)

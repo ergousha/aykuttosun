@@ -9,9 +9,7 @@ use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
 use App\Domain\Publishing\ContentStatus;
 use App\Models\Event;
-use App\Models\EventRegistration;
 use App\Models\TalkSeries;
-use App\Support\Events\CapacityGuard;
 use App\Support\Events\EventPublicView;
 use Database\Factories\EventFactory;
 use Illuminate\Support\Carbon;
@@ -69,16 +67,15 @@ test('başvuruya açık Zoom etkinliği: durum, son başvuru, form ayarları', f
         ->and($array['cover_url'])->toBeNull();
 })->group('TG-APP-14', 'TG-APP-16');
 
-test('kontenjan dolunca form kapalı ve "Kontenjan dolmuştur"', function (): void {
-    $event = Event::factory()->published()->capacity(1)->create();
-    app(CapacityGuard::class)->approve(EventRegistration::factory()->for($event)->create());
+test('son başvuru tarihi geçince form kapalı ve neden iletilir', function (): void {
+    $event = Event::factory()->published()->registrationClosed()->create();
 
-    $view = EventPublicView::fromModel(Event::query()->withApprovedCount()->findOrFail($event->id));
+    $view = EventPublicView::fromModel($event);
 
-    expect($view->status)->toBe(EventStatus::Full)
+    expect($view->status)->toBe(EventStatus::Planned)
         ->and($view->registrationOpen)->toBeFalse()
-        ->and($view->closure)->toBe(RegistrationClosure::Full)
-        ->and($view->toArray()['registration']['closed_message'])->toBe('Kontenjan dolmuştur.');
+        ->and($view->closure)->toBe(RegistrationClosure::DeadlinePassed)
+        ->and($view->toArray()['registration']['closed_message'])->toBe('Son başvuru tarihi geçmiştir.');
 })->group('TG-APP-16');
 
 test('YouTube etkinliği izleme bağlantısını verir, kayıt istemez; iptal notu yalnızca iptalde', function (): void {

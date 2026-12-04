@@ -30,7 +30,7 @@ test('her ortamda: etkinlik ayarları, taslak aydınlatma sayfası ve onay metni
     $page = Page::query()->where('slug', EventSettings::PRIVACY_PAGE_DEFAULT_SLUG)->sole();
 
     expect($settings->string(EventSettings::EMPTY_MESSAGE))->toBe('Şu an planlanmış etkinlik yok.')
-        ->and($settings->int(EventSettings::DEFAULT_CAPACITY))->toBe(0)
+        ->and($settings->int(EventSettings::REMINDER_MINUTES))->toBe(60)
         ->and($settings->string(EventSettings::DEFAULT_APPROVAL_MODE))->toBe('manual')
         ->and(Setting::query()->where('key', 'like', 'whatsapp.%')->count())->toBe(0)
         ->and($page->status)->toBe(ContentStatus::Draft)
@@ -70,7 +70,7 @@ test('yerelde örnek etkinlikler ve başvurular; yalnızca test numaraları; iki
     expect([Event::query()->count(), EventRegistration::query()->count(), BlockedNumber::query()->count()])->toBe($counts)
         ->and($events->keys()->sort()->values()->all())->toBe(collect(EtkinlikSeeder::SAMPLE_SLUGS)->sort()->values()->all())
         ->and($events['ornek-zoom-dersi-basvuruya-acik']->eventStatus())->toBe(EventStatus::RegistrationOpen)
-        ->and($events['ornek-zoom-dersi-kontenjan-dolu']->eventStatus())->toBe(EventStatus::Full)
+        ->and($events['ornek-zoom-dersi-kontenjan-dolu']->eventStatus())->toBe(EventStatus::RegistrationOpen)
         ->and($events['ornek-zoom-dersi-son-basvuru-gecti']->eventStatus())->toBe(EventStatus::Planned)
         ->and($events['ornek-zoom-dersi-iptal']->eventStatus())->toBe(EventStatus::Cancelled)
         ->and($events['ornek-gecmis-zoom-dersi']->eventStatus())->toBe(EventStatus::Completed)

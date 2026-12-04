@@ -100,11 +100,6 @@ class EventFactory extends Factory
         return $this->startingAt(Carbon::now()->subWeek()->setTime(19, 0));
     }
 
-    public function capacity(?int $capacity): static
-    {
-        return $this->state(fn (): array => ['capacity' => $capacity]);
-    }
-
     public function automaticApproval(): static
     {
         return $this->state(fn (): array => ['approval_mode' => ApprovalMode::Automatic]);

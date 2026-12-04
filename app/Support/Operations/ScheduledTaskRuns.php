@@ -24,6 +24,7 @@ final class ScheduledTaskRuns
         'backup' => 'Yedek',
         'trash-purge' => 'Çöp kutusu temizliği',
         'participant-anonymization' => 'Katılımcı anonimleştirme',
+        'zoom-prune-webhooks' => 'Zoom webhook temizliği',
     ];
 
     public static function label(string $name): string

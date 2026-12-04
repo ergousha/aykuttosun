@@ -113,15 +113,47 @@ final readonly class ZoomClient
     /**
      * @param  'approve'|'deny'|'cancel'  $action
      */
-    public function updateRegistrantStatus(string $meetingId, string $registrantId, string $syntheticEmail, string $action, ?int $timeout = null): void
-    {
+    public function updateRegistrantStatus(
+        string $meetingId,
+        string $registrantId,
+        string $syntheticEmail,
+        string $action,
+        int|float|null $timeout = null,
+        bool $retryOnUnauthorized = true,
+        ?int $lockWaitSeconds = null,
+        ?float $totalBudgetSeconds = null,
+    ): void {
         $encoded = rawurlencode($meetingId);
-        $this->request('PUT', "/v2/meetings/{$encoded}/registrants/status", [
-            'action' => $action,
-            'registrants' => [
-                ['id' => $registrantId, 'email' => $syntheticEmail],
+        $this->request(
+            method: 'PUT',
+            path: "/v2/meetings/{$encoded}/registrants/status",
+            payload: [
+                'action' => $action,
+                'registrants' => [
+                    ['id' => $registrantId, 'email' => $syntheticEmail],
+                ],
             ],
-        ], 'katılımcı durum güncelleme', timeout: $timeout);
+            operation: 'katılımcı durum güncelleme',
+            timeout: $timeout,
+            retryOnUnauthorized: $retryOnUnauthorized,
+            lockWaitSeconds: $lockWaitSeconds,
+            totalBudgetSeconds: $totalBudgetSeconds,
+        );
+    }
+
+    /**
+     * KVKK temizliği (#67): Zoom toplantısındaki katılımcı kaydını siler (toplantı/kayıt yoksa 404 kabul edilir).
+     */
+    public function deleteRegistrant(string $meetingId, string $registrantId): void
+    {
+        $encodedMeeting = rawurlencode($meetingId);
+        $encodedRegistrant = rawurlencode($registrantId);
+        $this->request(
+            method: 'DELETE',
+            path: "/v2/meetings/{$encodedMeeting}/registrants/{$encodedRegistrant}",
+            operation: 'katılımcı kaydı silme',
+            accept404: true,
+        );
     }
 
     /**
@@ -134,14 +166,25 @@ final readonly class ZoomClient
         string $operation = 'API',
         bool $forceFreshToken = false,
         bool $accept404 = false,
-        ?int $timeout = null,
+        int|float|null $timeout = null,
+        bool $retryOnUnauthorized = true,
+        ?int $lockWaitSeconds = null,
+        ?float $totalBudgetSeconds = null,
     ): Response {
-        $token = $this->tokens->token($forceFreshToken);
-        $response = $this->send($method, $path, $token, $payload, $operation, $timeout);
+        $deadline = $totalBudgetSeconds !== null ? microtime(true) + $totalBudgetSeconds : null;
+
+        $token = $this->tokens->token($forceFreshToken, $timeout, $lockWaitSeconds, $deadline);
+        $response = $this->send($method, $path, $token, $payload, $operation, $this->resolveTimeout($timeout, $deadline, $operation));
 
         if ($response->status() === 401 && ! $forceFreshToken) {
-            $token = $this->tokens->token(forceRefresh: true);
-            $response = $this->send($method, $path, $token, $payload, $operation, $timeout);
+            if (! $retryOnUnauthorized) {
+                $this->tokens->forget();
+
+                throw ZoomException::apiFailed($operation, 401, transient: true);
+            }
+
+            $token = $this->tokens->token(forceRefresh: true, timeout: $timeout, lockWaitSeconds: $lockWaitSeconds, deadline: $deadline);
+            $response = $this->send($method, $path, $token, $payload, $operation, $this->resolveTimeout($timeout, $deadline, $operation));
         }
 
         if ($accept404 && $response->status() === 404) {
@@ -164,7 +207,7 @@ final readonly class ZoomClient
         string $token,
         ?array $payload,
         string $operation,
-        ?int $timeout,
+        int|float|null $timeout,
     ): Response {
         $url = $this->config->apiBaseUrl().$path;
         $pending = Http::acceptJson()
@@ -182,7 +225,24 @@ final readonly class ZoomClient
                 default => throw ZoomException::apiFailed($operation),
             };
         } catch (ConnectionException) {
-            throw ZoomException::apiFailed($operation);
+            throw ZoomException::connectionFailed($operation);
         }
+    }
+
+    private function resolveTimeout(int|float|null $timeout, ?float $deadline, string $operation): int|float|null
+    {
+        if ($deadline === null) {
+            return $timeout;
+        }
+
+        $remaining = $deadline - microtime(true);
+
+        if ($remaining < 0.1) {
+            throw ZoomException::connectionFailed($operation);
+        }
+
+        $cap = $timeout ?? $this->config->timeout();
+
+        return min((float) $cap, $remaining);
     }
 }

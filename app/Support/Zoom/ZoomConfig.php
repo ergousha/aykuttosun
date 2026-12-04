@@ -8,6 +8,7 @@ use App\Domain\Settings\Settings;
 use App\Domain\Zoom\ZoomJoinWindow;
 use App\Domain\Zoom\ZoomSettings;
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
  * Zoom yapılandırması (#66, TG-CFG-09):
@@ -18,6 +19,7 @@ final readonly class ZoomConfig
     public function __construct(
         private Settings $settings,
         private Config $config,
+        private UrlGenerator $url,
     ) {}
 
     public function isEnabled(): bool
@@ -65,6 +67,21 @@ final readonly class ZoomConfig
     public function sdkClientSecret(): string
     {
         return $this->secretOrFallback(ZoomSettings::SDK_CLIENT_SECRET, 'services.zoom.sdk_client_secret');
+    }
+
+    public function webhookSecretToken(): string
+    {
+        return $this->secretOrFallback(ZoomSettings::WEBHOOK_SECRET_TOKEN, 'services.zoom.webhook_secret_token');
+    }
+
+    public function hasWebhookSecret(): bool
+    {
+        return $this->webhookSecretToken() !== '';
+    }
+
+    public function webhookUrl(): string
+    {
+        return $this->url->route('zoom.webhook');
     }
 
     public function joinWindowMinutes(): int

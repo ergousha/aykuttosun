@@ -12,6 +12,7 @@ use App\Mail\EventCancelledMail;
 use App\Mail\EventRegistrationApprovedMail;
 use App\Mail\EventReminderMail;
 use App\Mail\EventScheduleChangedMail;
+use App\Mail\JoinPassResetMail;
 use App\Models\EmailDelivery;
 use App\Models\Event;
 use Carbon\CarbonImmutable;
@@ -59,12 +60,6 @@ final class SendEventEmail implements ShouldQueue
 
         $mailable = $this->mailableFor($delivery, $event);
 
-        if (! $mailable instanceof Mailable) {
-            $this->markFailed($delivery, 'Bu gönderim türü için e-posta şablonu tanımlı değil.');
-
-            return;
-        }
-
         try {
             $mailer->to($recipientEmail)->sendNow($mailable);
         } catch (Throwable $exception) {
@@ -89,7 +84,7 @@ final class SendEventEmail implements ShouldQueue
         }
     }
 
-    private function mailableFor(EmailDelivery $delivery, Event $event): ?Mailable
+    private function mailableFor(EmailDelivery $delivery, Event $event): Mailable
     {
         $name = $delivery->recipientName();
 
@@ -108,7 +103,7 @@ final class SendEventEmail implements ShouldQueue
                 (string) ($delivery->subject ?? $event->title),
                 (string) ($delivery->body ?? ''),
             ),
-            EmailDeliveryType::JoinReset => null,
+            EmailDeliveryType::JoinReset => new JoinPassResetMail($event, $name),
         };
     }
 

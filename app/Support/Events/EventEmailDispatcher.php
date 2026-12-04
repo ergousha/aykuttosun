@@ -79,6 +79,15 @@ final class EventEmailDispatcher
         return $this->enqueue($registration, EmailDeliveryType::Approval);
     }
 
+    public function queueJoinReset(EventRegistration $registration): ?EmailDelivery
+    {
+        if (! $this->isDeliverable($registration)) {
+            return null;
+        }
+
+        return $this->enqueue($registration, EmailDeliveryType::JoinReset);
+    }
+
     /**
      * Onaylı olup henüz onay e-postası gönderilmemiş (queued veya sent kaydı olmayan) tüm katılımcılara onay e-postası kuyruğa alır.
      */

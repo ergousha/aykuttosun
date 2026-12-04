@@ -8,12 +8,15 @@ use App\Domain\Audit\AuditAction;
 use App\Domain\Audit\AuditLogger;
 use App\Domain\Events\RegistrationStateMachine;
 use App\Domain\Events\RegistrationStatus;
+use App\Exceptions\JoinPassUnavailableException;
+use App\Exceptions\ZoomException;
 use App\Models\BlockedEmail;
 use App\Models\BlockedNumber;
 use App\Models\Event;
 use App\Models\EventJoinPass;
 use App\Models\EventRegistration;
 use App\Models\User;
+use App\Support\Events\EventEmailDispatcher;
 use App\Support\Events\RegistrationApprover;
 use App\Support\Events\RegistrationExport;
 use App\Support\Events\RegistrationTransfer;
@@ -257,12 +260,18 @@ final class RegistrationActions
     public static function resetJoinPass(): Action
     {
         return Action::make('giris-hakkini-sifirla')
-            ->label('Giriş hakkını sıfırla')
+            ->label('Giriş Hakkını Sıfırla')
             ->icon(Heroicon::OutlinedArrowPath)
             ->color('warning')
             ->requiresConfirmation()
             ->modalHeading('Oda giriş hakkı sıfırlansın mı?')
-            ->modalDescription('Üyenin bu etkinlik için kilitli veya iptal edilmiş oda giriş hakkı yeniden açılır.')
+            ->modalDescription('Üyenin Zoom kaydı yeniden onaylanır (approve) ve kilitli/iptal edilmiş oda giriş hakkı açılır.')
+            ->schema([
+                Toggle::make('send_email')
+                    ->label('Üyeye bilgilendirme e-postası gönder')
+                    ->helperText('Etkinleştirilirse üyeye giriş hakkının yenilendiğini bildiren e-posta kuyruğa alınır.')
+                    ->default(false),
+            ])
             ->visible(static function (EventRegistration $record): bool {
                 if (! self::canChange($record)) {
                     return false;
@@ -274,7 +283,7 @@ final class RegistrationActions
                     && ($pass->isLocked() || $pass->isRevoked() || $pass->isClaimed());
             })
             ->extraAttributes(['data-test' => 'basvuru-giris-sifirla'])
-            ->action(static function (EventRegistration $record): void {
+            ->action(static function (EventRegistration $record, array $data): void {
                 abort_unless(self::canChange($record), 403);
                 $pass = $record->joinPass;
 
@@ -282,13 +291,88 @@ final class RegistrationActions
                     return;
                 }
 
-                $updated = app(JoinPassService::class)->resetPass($pass);
+                try {
+                    $updated = app(JoinPassService::class)->resetPass($pass);
+                } catch (ZoomException $exception) {
+                    Notification::make()
+                        ->danger()
+                        ->title('Zoom giriş hakkı sıfırlanamadı')
+                        ->body($exception->getMessage())
+                        ->send();
+
+                    return;
+                }
+
+                $emailQueued = false;
+
+                if (($data['send_email'] ?? false) === true) {
+                    $emailQueued = app(EventEmailDispatcher::class)->queueJoinReset($record) !== null;
+                }
+
                 app(AuditLogger::class)->log(AuditAction::Update, $record, [
                     'action' => 'zoom_join_pass_reset',
                     'reset_count' => $updated->reset_count,
+                    'email_queued' => $emailQueued,
                 ]);
 
-                Notification::make()->success()->title('Oda giriş hakkı sıfırlandı')->send();
+                Notification::make()
+                    ->success()
+                    ->title('Oda giriş hakkı sıfırlandı')
+                    ->body($emailQueued ? 'Üyeye bilgilendirme e-postası kuyruğa alındı.' : null)
+                    ->send();
+            });
+    }
+
+    public static function revokeJoinPass(): Action
+    {
+        return Action::make('erisimi-iptal-et')
+            ->label('Erişimi İptal Et')
+            ->icon(Heroicon::OutlinedNoSymbol)
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading('Oda erişimi iptal edilsin mi?')
+            ->modalDescription('Üyenin Zoom kaydı engellenir (deny) ve bu etkinlik için yeni giriş erişimi iptal edilir. Devam eden toplantıda hâlihazırda odada bulunan katılımcıyı çıkarmaz; gerekiyorsa Zoom içinden çıkarılmalıdır. Daha sonra "Giriş Hakkını Sıfırla" ile yeniden açılabilir.')
+            ->visible(static function (EventRegistration $record): bool {
+                if (! self::canChange($record)) {
+                    return false;
+                }
+
+                if ($record->status !== RegistrationStatus::Approved || $record->member_id === null) {
+                    return false;
+                }
+
+                if (! $record->event->isApiEmbeddedZoom()) {
+                    return false;
+                }
+
+                $pass = $record->joinPass;
+
+                return ! $pass instanceof EventJoinPass || ! $pass->isRevoked();
+            })
+            ->extraAttributes(['data-test' => 'basvuru-erisimi-iptal-et'])
+            ->action(static function (EventRegistration $record): void {
+                abort_unless(self::canChange($record), 403);
+
+                try {
+                    app(JoinPassService::class)->revokeForRegistration($record);
+                } catch (ZoomException|JoinPassUnavailableException $exception) {
+                    Notification::make()
+                        ->danger()
+                        ->title('Oda erişimi iptal edilemedi')
+                        ->body($exception->getMessage())
+                        ->send();
+
+                    return;
+                }
+
+                app(AuditLogger::class)->log(AuditAction::Update, $record, [
+                    'action' => 'zoom_join_pass_revoked',
+                ]);
+
+                Notification::make()
+                    ->success()
+                    ->title('Oda erişimi iptal edildi')
+                    ->send();
             });
     }
 

@@ -77,6 +77,7 @@ return [
         'host_user_id' => (string) env('ZOOM_HOST_USER_ID', 'me'),
         'sdk_client_id' => env('ZOOM_SDK_CLIENT_ID'),
         'sdk_client_secret' => env('ZOOM_SDK_CLIENT_SECRET'),
+        'webhook_secret_token' => env('ZOOM_WEBHOOK_SECRET_TOKEN'),
         'join_window_minutes' => (int) env('ZOOM_JOIN_WINDOW_MINUTES', 15),
         'oauth_base_url' => (string) env('ZOOM_OAUTH_BASE_URL', 'https://zoom.us'),
         'api_base_url' => (string) env('ZOOM_API_BASE_URL', 'https://api.zoom.us'),

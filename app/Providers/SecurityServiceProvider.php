@@ -57,6 +57,8 @@ class SecurityServiceProvider extends ServiceProvider
         'member-password-reset' => 5,
         // Site içi Zoom oda oturumu başlatma (POST /etkinlikler/tevhidhane/{slug}/katil/oturum, #66).
         'zoom-session' => 10,
+        // Zoom Webhook bildirimleri (POST /zoom/webhook, #67): Zoom ortak çıkış IP'lerinden gelen yoğun oturum başlangıcı trafiği için yüksek eşik.
+        'zoom-webhook' => 3000,
     ];
 
     /** Parola sızıntı servisi (api.pwnedpasswords.com) için en uzun bekleme, saniye. */

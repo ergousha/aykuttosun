@@ -109,6 +109,15 @@ final class AuditLogPresenter
             $parts[] = 'Sayfa önbelleği temizlendi';
         }
 
+        if (($summary['action'] ?? null) === 'zoom_join_pass_reset') {
+            $resetCount = is_numeric($summary['reset_count'] ?? null) ? (int) $summary['reset_count'] : null;
+            $parts[] = $resetCount !== null
+                ? "Zoom giriş hakkı sıfırlandı (sıfırlama #{$resetCount})"
+                : 'Zoom giriş hakkı sıfırlandı';
+        } elseif (($summary['action'] ?? null) === 'zoom_join_pass_revoked') {
+            $parts[] = 'Zoom oda erişimi iptal edildi';
+        }
+
         $reason = $summary['reason'] ?? null;
 
         if (is_string($reason)) {

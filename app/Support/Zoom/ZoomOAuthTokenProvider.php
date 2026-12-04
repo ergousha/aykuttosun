@@ -26,13 +26,19 @@ final readonly class ZoomOAuthTokenProvider
 
     private const int REFRESH_LOCK_WAIT_SECONDS = 5;
 
+    private const float MIN_REQUEST_TIMEOUT_SECONDS = 0.1;
+
     public function __construct(
         private ZoomConfig $config,
         private CacheRepository $cache,
     ) {}
 
-    public function token(bool $forceRefresh = false): string
-    {
+    public function token(
+        bool $forceRefresh = false,
+        int|float|null $timeout = null,
+        ?int $lockWaitSeconds = null,
+        ?float $deadline = null,
+    ): string {
         if (! $this->config->hasOAuthCredentials()) {
             throw ZoomException::notConfigured();
         }
@@ -50,14 +56,16 @@ final readonly class ZoomOAuthTokenProvider
         $store = $this->cache instanceof ConcreteCacheRepository ? $this->cache->getStore() : null;
 
         if (! $store instanceof LockProvider) {
-            return $this->fetchAndCache($cacheKey);
+            return $this->fetchAndCache($cacheKey, $this->resolveTimeout($timeout, $deadline));
         }
+
+        $waitSeconds = $this->resolveLockWaitSeconds($lockWaitSeconds, $deadline);
 
         try {
             /** @var string $token */
             $token = $store
                 ->lock($cacheKey.':refresh', self::REFRESH_LOCK_SECONDS)
-                ->block(self::REFRESH_LOCK_WAIT_SECONDS, function () use ($cacheKey, $forceRefresh): string {
+                ->block($waitSeconds, function () use ($cacheKey, $forceRefresh, $timeout, $deadline): string {
                     if (! $forceRefresh) {
                         $cached = $this->readCachedToken($cacheKey);
 
@@ -66,7 +74,7 @@ final readonly class ZoomOAuthTokenProvider
                         }
                     }
 
-                    return $this->fetchAndCache($cacheKey);
+                    return $this->fetchAndCache($cacheKey, $this->resolveTimeout($timeout, $deadline));
                 });
 
             return $token;
@@ -79,7 +87,11 @@ final readonly class ZoomOAuthTokenProvider
                 }
             }
 
-            return $this->fetchAndCache($cacheKey);
+            if ($deadline !== null) {
+                throw ZoomException::oauthFailed();
+            }
+
+            return $this->fetchAndCache($cacheKey, $this->resolveTimeout($timeout, null));
         }
     }
 
@@ -99,11 +111,11 @@ final readonly class ZoomOAuthTokenProvider
         return is_string($cached) && $cached !== '' ? $cached : null;
     }
 
-    private function fetchAndCache(string $cacheKey): string
+    private function fetchAndCache(string $cacheKey, int|float|null $timeout = null): string
     {
         try {
             $response = Http::acceptJson()
-                ->timeout($this->config->timeout())
+                ->timeout($timeout ?? $this->config->timeout())
                 ->withBasicAuth($this->config->clientId(), $this->config->clientSecret())
                 ->asForm()
                 ->post($this->config->oauthBaseUrl().'/oauth/token', [
@@ -133,6 +145,40 @@ final readonly class ZoomOAuthTokenProvider
         $this->cache->put($cacheKey, $accessToken, $ttl);
 
         return $accessToken;
+    }
+
+    private function resolveTimeout(int|float|null $timeout, ?float $deadline): int|float|null
+    {
+        if ($deadline === null) {
+            return $timeout;
+        }
+
+        $remaining = $deadline - microtime(true);
+
+        if ($remaining < self::MIN_REQUEST_TIMEOUT_SECONDS) {
+            throw ZoomException::oauthFailed();
+        }
+
+        $cap = $timeout ?? $this->config->timeout();
+
+        return min((float) $cap, $remaining);
+    }
+
+    private function resolveLockWaitSeconds(?int $lockWaitSeconds, ?float $deadline): int
+    {
+        $wait = max(0, $lockWaitSeconds ?? self::REFRESH_LOCK_WAIT_SECONDS);
+
+        if ($deadline === null) {
+            return $wait;
+        }
+
+        $remaining = $deadline - microtime(true);
+
+        if ($remaining < self::MIN_REQUEST_TIMEOUT_SECONDS) {
+            throw ZoomException::oauthFailed();
+        }
+
+        return min($wait, (int) floor($remaining));
     }
 
     private function cacheKey(): string

@@ -10,6 +10,7 @@ use App\Domain\Zoom\ZoomJoinWindow;
 use App\Domain\Zoom\ZoomMode;
 use App\Domain\Zoom\ZoomSettings;
 use App\Domain\Zoom\ZoomWebhookVerifier;
+use App\Exceptions\ZoomException;
 use Carbon\CarbonImmutable;
 
 /*
@@ -176,3 +177,19 @@ test('ZoomWebhookVerifier HMAC-SHA256 imza, CRC el sıkışması, zaman penceres
     expect(static fn (): string => $verifier->signature($rawBody, $timestamp, '   '))->toThrow(InvalidArgumentException::class)
         ->and(static fn (): string => $verifier->encryptedToken('', $secret))->toThrow(InvalidArgumentException::class);
 })->group('TG-TST-02', 'TG-SEC-16');
+
+test('ZoomException::isTransient yalnızca geçici bağlantı/429/5xx veya açıkça işaretli hataları geçici sayar', function (): void {
+    expect(ZoomException::notConfigured()->isTransient())->toBeFalse()
+        ->and(ZoomException::invalidResponse('test')->isTransient())->toBeFalse()
+        ->and(ZoomException::apiFailed('test', 400)->isTransient())->toBeFalse()
+        ->and(ZoomException::apiFailed('test', 401)->isTransient())->toBeFalse()
+        ->and(ZoomException::apiFailed('test', 404)->isTransient())->toBeFalse()
+        ->and(ZoomException::oauthFailed(401)->isTransient())->toBeFalse()
+        ->and(ZoomException::connectionFailed('test')->isTransient())->toBeTrue()
+        ->and(ZoomException::oauthFailed()->isTransient())->toBeTrue()
+        ->and(ZoomException::oauthFailed(429)->isTransient())->toBeTrue()
+        ->and(ZoomException::oauthFailed(503)->isTransient())->toBeTrue()
+        ->and(ZoomException::apiFailed('test', 429)->isTransient())->toBeTrue()
+        ->and(ZoomException::apiFailed('test', 500)->isTransient())->toBeTrue()
+        ->and(ZoomException::apiFailed('test', 401, transient: true)->isTransient())->toBeTrue();
+})->group('TG-TST-02');

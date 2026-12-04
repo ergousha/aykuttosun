@@ -9,6 +9,7 @@ use Closure;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -32,6 +33,13 @@ final readonly class StrictThrottle
         $retryAfter = $this->limits->attempt($name, $request);
 
         if ($retryAfter !== null) {
+            if ($name === 'zoom-webhook') {
+                Log::warning('Zoom webhook hız sınırı aşıldı (429).', [
+                    'limiter' => $name,
+                    'retry_after' => $retryAfter,
+                ]);
+            }
+
             throw new ThrottleRequestsException('Too Many Attempts.', headers: [
                 'Retry-After' => $retryAfter,
                 'X-RateLimit-Reset' => Carbon::now()->addSeconds($retryAfter)->getTimestamp(),

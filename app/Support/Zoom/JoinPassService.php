@@ -243,6 +243,8 @@ final readonly class JoinPassService
     /**
      * Moderatör/Admin "Erişimi İptal Et" aksiyonu (#67):
      * Zoom API üzerinde registrant durumunu `deny` yapar ve `revoked_at` yazar.
+     * `is_in_meeting` alanına dokunmaz; hâlihazırda odada olan katılımcının çıkış durumu
+     * gerçek `meeting.participant_left` / `meeting.ended` webhook olaylarıyla güncellenir.
      *
      * @throws ZoomException
      */
@@ -252,7 +254,6 @@ final readonly class JoinPassService
 
         $pass->forceFill([
             'revoked_at' => CarbonImmutable::instance($now ?? Carbon::now())->utc(),
-            'is_in_meeting' => false,
         ])->save();
 
         return $pass;

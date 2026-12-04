@@ -15,6 +15,7 @@ final class ZoomException extends RuntimeException
     public function __construct(
         string $message,
         public readonly ?int $status = null,
+        private readonly bool $transient = false,
     ) {
         parent::__construct($message);
     }
@@ -26,16 +27,32 @@ final class ZoomException extends RuntimeException
 
     public static function oauthFailed(?int $status = null): self
     {
-        return new self($status !== null
-            ? "Zoom kimlik doğrulaması başarısız oldu (HTTP {$status}). Account ID, Client ID ve Client Secret bilgilerini kontrol edin."
-            : 'Zoom kimlik doğrulama sunucusuna ulaşılamadı.', $status);
+        return new self(
+            $status !== null
+                ? "Zoom kimlik doğrulaması başarısız oldu (HTTP {$status}). Account ID, Client ID ve Client Secret bilgilerini kontrol edin."
+                : 'Zoom kimlik doğrulama sunucusuna ulaşılamadı.',
+            status: $status,
+            transient: $status === null || $status === 429 || $status >= 500,
+        );
     }
 
-    public static function apiFailed(string $operation, ?int $status = null): self
+    public static function connectionFailed(string $operation): self
     {
-        return new self($status !== null
-            ? "Zoom {$operation} isteği başarısız oldu (HTTP {$status})."
-            : "Zoom {$operation} isteği sırasında bağlantı hatası oluştu.", $status);
+        return new self(
+            "Zoom {$operation} isteği sırasında bağlantı hatası oluştu.",
+            transient: true,
+        );
+    }
+
+    public static function apiFailed(string $operation, ?int $status = null, bool $transient = false): self
+    {
+        return new self(
+            $status !== null
+                ? "Zoom {$operation} isteği başarısız oldu (HTTP {$status})."
+                : "Zoom {$operation} isteği sırasında bağlantı hatası oluştu.",
+            status: $status,
+            transient: $transient || $status === 429 || ($status !== null && $status >= 500),
+        );
     }
 
     public static function invalidResponse(string $operation): self
@@ -48,6 +65,6 @@ final class ZoomException extends RuntimeException
      */
     public function isTransient(): bool
     {
-        return $this->status === null || $this->status === 429 || $this->status >= 500;
+        return $this->transient || $this->status === 429 || ($this->status !== null && $this->status >= 500);
     }
 }

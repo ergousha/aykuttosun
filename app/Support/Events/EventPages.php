@@ -18,6 +18,7 @@ use App\Models\Member;
 use App\Support\Site\PageMeta;
 use App\Support\Site\SiteShell;
 use App\Support\Site\StructuredData;
+use App\Support\Zoom\ZoomConfig;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 
@@ -47,6 +48,7 @@ final readonly class EventPages
         private Settings $settings,
         private SiteShell $shell,
         private StructuredData $schema,
+        private ZoomConfig $zoomConfig,
     ) {}
 
     public function index(): View
@@ -101,6 +103,7 @@ final readonly class EventPages
             'member' => null,
             'events' => [],
             'registrations' => [],
+            'joinWindowMinutes' => $this->zoomConfig->joinWindowMinutes(),
             'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
         ]);
     }
@@ -118,6 +121,7 @@ final readonly class EventPages
             'member' => $member,
             'events' => [],
             'registrations' => [],
+            'joinWindowMinutes' => $this->zoomConfig->joinWindowMinutes(),
             'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
         ]);
     }
@@ -139,6 +143,7 @@ final readonly class EventPages
             'member' => $member,
             'events' => $events,
             'registrations' => $registrations,
+            'joinWindowMinutes' => $this->zoomConfig->joinWindowMinutes(),
             'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
         ]);
     }
@@ -159,6 +164,7 @@ final readonly class EventPages
             'event' => $view,
             'member' => $member,
             'registration' => $registration,
+            'joinWindowMinutes' => $this->zoomConfig->joinWindowMinutes(),
             'descriptionHtml' => new BlockRenderer()->render($view->description),
         ]);
     }

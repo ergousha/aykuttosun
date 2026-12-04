@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Domain\Events\ApprovalMode;
 use App\Domain\Events\EventMedium;
 use App\Domain\Publishing\ContentStatus;
+use App\Domain\Zoom\ZoomMode;
 use App\Models\Event;
 use App\Models\TalkSeries;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -119,5 +120,16 @@ class EventFactory extends Factory
     public function forSeries(TalkSeries $series): static
     {
         return $this->state(fn (): array => ['talk_series_id' => $series->id, 'title' => $series->title]);
+    }
+
+    public function apiEmbedded(string $externalId = '81234567890'): static
+    {
+        return $this->state(fn (): array => [
+            'medium' => EventMedium::Zoom,
+            'zoom_mode' => ZoomMode::ApiEmbedded,
+            'zoom_external_id' => $externalId,
+            'zoom_meeting_id' => $externalId,
+            'zoom_settings_synced_at' => Carbon::now()->toImmutable(),
+        ]);
     }
 }

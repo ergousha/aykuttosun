@@ -10,6 +10,8 @@ use App\Domain\Events\RegistrationSource;
 use App\Domain\Events\RegistrationStatus;
 use App\Domain\Publishing\ContentStatus;
 use App\Domain\Settings\Settings;
+use App\Domain\Zoom\ZoomMode;
+use App\Domain\Zoom\ZoomSettings;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\Member;
@@ -49,6 +51,38 @@ final class EtkinlikSeeder extends ScenarioSeeder
         app(ModuleSeeder::class)->run(app(Settings::class), app(ConsentRecorder::class));
         Page::query()->where('slug', 'aydinlatma-metni')->update(['status' => ContentStatus::Published->value, 'published_at' => Carbon::now()->subDay()]);
 
+        $memberParam = $this->parameters['uye'] ?? null;
+        $seededMember = null;
+
+        if (is_array($memberParam)) {
+            $verified = ($memberParam['dogrulanmis'] ?? true) === true;
+            $seededMember = Member::factory()->create([
+                'full_name' => is_string($memberParam['ad'] ?? null) ? $memberParam['ad'] : 'Ayşe Yılmaz',
+                'email' => is_string($memberParam['eposta'] ?? null) ? $memberParam['eposta'] : 'uye@ornek.test',
+                'password' => 'Guvenli-Uye-Parola-2026!',
+                'city' => 'Konya',
+                'email_verified_at' => $verified ? Carbon::now() : null,
+            ]);
+            $this->remember('uye', [
+                'id' => $seededMember->id,
+                'ad' => $seededMember->full_name,
+                'eposta' => $seededMember->email,
+                'parola' => 'Guvenli-Uye-Parola-2026!',
+            ]);
+        }
+
+        if (($this->parameters['zoom_etkin'] ?? false) === true) {
+            $settings = app(Settings::class);
+            $settings->set(ZoomSettings::ENABLED, true);
+            $settings->set(ZoomSettings::ACCOUNT_ID, 'senaryo-acc', encrypted: true);
+            $settings->set(ZoomSettings::CLIENT_ID, 'senaryo-cli', encrypted: true);
+            $settings->set(ZoomSettings::CLIENT_SECRET, 'senaryo-sec', encrypted: true);
+            $settings->set(ZoomSettings::HOST_USER_ID, 'me');
+            $settings->set(ZoomSettings::SDK_CLIENT_ID, 'senaryo-sdk-id', encrypted: true);
+            $settings->set(ZoomSettings::SDK_CLIENT_SECRET, 'senaryo-sdk-sec', encrypted: true);
+            $settings->set(ZoomSettings::JOIN_WINDOW_MINUTES, 15);
+        }
+
         $events = [];
         $list = $this->parameters['etkinlikler'] ?? [];
 
@@ -57,7 +91,7 @@ final class EtkinlikSeeder extends ScenarioSeeder
                 continue;
             }
 
-            $event = $this->event($item);
+            $event = $this->event($item, $seededMember);
             $key = is_string($item['anahtar'] ?? null) ? $item['anahtar'] : 'etkinlik'.$index;
             $events[$key] = [
                 'id' => $event->id,
@@ -79,38 +113,24 @@ final class EtkinlikSeeder extends ScenarioSeeder
                 new PanelUserSeeder()->withParameters(['email' => $role.'@ornek.test', 'role' => $role])->run();
             }
         }
-
-        $memberParam = $this->parameters['uye'] ?? null;
-
-        if (is_array($memberParam)) {
-            $verified = ($memberParam['dogrulanmis'] ?? true) === true;
-            $member = Member::factory()->create([
-                'full_name' => is_string($memberParam['ad'] ?? null) ? $memberParam['ad'] : 'Ayşe Yılmaz',
-                'email' => is_string($memberParam['eposta'] ?? null) ? $memberParam['eposta'] : 'uye@ornek.test',
-                'password' => 'Guvenli-Uye-Parola-2026!',
-                'city' => 'Konya',
-                'email_verified_at' => $verified ? Carbon::now() : null,
-            ]);
-            $this->remember('uye', [
-                'id' => $member->id,
-                'ad' => $member->full_name,
-                'eposta' => $member->email,
-                'parola' => 'Guvenli-Uye-Parola-2026!',
-            ]);
-        }
     }
 
     /**
      * @param  array<mixed>  $item
      */
-    private function event(array $item): Event
+    private function event(array $item, ?Member $seededMember = null): Event
     {
         $medium = match ($item['mecra'] ?? 'zoom') {
             'youtube' => EventMedium::YouTube,
             'yuz-yuze' => EventMedium::InPerson,
             default => EventMedium::Zoom,
         };
-        $start = Carbon::now()->addDays(is_int($item['gun'] ?? null) ? $item['gun'] : 7)->setTime(19, 0)->toImmutable();
+        $start = is_int($item['dakika'] ?? null)
+            ? Carbon::now()->addMinutes($item['dakika'])->toImmutable()
+            : Carbon::now()->addDays(is_int($item['gun'] ?? null) ? $item['gun'] : 7)->setTime(19, 0)->toImmutable();
+        $zoomMode = ($item['zoom_modu'] ?? 'manual_shared') === 'api_embedded'
+            ? ZoomMode::ApiEmbedded
+            : ZoomMode::ManualShared;
 
         $event = Event::query()->create([
             'title' => is_string($item['baslik'] ?? null) ? $item['baslik'] : 'Kelâm-ı Kadîm Dersi',
@@ -129,10 +149,31 @@ final class EtkinlikSeeder extends ScenarioSeeder
             'zoom_url' => $medium === EventMedium::Zoom ? self::ZOOM_URL : null,
             'zoom_meeting_id' => $medium === EventMedium::Zoom ? self::ZOOM_MEETING_ID : null,
             'zoom_passcode' => $medium === EventMedium::Zoom ? self::ZOOM_PASSCODE : null,
+            'zoom_mode' => $medium === EventMedium::Zoom ? $zoomMode : ZoomMode::ManualShared,
+            'zoom_external_id' => $medium === EventMedium::Zoom && $zoomMode === ZoomMode::ApiEmbedded ? '89990001112' : null,
+            'zoom_settings_synced_at' => $medium === EventMedium::Zoom && $zoomMode === ZoomMode::ApiEmbedded ? Carbon::now()->toImmutable() : null,
             'joining_note' => 'Derse beş dakika önce giriş yapınız.',
             'status' => ContentStatus::Published,
             'published_at' => Carbon::now()->subDay(),
         ]);
+
+        if ($seededMember instanceof Member && ($item['uye_onayli'] ?? false) === true) {
+            $memberRegistration = new EventRegistration([
+                'event_id' => $event->id,
+                'member_id' => $seededMember->id,
+                'full_name' => $seededMember->full_name,
+                'email' => $seededMember->email,
+                'city' => $seededMember->city,
+                'status' => RegistrationStatus::Pending,
+                'source' => RegistrationSource::Form,
+            ]);
+            app(ConsentRecorder::class)->record($memberRegistration);
+            $memberRegistration->save();
+
+            EventEmailDispatcher::withoutAutoDispatch(static function () use ($memberRegistration): void {
+                app(RegistrationApprover::class)->approve($memberRegistration);
+            });
+        }
 
         $phone = 1;
         $approved = is_int($item['onayli'] ?? null) ? $item['onayli'] : 0;

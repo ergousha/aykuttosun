@@ -15,6 +15,7 @@ use App\Domain\Events\RegistrationStatus;
 use App\Domain\Events\ZoomAccess;
 use App\Domain\Publishing\ContentStatus;
 use App\Domain\Text\ExcerptGenerator;
+use App\Domain\Zoom\ZoomMode;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasMedia;
 use App\Models\Concerns\HasPublication;
@@ -73,6 +74,9 @@ use Illuminate\Validation\ValidationException;
  * @property string|null $zoom_url
  * @property string|null $zoom_meeting_id
  * @property string|null $zoom_passcode
+ * @property ZoomMode $zoom_mode
+ * @property string|null $zoom_external_id
+ * @property CarbonImmutable|null $zoom_settings_synced_at
  * @property string|null $joining_note
  * @property CarbonImmutable|null $cancelled_at
  * @property string|null $cancellation_note
@@ -91,6 +95,7 @@ use Illuminate\Validation\ValidationException;
     'title', 'summary', 'description', 'talk_series_id', 'copied_from_id', 'medium', 'location', 'public_url',
     'starts_at', 'ends_at', 'registration_required', 'registration_opens_at', 'registration_closes_at',
     'approval_mode', 'note_required', 'offers_continuation', 'zoom_url', 'zoom_meeting_id', 'zoom_passcode',
+    'zoom_mode', 'zoom_external_id', 'zoom_settings_synced_at',
     'joining_note', 'cancelled_at', 'cancellation_note', 'slug', 'status', 'published_at', 'sort_order',
 ])]
 #[Hidden(self::PRIVATE_ATTRIBUTES)]
@@ -124,6 +129,7 @@ class Event extends Model implements ShowcaseContent
         'registration_required' => false,
         'note_required' => false,
         'offers_continuation' => false,
+        'zoom_mode' => 'manual_shared',
     ];
 
     protected function blockContentAttribute(): string
@@ -242,6 +248,11 @@ class Event extends Model implements ShowcaseContent
         return $this->cancelled_at !== null;
     }
 
+    public function isApiEmbeddedZoom(): bool
+    {
+        return $this->medium === EventMedium::Zoom && $this->zoom_mode === ZoomMode::ApiEmbedded;
+    }
+
     public function timeLabel(?string $timezone = null): EventTimeLabel
     {
         $timezone ??= config('app.display_timezone', 'Europe/Istanbul');
@@ -312,6 +323,14 @@ class Event extends Model implements ShowcaseContent
     public function emailDeliveries(): HasMany
     {
         return $this->hasMany(EmailDelivery::class);
+    }
+
+    /**
+     * @return HasMany<EventJoinPass, $this>
+     */
+    public function joinPasses(): HasMany
+    {
+        return $this->hasMany(EventJoinPass::class);
     }
 
     /**
@@ -451,6 +470,8 @@ class Event extends Model implements ShowcaseContent
             'zoom_url' => 'encrypted',
             'zoom_meeting_id' => 'encrypted',
             'zoom_passcode' => 'encrypted',
+            'zoom_mode' => ZoomMode::class,
+            'zoom_settings_synced_at' => 'immutable_datetime',
         ];
     }
 
@@ -459,7 +480,7 @@ class Event extends Model implements ShowcaseContent
      */
     private function applyMediumRules(): void
     {
-        foreach (['summary', 'location', 'public_url', 'zoom_url', 'zoom_meeting_id', 'zoom_passcode', 'joining_note', 'cancellation_note'] as $field) {
+        foreach (['summary', 'location', 'public_url', 'zoom_url', 'zoom_meeting_id', 'zoom_passcode', 'zoom_external_id', 'joining_note', 'cancellation_note'] as $field) {
             $value = $this->getAttribute($field);
             $value = is_string($value) ? trim($value) : $value;
             $this->setAttribute($field, $value === '' ? null : $value);
@@ -468,11 +489,13 @@ class Event extends Model implements ShowcaseContent
         $this->registration_required = $this->medium->registrationRule()->resolve((bool) $this->registration_required);
 
         if (! $this->medium->hasPrivateJoinDetails()) {
-            foreach (['zoom_url', 'zoom_meeting_id', 'zoom_passcode'] as $field) {
+            foreach (['zoom_url', 'zoom_meeting_id', 'zoom_passcode', 'zoom_external_id', 'zoom_settings_synced_at'] as $field) {
                 if ($this->getAttribute($field) !== null) {
                     $this->setAttribute($field, null);
                 }
             }
+
+            $this->zoom_mode = ZoomMode::ManualShared;
         }
 
         if (! $this->medium->allowsPublicUrl()) {

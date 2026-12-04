@@ -11,6 +11,7 @@ use App\Filament\Pages\Backups;
 use App\Filament\Pages\EventSettingsPage;
 use App\Filament\Pages\SiteSettings;
 use App\Filament\Pages\Trash;
+use App\Filament\Pages\ZoomSettingsPage;
 use App\Filament\Resources\AuditLogs\Pages\ListAuditLogs;
 use App\Filament\Resources\ConsentTexts\Pages\CreateConsentText;
 use App\Filament\Resources\ContactChannels\Pages\CreateContactChannel;
@@ -60,6 +61,7 @@ test('editör yalnızca Admin erişimli tüm URL adreslerinden 403 alır', funct
         '/panel/iletisim-kanallari/create',
         "/panel/iletisim-kanallari/{$channel->id}/edit",
         '/panel/ayarlar',
+        '/panel/zoom-ayarlari',
         '/panel/yedekler',
         $backupUrl,
         '/panel/onay-metinleri/create',
@@ -89,6 +91,7 @@ test('editör yalnızca Admin erişimli Livewire sayfalarını ve kaynaklarını
     Livewire::test(CreateContactChannel::class)->assertForbidden();
     Livewire::test(EditContactChannel::class, ['record' => $channel->getRouteKey()])->assertForbidden();
     Livewire::test(SiteSettings::class)->assertForbidden();
+    Livewire::test(ZoomSettingsPage::class)->assertForbidden();
     Livewire::test(Backups::class)->assertForbidden();
     Livewire::test(CreateConsentText::class)->assertForbidden();
 })->group('TG-TST-10', 'TG-APP-01');

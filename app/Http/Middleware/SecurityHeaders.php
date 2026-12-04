@@ -62,7 +62,10 @@ final readonly class SecurityHeaders
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $headers->set('X-Frame-Options', $isPreview ? 'SAMEORIGIN' : 'DENY');
         $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
-        $headers->set('Permissions-Policy', $this->string('security.permissions_policy'));
+
+        if (! $headers->has('Permissions-Policy')) {
+            $headers->set('Permissions-Policy', $this->string('security.permissions_policy'));
+        }
 
         if ($request->isSecure()) {
             $headers->set('Strict-Transport-Security', $this->hsts());

@@ -10,6 +10,7 @@ use App\Support\Events\ConsentNotice;
 use App\Support\Events\EventCatalog;
 use App\Support\Http\Turnstile;
 use App\Support\Site\PageMeta;
+use App\Support\Zoom\ZoomConfig;
 use Illuminate\Contracts\View\View;
 
 /**
@@ -17,7 +18,10 @@ use Illuminate\Contracts\View\View;
  */
 final readonly class MemberPages
 {
-    public function __construct(private EventCatalog $events) {}
+    public function __construct(
+        private EventCatalog $events,
+        private ZoomConfig $zoomConfig,
+    ) {}
 
     public function register(?ConsentNotice $notice, Turnstile $turnstile): View
     {
@@ -114,6 +118,7 @@ final readonly class MemberPages
             'freshRecoveryCodes' => $freshRecoveryCodes,
             'remainingRecoveryCount' => count($member->recoveryCodes()),
             'registrations' => $this->events->registrationsForMember($member),
+            'joinWindowMinutes' => $this->zoomConfig->joinWindowMinutes(),
         ]);
     }
 

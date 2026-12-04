@@ -6,14 +6,26 @@
 --}}
 @php
     use App\Domain\Events\EventMedium;
+    use App\Domain\Events\EventSchedule;
     use App\Domain\Events\RegistrationClosure;
     use App\Domain\Events\RegistrationStatus;
     use App\Domain\Site\SiteIcon;
+    use App\Domain\Zoom\ZoomJoinWindow;
     use App\Http\Controllers\Site\TevhidhaneRegistrationController;
     use App\Http\Requests\TevhidhaneApplyRequest;
+    use Illuminate\Support\Carbon;
 
     $basari = session(TevhidhaneRegistrationController::SUCCESS_FLASH);
     $bilgi = session(TevhidhaneRegistrationController::NOTICE_FLASH);
+    $joinWindowMinutes ??= ZoomJoinWindow::DEFAULT_MINUTES;
+    $eventSchedule = new EventSchedule($event->startsAt, $event->endsAt);
+    $joinState =
+        $registration !== null &&
+        $registration->status === RegistrationStatus::Approved &&
+        $event->medium === EventMedium::Zoom
+            ? ZoomJoinWindow::state($eventSchedule, $event->cancelled, $joinWindowMinutes, Carbon::now())
+            : null;
+    $joinOpensAt = ZoomJoinWindow::opensAt($eventSchedule, $joinWindowMinutes);
     $closedMessage =
         $event->closure !== null &&
         !in_array($event->closure, [RegistrationClosure::NotRequired, RegistrationClosure::Cancelled], true)
@@ -107,8 +119,23 @@
                                 $registration->status === RegistrationStatus::Cancelled,
                         ])>{{ $registration->status->memberBadgeLabel() }}</span>
                         @if ($registration->status === RegistrationStatus::Approved)
-                            <p class="muted">Başvurunuz onaylandı. Katılım bilgilendirmesi ve hatırlatma e-postası
-                                kayıtlı e-posta adresinize iletilir.</p>
+                            @if ($joinState === ZoomJoinWindow::STATE_OPEN)
+                                <p class="muted">Toplantı odası açılmıştır. Aşağıdaki butonla doğrudan site içinden
+                                    katılabilirsiniz.</p>
+                                <div class="listen mt-sm">
+                                    <a class="btn btn-gold" href="{{ $event->path }}/katil"
+                                        data-test="tevhidhane-katil">@include('site.partials.icon', ['icon' => SiteIcon::Play])Katıl</a>
+                                </div>
+                            @elseif ($joinState === ZoomJoinWindow::STATE_EARLY)
+                                <p class="muted" data-test="tevhidhane-katil-bekleme"
+                                    data-opens-at="{{ $joinOpensAt->toIso8601String() }}">Başvurunuz onaylandı. Katıl
+                                    butonu etkinlikten {{ $joinWindowMinutes }} dakika önce açılacaktır
+                                    ({{ $joinOpensAt->setTimezone($event->time->startsAt->getTimezone())->format('d.m.Y H:i') }}).
+                                </p>
+                            @else
+                                <p class="muted">Başvurunuz onaylandı. Katılım bilgilendirmesi ve hatırlatma e-postası
+                                    kayıtlı e-posta adresinize iletilir.</p>
+                            @endif
                         @elseif ($registration->status === RegistrationStatus::Pending)
                             <p class="muted">Başvurunuz alındı ve inceleniyor. Onaylandığında e-posta ile
                                 bilgilendirileceksiniz.</p>

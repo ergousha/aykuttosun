@@ -9,15 +9,14 @@ use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Katılım talebinin (başvurunun) beş durumu (TG-APP-16, İG §4.7.3). Geçişler RegistrationStateMachine'dedir;
- * Onaylandı'ya geçiş YALNIZCA App\Support\Events\CapacityGuard ile yapılır (kontenjan, satır kilidi).
+ * Katılım talebinin (başvurunun) dört durumu (#65, TG-APP-16): Onay Bekliyor, Onaylandı, Reddedildi, İptal Edildi.
+ * Geçişler RegistrationStateMachine'dedir. Kontenjan ve yedek liste kaldırılmıştır.
  */
 enum RegistrationStatus: string implements HasColor, HasIcon, HasLabel
 {
     case Pending = 'pending';
     case Approved = 'approved';
     case Rejected = 'rejected';
-    case Waitlisted = 'waitlisted';
     case Cancelled = 'cancelled';
 
     public function getLabel(): string
@@ -26,8 +25,20 @@ enum RegistrationStatus: string implements HasColor, HasIcon, HasLabel
             self::Pending => 'Onay Bekliyor',
             self::Approved => 'Onaylandı',
             self::Rejected => 'Reddedildi',
-            self::Waitlisted => 'Yedek Liste',
             self::Cancelled => 'İptal Edildi',
+        };
+    }
+
+    /**
+     * Tevhidhâne sayfasında üyeye gösterilen canlı durum etiketi (#65).
+     */
+    public function memberBadgeLabel(): string
+    {
+        return match ($this) {
+            self::Pending => 'Başvurunuz inceleniyor',
+            self::Approved => 'Onaylandı',
+            self::Rejected => 'Reddedildi',
+            self::Cancelled => 'İptal',
         };
     }
 
@@ -37,7 +48,6 @@ enum RegistrationStatus: string implements HasColor, HasIcon, HasLabel
             self::Pending => 'warning',
             self::Approved => 'success',
             self::Rejected => 'danger',
-            self::Waitlisted => 'info',
             self::Cancelled => 'gray',
         };
     }
@@ -48,25 +58,16 @@ enum RegistrationStatus: string implements HasColor, HasIcon, HasLabel
             self::Pending => 'heroicon-o-clock',
             self::Approved => 'heroicon-o-check-circle',
             self::Rejected => 'heroicon-o-x-circle',
-            self::Waitlisted => 'heroicon-o-queue-list',
             self::Cancelled => 'heroicon-o-no-symbol',
         };
     }
 
     /**
-     * Kontenjandan yer tutan durum.
-     */
-    public function occupiesSeat(): bool
-    {
-        return $this === self::Approved;
-    }
-
-    /**
-     * Kişinin etkinliğe hâlâ ilgisi süren durumlar (karar bekleyen, onaylı, yedek).
+     * Kişinin etkinliğe hâlâ ilgisi süren durumlar (onay bekleyen, onaylı).
      */
     public function isActive(): bool
     {
-        return in_array($this, [self::Pending, self::Approved, self::Waitlisted], true);
+        return in_array($this, [self::Pending, self::Approved], true);
     }
 
     /**

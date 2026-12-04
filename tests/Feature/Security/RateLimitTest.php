@@ -72,7 +72,7 @@ test('katılım ve arama rotaları StrictThrottle kullanır; Laravel throttle\'�
     expect($middleware)->toContain(StrictThrottle::class.':'.$name)
         ->and(array_filter($middleware, static fn (mixed $item): bool => is_string($item) && str_starts_with($item, 'throttle:')))->toBe([]);
 })->with([
-    ['site.etkinlik.katilim.gonder', 'katilim'],
+    ['site.etkinlikler.tevhidhane.basvur', 'katilim'],
     ['site.arama', 'arama'],
 ])->group('TG-SEC-10', 'TG-TST-10');
 

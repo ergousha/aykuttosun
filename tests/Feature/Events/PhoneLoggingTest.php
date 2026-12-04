@@ -38,10 +38,10 @@ test('gerçek günlük dosyasında ileti, bağlam ve istisna içindeki numaralar
 
     try {
         $event = Event::factory()->published()->create();
-        EventRegistration::query()->create(['event_id' => $event->id, 'full_name' => 'Ayşe Yılmaz', 'phone_e164' => '+905550000001']);
+        EventRegistration::query()->create(['event_id' => $event->id, 'full_name' => 'Ayşe Yılmaz', 'email' => 'ayse@ornek.test', 'phone_e164' => '+905550000001']);
 
         try {
-            EventRegistration::query()->create(['event_id' => $event->id, 'full_name' => 'Ayşe Yılmaz', 'phone_e164' => '0555 000 00 01']);
+            EventRegistration::query()->create(['event_id' => $event->id, 'full_name' => 'Ayşe Yılmaz', 'email' => 'ayse@ornek.test', 'phone_e164' => '0555 000 00 01']);
         } catch (Throwable $duplicate) {
             Log::channel('maske_testi')->error('Mükerrer başvuru', ['exception' => $duplicate]);
         }

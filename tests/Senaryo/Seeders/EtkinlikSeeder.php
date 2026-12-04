@@ -12,9 +12,11 @@ use App\Domain\Publishing\ContentStatus;
 use App\Domain\Settings\Settings;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\Member;
 use App\Models\Page;
-use App\Support\Events\CapacityGuard;
 use App\Support\Events\ConsentRecorder;
+use App\Support\Events\EventEmailDispatcher;
+use App\Support\Events\RegistrationApprover;
 use Database\Seeders\Modules\EtkinlikSeeder as ModuleSeeder;
 use Database\Seeders\Modules\SiteShellSeeder;
 use Illuminate\Support\Carbon;
@@ -77,6 +79,25 @@ final class EtkinlikSeeder extends ScenarioSeeder
                 new PanelUserSeeder()->withParameters(['email' => $role.'@ornek.test', 'role' => $role])->run();
             }
         }
+
+        $memberParam = $this->parameters['uye'] ?? null;
+
+        if (is_array($memberParam)) {
+            $verified = ($memberParam['dogrulanmis'] ?? true) === true;
+            $member = Member::factory()->create([
+                'full_name' => is_string($memberParam['ad'] ?? null) ? $memberParam['ad'] : 'Ayşe Yılmaz',
+                'email' => is_string($memberParam['eposta'] ?? null) ? $memberParam['eposta'] : 'uye@ornek.test',
+                'password' => 'Guvenli-Uye-Parola-2026!',
+                'city' => 'Konya',
+                'email_verified_at' => $verified ? Carbon::now() : null,
+            ]);
+            $this->remember('uye', [
+                'id' => $member->id,
+                'ad' => $member->full_name,
+                'eposta' => $member->email,
+                'parola' => 'Guvenli-Uye-Parola-2026!',
+            ]);
+        }
     }
 
     /**
@@ -102,7 +123,6 @@ final class EtkinlikSeeder extends ScenarioSeeder
             'ends_at' => $start->addMinutes(90),
             'registration_required' => $medium !== EventMedium::YouTube,
             'registration_closes_at' => ($item['son_basvuru_gecti'] ?? false) === true ? Carbon::now()->subHour()->toImmutable() : null,
-            'capacity' => is_int($item['kontenjan'] ?? null) ? $item['kontenjan'] : null,
             'approval_mode' => ($item['otomatik'] ?? false) === true ? ApprovalMode::Automatic : ApprovalMode::Manual,
             'note_required' => ($item['not_zorunlu'] ?? false) === true,
             'offers_continuation' => ($item['devam'] ?? false) === true,
@@ -122,6 +142,7 @@ final class EtkinlikSeeder extends ScenarioSeeder
             $registration = new EventRegistration([
                 'event_id' => $event->id,
                 'full_name' => self::NAMES[($phone - 1) % count(self::NAMES)],
+                'email' => 'senaryo'.$phone.'@ornek.test',
                 'phone_e164' => '+90555000000'.$phone,
                 'status' => RegistrationStatus::Pending,
                 'source' => RegistrationSource::Form,
@@ -132,7 +153,9 @@ final class EtkinlikSeeder extends ScenarioSeeder
             $registration->save();
 
             if ($i < $approved) {
-                app(CapacityGuard::class)->approve($registration);
+                EventEmailDispatcher::withoutAutoDispatch(static function () use ($registration): void {
+                    app(RegistrationApprover::class)->approve($registration);
+                });
             }
         }
 

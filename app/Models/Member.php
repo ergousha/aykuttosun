@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Domain\Events\PhoneNumber;
+use App\Domain\Events\RegistrationStatus;
 use App\Domain\Members\InvalidMemberEmail;
 use App\Domain\Members\MemberEmail;
 use App\Domain\Members\MemberStatus;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -49,6 +51,7 @@ use SensitiveParameter;
  * @property Carbon|null $anonymized_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property int|null $approved_registrations_count withApprovedCount() ile
  * @property-read ConsentText|null $consentText
  */
 #[Fillable(['full_name', 'email', 'password', 'city', 'phone_e164', 'is_active', 'blocked_at', 'block_reason'])]
@@ -96,6 +99,22 @@ class Member extends Authenticatable implements MustVerifyEmail
     public function consentText(): BelongsTo
     {
         return $this->belongsTo(ConsentText::class, 'consent_version', 'version');
+    }
+
+    /**
+     * @return HasMany<EventRegistration, $this>
+     */
+    public function registrations(): HasMany
+    {
+        return $this->hasMany(EventRegistration::class, 'member_id');
+    }
+
+    /**
+     * @return HasMany<EmailDelivery, $this>
+     */
+    public function emailDeliveries(): HasMany
+    {
+        return $this->hasMany(EmailDelivery::class, 'member_id');
     }
 
     public function hasMfaEnabled(): bool
@@ -197,6 +216,19 @@ class Member extends Authenticatable implements MustVerifyEmail
     protected function anonymized(Builder $query): void
     {
         $query->whereNotNull($this->qualifyColumn('anonymized_at'));
+    }
+
+    /**
+     * Üyenin onaylandığı etkinlik sayısını approved_registrations_count olarak yükler (müdavim tanıma, #65).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function withApprovedCount(Builder $query): void
+    {
+        $query->withCount(['registrations as approved_registrations_count' => static function (Builder $registrations): void {
+            $registrations->where('status', RegistrationStatus::Approved->value);
+        }]);
     }
 
     /**

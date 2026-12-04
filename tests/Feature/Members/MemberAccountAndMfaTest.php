@@ -125,7 +125,7 @@ test('üye /hesabim üzerinden isteğe bağlı TOTP MFA kurabilir, girişte kull
     $this->assertGuest('member');
 
     $this->post('/giris/dogrulama', ['kod' => Totp::codeAt((string) $secret, now()->getTimestamp())])
-        ->assertRedirect('/hesabim');
+        ->assertRedirect('/etkinlikler/tevhidhane');
     $this->assertAuthenticatedAs($member, 'member');
 
     // 5. Kurtarma kodu tek kullanımlıktır
@@ -135,7 +135,7 @@ test('üye /hesabim üzerinden isteğe bağlı TOTP MFA kurabilir, girişte kull
 
     $usedRecovery = $recoveryCodes[0];
     $this->post('/giris/dogrulama', ['kod' => $usedRecovery])
-        ->assertRedirect('/hesabim')
+        ->assertRedirect('/etkinlikler/tevhidhane')
         ->assertSessionHas('uyelik.bilgi');
 
     expect($member->fresh()->recoveryCodes())->toHaveCount(7)
@@ -150,7 +150,7 @@ test('üye /hesabim üzerinden isteğe bağlı TOTP MFA kurabilir, girişte kull
 
     // 6. Yeniden giriş yapıp kurtarma kodlarını yenile ve MFA'yı kapat
     $this->post('/giris/dogrulama', ['kod' => Totp::codeAt((string) $secret, now()->getTimestamp())])
-        ->assertRedirect('/hesabim');
+        ->assertRedirect('/etkinlikler/tevhidhane');
 
     $this->post('/hesabim/mfa/kurtarma-kodlari', ['mevcut_parola' => 'Mfa-Guvenli-Parola-2026!'])
         ->assertRedirect('/hesabim#guvenlik-mfa')
@@ -164,7 +164,7 @@ test('üye /hesabim üzerinden isteğe bağlı TOTP MFA kurabilir, girişte kull
     // MFA kapandıktan sonra standart giriş çalışır
     $this->post('/cikis');
     $this->post('/giris', ['eposta' => 'mfa@ornek.test', 'parola' => 'Mfa-Guvenli-Parola-2026!'])
-        ->assertRedirect('/hesabim');
+        ->assertRedirect('/etkinlikler/tevhidhane');
     $this->assertAuthenticatedAs($member, 'member');
 })->group('TG-SEC-05', 'TG-SEC-09');
 

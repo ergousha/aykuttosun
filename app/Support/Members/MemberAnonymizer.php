@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Members;
 
 use App\Events\MemberAnonymized;
+use App\Models\EmailDelivery;
+use App\Models\EventRegistration;
 use App\Models\Member;
 use App\Support\Auth\SessionTerminator;
 use Carbon\CarbonImmutable;
@@ -14,8 +16,10 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * Site üyesinin kişisel verilerini kalıcı olarak anonimleştirir (KVKK hakkı, TG-SEC-15, #64):
+ * Site üyesinin kişisel verilerini kalıcı olarak anonimleştirir (KVKK hakkı, TG-SEC-15, #64, #65):
  * - Ad soyad, e-posta, şehir, telefon, MFA gizli anahtarı ve kurtarma kodları silinir.
+ * - Üyeye bağlı etkinlik başvurularındaki kişisel veriler anonimleştirilir (sayısal özet kalır).
+ * - email_deliveries satırlarındaki hassas bağlar (member_id, event_registration_id, error_summary) temizlenir.
  * - Parola rastgele değere çekilir, hesap pasifleştirilir, tüm açık oturumlar ve parola sıfırlama
  *   belirteçleri temizlenir.
  * - Tekrar çağrılması zararsızdır; ardından MemberAnonymized olayı yayınlanır.
@@ -36,6 +40,38 @@ final readonly class MemberAnonymizer
             if (is_string($oldEmail) && $oldEmail !== '') {
                 $this->db->table('member_password_reset_tokens')->where('email', $oldEmail)->delete();
             }
+
+            $registrationIds = EventRegistration::query()
+                ->where('member_id', $member->id)
+                ->pluck('id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all();
+
+            if ($registrationIds !== []) {
+                EventRegistration::query()->whereKey($registrationIds)->update([
+                    'full_name' => null,
+                    'phone_e164' => null,
+                    'email' => null,
+                    'city' => null,
+                    'note' => null,
+                    'decision_note' => null,
+                    'anonymized_at' => $at,
+                ]);
+            }
+
+            EmailDelivery::query()
+                ->where(static function ($query) use ($member, $registrationIds): void {
+                    $query->where('member_id', $member->id);
+
+                    if ($registrationIds !== []) {
+                        $query->orWhereIn('event_registration_id', $registrationIds);
+                    }
+                })
+                ->update([
+                    'member_id' => null,
+                    'event_registration_id' => null,
+                    'error_summary' => null,
+                ]);
 
             $member->forceFill([
                 'full_name' => null,

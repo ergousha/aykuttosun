@@ -6,14 +6,14 @@ namespace App\Filament\Resources\EventRegistrations;
 
 use App\Domain\Audit\AuditAction;
 use App\Domain\Audit\AuditLogger;
-use App\Domain\Events\ApprovalOutcome;
 use App\Domain\Events\RegistrationStateMachine;
 use App\Domain\Events\RegistrationStatus;
+use App\Models\BlockedEmail;
 use App\Models\BlockedNumber;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\User;
-use App\Support\Events\CapacityGuard;
+use App\Support\Events\RegistrationApprover;
 use App\Support\Events\RegistrationExport;
 use App\Support\Events\RegistrationTransfer;
 use Filament\Actions\Action;
@@ -28,18 +28,13 @@ use Filament\Tables\Contracts\HasTable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
+use LogicException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Başvuru işlemleri (İG §4.7.3, TG-APP-16; docs/kararlar.md K-D1-06, K-D1-07). Hem etkinliğin "Başvurular" ilişki
- * yöneticisinde hem genel Başvurular listesinde kullanılır.
- *
- * - Onay YALNIZCA CapacityGuard ile (işlem + etkinlik satırı kilidi): tekli "Onayla" ve toplu "Seçilenleri Onayla"
- *   başvuru sırasıyla onaylar, yer bitince kalanları Yedek Liste'ye alır ve sonucu sayılarla bildirir.
- * - Diğer durumlar (Reddet, Yedek listeye al, İptal et, Beklemeye al) RegistrationStateMachine'in izin verdiği
- *   geçişlerde görünür.
- * - Aktar: başka bir etkinliğe (RegistrationTransfer). Dışa aktar: CSV/XLSX (RegistrationExport; denetim kaydı).
- * Her işlem policy'den geçer (EventRegistrationPolicy); anonim başvuru düzenlenmez.
+ * Başvuru işlemleri (#65, TG-APP-16): dört durumlu sadeleştirilmiş iş akışı (Onay Bekliyor, Onaylandı, Reddedildi,
+ * İptal Edildi), tekli/toplu onay (RegistrationApprover → otomatik onay e-postası), aktarma, e-posta engelleme ve
+ * CSV/XLSX dışa aktarma.
  */
 final class RegistrationActions
 {
@@ -53,13 +48,13 @@ final class RegistrationActions
             ->extraAttributes(['data-test' => 'basvuru-onayla'])
             ->action(static function (EventRegistration $record): void {
                 abort_unless(self::canChange($record), 403);
-                $outcome = app(CapacityGuard::class)->approve($record, self::user());
+                $approved = app(RegistrationApprover::class)->approve($record, self::user());
 
-                match ($outcome) {
-                    ApprovalOutcome::Approved => Notification::make()->success()->title('Başvuru onaylandı')->send(),
-                    ApprovalOutcome::Waitlisted => Notification::make()->warning()->title('Kontenjan dolu: başvuru yedek listeye alındı')->send(),
-                    ApprovalOutcome::Unchanged => Notification::make()->info()->title('Başvurunun durumu değişmedi')->send(),
-                };
+                if ($approved) {
+                    Notification::make()->success()->title('Başvuru onaylandı')->send();
+                } else {
+                    Notification::make()->info()->title('Başvurunun durumu değişmedi')->send();
+                }
             });
     }
 
@@ -70,10 +65,9 @@ final class RegistrationActions
     {
         [$name, $label, $icon, $color] = match ($to) {
             RegistrationStatus::Rejected => ['reddet', 'Reddet', Heroicon::OutlinedXCircle, 'danger'],
-            RegistrationStatus::Waitlisted => ['yedege-al', 'Yedek listeye al', Heroicon::OutlinedQueueList, 'info'],
             RegistrationStatus::Cancelled => ['iptal-et', 'İptal et', Heroicon::OutlinedNoSymbol, 'gray'],
             RegistrationStatus::Pending => ['beklemeye-al', 'Beklemeye al', Heroicon::OutlinedClock, 'warning'],
-            RegistrationStatus::Approved => throw new \LogicException('Onay RegistrationActions::approve() ile verilir.'),
+            RegistrationStatus::Approved => throw new LogicException('Onay RegistrationActions::approve() ile verilir.'),
         };
 
         return Action::make($name)
@@ -101,7 +95,6 @@ final class RegistrationActions
     {
         return [
             self::approve(),
-            self::transition(RegistrationStatus::Waitlisted),
             self::transition(RegistrationStatus::Rejected),
             self::transition(RegistrationStatus::Cancelled),
             self::transition(RegistrationStatus::Pending),
@@ -116,16 +109,14 @@ final class RegistrationActions
             ->color('success')
             ->requiresConfirmation()
             ->modalHeading('Seçilen başvurular onaylansın mı?')
-            ->modalDescription('Başvurular başvuru sırasıyla onaylanır. Kontenjan dolunca kalanlar Yedek Liste’ye alınır; kontenjan hiçbir zaman aşılmaz.')
+            ->modalDescription('Seçilen başvurular onaylanır ve onay e-postaları kuyruğa alınır.')
             ->visible(static fn (): bool => Gate::allows('updateAny', EventRegistration::class))
             ->extraAttributes(['data-test' => 'secilenleri-onayla'])
             ->deselectRecordsAfterCompletion()
             ->action(static function (Collection $records): void {
                 abort_unless(Gate::allows('updateAny', EventRegistration::class), 403);
                 $approved = 0;
-                $waitlisted = 0;
                 $unchanged = 0;
-
                 $groups = [];
 
                 foreach ($records as $record) {
@@ -135,20 +126,15 @@ final class RegistrationActions
                 }
 
                 foreach ($groups as $eventId => $group) {
-                    $summary = app(CapacityGuard::class)->approveMany($eventId, $group, self::user());
-                    $approved += $summary->approved();
-                    $waitlisted += $summary->waitlisted();
-                    $unchanged += $summary->unchanged();
+                    $summary = app(RegistrationApprover::class)->approveMany($eventId, $group, self::user());
+                    $approved += $summary['approved'];
+                    $unchanged += $summary['unchanged'];
                 }
 
-                self::notifyApproval($approved, $waitlisted, $unchanged);
+                self::notifyApproval($approved, $unchanged);
             });
     }
 
-    /**
-     * Etkinliğin "Onay Bekliyor" durumundaki bütün başvurularını başvuru sırasıyla onaylar ("Seçilenleri Onayla"nın
-     * hepsini seçmeden kısayolu; aynı CapacityGuard yolu, kısmi sonuç bildirimi).
-     */
     public static function approveAllPending(Event $event): Action
     {
         return Action::make('bekleyenlerin-hepsini-onayla')
@@ -156,21 +142,18 @@ final class RegistrationActions
             ->icon(Heroicon::OutlinedCheckCircle)
             ->color('success')
             ->requiresConfirmation()
-            ->modalDescription('Onay bekleyen başvurular başvuru sırasıyla onaylanır. Kontenjan dolunca kalanlar Yedek Liste’ye alınır.')
+            ->modalDescription('Onay bekleyen bütün başvurular onaylanır ve onay e-postaları kuyruğa alınır.')
             ->visible(static fn (): bool => Gate::allows('updateAny', EventRegistration::class) && $event->registrations()->where('status', RegistrationStatus::Pending->value)->exists())
             ->extraAttributes(['data-test' => 'bekleyenleri-onayla'])
             ->modalSubmitAction(static fn (Action $action): Action => $action->extraAttributes(['data-test' => 'bekleyenleri-onayla-onay']))
             ->action(static function () use ($event): void {
                 abort_unless(Gate::allows('updateAny', EventRegistration::class), 403);
                 $pending = $event->registrations()->where('status', RegistrationStatus::Pending->value)->whereNull('anonymized_at')->pluck('id')->all();
-                $summary = app(CapacityGuard::class)->approveMany($event, $pending, self::user());
-                self::notifyApproval($summary->approved(), $summary->waitlisted(), $summary->unchanged());
+                $summary = app(RegistrationApprover::class)->approveMany($event, $pending, self::user());
+                self::notifyApproval($summary['approved'], $summary['unchanged']);
             });
     }
 
-    /**
-     * Toplu durum değişikliği (Reddet, İptal et): geçişi izinli olmayan kayıtlar atlanır ve sayılır.
-     */
     public static function bulkTransition(RegistrationStatus $to): BulkAction
     {
         [$name, $label, $color] = match ($to) {
@@ -238,9 +221,6 @@ final class RegistrationActions
             });
     }
 
-    /**
-     * Listenin (süzgeçler ve arama uygulanmış) dışa aktarımı. Etkinlik verilirse dosya adı ve denetim kaydı ona bağlanır.
-     */
     public static function export(?Event $event = null): Action
     {
         return Action::make('disari-aktar')
@@ -272,6 +252,31 @@ final class RegistrationActions
             ->action(static fn (Collection $records, array $data): BinaryFileResponse => self::download(EventRegistration::query()->whereKey($records->modelKeys()), self::format($data), $event));
     }
 
+    public static function blockEmail(): Action
+    {
+        return Action::make('epostayi-engelle')
+            ->label('E-postayı engelle')
+            ->icon(Heroicon::OutlinedShieldExclamation)
+            ->color('danger')
+            ->visible(static fn (EventRegistration $record): bool => $record->email !== null && Gate::allows('create', BlockedEmail::class) && ! BlockedEmail::isBlocked($record->email))
+            ->schema([
+                TextInput::make('reason')->label('Neden (yalnızca panelde görünür)')->maxLength(255),
+                Toggle::make('reject')->label('Bu başvuruyu da reddet')->default(true),
+            ])
+            ->requiresConfirmation()
+            ->modalDescription('Bu e-posta adresi engellenenler listesine eklenir; yeni kayıt ve başvuru yapamaz.')
+            ->action(static function (EventRegistration $record, array $data): void {
+                abort_unless(Gate::allows('create', BlockedEmail::class), 403);
+                BlockedEmail::query()->create(['email' => $record->email, 'reason' => $data['reason'] ?? null]);
+
+                if (($data['reject'] ?? false) === true && RegistrationStateMachine::canTransition($record->status, RegistrationStatus::Rejected)) {
+                    $record->transitionTo(RegistrationStatus::Rejected, 'E-posta adresi engellendi.')->save();
+                }
+
+                Notification::make()->success()->title('E-posta Engellenenler listesine eklendi')->send();
+            });
+    }
+
     public static function blockNumber(): Action
     {
         return Action::make('numarayi-engelle')
@@ -284,7 +289,7 @@ final class RegistrationActions
                 Toggle::make('reject')->label('Bu başvuruyu da reddet')->default(true),
             ])
             ->requiresConfirmation()
-            ->modalDescription('Bu numaradan gelen yeni talepler otomatik reddedilir.')
+            ->modalDescription('Bu numaradan gelen talepler reddedilir.')
             ->action(static function (EventRegistration $record, array $data): void {
                 abort_unless(Gate::allows('create', BlockedNumber::class), 403);
                 BlockedNumber::query()->create(['phone_e164' => $record->phone_e164, 'reason' => $data['reason'] ?? null]);
@@ -317,24 +322,17 @@ final class RegistrationActions
         Notification::make()->success()->title('Aktarma tamamlandı: '.$target->title)->body($summary->message())->send();
     }
 
-    /**
-     * "3 başvuru onaylandı · 1 başvuru yedek listeye alındı (kontenjan dolu)" (kısmi sonuç, TG-APP-16).
-     */
-    public static function notifyApproval(int $approved, int $waitlisted, int $unchanged): void
+    public static function notifyApproval(int $approved, int $unchanged): void
     {
         $lines = [$approved.' başvuru onaylandı'];
-
-        if ($waitlisted > 0) {
-            $lines[] = $waitlisted.' başvuru yedek listeye alındı (kontenjan dolu)';
-        }
 
         if ($unchanged > 0) {
             $lines[] = $unchanged.' başvuru zaten onaylıydı veya değişmedi';
         }
 
-        $notification = Notification::make();
-        $waitlisted > 0 ? $notification->warning() : $notification->success();
-        $notification->title($lines[0])
+        Notification::make()
+            ->success()
+            ->title($lines[0])
             ->body(count($lines) > 1 ? implode(' · ', array_slice($lines, 1)) : null)
             ->send();
     }
@@ -352,7 +350,7 @@ final class RegistrationActions
                 ->required(),
             Toggle::make('approve')
                 ->label('Aktarılanları onayla')
-                ->helperText('Kontenjan dolunca kalanlar Yedek Liste’ye alınır. Rıza kaydı kişiyle birlikte taşınır.')
+                ->helperText('Onaylanan üyelere onay e-postası kuyruğa alınır. Rıza kaydı kişiyle birlikte taşınır.')
                 ->default(false),
         ];
     }

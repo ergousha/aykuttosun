@@ -41,9 +41,9 @@ final class EventsTable
                     ->badge()
                     ->state(static fn (Event $record): mixed => $record->eventStatus()),
                 TextColumn::make('approved_registrations_count')
-                    ->label('Onaylı / kontenjan')
+                    ->label('Onaylı')
                     ->state(static fn (Event $record): string => $record->availability()->requiresRegistration()
-                        ? $record->approvedCount().' / '.($record->capacity ?? '∞')
+                        ? (string) $record->approvedCount()
                         : '—'),
                 TextColumn::make('pending_registrations_count')
                     ->label('Bekleyen')

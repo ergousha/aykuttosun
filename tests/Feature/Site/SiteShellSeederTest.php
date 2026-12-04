@@ -89,7 +89,7 @@ test('yeni veritabanında modül öğeleri rota olarak kurulur ve site menüleri
             '/sohbet/kelam-i-kadim',
             '/kitaplar/ilmi-ve-tasavvufi-eserler',
         ])
-        ->and(MenuItem::query()->where('link_type', MenuLinkType::Route->value)->count())->toBe(29);
+        ->and(MenuItem::query()->where('link_type', MenuLinkType::Route->value)->count())->toBe(30);
 
     $html = (string) $this->get('/sozler')->assertOk()->getContent();
 

@@ -6,9 +6,10 @@ use App\Domain\Events\RegistrationStatus;
 use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\Member;
 use App\Models\Participant;
 use App\Models\User;
-use App\Support\Events\CapacityGuard;
+use App\Support\Events\RegistrationApprover;
 use App\Support\PageCache\PageCache;
 use Database\Factories\EventRegistrationFactory;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -16,36 +17,58 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /*
-| Başvuru modeli (İG §4.7.2–4.7.3; docs/kararlar.md K-D0-02, K-D0-03): mükerrer başvurunun veritabanında reddi
-| (TG-DB-07), E.164, katılımcı kimliği, durum geçişleri ve onayın yalnızca CapacityGuard ile verilmesi (TG-APP-16).
+| Başvuru modeli (#65; TG-DB-07, TG-APP-15, TG-APP-16): e-posta zorunlu, telefon isteğe bağlı,
+| (event_id, member_id) ve (event_id, phone_e164) benzersizliği, dört durumlu geçiş makinesi.
 */
 
-function registration(Event $event, string $phone = '+90 555 000 00 01', array $attributes = []): EventRegistration
+function registration(Event $event, ?string $phone = '+90 555 000 00 01', array $attributes = []): EventRegistration
 {
-    return EventRegistration::query()->create(['event_id' => $event->id, 'full_name' => 'Ayşe Yılmaz', 'phone_e164' => $phone, ...$attributes]);
+    return EventRegistration::query()->create([
+        'event_id' => $event->id,
+        'full_name' => 'Ayşe Yılmaz',
+        'email' => 'ayse@ornek.test',
+        'phone_e164' => $phone,
+        ...$attributes,
+    ]);
 }
 
-test('aynı numarayla aynı etkinliğe ikinci başvuru veritabanında reddedilir (yazım farkı olsa da)', function (): void {
+test('aynı üye aynı etkinliğe ikinci başvuru yapamaz (veritabanı benzersizliği)', function (): void {
     $event = Event::factory()->published()->create();
-    registration($event, '0555 000 00 01');
+    $member = Member::factory()->create(['phone_e164' => null]);
 
-    expect(fn (): EventRegistration => registration($event, '+90 555 000 00 01', ['full_name' => 'Başka Ad']))
+    registration($event, null, ['member_id' => $member->id, 'email' => $member->email]);
+
+    expect(fn (): EventRegistration => registration($event, null, ['member_id' => $member->id, 'email' => $member->email]))
         ->toThrow(UniqueConstraintViolationException::class)
         ->and(EventRegistration::query()->where('event_id', $event->id)->count())->toBe(1)
         ->and(EventRegistration::DUPLICATE_MESSAGE)->toBe('Bu etkinlik için katılım talebiniz zaten alınmıştır.');
 })->group('TG-DB-07');
 
+test('aynı numarayla aynı etkinliğe ikinci başvuru veritabanında reddedilir (yazım farkı olsa da)', function (): void {
+    $event = Event::factory()->published()->create();
+    registration($event, '0555 000 00 01');
+
+    expect(fn (): EventRegistration => registration($event, '+90 555 000 00 01', ['full_name' => 'Başka Ad', 'email' => 'baska@ornek.test']))
+        ->toThrow(UniqueConstraintViolationException::class)
+        ->and(EventRegistration::query()->where('event_id', $event->id)->count())->toBe(1);
+})->group('TG-DB-07');
+
 test('benzersizlik model atlanarak da veritabanı düzeyindedir', function (): void {
     $event = Event::factory()->published()->create();
-    $row = ['event_id' => $event->id, 'full_name' => 'X', 'phone_e164' => '+905550000002', 'status' => 'pending', 'source' => 'form', 'created_at' => now(), 'updated_at' => now()];
+    $row = ['event_id' => $event->id, 'full_name' => 'X', 'email' => 'x@ornek.test', 'phone_e164' => '+905550000002', 'status' => 'pending', 'source' => 'form', 'created_at' => now(), 'updated_at' => now()];
 
     DB::table('event_registrations')->insert($row);
 
     expect(fn () => DB::table('event_registrations')->insert($row))->toThrow(UniqueConstraintViolationException::class);
 })->group('TG-DB-07');
 
-test('aynı numara farklı etkinliklere başvurabilir ve tek katılımcıya bağlanır; ad en son başvurudan', function (): void {
-    $first = registration(Event::factory()->published()->create(), '0555 000 00 03', ['full_name' => 'Ahmet Çelik']);
+test('telefon isteğe bağlıdır; yazılırsa katılımcıya bağlanır', function (): void {
+    $withoutPhone = registration(Event::factory()->published()->create(), null, ['email' => 'telefonsuz@ornek.test']);
+    expect($withoutPhone->phone_e164)->toBeNull()
+        ->and($withoutPhone->participant_id)->toBeNull()
+        ->and($withoutPhone->maskedPhone())->toBe('—');
+
+    $first = registration(Event::factory()->published()->create(), '0555 000 00 03', ['full_name' => 'Ahmet Çelik', 'email' => 'ahmet@ornek.test']);
     $second = registration(Event::factory()->published()->create(), '+905550000003', ['full_name' => 'Ahmet  Çelik Bey', 'email' => ' AHMET@ORNEK.TEST ']);
 
     $participant = Participant::query()->sole();
@@ -71,7 +94,7 @@ test('numara düzeltilince başvuru yeni kişiye bağlanır', function (): void 
         ->and($registration->participant?->phone_e164)->toBe('+905550000005');
 });
 
-test('ad, cep telefonu ve e-posta doğrulanır (Türkçe alan hataları)', function (array $attributes, string $field, string $message): void {
+test('ad, e-posta ve (yazılırsa) cep telefonu doğrulanır (Türkçe alan hataları)', function (array $attributes, string $field, string $message): void {
     try {
         registration(Event::factory()->published()->create(), ...$attributes);
         $this->fail('Doğrulama hatası bekleniyordu.');
@@ -84,7 +107,8 @@ test('ad, cep telefonu ve e-posta doğrulanır (Türkçe alan hataları)', funct
     'sıfırlar' => [['0000000000'], 'phone_e164', 'Lütfen geçerli bir cep telefonu numarası girin.'],
     'sabit hat' => [['+90 212 000 00 00'], 'phone_e164', 'Lütfen geçerli bir cep telefonu numarası girin.'],
     'adsız' => [['+905550000001', ['full_name' => '   ']], 'full_name', 'Ad ve soyad zorunludur.'],
-    'bozuk e-posta' => [['+905550000001', ['email' => 'ornek@']], 'email', 'Geçerli bir e-posta adresi girin.'],
+    'e-postasız' => [[null, ['email' => '   ']], 'email', 'E-posta adresi zorunludur.'],
+    'bozuk e-posta' => [[null, ['email' => 'ornek@']], 'email', 'Geçerli bir e-posta adresi girin.'],
 ])->group('TG-APP-15');
 
 test('metin alanları kırpılır; not satır sonlarını korur; editör ekleyen olarak kaydedilir', function (): void {
@@ -102,19 +126,6 @@ test('metin alanları kırpılır; not satır sonlarını korur; editör ekleyen
         ->and($registration->note)->toBe("Merhaba,\nderse katılmak istiyorum.")
         ->and($registration->created_by)->toBe($editor->id);
 });
-
-test('onay yalnızca CapacityGuard ile verilir', function (): void {
-    $event = Event::factory()->published()->create();
-
-    expect(fn (): EventRegistration => registration($event, '+905550000001', ['status' => RegistrationStatus::Approved]))->toThrow(LogicException::class);
-
-    $registration = registration($event, '+905550000002');
-
-    expect(fn () => $registration->update(['status' => RegistrationStatus::Approved]))->toThrow(LogicException::class)
-        ->and($registration->refresh()->status)->toBe(RegistrationStatus::Pending)
-        ->and(fn (): EventRegistration => $registration->transitionTo(RegistrationStatus::Approved))->toThrow(LogicException::class)
-        ->and($registration->refresh()->status)->toBe(RegistrationStatus::Pending);
-})->group('TG-APP-16');
 
 test('durum geçişleri kurala uyar; karar zamanı ve kişisi yazılır, beklemeye dönünce silinir', function (): void {
     $editor = User::factory()->editor()->create();
@@ -146,7 +157,7 @@ test('onaylı sayısını değiştiren kayıt tam sayfa önbelleğini yeniler', 
     $cache = app(PageCache::class);
 
     $before = $cache->version();
-    app(CapacityGuard::class)->approve($registration);
+    app(RegistrationApprover::class)->approve($registration);
     $afterApproval = $cache->version();
 
     $registration->refresh()->transitionTo(RegistrationStatus::Cancelled)->save();

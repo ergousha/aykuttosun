@@ -92,6 +92,8 @@ When('üye tek kullanımlık kurtarma kodunu girerse', () => {
 });
 
 Then('hesabım sayfasında kendi adını görür', () => {
+    cy.location('pathname').should('eq', '/etkinlikler/tevhidhane');
+    cy.dt('tevhidhane-hesabim').click();
     cy.location('pathname').should('eq', '/hesabim');
     cy.get('@uyelikVerisi').then(({ uye }) => {
         cy.dt('uyelik-hesap-ozet').should('contain', uye.ad);

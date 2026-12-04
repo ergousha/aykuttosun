@@ -47,15 +47,16 @@ final class RegistrationTable
                 ->searchable(query: static fn (Builder $query, string $search): Builder => self::search($query, $search))
                 ->description(static fn (EventRegistration $record): ?string => self::history($record))
                 ->extraAttributes(['data-test' => 'basvuru-ad']),
+            TextColumn::make('email')
+                ->label('E-posta')
+                ->placeholder('—')
+                ->copyable(),
             TextColumn::make('phone_e164')
                 ->label('Telefon')
                 ->formatStateUsing(static fn (?string $state): string => PhoneNumber::tryParse($state)?->international() ?? '—')
                 ->placeholder('—')
-                ->copyable(),
-            TextColumn::make('email')
-                ->label('E-posta')
-                ->placeholder('—')
-                ->toggleable(isToggledHiddenByDefault: true),
+                ->copyable()
+                ->toggleable(),
             TextColumn::make('city')
                 ->label('Şehir / ülke')
                 ->placeholder('—')
@@ -126,6 +127,7 @@ final class RegistrationTable
             ->modifyQueryUsing(static fn (Builder $query): Builder => $extensions->applyRegistrationQuery($query->with([
                 'event' => static fn ($events) => $events->select(['id', 'title', 'starts_at', 'ends_at']),
                 'participant' => static fn ($participants) => $participants->scopes(['withApprovedCount']),
+                'member' => static fn ($members) => $members->scopes(['withApprovedCount']),
             ])))
             ->columns($columns)
             ->filters($filters)
@@ -137,6 +139,7 @@ final class RegistrationTable
                 ActionGroup::make([
                     EditAction::make(),
                     RegistrationActions::transfer(),
+                    RegistrationActions::blockEmail(),
                     RegistrationActions::blockNumber(),
                     ...$extensions->registrationRecordActionsFor(),
                     DeleteAction::make()
@@ -171,7 +174,8 @@ final class RegistrationTable
         $digits = (string) preg_replace('/\D+/', '', $search);
 
         return $query->where(static function (Builder $inner) use ($search, $phone, $digits): void {
-            $inner->where('full_name', 'like', '%'.$search.'%');
+            $inner->where('full_name', 'like', '%'.$search.'%')
+                ->orWhere('email', 'like', '%'.$search.'%');
 
             if ($phone instanceof PhoneNumber) {
                 $inner->orWhere('phone_e164', $phone->e164());
@@ -184,17 +188,27 @@ final class RegistrationTable
     }
 
     /**
-     * Müdavim tanıma (İG §4.7.3): kişinin bu başvuru dışında onaylandığı etkinlik sayısı.
+     * Müdavim tanıma (#65, İG §4.7.3): üyenin (veya eski katılımcı kaydının) bu başvuru dışında onaylandığı etkinlik sayısı.
      */
     public static function history(EventRegistration $record): ?string
     {
-        $participant = $record->participant;
-
-        if ($participant === null || $record->isAnonymized()) {
+        if ($record->isAnonymized()) {
             return null;
         }
 
-        $count = (int) $participant->approved_registrations_count - ($record->status === RegistrationStatus::Approved ? 1 : 0);
+        $totalApproved = null;
+
+        if ($record->member !== null) {
+            $totalApproved = (int) $record->member->approved_registrations_count;
+        } elseif ($record->participant !== null) {
+            $totalApproved = (int) $record->participant->approved_registrations_count;
+        }
+
+        if ($totalApproved === null) {
+            return null;
+        }
+
+        $count = $totalApproved - ($record->status === RegistrationStatus::Approved ? 1 : 0);
 
         return $count > 0 ? 'Daha önce '.$count.' etkinliğe onaylandı' : null;
     }

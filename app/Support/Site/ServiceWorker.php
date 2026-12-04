@@ -55,6 +55,7 @@ final readonly class ServiceWorker
         '/eposta-dogrula',
         '/parola-sifirla',
         '/hesabim',
+        '/etkinlikler/tevhidhane',
     ];
 
     public function __construct(

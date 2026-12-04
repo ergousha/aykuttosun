@@ -12,6 +12,11 @@ use Illuminate\Routing\Router;
  */
 final readonly class SiteRoutes
 {
+    /** "web" grubunda olup site menüsünden doğrudan bağlanabilen sayfalar (#65). */
+    public const array LINKABLE_WEB_ROUTES = [
+        'site.etkinlikler.tevhidhane',
+    ];
+
     public function __construct(private Router $router) {}
 
     /**
@@ -24,7 +29,7 @@ final readonly class SiteRoutes
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
             $name = $route->getName();
 
-            if ($name === null || ! $this->isLinkable($route)) {
+            if ($name === null || ! $this->isLinkable($route, $name)) {
                 continue;
             }
 
@@ -36,10 +41,13 @@ final readonly class SiteRoutes
         return $options;
     }
 
-    private function isLinkable(Route $route): bool
+    private function isLinkable(Route $route, string $name): bool
     {
+        $allowedGroup = in_array('site', $route->gatherMiddleware(), true)
+            || in_array($name, self::LINKABLE_WEB_ROUTES, true);
+
         return in_array('GET', $route->methods(), true)
-            && in_array('site', $route->gatherMiddleware(), true)
+            && $allowedGroup
             && $route->parameterNames() === []
             && ! str_starts_with($route->uri(), '_test');
     }

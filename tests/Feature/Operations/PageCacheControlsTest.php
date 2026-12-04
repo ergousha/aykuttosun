@@ -20,7 +20,7 @@ use App\Models\MenuItem;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\Content\ContentModels;
-use App\Support\Events\CapacityGuard;
+use App\Support\Events\RegistrationApprover;
 use App\Support\PageCache\PageCache;
 use Database\Factories\EventFactory;
 use Database\Seeders\Modules\OperasyonSeeder;
@@ -148,11 +148,10 @@ test('görünen içerikte kullanılan medyanın kaydı ve başvuru onayı önbel
     $event = ContentFixtures::make(ContentType::Etkinlik, 'Zoom Dersi', attributes: [
         'medium' => EventMedium::Zoom,
         'zoom_url' => EventFactory::ZOOM_URL,
-        'capacity' => 10,
     ]);
     $registration = EventRegistration::factory()->for($event)->create();
 
     $before = $cache->version();
-    app(CapacityGuard::class)->approve($registration);
+    app(RegistrationApprover::class)->approve($registration);
     expect($cache->version())->toBeGreaterThan($before);
 })->group('TG-APP-24');

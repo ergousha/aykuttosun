@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Members;
 
 use App\Domain\Members\MemberRedirect;
+use App\Models\BlockedEmail;
 use App\Models\Member;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Http\Request;
@@ -87,5 +88,12 @@ final readonly class MemberSession
         }
 
         return hash_equals($member->getAuthPassword(), $stored);
+    }
+
+    public function isUsable(Request $request, Member $member): bool
+    {
+        return $member->canSignIn()
+            && ! BlockedEmail::isBlocked($member->email)
+            && $this->hasValidPasswordHash($request, $member);
     }
 }

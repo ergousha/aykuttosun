@@ -10,16 +10,18 @@ use App\Domain\Events\RegistrationStatus;
 use App\Models\ConsentText;
 use App\Models\Event;
 use App\Models\EventRegistration;
-use App\Support\Events\CapacityGuard;
+use App\Models\Member;
 use App\Support\Events\ConsentRecorder;
+use App\Support\Events\EventEmailDispatcher;
+use App\Support\Events\RegistrationApprover;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * Başvuru fabrikası. Telefonlar YALNIZCA +90 555 000 00 0X aralığından gelir (TG-TST-06): sıra numarası 0–9'u
- * dolaşır; aynı etkinliğe en çok 10 farklı numara (TG-DB-07). Onay CapacityGuard ile verilir (approved()).
+ * Başvuru fabrikası (#65). E-posta zorunludur, telefon isteğe bağlıdır. Telefonlar YALNIZCA +90 555 000 00 0X
+ * aralığından gelir (TG-TST-06).
  *
- *     EventRegistration::factory()->for($event)->consented()->create()
- *     EventRegistration::factory()->for($event)->phone(3)->approved()->create()
+ *     EventRegistration::factory()->for($event)->forMember($member)->create()
+ *     EventRegistration::factory()->for($event)->consented()->approved()->create()
  *
  * @extends Factory<EventRegistration>
  */
@@ -43,16 +45,24 @@ class EventRegistrationFactory extends Factory
         return '+90555000000'.(abs($index) % 10);
     }
 
+    public static function testEmail(int $index): string
+    {
+        return 'katilimci'.(abs($index) + 1).'@ornek.test';
+    }
+
     /**
      * @return array<string, mixed>
      */
     public function definition(): array
     {
-        $index = self::$sequence++ % 10;
+        $seq = self::$sequence++;
+        $index = $seq % 10;
 
         return [
             'event_id' => Event::factory()->published(),
+            'member_id' => null,
             'full_name' => self::NAMES[$index],
+            'email' => self::testEmail($seq),
             'phone_e164' => self::testPhone($index),
             'status' => RegistrationStatus::Pending,
             'source' => RegistrationSource::Form,
@@ -61,7 +71,27 @@ class EventRegistrationFactory extends Factory
 
     public function phone(int $index): static
     {
-        return $this->state(fn (): array => ['phone_e164' => self::testPhone($index), 'full_name' => self::NAMES[abs($index) % 10]]);
+        return $this->state(fn (): array => [
+            'phone_e164' => self::testPhone($index),
+            'full_name' => self::NAMES[abs($index) % 10],
+            'email' => self::testEmail($index),
+        ]);
+    }
+
+    public function withoutPhone(): static
+    {
+        return $this->state(fn (): array => ['phone_e164' => null]);
+    }
+
+    public function forMember(Member $member): static
+    {
+        return $this->state(fn (): array => [
+            'member_id' => $member->id,
+            'full_name' => $member->full_name,
+            'email' => $member->email,
+            'phone_e164' => $member->phone_e164,
+            'city' => $member->city,
+        ]);
     }
 
     public function status(RegistrationStatus $status): static
@@ -74,12 +104,21 @@ class EventRegistrationFactory extends Factory
     }
 
     /**
-     * Onay CapacityGuard ile (kontenjan doluysa Yedek Liste olur).
+     * Onay RegistrationApprover ile verilir. Varsayılan olarak test tohumlarında otomatik onay e-postası
+     * gönderilmez (withEmail: true ile gönderim tetiklenebilir).
      */
-    public function approved(): static
+    public function approved(bool $withEmail = false): static
     {
-        return $this->afterCreating(static function (EventRegistration $registration): void {
-            app(CapacityGuard::class)->approve($registration);
+        return $this->afterCreating(static function (EventRegistration $registration) use ($withEmail): void {
+            if ($withEmail) {
+                app(RegistrationApprover::class)->approve($registration);
+
+                return;
+            }
+
+            EventEmailDispatcher::withoutAutoDispatch(static function () use ($registration): void {
+                app(RegistrationApprover::class)->approve($registration);
+            });
         });
     }
 

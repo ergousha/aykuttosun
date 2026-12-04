@@ -26,8 +26,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Etkinliğin "Başvurular" bölümü (İG §4.7.3, TG-APP-16; docs/kararlar.md K-D1-06): beş durumlu iş akışı, tekli ve
- * toplu onay (CapacityGuard), elle kayıt, önceki haftadan aktarma, CSV/XLSX dışa aktarma. Tablo RegistrationTable
+ * Etkinliğin "Başvurular" bölümü (#65, TG-APP-16): dört durumlu iş akışı, tekli ve toplu onay
+ * (RegistrationApprover), elle kayıt, önceki haftadan aktarma, CSV/XLSX dışa aktarma. Tablo RegistrationTable
  * ile genel Başvurular listesiyle aynıdır; ek modül işlemleri EventPanelExtensions'tan gelir.
  */
 class RegistrationsRelationManager extends RelationManager
@@ -122,7 +122,7 @@ class RegistrationsRelationManager extends RelationManager
                     ->required(),
                 Toggle::make('approve')
                     ->label('Aktarılanları onayla')
-                    ->helperText('Kontenjan dolunca kalanlar Yedek Liste’ye alınır. Bu etkinliğe zaten başvurmuş ve engellenen numaralar atlanır.'),
+                    ->helperText('Onaylanan üyelere onay e-postası kuyruğa alınır. Bu etkinliğe zaten başvurmuş, pasif veya engelli üyeler atlanır.'),
             ])
             ->extraAttributes(['data-test' => 'onceki-haftadan-aktar'])
             ->action(static function (array $data) use ($event, $transfer): void {
@@ -151,7 +151,7 @@ class RegistrationsRelationManager extends RelationManager
     }
 
     /**
-     * Özet satırı: "Onaylı 12 / 30 · Bekleyen 3 · Yedek 1 · Toplam 18".
+     * Özet satırı: "Onaylı 12 · Bekleyen 3 · Reddedilen 1 · İptal 0 · Toplam 16".
      */
     private function summary(Event $event): string
     {
@@ -159,11 +159,9 @@ class RegistrationsRelationManager extends RelationManager
         $count = static fn (RegistrationStatus $status): int => (int) ($counts[$status->value] ?? 0);
 
         return sprintf(
-            'Onaylı %d / %s · Bekleyen %d · Yedek %d · Reddedilen %d · İptal %d · Toplam %d',
+            'Onaylı %d · Bekleyen %d · Reddedilen %d · İptal %d · Toplam %d',
             $count(RegistrationStatus::Approved),
-            $event->capacity === null ? 'sınırsız' : (string) $event->capacity,
             $count(RegistrationStatus::Pending),
-            $count(RegistrationStatus::Waitlisted),
             $count(RegistrationStatus::Rejected),
             $count(RegistrationStatus::Cancelled),
             (int) $counts->sum(),

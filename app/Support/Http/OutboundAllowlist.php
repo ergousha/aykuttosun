@@ -17,7 +17,7 @@ use Psr\Http\Message\UriInterface;
  * Liste config('services.outbound_allowlist'):
  *   "api.pwnedpasswords.com"         yalnızca https ve varsayılan port
  *   "*.example.com"                  alt alan adları (example.com'un kendisi değil), yalnızca https
- *   "http://whatsapp-mock:8090"      kökeni (şema + ana makine + port) birebir eşleşen adres
+ *   "http://mock-service:8090"       kökeni (şema + ana makine + port) birebir eşleşen adres
  */
 final readonly class OutboundAllowlist
 {

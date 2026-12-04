@@ -47,8 +47,6 @@ class SecurityServiceProvider extends ServiceProvider
         'dinle' => 60,
         // Söz beğeni sayacı (POST /i/begen/soz/{id}, K-ED-11).
         'begeni' => 60,
-        // WhatsApp webhook'u (POST/GET /whatsapp/webhook, K-D2-06): Meta toplu durum bildirimi gönderir.
-        'whatsapp-webhook' => 600,
     ];
 
     /** Parola sızıntı servisi (api.pwnedpasswords.com) için en uzun bekleme, saniye. */

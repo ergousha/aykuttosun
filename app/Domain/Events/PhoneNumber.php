@@ -19,7 +19,7 @@ use libphonenumber\PhoneNumberUtil;
  * Harf içeren girdi reddedilir (libphonenumber "abc"yi tuş takımı harfi olarak rakama çevirir). Günlüğe veya
  * ekrana tam numara yerine masked() yazılır (TG-SEC-13); __toString bilinçli olarak yoktur.
  *
- *   PhoneNumber::parseMobile($girdi)->e164()   // başvuru formu: WhatsApp kullanılan cep telefonu
+ *   PhoneNumber::parseMobile($girdi)->e164()   // başvuru formu: cep telefonu
  *   PhoneNumber::parse($girdi)->e164()         // engelleme listesi: herhangi bir geçerli numara
  */
 final readonly class PhoneNumber
@@ -50,7 +50,7 @@ final readonly class PhoneNumber
     }
 
     /**
-     * Geçerli bir cep telefonu (WhatsApp için). Başarısızlıkta ileti her zaman "Lütfen geçerli bir cep telefonu
+     * Geçerli bir cep telefonu. Başarısızlıkta ileti her zaman "Lütfen geçerli bir cep telefonu
      * numarası girin." (TG §9.2).
      *
      * @throws InvalidPhoneNumber
@@ -84,7 +84,7 @@ final readonly class PhoneNumber
     }
 
     /**
-     * WhatsApp Cloud API alıcı kimliği biçimi: E.164'ün başındaki "+" olmadan rakamlar.
+     * E.164'ün başındaki "+" olmadan uluslararası rakam biçimi.
      */
     public function digits(): string
     {

@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
  *   7. Rıza (sürüm + zaman) başvuruyla aynı INSERT'te yazılır (ConsentRecorder).
  *   8. Otomatik onaylı etkinlikte onay CapacityGuard ile (yer yoksa Yedek Liste).
  *
- * Günlüğe yalnızca maskeli telefon ve kimlikler yazılır (TG-SEC-13); WhatsApp mesajı burada gönderilmez (D2).
+ * Günlüğe yalnızca maskeli telefon ve kimlikler yazılır (TG-SEC-13).
  */
 final readonly class VisitorRegistrar
 {

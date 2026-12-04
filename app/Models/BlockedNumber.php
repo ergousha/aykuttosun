@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Engellenenler listesi (İG §4.7.3, Etkinlikler › Engellenenler). Numara hangi biçimde girilirse girilsin E.164'e
  * çevrilir (herhangi bir geçerli numara; cep şartı yok). Bu numaradan gelen yeni başvuru otomatik reddedilir
- * (RegistrationStateMachine::initialStatus) ve bu numaraya mesaj gönderilmez (MessagingGate).
+ * (RegistrationStateMachine::initialStatus).
  *
  * @property int $id
  * @property string $phone_e164

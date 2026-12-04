@@ -23,8 +23,6 @@ final class ScheduledTaskRuns
         'backup' => 'Yedek',
         'trash-purge' => 'Çöp kutusu temizliği',
         'participant-anonymization' => 'Katılımcı anonimleştirme',
-        'whatsapp-scheduled-sends' => 'Zamanlanmış WhatsApp gönderimi',
-        'whatsapp-prune-webhooks' => 'WhatsApp bildirim kayıtlarının temizliği',
     ];
 
     public static function label(string $name): string

@@ -90,7 +90,7 @@ class EventRegistrationFactory extends Factory
     {
         return $this->afterMaking(static function (EventRegistration $registration) use ($method): void {
             $recorder = app(ConsentRecorder::class);
-            $text = ConsentText::current() ?? $recorder->publishText('Zoom bağlantısının ve etkinlik bilgilendirmelerinin WhatsApp üzerinden gönderilmesini kabul ediyorum.');
+            $text = ConsentText::current() ?? $recorder->publishText('Etkinlik katılım bilgilendirmelerinin tarafıma iletilmesini kabul ediyorum.');
             $recorder->record($registration, $text, $method);
         });
     }

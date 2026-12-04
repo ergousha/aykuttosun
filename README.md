@@ -27,7 +27,7 @@ Bilgisayarda yalnızca **Docker Desktop**, `git`, `make` ve `openssl` gerekir. P
 her komut Docker'da çalışır.
 
 ```sh
-make up        # app, db, node (Vite), mailpit, whatsapp-mock servislerini kaldırır
+make up        # app, db, node (Vite), mailpit servislerini kaldırır
 make install   # .env oluşturur, composer/npm bağımlılıklarını kurar, dizinleri hazırlar, migrate eder
 ```
 
@@ -41,7 +41,6 @@ make install   # .env oluşturur, composer/npm bağımlılıklarını kurar, diz
 | Vite geliştirme sunucusu | http://localhost:5173 |
 | Mailpit (yakalanan e-postalar) | http://localhost:8025 |
 | Sağlık denetimi (sürüm, veritabanı, migration) | http://localhost:8080/health |
-| WhatsApp taklidi | http://localhost:8090 |
 | MariaDB 11.8 | `localhost:33060` (kullanıcı/parola `.env.example`'daki sahte değerler) |
 
 Apache'nin belge kökü **depo köküdür**; kök `.htaccess` her isteği `public/` altına iletir ve `.env`, `vendor/`,

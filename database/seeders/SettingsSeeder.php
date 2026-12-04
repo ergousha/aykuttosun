@@ -31,7 +31,6 @@ class SettingsSeeder extends Seeder
             'footer.note' => '',
             'trash.retention_days' => 30,
             'participants.anonymize_after_months' => 12,
-            'whatsapp.enabled' => false,
         ];
 
         foreach ($defaults as $key => $value) {

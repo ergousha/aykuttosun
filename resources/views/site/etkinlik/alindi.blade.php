@@ -1,6 +1,6 @@
 {{--
-    Katılım talebi alındı (İG §4.7.2 "Başvuru Alındı Bilgilendirmesi"): talebin alındığı ve onaylanınca bağlantının
-    etkinlik öncesinde WhatsApp ile iletileceği. Engellenen numara da aynı iletiyi görür (K-D1-03).
+    Katılım talebi alındı (İG §4.7.2 "Başvuru Alındı Bilgilendirmesi"): talebin alındığı ve onaylanınca katılım
+    bilgilerinin etkinlik öncesinde iletileceği. Engellenen numara da aynı iletiyi görür (K-D1-03).
     Değişkenler: $meta, $event (EventPublicView), $result (RegistrationResult), $message.
 --}}
 @php

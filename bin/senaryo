@@ -4,8 +4,6 @@
 #   2. Uygulamayı geçici bir konteynerde (aykuttosun-app:dev, APP_ENV=testing) aykuttosun ağında başlatır.
 #      storage/, bootstrap/cache/ ve public/media/ konteynerde tmpfs'tir: geliştirme ortamına dokunulmaz.
 #   3. docker/araclar/Dockerfile'da sabitlenen cypress/included imajını uygulamaya konteyner adıyla bağlar.
-#      Yanında bu worktree'nin WhatsApp taklidi (docker/whatsapp-mock) çalışır: uygulama ona gönderir, o da imzalı
-#      durum webhook'larını uygulamaya geri yollar (Cypress'e adresi CYPRESS_WHATSAPP_TAKLIT; K-D2-10).
 #   4. Aynı konteynerde tests/Canli (gerçek Apache: medya dizini) testlerini koşar (mobil koşum hariç).
 #   5. Önce masaüstü (1280×800) tüm senaryoları, sonra mobil (390×844) @ziyaretci senaryolarını koşar (TG-TST-07).
 #   6. Konteyneri ve veritabanını siler. Hata görüntüleri, videolar ve uygulama günlüğü
@@ -55,9 +53,6 @@ esac
 slug="$(basename "$AT_TOP" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n' '-')"
 slug="${slug%$'\n'}"
 container="aykuttosun-senaryo-${slug}"
-# WhatsApp taklidi (docker/whatsapp-mock): bu worktree'nin sürümüyle, uygulamaya imzalı webhook gönderir (K-D2-10).
-mock="aykuttosun-senaryo-mock-${slug}"
-mock_secret="senaryo-whatsapp-uygulama-sirri"
 db_name="$(at_scoped_db_name senaryo)"
 cypress_image="$(at_tool_image cypress)"
 results="$AT_TOP/tests/senaryolar/sonuclar"
@@ -84,7 +79,6 @@ fi
 
 cleanup() {
     docker rm -f "$container" >/dev/null 2>&1 || true
-    docker rm -f "$mock" >/dev/null 2>&1 || true
     at_drop_database "$db_name" >/dev/null 2>&1 || true
     # Linux'ta cypress/included root olarak çalıştığından indirilenler (0700) gibi çıktı dizinleri
     # upload-artifact tarafından okunabilsin diye sahiplik/izin düzeltilir.
@@ -120,15 +114,7 @@ mkdir -p "$results"
 
 echo "Senaryo veritabanı: $db_name, uygulama: http://$container" >&2
 at_create_database "$db_name" fresh
-docker rm -f "$container" "$mock" >/dev/null 2>&1 || true
-
-docker run -d --name "$mock" --network "$AT_NETWORK" \
-    -v "$AT_TOP/docker/whatsapp-mock:/mock:ro" -w /mock \
-    -e PORT=8090 \
-    -e "WEBHOOK_URL=http://$container/whatsapp/webhook" \
-    -e "APP_SECRET=$mock_secret" \
-    -e WEBHOOK_DELAY_MS=200 \
-    "$AT_NODE_IMAGE" node server.mjs >/dev/null
+docker rm -f "$container" >/dev/null 2>&1 || true
 
 docker run -d --name "$container" --network "$AT_NETWORK" \
     -v "$AT_TOP:/var/www/html" \
@@ -152,12 +138,6 @@ docker run -d --name "$container" --network "$AT_NETWORK" \
     -e APP_MAINTENANCE_DRIVER=file \
     -e ARGON_MEMORY=1024 \
     -e ARGON_TIME=1 \
-    -e "WHATSAPP_GRAPH_BASE_URL=http://$mock:8090" \
-    -e "OUTBOUND_ALLOWLIST_EXTRA=http://$mock:8090" \
-    -e WHATSAPP_PHONE_NUMBER_ID=100000000000001 \
-    -e WHATSAPP_ACCESS_TOKEN=sahte-senaryo-erisim-anahtari \
-    -e "WHATSAPP_APP_SECRET=$mock_secret" \
-    -e WHATSAPP_WEBHOOK_VERIFY_TOKEN=sahte-senaryo-dogrulama \
     "$AT_APP_IMAGE" \
     sh -c 'mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions storage/framework/testing storage/framework/views storage/logs \
         && chown -R www-data:www-data storage bootstrap/cache public/media \
@@ -214,7 +194,6 @@ run_view() {
     docker run --rm --network "$AT_NETWORK" \
         -v "$AT_TOP:$AT_TOP" -w "$AT_TOP" \
         -e "CYPRESS_BASE_URL=http://$container" \
-        -e "CYPRESS_WHATSAPP_TAKLIT=http://$mock:8090" \
         -e "GORUNUM=$view" \
         -e "NO_COLOR=${NO_COLOR:-}" \
         "$cypress_image" --browser electron --expose "tags=$tags" ${cypress_args[@]+"${cypress_args[@]}"}

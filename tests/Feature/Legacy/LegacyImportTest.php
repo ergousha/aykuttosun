@@ -18,7 +18,6 @@ use App\Models\Hadith;
 use App\Models\LegacyImport;
 use App\Models\Menu;
 use App\Models\MenuItem;
-use App\Models\MessageTemplate;
 use App\Models\Page;
 use App\Models\Poem;
 use App\Models\Revision;
@@ -190,8 +189,6 @@ test('üretim yolu (docs/gecis.md §8a/§9): db:seed --force menüleri, rıza me
         ->and(MenuItem::query()->count())->toBeGreaterThan(0)
         ->and(ConsentText::query()->count())->toBeGreaterThan(0)
         ->and(Page::query()->where('slug', 'aydinlatma-metni')->value('status'))->toBe(ContentStatus::Draft)
-        // WhatsApp şablonları üretimde tohumlanmaz; Admin Meta'da onaylı adla girer (K-D2-10).
-        ->and(MessageTemplate::query()->count())->toBe(0)
         ->and(Article::query()->count())->toBe(0)
         ->and(Essay::query()->count())->toBe(0)
         ->and(Poem::query()->count())->toBe(0)

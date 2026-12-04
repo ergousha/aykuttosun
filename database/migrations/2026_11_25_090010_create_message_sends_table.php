@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domain\WhatsApp\SendStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -28,7 +27,7 @@ return new class extends Migration
             $table->boolean('resend')->default(false);
             $table->unsignedSmallInteger('offset_minutes')->nullable();
             $table->dateTime('scheduled_for')->nullable();
-            $table->string('status', 16)->default(SendStatus::Scheduled->value);
+            $table->string('status', 16)->default('scheduled');
             $table->dateTime('dispatched_at')->nullable();
             $table->dateTime('cancelled_at')->nullable();
             $table->string('cancel_reason', 300)->nullable();

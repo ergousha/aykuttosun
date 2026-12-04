@@ -23,7 +23,7 @@ use UnitEnum;
 /**
  * Etkinlikler › Etkinlikler (İG §4.7.1, TG-APP-14/16; docs/kararlar.md K-D1-05). Panel içerik kiti (K-C0-04): yayın
  * durumu, zamanlama, sürüm geçmişi, önizleme, çöp kutusu. Düzenleme sayfasının altında etkinliğin başvuruları
- * (RegistrationsRelationManager) ve D2'nin eklediği ilişki yöneticileri (EventPanelExtensions) vardır.
+ * (RegistrationsRelationManager) ve ek modüllerin kaydettiği ilişki yöneticileri (EventPanelExtensions) vardır.
  * Yetki: EventPolicy (ContentPolicy: Editör ve Admin; kalıcı silme yalnızca Admin).
  */
 class EventResource extends ContentResource

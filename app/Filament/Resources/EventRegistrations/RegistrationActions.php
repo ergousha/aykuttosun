@@ -284,7 +284,7 @@ final class RegistrationActions
                 Toggle::make('reject')->label('Bu başvuruyu da reddet')->default(true),
             ])
             ->requiresConfirmation()
-            ->modalDescription('Bu numaradan gelen yeni talepler otomatik reddedilir ve bu numaraya WhatsApp mesajı gönderilmez.')
+            ->modalDescription('Bu numaradan gelen yeni talepler otomatik reddedilir.')
             ->action(static function (EventRegistration $record, array $data): void {
                 abort_unless(Gate::allows('create', BlockedNumber::class), 403);
                 BlockedNumber::query()->create(['phone_e164' => $record->phone_e164, 'reason' => $data['reason'] ?? null]);

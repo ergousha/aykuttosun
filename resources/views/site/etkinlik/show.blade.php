@@ -99,7 +99,7 @@
                 </div>
                 @if ($event->registrationOpen && $event->medium === EventMedium::Zoom)
                     <p class="muted etkinlik-not">Zoom bağlantısı sitede yayımlanmaz; talebiniz onaylanınca etkinlik
-                        öncesinde WhatsApp üzerinden size iletilir.</p>
+                        öncesinde tarafınıza iletilir.</p>
                 @endif
             </div>
             @if ($event->cover !== null)

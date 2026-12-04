@@ -13,7 +13,7 @@ test('türlü değerler yazılır ve tipli okunur', function (): void {
     $settings = settings();
     $settings->set('site.name', 'Aykut Tosun');
     $settings->set('trash.retention_days', 30);
-    $settings->set('whatsapp.enabled', false);
+    $settings->set('page_cache.enabled', false);
     $settings->set('footer.links', ['İletişim' => '/iletisim']);
     $settings->set('oran', 1.5);
 
@@ -22,7 +22,7 @@ test('türlü değerler yazılır ve tipli okunur', function (): void {
         ->and($settings->string('trash.retention_days'))->toBe('30')
         ->and($settings->int('trash.retention_days'))->toBe(30)
         ->and($settings->int('site.name', 7))->toBe(7)
-        ->and($settings->bool('whatsapp.enabled', true))->toBeFalse()
+        ->and($settings->bool('page_cache.enabled', true))->toBeFalse()
         ->and($settings->bool('yok', true))->toBeTrue()
         ->and($settings->array('footer.links'))->toBe(['İletişim' => '/iletisim'])
         ->and($settings->array('site.name', ['x']))->toBe(['x'])
@@ -30,25 +30,25 @@ test('türlü değerler yazılır ve tipli okunur', function (): void {
         ->and($settings->get('oran'))->toBe(1.5)
         ->and($settings->has('site.name'))->toBeTrue()
         ->and($settings->has('yok'))->toBeFalse()
-        ->and($settings->all())->toHaveKeys(['site.name', 'trash.retention_days', 'whatsapp.enabled', 'footer.links']);
+        ->and($settings->all())->toHaveKeys(['site.name', 'trash.retention_days', 'page_cache.enabled', 'footer.links']);
 });
 
 test('dizgi olarak saklanan mantıksal değer yorumlanır', function (): void {
-    settings()->set('whatsapp.enabled', '1');
+    settings()->set('page_cache.enabled', '1');
 
-    expect(settings()->bool('whatsapp.enabled'))->toBeTrue();
+    expect(settings()->bool('page_cache.enabled'))->toBeTrue();
 });
 
 test('hassas değer veritabanında şifreli durur ve şifreli kalır', function (): void {
-    settings()->set('whatsapp.token', 'gizli-anahtar-123', encrypted: true);
-    settings()->set('whatsapp.token', 'gizli-anahtar-456');
+    settings()->set('integration.token', 'gizli-anahtar-123', encrypted: true);
+    settings()->set('integration.token', 'gizli-anahtar-456');
 
-    $raw = DB::table('settings')->where('key', 'whatsapp.token')->first();
+    $raw = DB::table('settings')->where('key', 'integration.token')->first();
 
     expect($raw->is_encrypted)->toBe(1)
         ->and($raw->value)->not->toContain('gizli-anahtar')
-        ->and(settings('whatsapp.token'))->toBe('gizli-anahtar-456')
-        ->and(settings()->all()['whatsapp.token'])->toBe('gizli-anahtar-456');
+        ->and(settings('integration.token'))->toBe('gizli-anahtar-456')
+        ->and(settings()->all()['integration.token'])->toBe('gizli-anahtar-456');
 })->group('TG-CFG-09');
 
 test('değerler önbellekten okunur ve kayıtta önbellek temizlenir', function (): void {
@@ -98,9 +98,9 @@ test('ayar tohumu varsayılanları yazar, mevcut değerlere dokunmaz', function 
         ->and(settings('site.description'))->toContain('Aykut Tosun')
         ->and(settings()->int('trash.retention_days'))->toBe(30)
         ->and(settings()->int('participants.anonymize_after_months'))->toBe(12)
-        ->and(settings()->bool('whatsapp.enabled', true))->toBeFalse()
+        ->and(settings()->has('whatsapp.enabled'))->toBeFalse()
         ->and(settings()->has('footer.copyright'))->toBeTrue()
-        ->and(Setting::query()->count())->toBe(9);
+        ->and(Setting::query()->count())->toBe(8);
 });
 
 test('eski sitenin sözü tohumla gelir', function (): void {
@@ -118,5 +118,5 @@ test('ayar tohumu önbellekte kalmış eski değerlere aldanmaz', function (): v
     $this->seed(SettingsSeeder::class);
 
     expect(settings('site.name'))->toBe('Aykut Tosun')
-        ->and(Setting::query()->count())->toBe(9);
+        ->and(Setting::query()->count())->toBe(8);
 });

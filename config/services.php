@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Domain\WhatsApp\WhatsAppSettings;
-
 return [
 
     /*
@@ -52,20 +50,6 @@ return [
     ],
 
     /*
-    | WhatsApp Business (Cloud API) ortam değişkeni yedekleri (TG §4 gizli bilgi tablosu: "sunucudaki .env"). Panelde
-    | Site › WhatsApp Ayarları'ndan girilen değer (settings tablosu, şifreli; TG-CFG-09) her zaman önceliklidir;
-    | ayar boşsa buradaki değer kullanılır (App\Support\WhatsApp\WhatsAppConfig, docs/kararlar.md K-D2-02).
-    */
-    'whatsapp' => [
-        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
-        'business_account_id' => env('WHATSAPP_BUSINESS_ACCOUNT_ID'),
-        'access_token' => env('WHATSAPP_ACCESS_TOKEN'),
-        'app_secret' => env('WHATSAPP_APP_SECRET'),
-        'webhook_verify_token' => env('WHATSAPP_WEBHOOK_VERIFY_TOKEN'),
-        'graph_base_url' => env('WHATSAPP_GRAPH_BASE_URL'),
-    ],
-
-    /*
     | Yönetim › İş Kuyruğu ve Özet bileşeni için herkese açık GitHub deposunun salt okunur REST API erişimi
     | (docs/kararlar.md K-ED-09). Test ortamında (APP_ENV=testing) varsayılan kapalıdır (TG-TST-06); testler
     | açıkça etkinleştirip Http::fake() ile taklit eder.
@@ -93,9 +77,6 @@ return [
         'challenges.cloudflare.com',
         // Yönetim › İş Kuyruğu (K-ED-09): herkese açık deponun salt okunur GitHub Issues listesi.
         'api.github.com',
-        // WhatsApp Cloud API (TG-APP-17): üretimde yalnızca graph.facebook.com; yerelde ve testte yalnızca taklit;
-        // hazırlık ortamında hiçbiri (TG-CFG-10, docs/kararlar.md K-D2-03).
-        ...WhatsAppSettings::outboundHostsFor((string) env('APP_ENV', 'production')),
         ...explode(',', (string) env('OUTBOUND_ALLOWLIST_EXTRA', '')),
     ])),
 

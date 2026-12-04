@@ -11,7 +11,6 @@ use App\Filament\Pages\Backups;
 use App\Filament\Pages\EventSettingsPage;
 use App\Filament\Pages\SiteSettings;
 use App\Filament\Pages\Trash;
-use App\Filament\Pages\WhatsAppSettingsPage;
 use App\Filament\Resources\AuditLogs\Pages\ListAuditLogs;
 use App\Filament\Resources\ConsentTexts\Pages\CreateConsentText;
 use App\Filament\Resources\ContactChannels\Pages\CreateContactChannel;
@@ -21,9 +20,6 @@ use App\Filament\Resources\EventRegistrations\Pages\ListEventRegistrations;
 use App\Filament\Resources\Menus\Pages\CreateMenu;
 use App\Filament\Resources\Menus\Pages\EditMenu;
 use App\Filament\Resources\Menus\Pages\ListMenus;
-use App\Filament\Resources\MessageTemplates\Pages\CreateMessageTemplate;
-use App\Filament\Resources\MessageTemplates\Pages\EditMessageTemplate;
-use App\Filament\Resources\MessageTemplates\Pages\ListMessageTemplates;
 use App\Filament\Resources\Participants\Pages\ListParticipants;
 use App\Filament\Resources\Participants\Pages\ViewParticipant;
 use App\Filament\Resources\Users\Pages\CreateUser;
@@ -33,7 +29,6 @@ use App\Models\ContactChannel;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\Menu;
-use App\Models\MessageTemplate;
 use App\Models\Participant;
 use App\Models\User;
 use App\Support\Backups\BackupDownloads;
@@ -46,7 +41,6 @@ test('editör yalnızca Admin erişimli tüm URL adreslerinden 403 alır', funct
     $targetUser = User::factory()->editor()->create();
     $menu = Menu::query()->create(['location' => MenuLocation::Header, 'name' => 'Yetki Testi']);
     $channel = ContactChannel::query()->create(['group' => ContactGroup::School, 'type' => ContactChannelType::Phone, 'label' => 'Tel']);
-    $template = MessageTemplate::factory()->create();
     $backupUrl = URL::temporarySignedRoute(
         BackupDownloads::ROUTE,
         now()->addMinutes(10),
@@ -66,12 +60,9 @@ test('editör yalnızca Admin erişimli tüm URL adreslerinden 403 alır', funct
         '/panel/iletisim-kanallari/create',
         "/panel/iletisim-kanallari/{$channel->id}/edit",
         '/panel/ayarlar',
-        '/panel/whatsapp-ayarlari',
         '/panel/yedekler',
         $backupUrl,
         '/panel/onay-metinleri/create',
-        '/panel/mesaj-sablonlari/create',
-        "/panel/mesaj-sablonlari/{$template->id}/edit",
     ];
 
     foreach ($urls as $url) {
@@ -84,7 +75,6 @@ test('editör yalnızca Admin erişimli Livewire sayfalarını ve kaynaklarını
     $targetUser = User::factory()->editor()->create();
     $menu = Menu::query()->create(['location' => MenuLocation::Header, 'name' => 'Yetki Testi']);
     $channel = ContactChannel::query()->create(['group' => ContactGroup::School, 'type' => ContactChannelType::Phone, 'label' => 'Tel']);
-    $template = MessageTemplate::factory()->create();
 
     $this->actingAs($editor);
 
@@ -99,15 +89,8 @@ test('editör yalnızca Admin erişimli Livewire sayfalarını ve kaynaklarını
     Livewire::test(CreateContactChannel::class)->assertForbidden();
     Livewire::test(EditContactChannel::class, ['record' => $channel->getRouteKey()])->assertForbidden();
     Livewire::test(SiteSettings::class)->assertForbidden();
-    Livewire::test(WhatsAppSettingsPage::class)->assertForbidden();
     Livewire::test(Backups::class)->assertForbidden();
     Livewire::test(CreateConsentText::class)->assertForbidden();
-    Livewire::test(CreateMessageTemplate::class)->assertForbidden();
-    Livewire::test(EditMessageTemplate::class, ['record' => $template->getRouteKey()])->assertForbidden();
-
-    Livewire::test(ListMessageTemplates::class)
-        ->assertOk()
-        ->assertTableActionHidden('delete', $template);
 })->group('TG-TST-10', 'TG-APP-01');
 
 test('editör katılımcı dışa aktarma, silme ve başvuru silme işlemlerini Livewire üzerinden tetikleyemez', function (): void {

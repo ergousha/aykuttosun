@@ -27,8 +27,8 @@ use UnitEnum;
 
 /**
  * Etkinlikler › Engellenenler (İG §4.7.3; docs/kararlar.md K-D1-06): kurallara uymayan numaralar. Bu numaralardan gelen
- * yeni talepler otomatik "Reddedildi" açılır (ziyaretçi fark etmez) ve bu numaralara WhatsApp mesajı gönderilmez
- * (MessagingGate). Numara hangi biçimde yazılırsa yazılsın E.164'e çevrilir. Editör ve Admin yönetir.
+ * yeni talepler otomatik "Reddedildi" açılır (ziyaretçi fark etmez). Numara hangi biçimde yazılırsa yazılsın E.164'e
+ * çevrilir. Editör ve Admin yönetir.
  */
 class BlockedNumberResource extends Resource
 {

@@ -158,7 +158,7 @@ final class EventForm
                         ->helperText('Haftalık derslerde; "Önceki haftadan aktar" bu kişileri de aktarabilir.'),
                 ]),
             Section::make('Katılımcılara özel bilgiler (sitede görünmez)')
-                ->description('Bu bilgiler hiçbir ziyaretçi sayfasında, listede veya dışa aktarmada yer almaz; yalnızca onaylı katılımcılara WhatsApp mesajıyla iletilir. Veritabanında şifreli saklanır.')
+                ->description('Bu bilgiler hiçbir ziyaretçi sayfasında, listede veya dışa aktarmada yer almaz; yalnızca onaylı katılımcılar için saklanır. Veritabanında şifreli tutulur.')
                 ->icon('heroicon-o-lock-closed')
                 ->columnSpanFull()
                 ->columns(2)

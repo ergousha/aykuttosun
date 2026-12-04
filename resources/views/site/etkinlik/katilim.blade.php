@@ -92,7 +92,7 @@
                     </div>
 
                     <fieldset class="alan alan-telefon">
-                        <legend>WhatsApp kullandığınız cep telefonu *</legend>
+                        <legend>Cep telefonu *</legend>
                         <div class="telefon-satiri">
                             <label class="gizli" for="katilim-ulke">Ülke kodu</label>
                             <select id="katilim-ulke" name="ulke" autocomplete="tel-country-code"
@@ -113,8 +113,8 @@
                                 aria-describedby="katilim-telefon-ipucu @error('telefon') katilim-telefon-hata @enderror"
                                 @error('telefon') aria-invalid="true" @enderror data-test="katilim-telefon">
                         </div>
-                        <p class="alan-ipucu" id="katilim-telefon-ipucu">Numaranız yalnızca bu etkinlikle ilgili WhatsApp
-                            bilgilendirmesi için kullanılır; başkalarına gösterilmez.</p>
+                        <p class="alan-ipucu" id="katilim-telefon-ipucu">Numaranız yalnızca bu etkinlikle ilgili
+                            bilgilendirme için kullanılır; başkalarına gösterilmez.</p>
                         @error('telefon')
                             <p class="alan-hata" id="katilim-telefon-hata" data-test="katilim-telefon-hatasi">
                                 {{ $message }}</p>
@@ -202,7 +202,7 @@
                     </div>
                     @if ($event->medium === EventMedium::Zoom)
                         <p class="muted etkinlik-not">Zoom bağlantısı ve şifresi sitede gösterilmez; talebiniz onaylanınca
-                            etkinlik öncesinde WhatsApp üzerinden size iletilir.</p>
+                            etkinlik öncesinde tarafınıza iletilir.</p>
                     @endif
                 </form>
             @endif

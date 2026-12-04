@@ -314,7 +314,7 @@ test('katılımcı verisi: Admin JSON dışa aktarır ve siler (denetim kaydıyl
     expect($data['katilimci']['telefon'])->toBe('+905550000001')
         ->and($data['basvurular'][0]['katilim_notu'])->toBe('Merhaba')
         ->and($data['basvurular'][0]['riza']['surum'])->toBe('v1')
-        ->and($data['basvurular'][0]['riza']['metin'])->toContain('WhatsApp');
+        ->and($data['basvurular'][0]['riza']['metin'])->toContain('Etkinlik katılım bilgilendirmelerinin');
 
     $this->actingAs($this->admin);
     Livewire::test(ViewParticipant::class, ['record' => $participant->getRouteKey()])

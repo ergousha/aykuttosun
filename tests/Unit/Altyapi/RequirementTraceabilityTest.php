@@ -13,9 +13,12 @@ test('her TG-APP ve TG-SEC gereksinimi anlamlı bir otomatik testle karşılanı
     $requirementsFile = $root.'/docs/gereksinimler/teknik-gereksinimler.md';
     $requirementsText = file_get_contents($requirementsFile);
 
+    // Kaldırılan gereksinimler (#63 / K-ED-16: WhatsApp Business Cloud API gönderimi ve iletim takibi).
+    $retiredIds = ['TG-APP-17', 'TG-APP-18'];
+
     expect($requirementsText)->toBeString();
     preg_match_all('/\b(TG-(?:APP|SEC)-\d+)\b/', (string) $requirementsText, $idMatches);
-    $requiredIds = array_values(array_unique($idMatches[1]));
+    $requiredIds = array_values(array_diff(array_unique($idMatches[1]), $retiredIds));
     sort($requiredIds);
 
     expect($requiredIds)->not->toBeEmpty();

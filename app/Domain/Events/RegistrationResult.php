@@ -57,13 +57,13 @@ enum RegistrationResult: string
 
     /**
      * Ziyaretçiye gösterilen açıklama (İG §4.7.2 "Başvuru Alındı Bilgilendirmesi"). Zoom bağlantısı ve şifresi
-     * hiçbir zaman ekranda değil, onaydan sonra WhatsApp mesajıyla gider.
+     * hiçbir zaman ekranda yer almaz.
      */
     public function message(EventMedium $medium): string
     {
         $delivery = $medium->hasPrivateJoinDetails()
-            ? 'Zoom bağlantısı etkinlik öncesinde WhatsApp üzerinden size iletilecektir.'
-            : 'etkinlikle ilgili bilgilendirme WhatsApp üzerinden size iletilecektir.';
+            ? 'Zoom katılım bilgileri etkinlik öncesinde tarafınıza iletilecektir.'
+            : 'etkinlikle ilgili bilgilendirme tarafınıza iletilecektir.';
 
         return match ($this) {
             self::Approved => 'Talebiniz onaylandı; '.$delivery,

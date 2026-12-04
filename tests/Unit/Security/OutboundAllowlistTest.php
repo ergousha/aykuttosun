@@ -8,7 +8,7 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Uri;
 
 test('izin listesi ana makine, alt alan adı ve köken biçimlerini eşler', function (string $url, bool $allowed): void {
-    $allowlist = new OutboundAllowlist(['api.pwnedpasswords.com', '*.example.com', 'http://whatsapp-mock:8090']);
+    $allowlist = new OutboundAllowlist(['api.pwnedpasswords.com', '*.example.com', 'http://mock-service:8090']);
 
     expect($allowlist->allows(new Uri($url)))->toBe($allowed);
 })->with([
@@ -20,9 +20,9 @@ test('izin listesi ana makine, alt alan adı ve köken biçimlerini eşler', fun
     ['https://cdn.example.com/a', true],
     ['https://example.com/a', false],
     ['https://example.com.attacker.test/a', false],
-    ['http://whatsapp-mock:8090/v1/messages', true],
-    ['http://whatsapp-mock:8091/v1/messages', false],
-    ['https://whatsapp-mock:8090/v1/messages', false],
+    ['http://mock-service:8090/v1/messages', true],
+    ['http://mock-service:8091/v1/messages', false],
+    ['https://mock-service:8090/v1/messages', false],
     ['https://169.254.169.254/latest/meta-data', false],
 ])->group('TG-SEC-01', 'TG-SEC-16');
 

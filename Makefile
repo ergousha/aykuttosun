@@ -7,7 +7,7 @@
 help: ## Komutları listeler
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-15s %s\n", $$1, $$2}'
 
-up: ## Tüm servisleri derleyip arka planda başlatır (app, db, node, mailpit, whatsapp-mock)
+up: ## Tüm servisleri derleyip arka planda başlatır (app, db, node, mailpit)
 	docker compose up -d --build --wait
 
 down: ## Servisleri durdurur (veritabanı birimi korunur)

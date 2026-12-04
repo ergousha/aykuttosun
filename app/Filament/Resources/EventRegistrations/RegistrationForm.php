@@ -47,7 +47,7 @@ final class RegistrationForm
                 ->maxLength(120)
                 ->extraInputAttributes(['data-test' => 'basvuru-alan-ad']),
             TextInput::make('phone_e164')
-                ->label('Cep telefonu (WhatsApp)')
+                ->label('Cep telefonu')
                 ->required()
                 ->tel()
                 ->maxLength(PhoneNumber::MAX_INPUT_LENGTH)
@@ -114,8 +114,8 @@ final class RegistrationForm
                 ->columnSpanFull()
                 ->schema([
                     Toggle::make('consent_attested')
-                        ->label('Kişi, Zoom bağlantısının ve etkinlik bilgilendirmelerinin WhatsApp ile gönderilmesini kabul etti')
-                        ->helperText('Telefonla veya yüz yüze alınan onayın editör beyanı. İşaretlenmezse kişiye WhatsApp mesajı gönderilmez (TG-SEC-14).')
+                        ->label('Kişi, etkinlik bilgilendirmelerinin iletilmesini ve kişisel verilerinin bu kapsamda işlenmesini kabul etti')
+                        ->helperText('Telefonla veya yüz yüze alınan onayın editör beyanı (TG-SEC-14).')
                         ->default(false),
                     Toggle::make('approve_now')
                         ->label('Hemen onayla')

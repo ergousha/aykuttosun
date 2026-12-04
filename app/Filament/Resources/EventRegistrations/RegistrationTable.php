@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Builder;
  * Başvurular listesi aynı tabloyu kullanır. Kolonlar: kişi (ad, telefon, e-posta — yalnızca panelde, TG-SEC-13),
  * durum, kaynak, devamlılık, müdavimlik ("Daha önce N etkinliğe onaylandı"), rıza. Arama ad veya telefonla
  * (numara hangi biçimde yazılırsa yazılsın), süzgeçler durum, kaynak, devamlılık ve rıza.
- * Dalga D2'nin WhatsApp kolon/işlem/süzgeçleri EventPanelExtensions'tan eklenir.
+ * Ek kolon/işlem/süzgeçler EventPanelExtensions'tan eklenir.
  */
 final class RegistrationTable
 {
@@ -85,7 +85,7 @@ final class RegistrationTable
                 ->boolean()
                 ->tooltip(static fn (EventRegistration $record): string => $record->hasConsent()
                     ? 'Onay metni '.$record->consent_version.' · '.$record->consented_at?->setTimezone(self::timezone())->format('d.m.Y H:i').($record->consent_withdrawn_at !== null ? ' · geri alındı' : '')
-                    : 'Rıza kaydı yok: WhatsApp mesajı gönderilmez')
+                    : 'Rıza kaydı yok')
                 ->toggleable(),
             TextColumn::make('created_at')
                 ->label('Başvuru')

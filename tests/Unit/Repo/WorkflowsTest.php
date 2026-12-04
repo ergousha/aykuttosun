@@ -323,15 +323,6 @@ test('deploy.yml paket ve production işleri dinamik sha ref checkout etmez; pak
         ->and(workflowJob('deploy.yml', 'dogrula'))->toContain('git merge-base --is-ancestor "$sha" origin/main');
 })->group('TG-CI-05', 'TG-TST-10');
 
-test('whatsapp-mock gecikme_ms ve sleep için açık alt/üst sınır uygular', function (): void {
-    $server = repoFile('docker/whatsapp-mock/server.mjs');
-
-    expect($server)->toContain('const MAX_DELAY_MS = 10_000;')
-        ->and($server)->toContain('value < 0 || value > MAX_DELAY_MS')
-        ->and($server)->toContain('Math.min(Math.max(0, Math.trunc(ms)), MAX_DELAY_MS)')
-        ->and($server)->toContain('const MAX_BODY_BYTES = 64 * 1024;');
-})->group('TG-SEC-17', 'TG-TST-10');
-
 test('package-lock.json içinde savunmasız glob ve minimatch sürümü bulunmaz (Dependabot #2, #3)', function (): void {
     /** @var array{packages?: array<string, array{version?: string}>} $lock */
     $lock = json_decode(repoFile('package-lock.json'), true, flags: JSON_THROW_ON_ERROR);

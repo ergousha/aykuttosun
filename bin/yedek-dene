@@ -6,7 +6,7 @@
 #      manifestiyle karşılaştırılır (uyuşmazlıkta çıkış kodu 1).
 #   4. Geçici veritabanını ve dosyaları siler. Geliştirme veritabanına ve public/media'ya dokunulmaz.
 # Kullanım: bin/yedek-dene ~/Downloads/aykuttosun-yedek-2026-11-25-030000.tar
-# Not: Şifreli alanlar (Zoom, WhatsApp anahtarları) yalnızca üretimin APP_KEY'iyle çözülür; denemede okunamamaları
+# Not: Şifreli alanlar (Zoom bilgileri) yalnızca üretimin APP_KEY'iyle çözülür; denemede okunamamaları
 # beklenen durumdur (anahtar yedekte yoktur, docs/kararlar.md K-D3-04).
 source "$(dirname "$0")/_lib.sh"
 

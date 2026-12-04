@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Gate;
 /**
  * Etkinliğin "Başvurular" bölümü (İG §4.7.3, TG-APP-16; docs/kararlar.md K-D1-06): beş durumlu iş akışı, tekli ve
  * toplu onay (CapacityGuard), elle kayıt, önceki haftadan aktarma, CSV/XLSX dışa aktarma. Tablo RegistrationTable
- * ile genel Başvurular listesiyle aynıdır; D2'nin WhatsApp işlemleri EventPanelExtensions'tan gelir.
+ * ile genel Başvurular listesiyle aynıdır; ek modül işlemleri EventPanelExtensions'tan gelir.
  */
 class RegistrationsRelationManager extends RelationManager
 {

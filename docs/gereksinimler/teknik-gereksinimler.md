@@ -48,12 +48,12 @@ Dört ortam vardır ve dördü de aynı PHP ana sürümünü, aynı eklenti küm
 |----|----|----|----|
 | Yerel | Docker Compose | MariaDB 11.8 konteyneri | Geliştirme, testleri yerelde koşma |
 | CI | GitHub Actions | MariaDB 11.8 servis konteyneri | Her PR'da lint, test, güvenlik taraması |
-| Hazırlık (staging) | Hostinger, staging.aykuttosun.org | Ayrı veritabanı ve ayrı kullanıcı | Her merge'ün canlıdan önce denenmesi; veri aktarımı ve WhatsApp provaları |
+| Hazırlık (staging) | Hostinger, staging.aykuttosun.org | Ayrı veritabanı ve ayrı kullanıcı | Her merge'ün canlıdan önce denenmesi ve veri aktarımı provaları |
 | Üretim | Hostinger, aykuttosun.org | Üretim veritabanı | Canlı site |
 
 ### 3.1 Yerel Docker ortamı
 
-- **TG-ENV-01** docker compose up tek komutla şu servisleri kaldırır: app (PHP 8.5 + Apache, .htaccess kuralları üretimle aynı), db (MariaDB 11.8), node (Vite), mailpit (e-posta yakalama), whatsapp-mock (WhatsApp API taklidi).
+- **TG-ENV-01** docker compose up tek komutla şu servisleri kaldırır: app (PHP 8.5 + Apache, .htaccess kuralları üretimle aynı), db (MariaDB 11.8), node (Vite), mailpit (e-posta yakalama).
 
 - **TG-ENV-02** db imajının sürümü Hostinger'daki sürüme, MariaDB 11.8'e sabitlenir; latest etiketi kullanılmaz.
 
@@ -141,11 +141,11 @@ Uygulama kodu public_html içinde durur ama web'den yalnızca public/ içeriği 
 
 - **TG-CFG-08** Sızıntı prosedürü: bir gizli bilgi commit'e girerse önce hPanel'den veya ilgili servisten değiştirilir, sonra sunucudaki .env güncellenir, en son Git geçmişi temizlenir. Yalnızca dosyayı silmek yeterli sayılmaz.
 
-- **TG-CFG-09** Zoom bağlantısı, toplantı şifresi ve WhatsApp anahtarları gibi panelden girilen hassas alanlar veritabanında uygulama anahtarıyla şifreli saklanır (Laravel encrypted cast).
+- **TG-CFG-09** Zoom bağlantısı ve toplantı şifresi gibi panelden girilen hassas alanlar veritabanında uygulama anahtarıyla şifreli saklanır (Laravel encrypted cast).
 
 <!-- -->
 
-- **TG-CFG-10** Hazırlık ortamının kendi .env dosyası, kendi APP_KEY değeri ve kendi veritabanı kullanıcısı vardır; üretimle hiçbir gizli bilgi paylaşılmaz. Hazırlık ortamı gerçek numaralara WhatsApp mesajı gönderemez; yalnızca WhatsApp mock'u kullanır.
+- **TG-CFG-10** Hazırlık ortamının kendi .env dosyası, kendi APP_KEY değeri ve kendi veritabanı kullanıcısı vardır; üretimle hiçbir gizli bilgi paylaşılmaz.
 
 ## 5. Veritabanı
 
@@ -171,7 +171,7 @@ Uygulama kodu public_html içinde durur ama web'den yalnızca public/ içeriği 
 | Külliyat | book_series, books, book_sections, book_blocks | 4.5 |
 | Sohbetler | talk_series, platform_links | 4.6 |
 | Etkinlikler | events, event_registrations, participants, blocked_numbers | 4.7.1, 4.7.2, 4.7.3 |
-| Mesajlaşma | message_templates, message_deliveries, webhook_events | 4.7.4, 4.7.5 |
+| Mesajlaşma *(kaldırıldı — #63)* | ~~message_templates, message_deliveries, webhook_events~~ | — |
 | Medya | media, media_variants, mediables | 5 |
 | Site yapısı | menus, menu_items, settings, contact_channels | 6, 4.8 |
 | Sürüm ve istatistik | revisions, content_stats_daily | 3, 8 |
@@ -179,7 +179,7 @@ Uygulama kodu public_html içinde durur ama web'den yalnızca public/ içeriği 
 
 - **TG-DB-07** event_registrations tablosunda (event_id, phone_e164) benzersiz indeksi mükerrer başvuruyu veritabanı düzeyinde engeller. Telefonlar E.164 biçiminde saklanır.
 
-- **TG-DB-08** message_deliveries tablosunda (event_registration_id, template_type, attempt_group) benzersiz indeksi aynı mesajın iki kez gönderilmesini engeller.
+- **TG-DB-08** *(Kaldırıldı — #63 / K-ED-16)* WhatsApp Cloud API gönderim tabloları kaldırıldı.
 
 - **TG-DB-09** audit_logs ve revisions yalnızca eklenir; uygulama bu tablolarda güncelleme ve silme yapmaz.
 
@@ -211,8 +211,8 @@ Her iş gereksinimi bölümü aşağıdaki teknik çözümle karşılanır; ayr�
 | TG-APP-14 | 4.7.1 Zoom gizliliği | Zoom bağlantısı ve şifresi hiçbir herkese açık yanıtta (HTML, JSON, RSS, site haritası) yer almaz; ayrı bir serileştirici sınıfı bu alanları dışlar |
 | TG-APP-15 | 4.7.2 Başvuru formu | Sunucu taraflı doğrulama, libphonenumber ile numara kontrolü, bot doğrulama, honeypot, IP başına hız sınırı, onay metni sürümü ve zaman damgası kaydı |
 | TG-APP-16 | 4.7.3 Başvuru yönetimi | Beş durumlu başvuru; kontenjan kontrolü veritabanı işlemi (transaction) içinde satır kilidiyle; toplu onay, aktarma, CSV/XLSX dışa aktarma |
-| TG-APP-17 | 4.7.4 WhatsApp gönderimi | Her alıcı için ayrı kuyruk işi; Meta onaylı şablonlar; hız sınırına uyan geri çekilmeli yeniden deneme; zamanlanmış gönderim dakikalık cron ile |
-| TG-APP-18 | 4.7.5 İletim takibi | Meta webhook'u imza doğrulamasıyla alınır, olaylar idempotent işlenir; durumlar: bekliyor, sırada, gönderildi, iletildi, okundu, hata |
+| TG-APP-17 | 4.7.4 WhatsApp gönderimi *(kaldırıldı — #63)* | Kaldırıldı (#63 / K-ED-16); WhatsApp Cloud API gönderim altyapısı kod tabanından ve veritabanından çıkarıldı |
+| TG-APP-18 | 4.7.5 İletim takibi *(kaldırıldı — #63)* | Kaldırıldı (#63 / K-ED-16); Meta webhook'u ve iletim takibi kaldırıldı |
 | TG-APP-19 | 5 Medya | Sürükle-bırak yükleme; görseller Imagick ile yeniden boyutlandırılır, WebP varyantları üretilir, EXIF temizlenir |
 | TG-APP-20 | 6 Menü ve ayarlar | Sıralanabilir menü öğeleri; ayarlar anahtar-değer tablosunda, önbellekli |
 | TG-APP-21 | 7 Sesli Dinle | Ses dosyası ilişkisi varsa oynatıcı render edilir, yoksa işaretleme hiç üretilmez; ses dosyaları HTTP Range isteğini destekler |
@@ -243,7 +243,7 @@ Hedef seviye OWASP ASVS Seviye 2'dir; aşağıdaki sayısal eşikler varsayılan
 
 **Girdi, çıktı ve istek güvenliği**
 
-- **TG-SEC-07** Tüm durum değiştiren isteklerde CSRF belirteci zorunludur. Tek istisna imzası doğrulanan WhatsApp webhook'udur.
+- **TG-SEC-07** Tüm durum değiştiren isteklerde CSRF belirteci zorunludur; istisna listesi boştur.
 
 - **TG-SEC-08** Blade çıktısı varsayılan olarak kaçışlıdır. Zengin metin, izin listesiyle çalışan bir HTML temizleyiciden geçmeden kaydedilmez.
 
@@ -267,7 +267,7 @@ Hedef seviye OWASP ASVS Seviye 2'dir; aşağıdaki sayısal eşikler varsayılan
 
 **Dış servisler ve bağımlılıklar**
 
-- **TG-SEC-16** WhatsApp webhook'u X-Hub-Signature-256 imzası doğrulanmadan işlenmez. Giden HTTP istekleri yalnızca izinli alan adlarına yapılır.
+- **TG-SEC-16** Giden HTTP istekleri yalnızca izinli alan adlarına yapılır.
 
 - **TG-SEC-17** Kritik veya yüksek seviyeli bilinen açık içeren bağımlılıkla PR merge edilemez. Güvenlik güncellemeleri 7 gün içinde uygulanır.
 

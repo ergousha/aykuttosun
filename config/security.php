@@ -25,6 +25,10 @@ return [
     'permissions_policy' => 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), '
         .'microphone=(), payment=(), usb=(), interest-cohort=()',
 
+    // Yalnızca site içi gömülü Zoom odası (/etkinlikler/tevhidhane/*/katil) için kamera/mikrofon izni (#66, TG-SEC-09).
+    'zoom_embed_permissions_policy' => 'accelerometer=(), camera=(self), geolocation=(), gyroscope=(), magnetometer=(), '
+        .'microphone=(self), payment=(), usb=(), interest-cohort=()',
+
     /*
     | Content-Security-Policy (TG-SEC-09, docs/uygulama-plani.md §4.6).
     | "{nonce}" her istekte App\Support\Csp\CspNonce değeriyle değiştirilir. Bir modül yeni bir kaynağa
@@ -80,6 +84,22 @@ return [
         'bot_challenge' => [
             'script-src' => ['https://challenges.cloudflare.com'],
             'frame-src' => ['https://challenges.cloudflare.com'],
+        ],
+
+        /*
+        | Yalnızca site içi gömülü Zoom odası sayfasında (GET /etkinlikler/tevhidhane/{slug}/katil) uygulanan
+        | Zoom Meeting SDK kaynakları (#66, TG-SEC-09). Ekleyen: App\Http\Middleware\AllowZoomEmbed.
+        | Sitenin geri kalanı ve /panel hiçbir biçimde etkilenmez.
+        */
+        'zoom_embed' => [
+            'script-src' => ['https://source.zoom.us', 'https://*.zoom.us', "'wasm-unsafe-eval'", 'blob:'],
+            'style-src' => ["'self'", "'unsafe-inline'", 'https://source.zoom.us', 'https://*.zoom.us'],
+            'connect-src' => ['https://source.zoom.us', 'https://*.zoom.us', 'wss://*.zoom.us', 'blob:', 'data:'],
+            'img-src' => ['https://source.zoom.us', 'https://*.zoom.us', 'blob:', 'data:'],
+            'font-src' => ['https://source.zoom.us', 'https://*.zoom.us', 'data:'],
+            'media-src' => ['https://*.zoom.us', 'blob:', 'data:'],
+            'worker-src' => ["'self'", 'https://source.zoom.us', 'https://*.zoom.us', 'blob:'],
+            'frame-src' => ['https://*.zoom.us'],
         ],
     ],
 

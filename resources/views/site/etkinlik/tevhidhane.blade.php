@@ -8,14 +8,20 @@
                  $events (list<EventPublicView>), $registrations (array<int, EventRegistration>), $emptyMessage.
 --}}
 @php
+    use App\Domain\Events\EventMedium;
+    use App\Domain\Events\EventSchedule;
     use App\Domain\Events\RegistrationClosure;
     use App\Domain\Events\RegistrationStatus;
     use App\Domain\Site\SiteIcon;
+    use App\Domain\Zoom\ZoomJoinWindow;
     use App\Http\Controllers\Site\TevhidhaneRegistrationController;
     use App\Support\Events\EventPages;
+    use Illuminate\Support\Carbon;
 
     $basari = session(TevhidhaneRegistrationController::SUCCESS_FLASH) ?? session('uyelik.basari');
     $bilgi = session(TevhidhaneRegistrationController::NOTICE_FLASH) ?? session('uyelik.bilgi');
+    $now = Carbon::now();
+    $joinWindowMinutes ??= ZoomJoinWindow::DEFAULT_MINUTES;
 @endphp
 @extends('site.layouts.app', ['meta' => $meta])
 
@@ -117,6 +123,23 @@
                                             <span class="tevhidhane-rozet tevhidhane-rozet-iptal"
                                                 data-test="tevhidhane-durum">İptal Edildi</span>
                                         @elseif ($registration !== null)
+                                            @php
+                                                $eventSchedule = new EventSchedule($event->startsAt, $event->endsAt);
+                                                $joinState =
+                                                    $registration->status === RegistrationStatus::Approved &&
+                                                    $event->medium === EventMedium::Zoom
+                                                        ? ZoomJoinWindow::state(
+                                                            $eventSchedule,
+                                                            $event->cancelled,
+                                                            $joinWindowMinutes,
+                                                            $now,
+                                                        )
+                                                        : null;
+                                                $joinOpensAt = ZoomJoinWindow::opensAt(
+                                                    $eventSchedule,
+                                                    $joinWindowMinutes,
+                                                );
+                                            @endphp
                                             <span @class([
                                                 'tevhidhane-rozet',
                                                 'tevhidhane-rozet-onayli' =>
@@ -129,6 +152,16 @@
                                                     $registration->status === RegistrationStatus::Cancelled,
                                             ])
                                                 data-test="tevhidhane-basvuru-durumu">{{ $registration->status->memberBadgeLabel() }}</span>
+                                            @if ($joinState === ZoomJoinWindow::STATE_OPEN)
+                                                <a class="btn btn-gold sm" href="{{ $event->path }}/katil"
+                                                    data-test="tevhidhane-katil">@include('site.partials.icon', [
+                                                        'icon' => SiteIcon::Play,
+                                                    ])Katıl</a>
+                                            @elseif ($joinState === ZoomJoinWindow::STATE_EARLY)
+                                                <span class="tevhidhane-katil-bilgi" data-test="tevhidhane-katil-bekleme"
+                                                    data-opens-at="{{ $joinOpensAt->toIso8601String() }}">Katıl butonu
+                                                    etkinlikten {{ $joinWindowMinutes }} dakika önce açılacaktır</span>
+                                            @endif
                                         @elseif ($event->registrationOpen)
                                             @if ($needsExtraFields)
                                                 <a class="btn btn-gold sm" href="{{ $event->path }}"

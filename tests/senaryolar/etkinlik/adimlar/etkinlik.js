@@ -235,3 +235,46 @@ Then('etkinlikler listesinde {string} etkinliği görünür', (baslik) => {
     cy.location('pathname').should('eq', '/etkinlikler');
     cy.dt('etkinlik-listesi').should('be.visible').and('contain', baslik);
 });
+
+Given(
+    '{int} dakika sonra başlayacak {string} ve {int} dakika sonra başlayacak {string} için onaylı bir üye var',
+    (erkenDk, erkenBaslik, yakinDk, yakinBaslik) => {
+        kurulum.zoom_etkin = true;
+        kurulum.uye = { ad: 'Zeynep Şahin', eposta: 'zeynep.oda@ornek.test', dogrulanmis: true };
+        kurulum.etkinlikler.push({
+            anahtar: 'erken',
+            baslik: erkenBaslik,
+            mecra: 'zoom',
+            dakika: erkenDk,
+            zoom_modu: 'api_embedded',
+            uye_onayli: true,
+        });
+        kurulum.etkinlikler.push({
+            anahtar: 'yakin',
+            baslik: yakinBaslik,
+            mecra: 'zoom',
+            dakika: yakinDk,
+            zoom_modu: 'api_embedded',
+            uye_onayli: true,
+        });
+        tohumla();
+    },
+);
+
+Then('Tevhidhâne kartında erken etkinlik için 15 dk bekleme bilgisi görünür', () => {
+    cy.dt('tevhidhane-katil-bekleme').should('be.visible').and('contain', '15 dakika önce açılacaktır');
+});
+
+Then('Tevhidhâne kartında yaklaşan etkinlik için aktif Katıl butonu görünür', () => {
+    cy.dt('tevhidhane-katil').should('be.visible').and('contain', 'Katıl');
+});
+
+When('üye aktif Katıl butonuna tıklarsa', () => {
+    cy.dt('tevhidhane-katil').first().click();
+});
+
+Then('site içi toplantı odası karşılama ekranı görünür', () => {
+    cy.dt('zoom-oda-karsilama').should('be.visible');
+    cy.dt('zoom-uye-adi').should('contain', 'Zeynep Şahin');
+    cy.dt('zoom-oturum-baslat').should('be.visible');
+});

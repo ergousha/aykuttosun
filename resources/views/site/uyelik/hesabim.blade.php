@@ -4,16 +4,21 @@
     KVKK hesap silme (anonimleştirme).
 --}}
 @php
+    use App\Domain\Events\EventMedium;
     use App\Domain\Events\PhoneNumber;
     use App\Domain\Events\RegistrationStatus;
     use App\Domain\Site\SiteIcon;
+    use App\Domain\Zoom\ZoomJoinWindow;
     use App\Http\Requests\MemberRegisterRequest;
+    use Illuminate\Support\Carbon;
 
     $basari = session('uyelik.basari');
     $bilgi = session('uyelik.bilgi');
     $existingPhone = $member->phone();
     $selectedCountry = old('ulke', PhoneNumber::DEFAULT_REGION);
     $phoneValue = old('telefon', $existingPhone?->international() ?? '');
+    $now = Carbon::now();
+    $joinWindowMinutes ??= ZoomJoinWindow::DEFAULT_MINUTES;
 @endphp
 @extends('site.layouts.app', ['meta' => $meta])
 
@@ -324,6 +329,17 @@
                             @php
                                 $regEvent = $registration->event;
                                 $eventVisible = $regEvent !== null && !$regEvent->trashed() && $regEvent->isVisible();
+                                $regJoinState =
+                                    $eventVisible &&
+                                    $registration->status === RegistrationStatus::Approved &&
+                                    $regEvent->medium === EventMedium::Zoom
+                                        ? ZoomJoinWindow::state(
+                                            $regEvent->eventSchedule(),
+                                            $regEvent->isCancelled(),
+                                            $joinWindowMinutes,
+                                            $now,
+                                        )
+                                        : null;
                             @endphp
                             <li class="tevhidhane-basvuru-satiri" data-test="uyelik-basvuru-satiri">
                                 <div>
@@ -337,19 +353,29 @@
                                             {{ $regEvent->timeLabel()->timeRange() }} ·
                                             {{ $regEvent->placeName() }}</small>
                                     @endif
+                                    @if ($regJoinState === ZoomJoinWindow::STATE_EARLY)
+                                        <small class="muted" data-test="uyelik-basvuru-katil-bekleme">Katıl butonu
+                                            etkinlikten {{ $joinWindowMinutes }} dakika önce açılacaktır.</small>
+                                    @endif
                                 </div>
-                                <span @class([
-                                    'tevhidhane-rozet',
-                                    'tevhidhane-rozet-onayli' =>
-                                        $registration->status === RegistrationStatus::Approved,
-                                    'tevhidhane-rozet-bekliyor' =>
-                                        $registration->status === RegistrationStatus::Pending,
-                                    'tevhidhane-rozet-red' =>
-                                        $registration->status === RegistrationStatus::Rejected,
-                                    'tevhidhane-rozet-iptal' =>
-                                        $registration->status === RegistrationStatus::Cancelled,
-                                ])
-                                    data-test="uyelik-basvuru-durumu">{{ $registration->status->memberBadgeLabel() }}</span>
+                                <div class="tevhidhane-basvuru-eylemler">
+                                    @if ($regJoinState === ZoomJoinWindow::STATE_OPEN)
+                                        <a class="btn btn-gold sm" href="{{ $regEvent->path() }}/katil"
+                                            data-test="uyelik-basvuru-katil">@include('site.partials.icon', ['icon' => SiteIcon::Play])Katıl</a>
+                                    @endif
+                                    <span @class([
+                                        'tevhidhane-rozet',
+                                        'tevhidhane-rozet-onayli' =>
+                                            $registration->status === RegistrationStatus::Approved,
+                                        'tevhidhane-rozet-bekliyor' =>
+                                            $registration->status === RegistrationStatus::Pending,
+                                        'tevhidhane-rozet-red' =>
+                                            $registration->status === RegistrationStatus::Rejected,
+                                        'tevhidhane-rozet-iptal' =>
+                                            $registration->status === RegistrationStatus::Cancelled,
+                                    ])
+                                        data-test="uyelik-basvuru-durumu">{{ $registration->status->memberBadgeLabel() }}</span>
+                                </div>
                             </li>
                         @endforeach
                     </ul>

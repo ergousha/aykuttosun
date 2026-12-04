@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domain\Settings\Settings;
+use App\Domain\Zoom\ZoomMode;
+use App\Domain\Zoom\ZoomSettings;
+use App\Filament\Resources\Events\Pages\CreateEvent;
+use App\Filament\Resources\Events\Pages\EditEvent;
+use App\Models\Event;
+use App\Models\User;
+use App\Support\Events\EventCopier;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
+use Tests\Support\Events\EventFixtures;
+
+/*
+| Filament EventForm Zoom API toplantı oluşturma, güvenlik bayrakları ve senkronizasyon (#66, TG-TST-06).
+*/
+
+function enableFakeZoomConfig(): void
+{
+    $settings = app(Settings::class);
+    $settings->set(ZoomSettings::ENABLED, true);
+    $settings->set(ZoomSettings::ACCOUNT_ID, 'acc-test', encrypted: true);
+    $settings->set(ZoomSettings::CLIENT_ID, 'cli-test', encrypted: true);
+    $settings->set(ZoomSettings::CLIENT_SECRET, 'sec-test', encrypted: true);
+    $settings->set(ZoomSettings::HOST_USER_ID, 'me');
+    $settings->set(ZoomSettings::SDK_CLIENT_ID, 'sdk-id-test', encrypted: true);
+    $settings->set(ZoomSettings::SDK_CLIENT_SECRET, 'sdk-sec-test', encrypted: true);
+}
+
+beforeEach(function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00', 'UTC'));
+    EventFixtures::consent();
+    $this->editor = User::factory()->editor()->create();
+    $this->actingAs($this->editor);
+});
+
+afterEach(function (): void {
+    Carbon::setTestNow();
+});
+
+test('api_embedded Zoom etkinliği oluşturulunca Zoom API güvenlik bayrakları ve takip PATCH ile toplantı açılır', function (): void {
+    enableFakeZoomConfig();
+
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-prov-1', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/users/me/meetings' => Http::response([
+            'id' => 84512345678,
+            'join_url' => 'https://us02web.zoom.us/j/84512345678?pwd=ZoomApiPass',
+            'password' => 'ZoomApiPass',
+        ], 201),
+        'https://api.zoom.us/v2/meetings/84512345678' => Http::response([], 204),
+    ]);
+
+    Livewire::test(CreateEvent::class)
+        ->fillForm([
+            'title' => 'Tevhidhâne Gömülü Dersi',
+            'medium' => 'zoom',
+            'zoom_mode' => ZoomMode::ApiEmbedded->value,
+            'starts_at' => '2026-12-09 21:00',
+            'ends_at' => '2026-12-09 22:30',
+            'approval_mode' => 'manual',
+            'status' => 'published',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors()
+        ->assertNotified('Zoom toplantısı oluşturuldu');
+
+    $event = Event::query()->sole();
+
+    expect($event->zoom_mode)->toBe(ZoomMode::ApiEmbedded)
+        ->and($event->zoom_external_id)->toBe('84512345678')
+        ->and($event->zoom_meeting_id)->toBe('84512345678')
+        ->and($event->zoom_passcode)->toBe('ZoomApiPass')
+        ->and($event->zoom_settings_synced_at)->not->toBeNull();
+
+    Http::assertSent(static function (Request $request): bool {
+        if ($request->method() !== 'POST' || $request->url() !== 'https://api.zoom.us/v2/users/me/meetings') {
+            return false;
+        }
+
+        $body = $request->data();
+        $settings = $body['settings'] ?? [];
+
+        return $body['topic'] === 'Tevhidhâne Gömülü Dersi'
+            && $body['type'] === 2
+            && $body['timezone'] === 'Europe/Istanbul'
+            && $body['duration'] === 90
+            && ($settings['approval_type'] ?? null) === 1
+            && ($settings['allow_multiple_devices'] ?? null) === false
+            && ($settings['use_pmi'] ?? null) === false
+            && ($settings['join_before_host'] ?? null) === false
+            && ($settings['registrants_confirmation_email'] ?? null) === false;
+    });
+
+    Http::assertSent(static function (Request $request): bool {
+        if ($request->method() !== 'PATCH' || $request->url() !== 'https://api.zoom.us/v2/meetings/84512345678') {
+            return false;
+        }
+
+        $settings = $request->data()['settings'] ?? [];
+
+        return ($settings['registrants_confirmation_email'] ?? null) === false
+            && ($settings['approval_type'] ?? null) === 1
+            && ($settings['allow_multiple_devices'] ?? null) === false;
+    });
+})->group('TG-TST-06', 'TG-SEC-16');
+
+test('api_embedded etkinlikte tarih değişikliği PATCH, iptal ise DELETE ile Zoom\'a yansır', function (): void {
+    enableFakeZoomConfig();
+
+    $event = Event::factory()->published()->apiEmbedded('84599990000')->create([
+        'title' => 'Haftalık Ders',
+        'starts_at' => Carbon::parse('2026-12-09 18:00:00', 'UTC'),
+        'ends_at' => Carbon::parse('2026-12-09 19:30:00', 'UTC'),
+    ]);
+
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-sync-1', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/meetings/84599990000' => Http::response([], 204),
+    ]);
+
+    Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])
+        ->fillForm(['starts_at' => '2026-12-10 21:00', 'ends_at' => '2026-12-10 22:30'])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertNotified('Zoom toplantı saati eşitlendi');
+
+    Http::assertSent(static fn (Request $req): bool => $req->method() === 'PATCH'
+        && $req->url() === 'https://api.zoom.us/v2/meetings/84599990000'
+        && ($req->data()['timezone'] ?? null) === 'Europe/Istanbul');
+
+    Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])
+        ->fillForm(['cancelled_at' => true, 'cancellation_note' => 'Ertelendi.'])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertNotified('Zoom toplantısı iptal edildi');
+
+    Http::assertSent(static fn (Request $req): bool => $req->method() === 'DELETE'
+        && $req->url() === 'https://api.zoom.us/v2/meetings/84599990000');
+})->group('TG-TST-06');
+
+test('manual_shared acil durum yedeğinde Zoom API çağrısı yapılmaz ve kopyalama api_embedded kimliğini temizler', function (): void {
+    enableFakeZoomConfig();
+    Http::fake();
+
+    Livewire::test(CreateEvent::class)
+        ->fillForm([
+            'title' => 'Yedek Ders',
+            'medium' => 'zoom',
+            'zoom_mode' => ZoomMode::ManualShared->value,
+            'starts_at' => '2026-12-09 21:00',
+            'ends_at' => '2026-12-09 22:00',
+            'zoom_url' => 'https://us02web.zoom.us/j/81122334455',
+            'status' => 'published',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    Http::assertNothingSent();
+
+    $apiEvent = Event::factory()->published()->apiEmbedded('84500001111')->create();
+    $copy = app(EventCopier::class)->copy($apiEvent, Carbon::parse('2026-12-16 19:00', 'UTC'));
+
+    expect($copy->zoom_mode)->toBe(ZoomMode::ApiEmbedded)
+        ->and($copy->zoom_external_id)->toBeNull()
+        ->and($copy->zoom_settings_synced_at)->toBeNull()
+        ->and($copy->zoom_url)->toBeNull();
+})->group('TG-DB-02', 'TG-TST-06');

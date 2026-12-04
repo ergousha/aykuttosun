@@ -10,6 +10,8 @@ export default defineConfig({
                 'resources/js/site.js',
                 'resources/css/panel-editor.css',
                 'resources/js/panel/rich-editor-blocks.js',
+                'resources/css/zoom-room.css',
+                'resources/js/zoom-room.js',
             ],
             refresh: true,
         }),

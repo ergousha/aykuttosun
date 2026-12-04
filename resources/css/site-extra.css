@@ -707,3 +707,16 @@ html[data-os='ios'] .share-btn .share-ic-ios {
         font-size: 0.86rem;
     }
 }
+
+.tevhidhane-katil-bilgi {
+    display: inline-block;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.tevhidhane-basvuru-eylemler {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}

@@ -1,0 +1,112 @@
+/* Site içi gömülü Zoom odası (#66) — yalnızca /etkinlikler/tevhidhane/{slug}/katil sayfasında yüklenir. */
+
+.zoom-oda-duzen {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.zoom-gizli {
+    display: none;
+}
+
+.zoom-durum-karti h2,
+.zoom-karsilama h2,
+.zoom-webview-uyari h2 {
+    margin-bottom: 0.6rem;
+}
+
+.zoom-durum-uyari,
+.zoom-webview-uyari {
+    border-left: 4px solid var(--gold);
+}
+
+.zoom-geri-sayim {
+    margin-top: 0.85rem;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--gold);
+}
+
+.zoom-bilgi-ozet {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem 1.25rem;
+    margin: 1rem 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.zoom-bilgi-ozet dt {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 0.2rem;
+}
+
+.zoom-bilgi-ozet dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.zoom-izin-rehberi {
+    margin-top: 1rem;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.zoom-izin-rehberi h3 {
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.zoom-izin-rehberi ul {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.93rem;
+}
+
+.zoom-mesaj {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 0.94rem;
+}
+
+.zoom-mesaj-hata {
+    border: 1px solid #b42318;
+    color: #b42318;
+}
+
+.zoom-mesaj-bilgi {
+    border: 1px solid var(--line);
+    color: var(--ink);
+}
+
+.zoom-kopya-durum {
+    font-size: 0.9rem;
+    align-self: center;
+}
+
+.zoom-sab-uyari {
+    border-left: 4px solid var(--gold);
+    font-size: 0.93rem;
+}
+
+.zoom-oda-kap {
+    width: 100%;
+    min-height: 520px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--card);
+}
+
+.zoom-meeting-root {
+    width: 100%;
+    min-height: 520px;
+}

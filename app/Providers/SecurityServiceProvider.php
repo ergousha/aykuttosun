@@ -55,6 +55,8 @@ class SecurityServiceProvider extends ServiceProvider
         'member-mfa' => 10,
         'member-verification' => 6,
         'member-password-reset' => 5,
+        // Site içi Zoom oda oturumu başlatma (POST /etkinlikler/tevhidhane/{slug}/katil/oturum, #66).
+        'zoom-session' => 10,
     ];
 
     /** Parola sızıntı servisi (api.pwnedpasswords.com) için en uzun bekleme, saniye. */

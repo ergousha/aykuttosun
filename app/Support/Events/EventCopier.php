@@ -23,6 +23,7 @@ final readonly class EventCopier
     private const array EXCEPT = [
         'id', 'slug', 'status', 'published_at', 'cancelled_at', 'cancellation_note', 'search_text', 'sort_order',
         'created_by', 'updated_by', 'created_at', 'updated_at', 'deleted_at', 'copied_from_id',
+        'zoom_external_id', 'zoom_settings_synced_at',
     ];
 
     public function copy(Event $event, DateTimeInterface $startsAt): Event
@@ -31,7 +32,11 @@ final readonly class EventCopier
         $shift = static fn (?CarbonImmutable $moment): ?CarbonImmutable => $moment?->addSeconds((int) $event->starts_at->diffInSeconds($start, false));
 
         $copy = $event->replicate(self::EXCEPT);
+        $extra = $event->isApiEmbeddedZoom()
+            ? ['zoom_url' => null, 'zoom_meeting_id' => null, 'zoom_passcode' => null]
+            : [];
         $copy->forceFill([
+            ...$extra,
             'starts_at' => $start,
             'ends_at' => $shift($event->ends_at),
             'registration_opens_at' => $shift($event->registration_opens_at),

@@ -278,3 +278,26 @@ Then('site içi toplantı odası karşılama ekranı görünür', () => {
     cy.dt('zoom-uye-adi').should('contain', 'Zeynep Şahin');
     cy.dt('zoom-oturum-baslat').should('be.visible');
 });
+
+Given('odada bulunan onaylı bir üyesi olan {string} Zoom etkinliği var', (baslik) => {
+    kurulum.zoom_etkin = true;
+    kurulum.uye = { ad: 'Fatma Kaya', eposta: 'fatma.oda@ornek.test', dogrulanmis: true };
+    kurulum.etkinlikler.push({
+        anahtar: 'ders',
+        baslik,
+        mecra: 'zoom',
+        dakika: 10,
+        zoom_modu: 'api_embedded',
+        uye_onayli: true,
+        oda_durumu: 'odada',
+    });
+    tohumla();
+});
+
+When('editör etkinliğin başvurularını açarsa', () => {
+    basvurulariAc();
+});
+
+Then('başvuru listesinde {string} canlı katılım rozeti görünür', (rozet) => {
+    cy.dt('basvuru-oda-durumu').first().should('contain', rozet);
+});

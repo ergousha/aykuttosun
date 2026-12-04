@@ -9,6 +9,7 @@ use App\Domain\Zoom\SyntheticEmail;
 use App\Domain\Zoom\ZoomJoinWindow;
 use App\Domain\Zoom\ZoomMode;
 use App\Domain\Zoom\ZoomSettings;
+use App\Domain\Zoom\ZoomWebhookVerifier;
 use Carbon\CarbonImmutable;
 
 /*
@@ -136,5 +137,42 @@ test('ZoomJoinWindow 15 dk penceresini, tk ayrıştırmasını ve WebView tespit
         ->and(ZoomJoinWindow::isInAppBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'))->toBeTrue()
         ->and(ZoomJoinWindow::isInAppBrowser('Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0 Mobile Safari/537.36'))->toBeTrue()
         ->and(ZoomJoinWindow::isInAppBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Instagram 305.0'))->toBeTrue()
-        ->and(ZoomSettings::ENCRYPTED_KEYS)->toContain(ZoomSettings::CLIENT_SECRET, ZoomSettings::SDK_CLIENT_SECRET);
+        ->and(ZoomSettings::ENCRYPTED_KEYS)->toContain(ZoomSettings::CLIENT_SECRET, ZoomSettings::SDK_CLIENT_SECRET, ZoomSettings::WEBHOOK_SECRET_TOKEN);
 })->group('TG-TST-02');
+
+test('ZoomWebhookVerifier HMAC-SHA256 imza, CRC el sıkışması, zaman penceresi ve eventKey hesaplar', function (): void {
+    $verifier = new ZoomWebhookVerifier;
+    $secret = 'zoom-webhook-secret-token-2026';
+    $now = CarbonImmutable::parse('2026-12-04 19:00:00', 'UTC');
+    $timestamp = (string) $now->getTimestamp();
+    $rawBody = '{"event":"meeting.participant_joined","event_ts":1796410800000}';
+
+    $signature = $verifier->signature($rawBody, $timestamp, $secret);
+    expect($signature)->toStartWith('v0=')
+        ->and(strlen($signature))->toBe(67)
+        ->and($verifier->verifySignature($rawBody, $timestamp, $signature, $secret, $now))->toBeTrue()
+        ->and($verifier->verifySignature($rawBody, $timestamp, $signature, 'yanlis-sir', $now))->toBeFalse()
+        ->and($verifier->verifySignature($rawBody.' ', $timestamp, $signature, $secret, $now))->toBeFalse()
+        ->and($verifier->verifySignature($rawBody, (string) ($now->getTimestamp() - 301), $signature, $secret, $now))->toBeFalse()
+        ->and($verifier->verifySignature($rawBody, 'abc', $signature, $secret, $now))->toBeFalse()
+        ->and($verifier->verifySignature($rawBody, null, $signature, $secret, $now))->toBeFalse()
+        ->and($verifier->verifySignature($rawBody, $timestamp, 'invalid', $secret, $now))->toBeFalse()
+        ->and($verifier->verifySignature($rawBody, $timestamp, $signature, '', $now))->toBeFalse();
+
+    $crc = $verifier->urlValidationResponse('plain-token-abc', $secret);
+    expect($crc['plainToken'])->toBe('plain-token-abc')
+        ->and($crc['encryptedToken'])->toBe(hash_hmac('sha256', 'plain-token-abc', $secret));
+
+    $keyA = $verifier->eventKey('meeting.participant_joined', '845 1122 3344', 'reg-1', '1796410800000', $rawBody);
+    $keyB = $verifier->eventKey('meeting.participant_joined', '84511223344', 'REG-1', '1796410800000', $rawBody);
+    $keyC = $verifier->eventKey('meeting.participant_joined', '84511223344', 'reg-1', '1796410809999', $rawBody);
+    $fallbackKey = $verifier->eventKey('meeting.other', '', null, null, $rawBody);
+
+    expect($keyA)->toBe($keyB)
+        ->and(strlen($keyA))->toBe(64)
+        ->and($keyA)->not->toBe($keyC)
+        ->and(strlen($fallbackKey))->toBe(64);
+
+    expect(static fn (): string => $verifier->signature($rawBody, $timestamp, '   '))->toThrow(InvalidArgumentException::class)
+        ->and(static fn (): string => $verifier->encryptedToken('', $secret))->toThrow(InvalidArgumentException::class);
+})->group('TG-TST-02', 'TG-SEC-16');

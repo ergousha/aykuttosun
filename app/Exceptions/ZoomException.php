@@ -42,4 +42,12 @@ final class ZoomException extends RuntimeException
     {
         return new self("Zoom {$operation} yanıtı beklenen biçimde değil.");
     }
+
+    /**
+     * Bağlantı/zaman aşımı, hız sınırı (429) veya sunucu (5xx) hataları kuyruk yedeğiyle yeniden denenebilir.
+     */
+    public function isTransient(): bool
+    {
+        return $this->status === null || $this->status === 429 || $this->status >= 500;
+    }
 }

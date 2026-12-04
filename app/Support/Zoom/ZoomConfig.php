@@ -67,6 +67,24 @@ final readonly class ZoomConfig
         return $this->secretOrFallback(ZoomSettings::SDK_CLIENT_SECRET, 'services.zoom.sdk_client_secret');
     }
 
+    public function webhookSecretToken(): string
+    {
+        return $this->secretOrFallback(ZoomSettings::WEBHOOK_SECRET_TOKEN, 'services.zoom.webhook_secret_token');
+    }
+
+    public function hasWebhookSecret(): bool
+    {
+        return $this->webhookSecretToken() !== '';
+    }
+
+    public function webhookUrl(): string
+    {
+        $appUrl = $this->config->get('app.url', 'https://aykuttosun.org');
+        $base = is_string($appUrl) && trim($appUrl) !== '' ? trim($appUrl) : 'https://aykuttosun.org';
+
+        return rtrim($base, '/').'/zoom/webhook';
+    }
+
     public function joinWindowMinutes(): int
     {
         if ($this->settings->has(ZoomSettings::JOIN_WINDOW_MINUTES)) {

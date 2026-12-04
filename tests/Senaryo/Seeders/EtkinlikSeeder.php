@@ -13,6 +13,7 @@ use App\Domain\Settings\Settings;
 use App\Domain\Zoom\ZoomMode;
 use App\Domain\Zoom\ZoomSettings;
 use App\Models\Event;
+use App\Models\EventJoinPass;
 use App\Models\EventRegistration;
 use App\Models\Member;
 use App\Models\Page;
@@ -173,6 +174,19 @@ final class EtkinlikSeeder extends ScenarioSeeder
             EventEmailDispatcher::withoutAutoDispatch(static function () use ($memberRegistration): void {
                 app(RegistrationApprover::class)->approve($memberRegistration);
             });
+
+            if (is_string($item['oda_durumu'] ?? null)) {
+                $status = $item['oda_durumu'];
+                EventJoinPass::factory()->forRegistration($memberRegistration)->create([
+                    'zoom_registrant_id' => null,
+                    'zoom_join_url' => null,
+                    'claimed_at' => in_array($status, ['kilitli', 'odada', 'cikti'], true) ? Carbon::now()->subMinutes(10) : null,
+                    'joined_at' => in_array($status, ['odada', 'cikti'], true) ? Carbon::now()->subMinutes(9) : null,
+                    'left_at' => $status === 'cikti' ? Carbon::now()->subMinutes(2) : null,
+                    'is_in_meeting' => $status === 'odada',
+                    'revoked_at' => $status === 'iptal' ? Carbon::now()->subMinutes(5) : null,
+                ]);
+            }
         }
 
         $phone = 1;

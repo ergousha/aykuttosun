@@ -7,6 +7,7 @@ use App\Support\Deployment\PostDeploy;
 use App\Support\Events\EventReminderScheduler;
 use App\Support\Events\ParticipantAnonymizer;
 use App\Support\Trash\TrashBin;
+use App\Support\Zoom\ZoomWebhookProcessor;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
@@ -68,3 +69,12 @@ Schedule::call(static function (BackupScheduler $scheduler): void {
 Schedule::call(static function (TrashBin $trash): void {
     $trash->purgeExpired(deadline: BackupScheduler::deadline());
 })->name('trash-purge')->hourlyAt(30)->withoutOverlapping(30);
+
+// Zoom webhook idempotency kayıtları (#67): 90 günü geçen satırlar her gece İstanbul saatiyle 03:30'da silinir.
+Schedule::call(static function (ZoomWebhookProcessor $webhooks): void {
+    $deleted = $webhooks->pruneExpired();
+
+    if ($deleted > 0) {
+        Log::info('Eski Zoom webhook kayıtları temizlendi.', ['count' => $deleted]);
+    }
+})->name('zoom-prune-webhooks')->dailyAt('03:30')->timezone('Europe/Istanbul')->withoutOverlapping(30);

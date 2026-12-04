@@ -231,6 +231,7 @@ yazılır.
 | `ayar-sayfa-onbellegi`, `onbellegi-temizle` | Site › Ayarlar: tam sayfa önbelleği anahtarı, "Önbelleği temizle" | D3 |
 | `uyelik-kayit-*`, `uyelik-giris-*`, `uyelik-mfa-*`, `uyelik-sifirla-*`, `uyelik-yeni-*`, `uyelik-hesap-*`, `uyelik-profil-*`, `uyelik-parola-*`, `uyelik-kurtarma-*`, `uyelik-sil-*`, `uyelik-cikis`, `uyelik-dogrula-yeniden`, `uyelik-basari`, `uyelik-bilgi`, `uyelik-hatalari` | Site üyeliği, e-posta doğrulama, isteğe bağlı MFA ve `/hesabim` ekranları (#64) | E-D |
 | `uye-engelle`, `uye-etkinlestir`, `uye-disari-aktar`, `uye-verisini-sil`, `uye-verisini-sil-onay`, `engel-alan-eposta`, `engel-alan-eposta-neden` | Panel › Etkinlikler › Üyeler, Engellenen E-postalar ve Kullanıcılar › Site Üyeleri (#64) | E-D |
+| `basvuru-oda-durumu`, `basvuru-giris-sifirla`, `basvuru-erisimi-iptal-et`, `zoom-ayar-webhook-url`, `zoom-ayar-webhook-secret` | Panel › Etkinlikler › Başvurular canlı katılım rozeti, moderatör oda kontrolleri ve Site › Zoom Ayarları webhook alanları (#67) | E-D |
 
 ## Başlangıç senaryoları
 

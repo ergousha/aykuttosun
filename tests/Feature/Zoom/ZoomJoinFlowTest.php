@@ -298,12 +298,21 @@ test('panelde Giriş hakkını sıfırla aksiyonu kilitli geçiş hakkını aça
 
     $this->actingAs($editor);
 
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-reset', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/meetings/84500007777/registrants/status' => Http::response([], 204),
+    ]);
+
     Livewire::test(RegistrationsRelationManager::class, [
         'ownerRecord' => $event,
         'pageClass' => EditEvent::class,
     ])
         ->callTableAction('giris-hakkini-sifirla', $reg)
         ->assertNotified('Oda giriş hakkı sıfırlandı');
+
+    Http::assertSent(static fn (Request $request): bool => $request->method() === 'PUT'
+        && $request->url() === 'https://api.zoom.us/v2/meetings/84500007777/registrants/status'
+        && ($request->data()['action'] ?? null) === 'approve');
 
     $pass->refresh();
     expect($pass->claimed_at)->toBeNull()
@@ -316,13 +325,12 @@ test('panelde Giriş hakkını sıfırla aksiyonu kilitli geçiş hakkını aça
     expect($audit?->summary['action'] ?? null)->toBe('zoom_join_pass_reset');
 
     // Sıfırlama sonrası üye saklı tk ile yeni addRegistrant çağrısı olmadan tekrar oturum açabilir.
-    Http::fake();
     $this->actingAs($member, 'member')
         ->postJson($event->path().'/katil/oturum')
         ->assertOk()
         ->assertJsonPath('tk', 'sakli-tk-reset');
 
-    Http::assertNothingSent();
+    Http::assertSentCount(2); // Yalnızca sıfırlama sırasındaki OAuth + approve isteği; yeni addRegistrant yok.
 })->group('TG-APP-16', 'TG-SEC-06');
 
 test('manual_shared acil durum yedeği yalnızca onaylı üyeye pencere içinde toplantı bağlantısı sunar', function (): void {

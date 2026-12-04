@@ -23,6 +23,8 @@ final readonly class ZoomSettings
 
     public const string SDK_CLIENT_SECRET = 'zoom.sdk_client_secret';
 
+    public const string WEBHOOK_SECRET_TOKEN = 'zoom.webhook_secret_token';
+
     public const string JOIN_WINDOW_MINUTES = 'zoom.join_window_minutes';
 
     /** Veritabanında mutlaka şifreli (is_encrypted = true) saklanan gizli anahtarlar (TG-CFG-09). */
@@ -32,6 +34,7 @@ final readonly class ZoomSettings
         self::CLIENT_SECRET,
         self::SDK_CLIENT_ID,
         self::SDK_CLIENT_SECRET,
+        self::WEBHOOK_SECRET_TOKEN,
     ];
 
     /** @var array<string, bool|int|string> */

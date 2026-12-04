@@ -136,11 +136,11 @@ final readonly class ZoomClient
         bool $accept404 = false,
         ?int $timeout = null,
     ): Response {
-        $token = $this->tokens->token($forceFreshToken);
+        $token = $this->tokens->token($forceFreshToken, $timeout);
         $response = $this->send($method, $path, $token, $payload, $operation, $timeout);
 
         if ($response->status() === 401 && ! $forceFreshToken) {
-            $token = $this->tokens->token(forceRefresh: true);
+            $token = $this->tokens->token(forceRefresh: true, timeout: $timeout);
             $response = $this->send($method, $path, $token, $payload, $operation, $timeout);
         }
 

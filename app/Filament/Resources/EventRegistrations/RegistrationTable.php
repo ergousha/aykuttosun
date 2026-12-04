@@ -128,6 +128,7 @@ final class RegistrationTable
                 'event' => static fn ($events) => $events->select(['id', 'title', 'starts_at', 'ends_at']),
                 'participant' => static fn ($participants) => $participants->scopes(['withApprovedCount']),
                 'member' => static fn ($members) => $members->scopes(['withApprovedCount']),
+                'joinPass',
             ])))
             ->columns($columns)
             ->filters($filters)
@@ -138,6 +139,7 @@ final class RegistrationTable
                 ...RegistrationActions::statusActions(),
                 ActionGroup::make([
                     EditAction::make(),
+                    RegistrationActions::resetJoinPass(),
                     RegistrationActions::transfer(),
                     RegistrationActions::blockEmail(),
                     RegistrationActions::blockNumber(),

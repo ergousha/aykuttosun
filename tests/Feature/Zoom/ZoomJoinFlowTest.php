@@ -6,15 +6,20 @@ use App\Domain\Settings\Settings;
 use App\Domain\Zoom\SyntheticEmail;
 use App\Domain\Zoom\ZoomMode;
 use App\Domain\Zoom\ZoomSettings;
+use App\Filament\Resources\Events\Pages\EditEvent;
+use App\Filament\Resources\Events\RelationManagers\RegistrationsRelationManager;
+use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventJoinPass;
 use App\Models\EventRegistration;
 use App\Models\Member;
+use App\Models\User;
 use App\Providers\SecurityServiceProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Tests\Support\Events\EventFixtures;
 
 /*
@@ -185,21 +190,41 @@ test('POST .../katil/oturum atomik olarak tek kez başarılı olur, sentetik KVK
         ->and($pass->zoom_registrant_id)->toBe('reg-zoom-abc123')
         ->and($rawJoinUrl)->not->toContain('tek-kullanimlik-tk-987');
 
-    // İkinci deneme atomik kilit nedeniyle 409 Conflict döner ve yeni Zoom çağrısı yapılmaz.
+    // Henüz odaya gerçekten girilmediyse (joined_at = null) tekrar POST idempotenttir:
+    // saklı tk yeniden kullanılır, yeni addRegistrant çağrısı yapılmaz (Zoom 3/gün sınırını korur) ve taze JWT döner.
+    Carbon::setTestNow(Carbon::parse('2026-12-04 18:01:00', 'UTC'));
+    $retry = $this->actingAs($member, 'member')
+        ->postJson($event->path().'/katil/oturum')
+        ->assertOk();
+
+    expect($retry->json('tk'))->toBe('tek-kullanimlik-tk-987')
+        ->and($retry->json('signature'))->not->toBe($json['signature']);
+
+    Http::assertSentCount(2); // 1 OAuth + 1 registrant, yeniden denemede 0 yeni Zoom isteği.
+
+    // Üye gerçekten Zoom odasına katıldıktan sonra (joined_at yazılınca) ikinci deneme 409 Conflict döner.
+    $pass->forceFill(['joined_at' => Carbon::now()])->save();
+
     $this->actingAs($member, 'member')
         ->postJson($event->path().'/katil/oturum')
         ->assertStatus(409);
 
-    Http::assertSentCount(2); // 1 OAuth + 1 registrant, ikinci denemede 0 yeni istek.
+    Http::assertSentCount(2);
 
-    // GET .../katil artık kilitli ekranı gösterir.
+    // GET .../katil kilitli ekranı gösterir; Tevhidhâne kartı, detay ve /hesabim aktif Katıl butonu göstermez.
     $this->actingAs($member, 'member')
         ->get($event->path().'/katil')
         ->assertOk()
         ->assertSee('Giriş hakkınız kullanılmıştır');
+
+    foreach (['/etkinlikler/tevhidhane', $event->path(), '/hesabim'] as $url) {
+        $html = (string) $this->actingAs($member, 'member')->get($url)->assertOk()->getContent();
+        expect($html)->not->toContain('data-test="tevhidhane-katil"')
+            ->not->toContain('data-test="uyelik-basvuru-katil"');
+    }
 })->group('TG-APP-14', 'TG-CFG-09', 'TG-TST-06');
 
-test('Zoom API geçici hata verirse giriş hakkı yanmaz (claimed_at geri alınır)', function (): void {
+test('Zoom API geçici hata verirse giriş hakkı yanmaz ve üyeye yönetim hata metni sızmaz', function (): void {
     $member = Member::factory()->create();
     $event = Event::factory()->published()->apiEmbedded('84500009999')
         ->startingAt(Carbon::parse('2026-12-04 18:10:00', 'UTC'), 90)
@@ -207,16 +232,98 @@ test('Zoom API geçici hata verirse giriş hakkı yanmaz (claimed_at geri alın�
     EventRegistration::factory()->for($event)->forMember($member)->approved()->create();
 
     Http::fake([
-        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-err', 'expires_in' => 3600], 200),
-        'https://api.zoom.us/v2/meetings/84500009999/registrants' => Http::response(['message' => 'Zoom outage'], 500),
+        'https://zoom.us/oauth/token*' => Http::response(['reason' => 'Invalid client'], 401),
     ]);
 
-    $this->actingAs($member, 'member')
+    $response = $this->actingAs($member, 'member')
         ->postJson($event->path().'/katil/oturum')
         ->assertStatus(503);
 
-    expect(EventJoinPass::query()->sole()->claimed_at)->toBeNull();
-})->group('TG-TST-06');
+    expect((string) $response->json('message'))
+        ->not->toContain('Account ID')
+        ->not->toContain('Zoom Ayarları')
+        ->and(EventJoinPass::query()->sole()->claimed_at)->toBeNull();
+})->group('TG-TST-06', 'TG-SEC-13');
+
+test('onaysız üye Zoom yapılandırılmamış olsa bile 503 yerine 403 alır ve hız sınırı üye bazlıdır', function (): void {
+    $unapproved = Member::factory()->create();
+    $memberA = Member::factory()->create();
+    $memberB = Member::factory()->create();
+    $event = Event::factory()->published()->apiEmbedded('84500008888')
+        ->startingAt(Carbon::parse('2026-12-04 18:10:00', 'UTC'), 90)
+        ->create();
+    $regA = EventRegistration::factory()->for($event)->forMember($memberA)->approved()->create();
+    EventJoinPass::factory()->forRegistration($regA)->revoked()->create();
+    EventRegistration::factory()->for($event)->forMember($memberB)->approved()->create();
+
+    app(Settings::class)->set(ZoomSettings::ENABLED, false);
+    $this->actingAs($unapproved, 'member')
+        ->postJson($event->path().'/katil/oturum')
+        ->assertStatus(403);
+
+    // Hız sınırı üye bazlıdır: aynı IP'deki ikinci üye birinci üyenin kotasından etkilenmez.
+    configureZoomSettings(15);
+
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-rate', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/meetings/84500008888/registrants' => Http::response([
+            'registrant_id' => 'reg-b',
+            'join_url' => 'https://us02web.zoom.us/w/84500008888?tk=tk-member-b',
+        ], 201),
+    ]);
+
+    $limit = SecurityServiceProvider::RATE_LIMITS['zoom-session'];
+    for ($i = 0; $i < $limit; $i++) {
+        $this->actingAs($memberA, 'member')->postJson($event->path().'/katil/oturum')->assertStatus(409);
+    }
+
+    $this->actingAs($memberA, 'member')->postJson($event->path().'/katil/oturum')->assertStatus(429);
+    $this->actingAs($memberB, 'member')->postJson($event->path().'/katil/oturum')->assertOk();
+})->group('TG-SEC-10', 'TG-APP-14');
+
+test('panelde Giriş hakkını sıfırla aksiyonu kilitli geçiş hakkını açar, reset_count artırır ve denetim kaydı yazar', function (): void {
+    $editor = User::factory()->editor()->create();
+    $member = Member::factory()->create();
+    $event = Event::factory()->published()->apiEmbedded('84500007777')
+        ->startingAt(Carbon::parse('2026-12-04 18:10:00', 'UTC'), 90)
+        ->create();
+    $reg = EventRegistration::factory()->for($event)->forMember($member)->approved()->create();
+    $pass = EventJoinPass::factory()->forRegistration($reg)->create([
+        'zoom_registrant_id' => 'reg-reset-1',
+        'zoom_join_url' => 'https://us02web.zoom.us/w/84500007777?tk=sakli-tk-reset',
+        'claimed_at' => Carbon::now()->subMinutes(5),
+        'joined_at' => Carbon::now()->subMinutes(4),
+        'is_in_meeting' => true,
+    ]);
+
+    $this->actingAs($editor);
+
+    Livewire::test(RegistrationsRelationManager::class, [
+        'ownerRecord' => $event,
+        'pageClass' => EditEvent::class,
+    ])
+        ->callTableAction('giris-hakkini-sifirla', $reg)
+        ->assertNotified('Oda giriş hakkı sıfırlandı');
+
+    $pass->refresh();
+    expect($pass->claimed_at)->toBeNull()
+        ->and($pass->joined_at)->toBeNull()
+        ->and($pass->is_in_meeting)->toBeFalse()
+        ->and($pass->reset_count)->toBe(1)
+        ->and($pass->zoom_registrant_id)->toBe('reg-reset-1');
+
+    $audit = AuditLog::query()->latest('id')->first();
+    expect($audit?->summary['action'] ?? null)->toBe('zoom_join_pass_reset');
+
+    // Sıfırlama sonrası üye saklı tk ile yeni addRegistrant çağrısı olmadan tekrar oturum açabilir.
+    Http::fake();
+    $this->actingAs($member, 'member')
+        ->postJson($event->path().'/katil/oturum')
+        ->assertOk()
+        ->assertJsonPath('tk', 'sakli-tk-reset');
+
+    Http::assertNothingSent();
+})->group('TG-APP-16', 'TG-SEC-06');
 
 test('manual_shared acil durum yedeği yalnızca onaylı üyeye pencere içinde toplantı bağlantısı sunar', function (): void {
     $approvedMember = Member::factory()->create();

@@ -43,19 +43,28 @@ final readonly class ZoomMeetingProvisioner
         $created = $this->client->createMeeting($this->meetingPayload($event));
         $meetingId = $created['id'];
 
-        // Takip PATCH çağrısı: Zoom'un onay e-postasını kesin olarak kapalı tuttuğunu garanti eder (#66).
-        $this->client->updateMeeting($meetingId, [
-            'settings' => $this->securitySettings(),
-        ]);
-
         $event->forceFill([
             'zoom_external_id' => $meetingId,
             'zoom_meeting_id' => $meetingId,
             'zoom_url' => $created['join_url'],
             'zoom_passcode' => $created['password'] !== '' ? $created['password'] : null,
-            'zoom_settings_synced_at' => CarbonImmutable::now(),
+            'zoom_settings_synced_at' => null,
         ]);
         $event->saveQuietly();
+
+        try {
+            // Takip PATCH çağrısı (en iyi çaba): Zoom'un onay e-postasını kesin olarak kapalı tuttuğunu garanti eder (#66).
+            $this->client->updateMeeting($meetingId, [
+                'settings' => $this->securitySettings(),
+            ]);
+
+            $event->forceFill([
+                'zoom_settings_synced_at' => CarbonImmutable::now(),
+            ]);
+            $event->saveQuietly();
+        } catch (ZoomException $exception) {
+            report($exception);
+        }
 
         return $event;
     }
@@ -70,7 +79,18 @@ final readonly class ZoomMeetingProvisioner
             throw ZoomException::notConfigured();
         }
 
-        $this->client->updateMeeting($event->zoom_external_id, $this->meetingPayload($event));
+        try {
+            $this->client->updateMeeting($event->zoom_external_id, $this->meetingPayload($event));
+        } catch (ZoomException $exception) {
+            // Toplantı Zoom tarafında silindiyse (404) yeni toplantı açarak kendi kendini onarır.
+            if ($exception->status === 404) {
+                $this->clearExternalFields($event);
+
+                return $this->provision($event);
+            }
+
+            throw $exception;
+        }
 
         $event->forceFill([
             'zoom_settings_synced_at' => CarbonImmutable::now(),
@@ -91,13 +111,37 @@ final readonly class ZoomMeetingProvisioner
         }
 
         $this->client->deleteMeeting($event->zoom_external_id);
-
-        $event->forceFill([
-            'zoom_settings_synced_at' => CarbonImmutable::now(),
-        ]);
-        $event->saveQuietly();
+        $this->clearExternalFields($event);
 
         return $event;
+    }
+
+    /**
+     * Etkinlik `api_embedded` kipinden veya Zoom mecrasından ayrıldığında eski Zoom toplantısını temizler.
+     */
+    public function deleteExternalMeeting(string $externalMeetingId): void
+    {
+        if (trim($externalMeetingId) === '') {
+            return;
+        }
+
+        if (! $this->config->isEnabled() || ! $this->config->hasOAuthCredentials()) {
+            return;
+        }
+
+        $this->client->deleteMeeting($externalMeetingId);
+    }
+
+    private function clearExternalFields(Event $event): void
+    {
+        $event->forceFill([
+            'zoom_external_id' => null,
+            'zoom_meeting_id' => null,
+            'zoom_url' => null,
+            'zoom_passcode' => null,
+            'zoom_settings_synced_at' => null,
+        ]);
+        $event->saveQuietly();
     }
 
     /**

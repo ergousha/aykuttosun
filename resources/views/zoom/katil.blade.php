@@ -183,7 +183,7 @@
                         </div>
                         <div>
                             <dt>Giriş kuralı</dt>
-                            <dd>Tek kullanımlık giriş hakkı (oturum açıldığında sayfayı yenilemeyiniz)</dd>
+                            <dd>Tek cihaz kuralı (aynı anda yalnızca bir cihazdan katılım sağlanabilir)</dd>
                         </div>
                     </dl>
 
@@ -198,8 +198,8 @@
                                 isteyebilir; lütfen <b>İzin Ver</b> seçeneğini onaylayın.</li>
                             <li>Ses duymakta zorlanırsanız toplantı çubuğundaki <b>Sese Katıl</b> düğmesine dokunun.
                             </li>
-                            <li>Toplantı esnasında sayfayı yenilerseniz giriş hakkınız kilitlenir; kopma durumunda
-                                yönetim ekibi hakkınızı sıfırlayabilir.</li>
+                            <li>Toplantıya katıldıktan sonra bağlantınız kopar ve giriş hakkınız kilitlenirse
+                                yönetim ekibi panelden giriş hakkınızı sıfırlayabilir.</li>
                         </ul>
                     </div>
 

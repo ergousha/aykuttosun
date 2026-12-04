@@ -152,3 +152,47 @@ test('Editör Site › Zoom Ayarları sayfasına erişemez', function (): void {
     $this->get('/panel/zoom-ayarlari')->assertForbidden();
     Livewire::test(ZoomSettingsPage::class)->assertForbidden();
 })->group('TG-APP-01', 'TG-SEC-06');
+
+test('yalnızca değiştirilen alanlar veritabanına yazılır ve DB gizli kaydı temizlenince .env yedeğine dönülür', function (): void {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    config([
+        'services.zoom.enabled' => true,
+        'services.zoom.account_id' => 'env-acc-fallback',
+        'services.zoom.host_user_id' => 'env-host',
+        'services.zoom.join_window_minutes' => 15,
+    ]);
+
+    // İlk kayıtta yalnızca account_id girilir; enabled / host_user_id / join_window_minutes DB'ye yazılmaz.
+    Livewire::test(ZoomSettingsPage::class)
+        ->fillForm(['account_id' => 'db-acc-override'])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $settings = app(Settings::class);
+    $config = app(ZoomConfig::class);
+    expect($settings->has(ZoomSettings::ENABLED))->toBeFalse()
+        ->and($settings->has(ZoomSettings::HOST_USER_ID))->toBeFalse()
+        ->and($settings->has(ZoomSettings::JOIN_WINDOW_MINUTES))->toBeFalse()
+        ->and($config->accountId())->toBe('db-acc-override');
+
+    // .env kill-switch hâlâ çalışır.
+    config(['services.zoom.enabled' => false]);
+    expect($config->isEnabled())->toBeFalse();
+
+    // DB gizli kaydı temizlenince .env yedeğine geri dönülür.
+    Livewire::test(ZoomSettingsPage::class)
+        ->callFormComponentAction('account_id', 'clear_account_id')
+        ->assertNotified('Veritabanı kaydı temizlendi');
+
+    expect($config->accountId())->toBe('env-acc-fallback')
+        ->and($config->secretSource(ZoomSettings::ACCOUNT_ID, 'services.zoom.account_id'))->toBe('env');
+})->group('TG-CFG-09', 'TG-SEC-06');
+
+test('ZoomConfig APP_KEY boşsa güvenli biçimde hata fırlatır', function (): void {
+    config(['app.key' => '']);
+
+    expect(static fn (): string => app(ZoomConfig::class)->syntheticEmailKey())
+        ->toThrow(RuntimeException::class);
+})->group('TG-SEC-09');

@@ -42,7 +42,13 @@ final class CopyEventAction
                 $start = $data['starts_at'] ?? null;
                 $copy = app(EventCopier::class)->copy($record, CarbonImmutable::parse(is_string($start) ? $start : $record->starts_at->addWeek()));
 
-                Notification::make()->success()->title('Etkinlik kopyalandı (taslak)')->send();
+                Notification::make()
+                    ->success()
+                    ->title('Etkinlik kopyalandı (taslak)')
+                    ->body($copy->isApiEmbeddedZoom()
+                        ? 'Yeni haftanın Zoom toplantısını açmak için formu kaydedin veya "Zoom Toplantısı Oluştur" düğmesini kullanın.'
+                        : null)
+                    ->send();
                 $action->redirect(EventResource::getUrl('edit', ['record' => $copy]));
             });
     }

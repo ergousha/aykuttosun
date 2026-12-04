@@ -134,7 +134,11 @@ final readonly class ZoomConfig
     {
         $key = $this->config->get('app.key');
 
-        return is_string($key) && trim($key) !== '' ? $key : 'aykuttosun-zoom-synthetic-fallback';
+        if (! is_string($key) || trim($key) === '') {
+            throw new \RuntimeException('Uygulama anahtarı (APP_KEY) tanımlı değil; sentetik Zoom e-postası üretilemez.');
+        }
+
+        return $key;
     }
 
     private function secretOrFallback(string $settingKey, string $configKey): string

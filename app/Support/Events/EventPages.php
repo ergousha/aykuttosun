@@ -18,9 +18,11 @@ use App\Models\Member;
 use App\Support\Site\PageMeta;
 use App\Support\Site\SiteShell;
 use App\Support\Site\StructuredData;
+use App\Support\Zoom\JoinButtonState;
 use App\Support\Zoom\ZoomConfig;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
 
 /**
  * Etkinlik sayfalarının görünüm verisi (#65):
@@ -103,7 +105,7 @@ final readonly class EventPages
             'member' => null,
             'events' => [],
             'registrations' => [],
-            'joinWindowMinutes' => $this->zoomConfig->joinWindowMinutes(),
+            'joinButtons' => [],
             'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
         ]);
     }
@@ -121,16 +123,28 @@ final readonly class EventPages
             'member' => $member,
             'events' => [],
             'registrations' => [],
-            'joinWindowMinutes' => $this->zoomConfig->joinWindowMinutes(),
+            'joinButtons' => [],
             'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
         ]);
     }
 
     public function tevhidhaneIndex(Member $member): View
     {
-        $events = $this->catalog->upcomingTevhidhane();
+        $now = Carbon::now();
+        $windowMinutes = $this->zoomConfig->joinWindowMinutes();
+        $events = $this->catalog->upcomingTevhidhane($now);
         $eventIds = array_map(static fn (EventPublicView $event): int => $event->id, $events);
         $registrations = $this->catalog->memberRegistrationsForEvents($member, $eventIds);
+        $joinButtons = [];
+
+        foreach ($events as $event) {
+            $joinButtons[$event->id] = JoinButtonState::forPublicView(
+                $event,
+                $registrations[$event->id] ?? null,
+                $windowMinutes,
+                $now,
+            );
+        }
 
         return view('site.etkinlik.tevhidhane', [
             'meta' => new PageMeta(
@@ -143,15 +157,17 @@ final readonly class EventPages
             'member' => $member,
             'events' => $events,
             'registrations' => $registrations,
-            'joinWindowMinutes' => $this->zoomConfig->joinWindowMinutes(),
+            'joinButtons' => $joinButtons,
             'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
         ]);
     }
 
     public function tevhidhaneShow(Event $event, Member $member): View
     {
-        $view = EventPublicView::fromModel($event);
+        $now = Carbon::now();
+        $view = EventPublicView::fromModel($event, $now);
         $registration = $this->catalog->memberRegistrationForEvent($member, $event);
+        $joinButton = JoinButtonState::forPublicView($view, $registration, $this->zoomConfig->joinWindowMinutes(), $now);
 
         return view('site.etkinlik.tevhidhane-show', [
             'meta' => new PageMeta(
@@ -164,7 +180,7 @@ final readonly class EventPages
             'event' => $view,
             'member' => $member,
             'registration' => $registration,
-            'joinWindowMinutes' => $this->zoomConfig->joinWindowMinutes(),
+            'joinButton' => $joinButton,
             'descriptionHtml' => new BlockRenderer()->render($view->description),
         ]);
     }

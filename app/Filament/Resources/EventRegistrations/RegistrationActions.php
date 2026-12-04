@@ -11,11 +11,13 @@ use App\Domain\Events\RegistrationStatus;
 use App\Models\BlockedEmail;
 use App\Models\BlockedNumber;
 use App\Models\Event;
+use App\Models\EventJoinPass;
 use App\Models\EventRegistration;
 use App\Models\User;
 use App\Support\Events\RegistrationApprover;
 use App\Support\Events\RegistrationExport;
 use App\Support\Events\RegistrationTransfer;
+use App\Support\Zoom\JoinPassService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;
@@ -250,6 +252,44 @@ final class RegistrationActions
             ->schema([self::formatSelect()])
             ->modalSubmitActionLabel('İndir')
             ->action(static fn (Collection $records, array $data): BinaryFileResponse => self::download(EventRegistration::query()->whereKey($records->modelKeys()), self::format($data), $event));
+    }
+
+    public static function resetJoinPass(): Action
+    {
+        return Action::make('giris-hakkini-sifirla')
+            ->label('Giriş hakkını sıfırla')
+            ->icon(Heroicon::OutlinedArrowPath)
+            ->color('warning')
+            ->requiresConfirmation()
+            ->modalHeading('Oda giriş hakkı sıfırlansın mı?')
+            ->modalDescription('Üyenin bu etkinlik için kilitli veya iptal edilmiş oda giriş hakkı yeniden açılır.')
+            ->visible(static function (EventRegistration $record): bool {
+                if (! self::canChange($record)) {
+                    return false;
+                }
+
+                $pass = $record->joinPass;
+
+                return $pass instanceof EventJoinPass
+                    && ($pass->isLocked() || $pass->isRevoked() || $pass->isClaimed());
+            })
+            ->extraAttributes(['data-test' => 'basvuru-giris-sifirla'])
+            ->action(static function (EventRegistration $record): void {
+                abort_unless(self::canChange($record), 403);
+                $pass = $record->joinPass;
+
+                if (! $pass instanceof EventJoinPass) {
+                    return;
+                }
+
+                $updated = app(JoinPassService::class)->resetPass($pass);
+                app(AuditLogger::class)->log(AuditAction::Update, $record, [
+                    'action' => 'zoom_join_pass_reset',
+                    'reset_count' => $updated->reset_count,
+                ]);
+
+                Notification::make()->success()->title('Oda giriş hakkı sıfırlandı')->send();
+            });
     }
 
     public static function blockEmail(): Action

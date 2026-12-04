@@ -8,20 +8,14 @@
                  $events (list<EventPublicView>), $registrations (array<int, EventRegistration>), $emptyMessage.
 --}}
 @php
-    use App\Domain\Events\EventMedium;
-    use App\Domain\Events\EventSchedule;
     use App\Domain\Events\RegistrationClosure;
     use App\Domain\Events\RegistrationStatus;
     use App\Domain\Site\SiteIcon;
-    use App\Domain\Zoom\ZoomJoinWindow;
     use App\Http\Controllers\Site\TevhidhaneRegistrationController;
     use App\Support\Events\EventPages;
-    use Illuminate\Support\Carbon;
 
     $basari = session(TevhidhaneRegistrationController::SUCCESS_FLASH) ?? session('uyelik.basari');
     $bilgi = session(TevhidhaneRegistrationController::NOTICE_FLASH) ?? session('uyelik.bilgi');
-    $now = Carbon::now();
-    $joinWindowMinutes ??= ZoomJoinWindow::DEFAULT_MINUTES;
 @endphp
 @extends('site.layouts.app', ['meta' => $meta])
 
@@ -124,21 +118,7 @@
                                                 data-test="tevhidhane-durum">İptal Edildi</span>
                                         @elseif ($registration !== null)
                                             @php
-                                                $eventSchedule = new EventSchedule($event->startsAt, $event->endsAt);
-                                                $joinState =
-                                                    $registration->status === RegistrationStatus::Approved &&
-                                                    $event->medium === EventMedium::Zoom
-                                                        ? ZoomJoinWindow::state(
-                                                            $eventSchedule,
-                                                            $event->cancelled,
-                                                            $joinWindowMinutes,
-                                                            $now,
-                                                        )
-                                                        : null;
-                                                $joinOpensAt = ZoomJoinWindow::opensAt(
-                                                    $eventSchedule,
-                                                    $joinWindowMinutes,
-                                                );
+                                                $joinButton = $joinButtons[$event->id] ?? null;
                                             @endphp
                                             <span @class([
                                                 'tevhidhane-rozet',
@@ -152,15 +132,21 @@
                                                     $registration->status === RegistrationStatus::Cancelled,
                                             ])
                                                 data-test="tevhidhane-basvuru-durumu">{{ $registration->status->memberBadgeLabel() }}</span>
-                                            @if ($joinState === ZoomJoinWindow::STATE_OPEN)
-                                                <a class="btn btn-gold sm" href="{{ $event->path }}/katil"
+                                            @if ($joinButton?->isOpen())
+                                                <a class="btn btn-gold sm" href="{{ $joinButton->joinPath }}"
                                                     data-test="tevhidhane-katil">@include('site.partials.icon', [
                                                         'icon' => SiteIcon::Play,
                                                     ])Katıl</a>
-                                            @elseif ($joinState === ZoomJoinWindow::STATE_EARLY)
+                                            @elseif ($joinButton?->isEarly())
                                                 <span class="tevhidhane-katil-bilgi" data-test="tevhidhane-katil-bekleme"
-                                                    data-opens-at="{{ $joinOpensAt->toIso8601String() }}">Katıl butonu
-                                                    etkinlikten {{ $joinWindowMinutes }} dakika önce açılacaktır</span>
+                                                    data-opens-at="{{ $joinButton->opensAt->toIso8601String() }}">{{ $joinButton->earlyMessage() }}</span>
+                                            @elseif ($joinButton?->isLocked())
+                                                <span class="tevhidhane-katil-bilgi"
+                                                    data-test="tevhidhane-katil-kilitli">Giriş
+                                                    hakkı kullanıldı</span>
+                                            @elseif ($joinButton?->isRevoked())
+                                                <span class="tevhidhane-katil-bilgi" data-test="tevhidhane-katil-iptal">Oda
+                                                    erişimi iptal edildi</span>
                                             @endif
                                         @elseif ($event->registrationOpen)
                                             @if ($needsExtraFields)

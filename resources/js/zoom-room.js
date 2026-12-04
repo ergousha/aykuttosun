@@ -210,7 +210,11 @@ function initZoomRoom() {
     }
 
     const leaveGuard = bindLeaveGuard();
+    const SESSION_REUSE_MS = 25 * 60 * 1000;
     let joining = false;
+    let cachedSession = null;
+    let sdkClient = null;
+    let sdkInitialized = false;
 
     joinBtn.addEventListener('click', async () => {
         if (joining) {
@@ -220,40 +224,52 @@ function initZoomRoom() {
         joining = true;
         joinBtn.setAttribute('disabled', 'disabled');
         setBanner(errorEl, '');
-        setBanner(statusEl, 'Giriş hakkınız doğrulanıyor ve toplantı odası hazırlanıyor…');
 
         try {
-            const response = await fetch(sessionUrl, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken(),
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
-                body: '{}',
-            });
+            let payload =
+                cachedSession && Date.now() - cachedSession.fetchedAt < SESSION_REUSE_MS ? cachedSession.payload : null;
 
-            const payload = await response.json().catch(() => ({}));
+            if (!payload) {
+                setBanner(statusEl, 'Giriş hakkınız doğrulanıyor ve toplantı odası hazırlanıyor…');
 
-            if (!response.ok) {
-                const fallbackMessage =
-                    response.status === 409
-                        ? 'Bu etkinlik için tek kullanımlık giriş hakkınız daha önce kullanılmıştır.'
-                        : response.status === 429
-                          ? 'Çok fazla deneme yapıldı. Lütfen kısa bir süre sonra tekrar deneyin.'
-                          : 'Toplantı oturumu başlatılamadı. Lütfen tekrar deneyin.';
+                const response = await fetch(sessionUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken(),
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: '{}',
+                });
 
-                setBanner(statusEl, '');
-                setBanner(errorEl, typeof payload.message === 'string' ? payload.message : fallbackMessage);
+                const responsePayload = await response.json().catch(() => ({}));
 
-                if (response.status !== 409) {
-                    joining = false;
-                    joinBtn.removeAttribute('disabled');
+                if (!response.ok) {
+                    const fallbackMessage =
+                        response.status === 409
+                            ? 'Bu etkinlik için giriş hakkınız kilitlenmiş veya iptal edilmiştir.'
+                            : response.status === 429
+                              ? 'Çok fazla deneme yapıldı. Lütfen kısa bir süre sonra tekrar deneyin.'
+                              : 'Toplantı oturumu başlatılamadı. Lütfen tekrar deneyin.';
+
+                    setBanner(statusEl, '');
+                    setBanner(
+                        errorEl,
+                        typeof responsePayload.message === 'string' ? responsePayload.message : fallbackMessage,
+                    );
+
+                    if (response.status !== 409) {
+                        joining = false;
+                        joinBtn.removeAttribute('disabled');
+                    }
+
+                    return;
                 }
 
-                return;
+                payload = responsePayload;
+                cachedSession = { payload, fetchedAt: Date.now() };
             }
 
             if (typeof SharedArrayBuffer === 'undefined') {
@@ -263,39 +279,45 @@ function initZoomRoom() {
             setBanner(statusEl, 'Zoom istemcisi yükleniyor…');
             stageEl?.classList.remove('zoom-gizli');
 
-            const sdkModule = await import('@zoom/meetingsdk/embedded');
-            const ZoomMtgEmbedded = sdkModule.default ?? sdkModule;
-            const client = ZoomMtgEmbedded.createClient();
+            if (!sdkClient || !sdkInitialized) {
+                const sdkModule = await import('@zoom/meetingsdk/embedded');
+                const ZoomMtgEmbedded = sdkModule.default ?? sdkModule;
+                const client = ZoomMtgEmbedded.createClient();
 
-            const width = Math.max(320, Math.min(meetingRoot.clientWidth || window.innerWidth - 32, 1120));
-            const height = Math.max(460, Math.min(Math.round(window.innerHeight * 0.72), 720));
+                const width = Math.max(320, Math.min(meetingRoot.clientWidth || window.innerWidth - 32, 1120));
+                const height = Math.max(460, Math.min(Math.round(window.innerHeight * 0.72), 720));
 
-            await client.init({
-                zoomAppRoot: meetingRoot,
-                language: 'tr-TR',
-                patchJsMedia: true,
-                leaveOnPageUnload: true,
-                customize: {
-                    video: {
-                        isResizable: true,
-                        viewSizes: {
-                            default: { width, height },
+                await client.init({
+                    zoomAppRoot: meetingRoot,
+                    language: 'tr-TR',
+                    patchJsMedia: true,
+                    leaveOnPageUnload: true,
+                    customize: {
+                        video: {
+                            isResizable: true,
+                            viewSizes: {
+                                default: { width, height },
+                            },
                         },
                     },
-                },
-            });
-
-            if (typeof client.on === 'function') {
-                client.on('connection-change', (state) => {
-                    if (state && state.state === 'Closed') {
-                        leaveGuard.disable();
-                        setBanner(statusEl, 'Toplantı oturumu sonlandı.');
-                    }
                 });
+
+                if (typeof client.on === 'function') {
+                    client.on('connection-change', (state) => {
+                        if (state && state.state === 'Closed') {
+                            leaveGuard.disable();
+                            cachedSession = null;
+                            setBanner(statusEl, 'Toplantı oturumu sonlandı.');
+                        }
+                    });
+                }
+
+                sdkClient = client;
+                sdkInitialized = true;
             }
 
             leaveGuard.enable();
-            await client.join({
+            await sdkClient.join({
                 signature: payload.signature,
                 sdkKey: payload.sdkKey,
                 meetingNumber: String(payload.meetingNumber),
@@ -309,10 +331,13 @@ function initZoomRoom() {
             setBanner(statusEl, '');
         } catch (error) {
             leaveGuard.disable();
+            if (!sdkInitialized) {
+                sdkClient = null;
+            }
             const reason =
                 error && typeof error === 'object' && 'reason' in error && typeof error.reason === 'string'
                     ? error.reason
-                    : 'Toplantı odasına bağlanılırken beklenmeyen bir sorun oluştu. Tarayıcı izinlerinizi kontrol edin.';
+                    : 'Toplantı odasına bağlanılırken beklenmeyen bir sorun oluştu. Tarayıcı izinlerinizi kontrol edip tekrar deneyin.';
             setBanner(statusEl, '');
             setBanner(errorEl, reason);
             joining = false;

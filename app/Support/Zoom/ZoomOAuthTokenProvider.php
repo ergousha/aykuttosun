@@ -31,7 +31,7 @@ final readonly class ZoomOAuthTokenProvider
         private CacheRepository $cache,
     ) {}
 
-    public function token(bool $forceRefresh = false): string
+    public function token(bool $forceRefresh = false, ?int $timeout = null): string
     {
         if (! $this->config->hasOAuthCredentials()) {
             throw ZoomException::notConfigured();
@@ -50,14 +50,14 @@ final readonly class ZoomOAuthTokenProvider
         $store = $this->cache instanceof ConcreteCacheRepository ? $this->cache->getStore() : null;
 
         if (! $store instanceof LockProvider) {
-            return $this->fetchAndCache($cacheKey);
+            return $this->fetchAndCache($cacheKey, $timeout);
         }
 
         try {
             /** @var string $token */
             $token = $store
                 ->lock($cacheKey.':refresh', self::REFRESH_LOCK_SECONDS)
-                ->block(self::REFRESH_LOCK_WAIT_SECONDS, function () use ($cacheKey, $forceRefresh): string {
+                ->block(self::REFRESH_LOCK_WAIT_SECONDS, function () use ($cacheKey, $forceRefresh, $timeout): string {
                     if (! $forceRefresh) {
                         $cached = $this->readCachedToken($cacheKey);
 
@@ -66,7 +66,7 @@ final readonly class ZoomOAuthTokenProvider
                         }
                     }
 
-                    return $this->fetchAndCache($cacheKey);
+                    return $this->fetchAndCache($cacheKey, $timeout);
                 });
 
             return $token;
@@ -79,7 +79,7 @@ final readonly class ZoomOAuthTokenProvider
                 }
             }
 
-            return $this->fetchAndCache($cacheKey);
+            return $this->fetchAndCache($cacheKey, $timeout);
         }
     }
 
@@ -99,11 +99,11 @@ final readonly class ZoomOAuthTokenProvider
         return is_string($cached) && $cached !== '' ? $cached : null;
     }
 
-    private function fetchAndCache(string $cacheKey): string
+    private function fetchAndCache(string $cacheKey, ?int $timeout = null): string
     {
         try {
             $response = Http::acceptJson()
-                ->timeout($this->config->timeout())
+                ->timeout($timeout ?? $this->config->timeout())
                 ->withBasicAuth($this->config->clientId(), $this->config->clientSecret())
                 ->asForm()
                 ->post($this->config->oauthBaseUrl().'/oauth/token', [

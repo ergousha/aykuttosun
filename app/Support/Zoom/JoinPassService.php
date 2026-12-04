@@ -218,11 +218,16 @@ final readonly class JoinPassService
     }
 
     /**
-     * Moderatör/Admin "Giriş hakkını sıfırla" aksiyonu: kilit veya iptali kaldırır, `reset_count` artırır.
+     * Moderatör/Admin "Giriş Hakkını Sıfırla" aksiyonu (#67):
+     * Zoom API üzerinde registrant durumunu `approve` yapar, kilit/iptali kaldırır ve `reset_count` artırır.
      * Mevcut `zoom_registrant_id` / `zoom_join_url` korunur (Zoom'un günlük 3 registrant çağrısı sınırına takılmamak için).
+     *
+     * @throws ZoomException
      */
     public function resetPass(EventJoinPass $pass): EventJoinPass
     {
+        $this->syncRemoteRegistrantStatus($pass, 'approve');
+
         $pass->forceFill([
             'claimed_at' => null,
             'joined_at' => null,
@@ -233,6 +238,85 @@ final readonly class JoinPassService
         ])->save();
 
         return $pass;
+    }
+
+    /**
+     * Moderatör/Admin "Erişimi İptal Et" aksiyonu (#67):
+     * Zoom API üzerinde registrant durumunu `deny` yapar ve `revoked_at` yazar.
+     *
+     * @throws ZoomException
+     */
+    public function revokePass(EventJoinPass $pass, ?DateTimeInterface $now = null): EventJoinPass
+    {
+        $this->syncRemoteRegistrantStatus($pass, 'deny');
+
+        $pass->forceFill([
+            'revoked_at' => CarbonImmutable::instance($now ?? Carbon::now())->utc(),
+            'is_in_meeting' => false,
+        ])->save();
+
+        return $pass;
+    }
+
+    /**
+     * Onaylı üye başvurusunun oda erişimini iptal eder (henüz geçiş hakkı satırı yoksa iptal edilmiş olarak oluşturur).
+     *
+     * @throws JoinPassUnavailableException
+     * @throws ZoomException
+     */
+    public function revokeForRegistration(EventRegistration $registration, ?DateTimeInterface $now = null): EventJoinPass
+    {
+        $pass = $registration->joinPass;
+
+        if (! $pass instanceof EventJoinPass) {
+            $event = $registration->event;
+            $member = $registration->member;
+
+            if (! $event instanceof Event || ! $member instanceof Member) {
+                throw new JoinPassUnavailableException('Bu başvuru için oda erişimi iptal edilemez.', 422);
+            }
+
+            $pass = DB::transaction(fn (): EventJoinPass => $this->findOrCreatePass($event, $registration, $member));
+        }
+
+        return $this->revokePass($pass, $now);
+    }
+
+    /**
+     * @param  'approve'|'deny'  $action
+     *
+     * @throws ZoomException
+     */
+    private function syncRemoteRegistrantStatus(EventJoinPass $pass, string $action): void
+    {
+        if (! $this->config->isEnabled() || ! $this->config->hasOAuthCredentials()) {
+            return;
+        }
+
+        $registrantId = is_string($pass->zoom_registrant_id) ? trim($pass->zoom_registrant_id) : '';
+
+        if ($registrantId === '') {
+            return;
+        }
+
+        $event = $pass->event;
+
+        if (! $event instanceof Event || ! $event->isApiEmbeddedZoom() || ! is_string($event->zoom_external_id)) {
+            return;
+        }
+
+        $meetingNumber = SdkSignatureGenerator::normalizeMeetingNumber($event->zoom_external_id);
+
+        if ($meetingNumber === '') {
+            return;
+        }
+
+        $this->client->updateRegistrantStatus(
+            meetingId: $meetingNumber,
+            registrantId: $registrantId,
+            syntheticEmail: $pass->synthetic_email,
+            action: $action,
+        );
     }
 
     private function approvedRegistration(Event $event, Member $member): ?EventRegistration

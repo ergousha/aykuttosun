@@ -7,8 +7,10 @@ namespace App\Filament\Resources\EventRegistrations;
 use App\Domain\Events\PhoneNumber;
 use App\Domain\Events\RegistrationSource;
 use App\Domain\Events\RegistrationStatus;
+use App\Domain\Zoom\JoinPassStatus;
 use App\Filament\Resources\Events\EventPanelExtensions;
 use App\Models\Event;
+use App\Models\EventJoinPass;
 use App\Models\EventRegistration;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -71,6 +73,15 @@ final class RegistrationTable
                 ->badge()
                 ->sortable()
                 ->extraAttributes(['data-test' => 'basvuru-durumu']),
+            TextColumn::make('join_pass_status')
+                ->label('Oda durumu')
+                ->badge()
+                ->state(static fn (EventRegistration $record): ?JoinPassStatus => self::joinPassStatus($record))
+                ->description(static fn (EventRegistration $record): ?string => self::joinPassDescription($record))
+                ->placeholder('—')
+                ->visible(! $event instanceof Event || $event->isApiEmbeddedZoom())
+                ->toggleable()
+                ->extraAttributes(['data-test' => 'basvuru-oda-durumu']),
             IconColumn::make('wants_continuation')
                 ->label('Devam')
                 ->boolean()
@@ -125,7 +136,7 @@ final class RegistrationTable
 
         return $table
             ->modifyQueryUsing(static fn (Builder $query): Builder => $extensions->applyRegistrationQuery($query->with([
-                'event' => static fn ($events) => $events->select(['id', 'title', 'starts_at', 'ends_at']),
+                'event' => static fn ($events) => $events->select(['id', 'title', 'starts_at', 'ends_at', 'medium', 'zoom_mode', 'zoom_external_id']),
                 'participant' => static fn ($participants) => $participants->scopes(['withApprovedCount']),
                 'member' => static fn ($members) => $members->scopes(['withApprovedCount']),
                 'joinPass',
@@ -140,6 +151,7 @@ final class RegistrationTable
                 ActionGroup::make([
                     EditAction::make(),
                     RegistrationActions::resetJoinPass(),
+                    RegistrationActions::revokeJoinPass(),
                     RegistrationActions::transfer(),
                     RegistrationActions::blockEmail(),
                     RegistrationActions::blockNumber(),
@@ -213,6 +225,45 @@ final class RegistrationTable
         $count = $totalApproved - ($record->status === RegistrationStatus::Approved ? 1 : 0);
 
         return $count > 0 ? 'Daha önce '.$count.' etkinliğe onaylandı' : null;
+    }
+
+    private static function joinPassStatus(EventRegistration $record): ?JoinPassStatus
+    {
+        if ($record->joinPass instanceof EventJoinPass) {
+            return $record->joinPass->status();
+        }
+
+        if ($record->status === RegistrationStatus::Approved && $record->member_id !== null && $record->event->isApiEmbeddedZoom()) {
+            return JoinPassStatus::NotJoined;
+        }
+
+        return null;
+    }
+
+    private static function joinPassDescription(EventRegistration $record): ?string
+    {
+        $pass = $record->joinPass;
+
+        if (! $pass instanceof EventJoinPass) {
+            return null;
+        }
+
+        $parts = [];
+        $timezone = self::timezone();
+
+        if ($pass->joined_at !== null) {
+            $parts[] = 'Giriş '.$pass->joined_at->setTimezone($timezone)->format('H:i');
+        }
+
+        if ($pass->left_at !== null) {
+            $parts[] = 'Çıkış '.$pass->left_at->setTimezone($timezone)->format('H:i');
+        }
+
+        if ($pass->reset_count > 0) {
+            $parts[] = 'Sıfırlama: '.$pass->reset_count;
+        }
+
+        return $parts === [] ? null : implode(' · ', $parts);
     }
 
     private static function timezone(): string

@@ -54,6 +54,7 @@ class ZoomSettingsPage extends Page
         'client_secret' => [ZoomSettings::CLIENT_SECRET, 'services.zoom.client_secret'],
         'sdk_client_id' => [ZoomSettings::SDK_CLIENT_ID, 'services.zoom.sdk_client_id'],
         'sdk_client_secret' => [ZoomSettings::SDK_CLIENT_SECRET, 'services.zoom.sdk_client_secret'],
+        'webhook_secret_token' => [ZoomSettings::WEBHOOK_SECRET_TOKEN, 'services.zoom.webhook_secret_token'],
     ];
 
     /** @var array<string, mixed>|null */
@@ -97,6 +98,8 @@ class ZoomSettingsPage extends Page
             'client_secret' => '',
             'sdk_client_id' => '',
             'sdk_client_secret' => '',
+            'webhook_url' => $config->webhookUrl(),
+            'webhook_secret_token' => '',
         ]);
     }
 
@@ -183,6 +186,27 @@ class ZoomSettingsPage extends Page
                             ->helperText($this->secretHelperText('sdk_client_secret'))
                             ->hintAction($this->clearSecretAction('sdk_client_secret'))
                             ->extraInputAttributes(['data-test' => 'zoom-ayar-sdk-client-secret']),
+                    ]),
+                Section::make('Webhook (Kesin Tek Kullanım Kilidi)')
+                    ->description('Zoom Marketplace Event Subscriptions ekranına aşağıdaki adresi girin ve Secret Token bilgisini kaydedin. Katılımcı odaya girdiğinde geçiş hakkı senkron olarak kilitlenir.')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('webhook_url')
+                            ->label('Webhook adresi (salt okunur)')
+                            ->readOnly()
+                            ->dehydrated(false)
+                            ->copyable(copyMessage: 'Webhook adresi kopyalandı')
+                            ->helperText('Zoom Event Notification Endpoint URL alanına yapıştırın (olaylar: participant_joined, participant_left, meeting.ended).')
+                            ->extraInputAttributes(['data-test' => 'zoom-ayar-webhook-url']),
+                        TextInput::make('webhook_secret_token')
+                            ->label('Webhook Secret Token')
+                            ->password()
+                            ->revealable()
+                            ->maxLength(255)
+                            ->placeholder($this->secretPlaceholder('webhook_secret_token'))
+                            ->helperText($this->secretHelperText('webhook_secret_token'))
+                            ->hintAction($this->clearSecretAction('webhook_secret_token'))
+                            ->extraInputAttributes(['data-test' => 'zoom-ayar-webhook-secret']),
                     ]),
             ]);
     }

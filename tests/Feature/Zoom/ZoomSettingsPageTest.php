@@ -34,6 +34,7 @@ test('Admin Zoom ayarlarını şifreli kaydedebilir, mevcut gizli değerler koru
             'client_secret' => 'sec-gizli-003',
             'sdk_client_id' => 'sdk-id-004',
             'sdk_client_secret' => 'sdk-sec-005',
+            'webhook_secret_token' => 'webhook-gizli-006',
         ])
         ->call('save')
         ->assertHasNoFormErrors()
@@ -48,6 +49,9 @@ test('Admin Zoom ayarlarını şifreli kaydedebilir, mevcut gizli değerler koru
         ->and($config->clientSecret())->toBe('sec-gizli-003')
         ->and($config->sdkClientId())->toBe('sdk-id-004')
         ->and($config->sdkClientSecret())->toBe('sdk-sec-005')
+        ->and($config->webhookSecretToken())->toBe('webhook-gizli-006')
+        ->and($config->hasWebhookSecret())->toBeTrue()
+        ->and($config->webhookUrl())->toEndWith('/zoom/webhook')
         ->and($config->isFullyConfigured())->toBeTrue();
 
     // Gizli anahtarlar veritabanında şifreli saklanır (TG-CFG-09).
@@ -62,9 +66,10 @@ test('Admin Zoom ayarlarını şifreli kaydedebilir, mevcut gizli değerler koru
     // Denetim kaydında yalnızca anahtar adları vardır; gizli değerler hiç yazılmaz (TG-SEC-06, TG-SEC-13).
     $audit = AuditLog::query()->whereNotNull('summary')->latest('id')->first();
     $auditJson = json_encode($audit?->summary);
-    expect($audit?->summary['settings'] ?? [])->toContain(ZoomSettings::ENABLED, ZoomSettings::CLIENT_SECRET, ZoomSettings::SDK_CLIENT_SECRET)
+    expect($audit?->summary['settings'] ?? [])->toContain(ZoomSettings::ENABLED, ZoomSettings::CLIENT_SECRET, ZoomSettings::SDK_CLIENT_SECRET, ZoomSettings::WEBHOOK_SECRET_TOKEN)
         ->and($auditJson)->not->toContain('sec-gizli-003')
-        ->and($auditJson)->not->toContain('sdk-sec-005');
+        ->and($auditJson)->not->toContain('sdk-sec-005')
+        ->and($auditJson)->not->toContain('webhook-gizli-006');
 
     // Gizli alanlar boş bırakılarak tekrar kaydedildiğinde eski şifreli değerler silinmez.
     Livewire::test(ZoomSettingsPage::class)
@@ -74,7 +79,8 @@ test('Admin Zoom ayarlarını şifreli kaydedebilir, mevcut gizli değerler koru
 
     expect($config->joinWindowMinutes())->toBe(15)
         ->and($config->clientSecret())->toBe('sec-gizli-003')
-        ->and($config->sdkClientSecret())->toBe('sdk-sec-005');
+        ->and($config->sdkClientSecret())->toBe('sdk-sec-005')
+        ->and($config->webhookSecretToken())->toBe('webhook-gizli-006');
 })->group('TG-APP-01', 'TG-CFG-09', 'TG-SEC-06');
 
 test('Bağlantıyı Test Et aksiyonu Http::fake() ile OAuth ve host hesabını doğrular', function (): void {

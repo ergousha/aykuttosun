@@ -8,10 +8,12 @@ use App\Domain\Site\ContactChannelType;
 use App\Domain\Site\ContactGroup;
 use App\Domain\Site\MenuLocation;
 use App\Filament\Resources\AuditLogs\AuditLogResource;
+use App\Filament\Resources\BlockedEmails\BlockedEmailResource;
 use App\Filament\Resources\BlockedNumbers\BlockedNumberResource;
 use App\Filament\Resources\ConsentTexts\ConsentTextResource;
 use App\Filament\Resources\DailyWisdomEntries\DailyWisdomEntryResource;
 use App\Filament\Resources\EventRegistrations\EventRegistrationResource;
+use App\Filament\Resources\Members\MemberResource;
 use App\Filament\Resources\Participants\ParticipantResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\Article;
@@ -37,7 +39,7 @@ use Tests\Support\Media\CreatesMedia;
 
 /** Genel aramaya bilerek kapalı kaynaklar (K-CD2-01). */
 /** Etkinlik paketinin (D1) kişisel veri tutan kaynakları da kapalıdır (TG-SEC-13, K-D1-06). */
-const GLOBAL_SEARCH_DISABLED_RESOURCES = [AuditLogResource::class, BlockedNumberResource::class, ConsentTextResource::class, DailyWisdomEntryResource::class, EventRegistrationResource::class, ParticipantResource::class, UserResource::class];
+const GLOBAL_SEARCH_DISABLED_RESOURCES = [AuditLogResource::class, BlockedEmailResource::class, BlockedNumberResource::class, ConsentTextResource::class, DailyWisdomEntryResource::class, EventRegistrationResource::class, MemberResource::class, ParticipantResource::class, UserResource::class];
 
 /** Testin yazdığı tablolar (FULLTEXT için işlem kapatılır; sonunda boşaltılır). */
 const GLOBAL_SEARCH_TABLES = ['verses', 'hadiths', 'sayings', 'articles', 'essays', 'poems', 'books', 'book_series', 'talk_series', 'pages', 'events', 'media', 'mediables', 'menus', 'contact_channels'];

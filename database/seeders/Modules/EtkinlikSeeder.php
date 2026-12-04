@@ -43,9 +43,11 @@ use LogicException;
  */
 class EtkinlikSeeder extends Seeder
 {
-    public const string CONSENT_TEXT = 'Etkinlik katılım bilgilendirmelerinin tarafıma iletilmesini ve kişisel verilerimin bu kapsamda işlenmesini kabul ediyorum. Aydınlatma Metni’ni okudum.';
+    public const string CONSENT_TEXT = 'Site üyeliği, e-posta doğrulaması, etkinlik ve duyuru bilgilendirmelerinin e-posta ile tarafıma iletilmesini ve kişisel verilerimin bu kapsamda işlenmesini kabul ediyorum. Aydınlatma Metni’ni okudum.';
 
     public const string PRIVACY_TITLE = 'Kişisel Verilerin Korunması Aydınlatma Metni';
+
+    public const string PRIVACY_SUBTITLE = 'Site üyeliği, e-posta bilgilendirmeleri ve etkinlik katılımları hakkında.';
 
     /** Yerel örneklerin kısa adları (idempotentlik). */
     public const array SAMPLE_SLUGS = [
@@ -97,8 +99,8 @@ class EtkinlikSeeder extends Seeder
             'slug' => EventSettings::PRIVACY_PAGE_DEFAULT_SLUG,
             'title' => self::PRIVACY_TITLE,
             'nav_label' => 'Aydınlatma Metni',
-            'subtitle' => 'Etkinlik katılım talepleri ve bilgilendirmeleri hakkında.',
-            'body' => $this->privacyBody(),
+            'subtitle' => self::PRIVACY_SUBTITLE,
+            'body' => self::defaultPrivacyBody(),
             'status' => $local ? ContentStatus::Published : ContentStatus::Draft,
             'published_at' => $local ? Carbon::now() : null,
         ]);
@@ -109,21 +111,21 @@ class EtkinlikSeeder extends Seeder
      *
      * @return list<array{type: string, data: array<string, mixed>}>
      */
-    private function privacyBody(): array
+    public static function defaultPrivacyBody(): array
     {
         $paragraph = static fn (string $text): array => ['type' => BlockType::Paragraph->value, 'data' => ['text' => $text]];
         $heading = static fn (string $text): array => ['type' => BlockType::Heading->value, 'data' => ['level' => 2, 'text' => $text]];
 
         return [
-            $paragraph('Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında etkinlik katılım talebi formu ile toplanan kişisel verilerin işlenmesine ilişkin olarak hazırlanmıştır.'),
+            $paragraph('Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında aykuttosun.org site üyeliği, e-posta doğrulaması ve Tevhidhâne / etkinlik katılım süreçlerinde toplanan kişisel verilerin işlenmesine ilişkin olarak hazırlanmıştır.'),
             $heading('İşlenen veriler'),
-            $paragraph('Ad ve soyad, cep telefonu numarası; isteğe bağlı olarak e-posta adresi, şehir/ülke ve katılım notu.'),
+            $paragraph('Üyelik ve etkinlik başvurularında ad ve soyad, e-posta adresi, isteğe bağlı olarak şehir ve cep telefonu numarası; isteğe bağlı iki adımlı doğrulama (MFA) açıldıysa şifreli doğrulama verileri ve güvenlik/oturum kayıtları.'),
             $heading('İşleme amacı'),
-            $paragraph('Katılım talebinin değerlendirilmesi ve onaylanan katılımcılara etkinlik bilgilendirmelerinin iletilmesi.'),
+            $paragraph('Üyelik hesabının oluşturulması ve e-posta adresinin doğrulanması, etkinlik başvurularının değerlendirilmesi, onay, hatırlatma ve iptal bildirimlerinin e-posta ile iletilmesi ve onaylanan etkinliklere site içi gömülü Zoom odası üzerinden güvenli katılımın sağlanması.'),
             $heading('Saklama süresi'),
-            $paragraph('Veriler, başvurulan son etkinlikten 12 ay sonra anonimleştirilir; yalnızca sayısal özet saklanır.'),
+            $paragraph('Üyelik verileri hesabınız açık kaldığı sürece, etkinlik katılım kayıtları ise son etkinlikten 12 ay sonrasına kadar saklanır; süre dolduğunda veya hesap silme talebinizde kişisel verileriniz anonimleştirilir.'),
             $heading('Haklarınız'),
-            $paragraph('Verilerinize erişme, düzeltilmesini veya silinmesini isteme haklarınız için iletişim sayfasındaki kanallardan bize ulaşabilirsiniz.'),
+            $paragraph('Hesabım sayfasından profil bilgilerinizi güncelleyebilir veya hesabınızı kalıcı olarak silebilir (anonimleştirebilir); verilerinize erişme ve dışa aktarma talepleriniz için iletişim sayfasındaki kanallardan bize ulaşabilirsiniz.'),
         ];
     }
 

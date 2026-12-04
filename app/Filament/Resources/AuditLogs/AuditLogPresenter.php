@@ -6,6 +6,7 @@ namespace App\Filament\Resources\AuditLogs;
 
 use App\Domain\Content\ContentType;
 use App\Models\AuditLog;
+use App\Models\BlockedEmail;
 use App\Models\BlockedNumber;
 use App\Models\ConsentText;
 use App\Models\ContactChannel;
@@ -13,6 +14,7 @@ use App\Models\DailyWisdomEntry;
 use App\Models\EventRegistration;
 use App\Models\HomeFeaturedItem;
 use App\Models\Media;
+use App\Models\Member;
 use App\Models\Menu;
 use App\Models\MenuItem;
 use App\Models\Participant;
@@ -41,6 +43,8 @@ final class AuditLogPresenter
         HomeFeaturedItem::class => 'Ana sayfa vitrini',
         EventRegistration::class => 'Başvuru',
         Participant::class => 'Katılımcı',
+        Member::class => 'Üye',
+        BlockedEmail::class => 'Engellenen e-posta',
         BlockedNumber::class => 'Engellenen numara',
         ConsentText::class => 'Onay metni',
     ];

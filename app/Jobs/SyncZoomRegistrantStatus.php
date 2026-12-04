@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Domain\Zoom\SdkSignatureGenerator;
+use App\Exceptions\ZoomException;
 use App\Models\Event;
 use App\Models\EventJoinPass;
 use App\Support\Zoom\ZoomClient;
@@ -13,6 +14,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\Tries;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Geçici ağ/API hatası sonrası Zoom registrant durum eşitleme kuyruk yedeği (#67, TG-ARC-02).
@@ -71,5 +74,15 @@ final class SyncZoomRegistrantStatus implements ShouldQueue
             syntheticEmail: $pass->synthetic_email,
             action: $this->action,
         );
+    }
+
+    public function failed(Throwable $exception): void
+    {
+        Log::warning('Zoom registrant durum eşitleme işi tüm denemelerde başarısız oldu.', [
+            'event_join_pass_id' => $this->joinPassId,
+            'action' => $this->action,
+            'status' => $exception instanceof ZoomException ? $exception->status : null,
+            'exception' => $exception::class,
+        ]);
     }
 }

@@ -51,7 +51,7 @@ test('Admin Zoom ayarlarını şifreli kaydedebilir, mevcut gizli değerler koru
         ->and($config->sdkClientSecret())->toBe('sdk-sec-005')
         ->and($config->webhookSecretToken())->toBe('webhook-gizli-006')
         ->and($config->hasWebhookSecret())->toBeTrue()
-        ->and($config->webhookUrl())->toEndWith('/zoom/webhook')
+        ->and($config->webhookUrl())->toBe(route('zoom.webhook'))
         ->and($config->isFullyConfigured())->toBeTrue();
 
     // Gizli anahtarlar veritabanında şifreli saklanır (TG-CFG-09).

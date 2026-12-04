@@ -331,7 +331,7 @@ final class RegistrationActions
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Oda erişimi iptal edilsin mi?')
-            ->modalDescription('Üyenin Zoom kaydı engellenir (deny) ve bu etkinlik için oda erişimi iptal edilir. Gerekirse daha sonra "Giriş Hakkını Sıfırla" ile yeniden açılabilir.')
+            ->modalDescription('Üyenin Zoom kaydı engellenir (deny) ve bu etkinlik için yeni giriş erişimi iptal edilir. Devam eden toplantıda hâlihazırda odada bulunan katılımcıyı çıkarmaz; gerekiyorsa Zoom içinden çıkarılmalıdır. Daha sonra "Giriş Hakkını Sıfırla" ile yeniden açılabilir.')
             ->visible(static function (EventRegistration $record): bool {
                 if (! self::canChange($record)) {
                     return false;

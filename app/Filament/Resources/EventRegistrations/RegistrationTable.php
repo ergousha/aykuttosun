@@ -251,6 +251,10 @@ final class RegistrationTable
         $parts = [];
         $timezone = self::timezone();
 
+        if ($pass->isRevoked() && $pass->is_in_meeting) {
+            $parts[] = 'Hâlâ odada';
+        }
+
         if ($pass->joined_at !== null) {
             $parts[] = 'Giriş '.$pass->joined_at->setTimezone($timezone)->format('H:i');
         }

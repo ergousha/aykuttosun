@@ -8,9 +8,11 @@ use App\Domain\Settings\Settings;
 use App\Domain\Zoom\JoinPassStatus;
 use App\Domain\Zoom\ZoomSettings;
 use App\Domain\Zoom\ZoomWebhookVerifier;
+use App\Exceptions\ZoomException;
 use App\Filament\Resources\AuditLogs\AuditLogPresenter;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\RelationManagers\RegistrationsRelationManager;
+use App\Jobs\DeleteZoomRegistrant;
 use App\Jobs\SyncZoomRegistrantStatus;
 use App\Mail\JoinPassResetMail;
 use App\Models\AuditLog;
@@ -22,17 +24,21 @@ use App\Models\Member;
 use App\Models\Participant;
 use App\Models\User;
 use App\Models\ZoomWebhookEvent;
+use App\Providers\SecurityServiceProvider;
 use App\Support\Events\ParticipantAnonymizer;
 use App\Support\Members\MemberAnonymizer;
+use App\Support\Zoom\ZoomOAuthTokenProvider;
 use App\Support\Zoom\ZoomWebhookProcessor;
 use Database\Factories\EventFactory;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
@@ -445,15 +451,23 @@ test('Editör/Admin panelden canlı katılım rozetlerini görür, Giriş Hakkı
         ->and($resetAudit->summary['action'] ?? null)->toBe('zoom_join_pass_reset')
         ->and(AuditLogPresenter::summary($resetAudit))->toContain('Zoom giriş hakkı sıfırlandı');
 
-    // 2. Erişimi İptal Et (passA üzerinde Zoom API action: deny + revoked_at + audit_logs)
+    // 2. Erişimi İptal Et: passA hâlâ odadaysa is_in_meeting korunur, modal uyarı gösterir, participant_left ile çıkar.
+    $passA->forceFill([
+        'claimed_at' => Carbon::now()->subMinutes(2),
+        'joined_at' => Carbon::now()->subMinute(),
+        'is_in_meeting' => true,
+    ])->save();
+
     Livewire::test(RegistrationsRelationManager::class, [
         'ownerRecord' => $event,
         'pageClass' => EditEvent::class,
     ])
         ->callTableAction('erisimi-iptal-et', $regA)
-        ->assertNotified('Oda erişimi iptal edildi');
+        ->assertNotified('Oda erişimi iptal edildi')
+        ->assertSee('Hâlâ odada');
 
     expect($passA->refresh()->isRevoked())->toBeTrue()
+        ->and($passA->is_in_meeting)->toBeTrue()
         ->and($passA->status())->toBe(JoinPassStatus::Revoked);
 
     Http::assertSent(static fn (Request $request): bool => $request->method() === 'PUT'
@@ -511,10 +525,12 @@ test('Zoom API hata verirse moderatör sıfırlama/iptal işlemi tehlike bildiri
         ->and($pass->reset_count)->toBe(0);
 })->group('TG-APP-16', 'TG-TST-06');
 
-test('KVKK anonimleştirme akışı üye ve katılımcı anonimleştirildiğinde event_join_passes hassas alanlarını temizler', function (): void {
+test('KVKK anonimleştirme akışı Zoom tarafında registrant silme işini kuyruğa alır ve yerel alanları temizler', function (): void {
+    Queue::fake();
+
     $event = Event::factory()->published()->apiEmbedded('84566778899')->create();
 
-    // 1. Üye anonimleştirme (MemberAnonymized → ScrubEventJoinPasses)
+    // 1. Üye anonimleştirme (MemberAnonymized → ScrubEventJoinPasses → DeleteZoomRegistrant)
     $member = Member::factory()->create(['full_name' => 'Anonim Üye', 'email' => 'anonim.zoom@ornek.test']);
     $memberReg = EventRegistration::factory()->for($event)->forMember($member)->approved()->create();
     $memberPass = EventJoinPass::factory()->forRegistration($memberReg)->create([
@@ -532,7 +548,12 @@ test('KVKK anonimleştirme akışı üye ve katılımcı anonimleştirildiğinde
         ->and(DB::table('event_join_passes')->where('id', $memberPass->id)->value('zoom_join_url'))->toBeNull()
         ->and($memberPass->event_id)->toBe($event->id);
 
-    // 2. Katılımcı anonimleştirme (ParticipantAnonymized → ScrubEventJoinPasses)
+    Queue::assertPushed(
+        DeleteZoomRegistrant::class,
+        static fn (DeleteZoomRegistrant $job): bool => $job->meetingId === '84566778899' && $job->registrantId === 'reg-kvkk-member',
+    );
+
+    // 2. Katılımcı anonimleştirme (ParticipantAnonymized → ScrubEventJoinPasses → DeleteZoomRegistrant)
     $memberForParticipant = Member::factory()->create(['full_name' => 'Katılımcı Üye']);
     $participantReg = EventRegistration::factory()->for($event)->phone(8)->approved()->create([
         'member_id' => $memberForParticipant->id,
@@ -549,4 +570,273 @@ test('KVKK anonimleştirme akışı üye ve katılımcı anonimleştirildiğinde
     expect($participantPass->zoom_join_url)->toBeNull()
         ->and($participantPass->zoom_registrant_id)->toBeNull()
         ->and(DB::table('event_join_passes')->where('id', $participantPass->id)->value('zoom_join_url'))->toBeNull();
+
+    Queue::assertPushed(
+        DeleteZoomRegistrant::class,
+        static fn (DeleteZoomRegistrant $job): bool => $job->meetingId === '84566778899' && $job->registrantId === 'reg-kvkk-part',
+    );
+
+    // 3. DeleteZoomRegistrant kuyruk işi Zoom API DELETE uç noktasını çağırır (204 ve 404 kabul edilir).
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-kvkk', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/meetings/84566778899/registrants/reg-kvkk-member' => Http::response([], 204),
+        'https://api.zoom.us/v2/meetings/84566778899/registrants/reg-kvkk-part' => Http::response([], 404),
+    ]);
+
+    app()->call([new DeleteZoomRegistrant('84566778899', 'reg-kvkk-member'), 'handle']);
+    app()->call([new DeleteZoomRegistrant('84566778899', 'reg-kvkk-part'), 'handle']);
+
+    Http::assertSent(static fn (Request $request): bool => $request->method() === 'DELETE'
+        && $request->url() === 'https://api.zoom.us/v2/meetings/84566778899/registrants/reg-kvkk-member');
+    Http::assertSent(static fn (Request $request): bool => $request->method() === 'DELETE'
+        && $request->url() === 'https://api.zoom.us/v2/meetings/84566778899/registrants/reg-kvkk-part');
+
+    // 4. KVKK temizliği sonrası geç gelen participant_joined zoom_registrant_id'yi geri yazmaz.
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-kvkk-2', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/meetings/84566778899/registrants/status' => Http::response([], 204),
+    ]);
+
+    postSignedZoomWebhook($this, [
+        'event' => 'meeting.participant_joined',
+        'event_ts' => 1796409999000,
+        'payload' => [
+            'object' => [
+                'id' => '84566778899',
+                'participant' => [
+                    'registrant_id' => 'reg-kvkk-part',
+                    'email' => $participantPass->synthetic_email,
+                    'join_time' => '2026-12-04T18:45:00Z',
+                ],
+            ],
+        ],
+    ])->assertOk();
+
+    expect($participantPass->refresh()->zoom_registrant_id)->toBeNull();
 })->group('TG-SEC-15');
+
+test('webhook işleme sırasında DB hatası olursa claim geri alınır ve Zoom yeniden denemesi kilidi uygular', function (): void {
+    $member = Member::factory()->create();
+    $event = Event::factory()->published()->apiEmbedded('84577889900')
+        ->startingAt(Carbon::parse('2026-12-04 18:15:00', 'UTC'), 90)
+        ->create();
+    $reg = EventRegistration::factory()->for($event)->forMember($member)->approved()->create();
+    $pass = EventJoinPass::factory()->forRegistration($reg)->claimed()->create([
+        'zoom_registrant_id' => 'reg-retry-1',
+        'zoom_join_url' => 'https://us02web.zoom.us/w/84577889900?tk=tk-retry-1',
+    ]);
+
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-retry', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/meetings/84577889900/registrants/status' => Http::response([], 204),
+    ]);
+
+    $shouldFailOnce = true;
+    EventJoinPass::saving(static function () use (&$shouldFailOnce): void {
+        if ($shouldFailOnce) {
+            $shouldFailOnce = false;
+
+            throw new RuntimeException('Geçici veritabanı yazma hatası');
+        }
+    });
+
+    $payload = [
+        'event' => 'meeting.participant_joined',
+        'event_ts' => 1796408500000,
+        'payload' => [
+            'object' => [
+                'id' => '84577889900',
+                'participant' => [
+                    'registrant_id' => 'reg-retry-1',
+                    'email' => $pass->synthetic_email,
+                    'join_time' => '2026-12-04T18:20:00Z',
+                ],
+            ],
+        ],
+    ];
+
+    try {
+        postSignedZoomWebhook($this, $payload)->assertStatus(500);
+
+        // Claim satırı işlemle birlikte geri alındı; geçiş hakkı kilitlenmedi ve deny gönderilmedi.
+        expect(ZoomWebhookEvent::query()->count())->toBe(0)
+            ->and($pass->refresh()->joined_at)->toBeNull();
+        Http::assertNothingSent();
+
+        // Zoom yeniden denediğinde olay işlenir, geçiş hakkı kilitlenir ve deny gönderilir.
+        postSignedZoomWebhook($this, $payload)
+            ->assertOk()
+            ->assertJsonPath('status', ZoomWebhookProcessor::OUTCOME_PROCESSED);
+
+        expect(ZoomWebhookEvent::query()->count())->toBe(1)
+            ->and($pass->refresh()->isLocked())->toBeTrue()
+            ->and($pass->is_in_meeting)->toBeTrue();
+
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'PUT'
+            && ($request->data()['action'] ?? null) === 'deny');
+    } finally {
+        EventJoinPass::flushEventListeners();
+    }
+})->group('TG-ARC-02', 'TG-TST-06');
+
+test('claimWebhookEvent benzersiz anahtar dışındaki QueryException hatalarını yutmaz', function (): void {
+    ZoomWebhookEvent::creating(static function (): void {
+        throw new QueryException('mariadb', 'insert into zoom_webhook_events', [], new PDOException('SQLSTATE[HY000]: General error: 2006 MySQL server has gone away'));
+    });
+
+    try {
+        postSignedZoomWebhook($this, [
+            'event' => 'meeting.ended',
+            'event_ts' => 1796408600000,
+            'payload' => [
+                'object' => [
+                    'id' => '84588990011',
+                    'uuid' => 'uuid-db-err',
+                ],
+            ],
+        ])->assertStatus(500);
+    } finally {
+        ZoomWebhookEvent::flushEventListeners();
+    }
+})->group('TG-ARC-02');
+
+test('senkron deny 401 yanıtında ikinci OAuth/PUT denemesi yapmadan belirteci siler ve kuyruk yedeğini tetikler', function (): void {
+    Queue::fake();
+
+    $member = Member::factory()->create();
+    $event = Event::factory()->published()->apiEmbedded('84599001122')
+        ->startingAt(Carbon::parse('2026-12-04 18:15:00', 'UTC'), 90)
+        ->create();
+    $reg = EventRegistration::factory()->for($event)->forMember($member)->approved()->create();
+    $pass = EventJoinPass::factory()->forRegistration($reg)->claimed()->create([
+        'zoom_registrant_id' => 'reg-401-1',
+        'zoom_join_url' => 'https://us02web.zoom.us/w/84599001122?tk=tk-401-1',
+    ]);
+
+    // Önbellekte bayat belirteç bulunduğunu simüle et.
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'stale-token', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/meetings/84599001122/registrants/status' => Http::response(['message' => 'Invalid access token'], 401),
+    ]);
+
+    app(ZoomOAuthTokenProvider::class)->token();
+    expect(Http::recorded())->toHaveCount(1);
+
+    postSignedZoomWebhook($this, [
+        'event' => 'meeting.participant_joined',
+        'event_ts' => 1796408700000,
+        'payload' => [
+            'object' => [
+                'id' => '84599001122',
+                'participant' => [
+                    'registrant_id' => 'reg-401-1',
+                    'email' => $pass->synthetic_email,
+                    'join_time' => '2026-12-04T18:22:00Z',
+                ],
+            ],
+        ],
+    ])->assertOk();
+
+    // Yalnızca 1 başlangıç OAuth + 1 başarısız PUT gönderildi (senkron 401 yenileme yapılmadı).
+    expect(Http::recorded())->toHaveCount(2);
+    Queue::assertPushed(SyncZoomRegistrantStatus::class, static fn (SyncZoomRegistrantStatus $job): bool => $job->joinPassId === $pass->id && $job->action === 'deny');
+})->group('TG-ARC-02', 'TG-TST-06');
+
+test('sıra dışı gelen participant_left ve participant_joined olayları rozeti Odada durumunda bırakmaz', function (): void {
+    $memberA = Member::factory()->create();
+    $memberB = Member::factory()->create();
+    $event = Event::factory()->published()->apiEmbedded('84512340000')
+        ->startingAt(Carbon::parse('2026-12-04 18:15:00', 'UTC'), 90)
+        ->create();
+
+    $regA = EventRegistration::factory()->for($event)->forMember($memberA)->approved()->create();
+    $passA = EventJoinPass::factory()->forRegistration($regA)->claimed()->create([
+        'zoom_registrant_id' => 'reg-ooo-A',
+    ]);
+
+    $regB = EventRegistration::factory()->for($event)->forMember($memberB)->approved()->create();
+    $passB = EventJoinPass::factory()->forRegistration($regB)->create([
+        'zoom_registrant_id' => 'reg-ooo-B',
+        'claimed_at' => Carbon::parse('2026-12-04 18:18:00', 'UTC'),
+        'joined_at' => Carbon::parse('2026-12-04 18:20:00', 'UTC'),
+        'is_in_meeting' => true,
+    ]);
+
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-ooo', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/meetings/84512340000/registrants/status' => Http::response([], 204),
+    ]);
+
+    // 1. passA için participant_left (18:20) önce, participant_joined (18:10) sonra gelir.
+    postSignedZoomWebhook($this, [
+        'event' => 'meeting.participant_left',
+        'event_ts' => 1796408400000,
+        'payload' => [
+            'object' => [
+                'id' => '84512340000',
+                'participant' => [
+                    'registrant_id' => 'reg-ooo-A',
+                    'leave_time' => '2026-12-04T18:20:00Z',
+                ],
+            ],
+        ],
+    ])->assertOk();
+
+    postSignedZoomWebhook($this, [
+        'event' => 'meeting.participant_joined',
+        'event_ts' => 1796407800000,
+        'payload' => [
+            'object' => [
+                'id' => '84512340000',
+                'participant' => [
+                    'registrant_id' => 'reg-ooo-A',
+                    'email' => $passA->synthetic_email,
+                    'join_time' => '2026-12-04T18:10:00Z',
+                ],
+            ],
+        ],
+    ])->assertOk();
+
+    $passA->refresh();
+    expect($passA->joined_at?->toIso8601String())->toBe('2026-12-04T18:10:00+00:00')
+        ->and($passA->left_at?->toIso8601String())->toBe('2026-12-04T18:20:00+00:00')
+        ->and($passA->is_in_meeting)->toBeFalse()
+        ->and($passA->status())->toBe(JoinPassStatus::Left);
+
+    Http::assertSent(static fn (Request $request): bool => $request->method() === 'PUT'
+        && ($request->data()['action'] ?? null) === 'deny'
+        && ($request->data()['registrants'][0]['id'] ?? null) === 'reg-ooo-A');
+
+    // 2. passB için önceki oturumdan bayat participant_left (18:15 < joined_at 18:20) is_in_meeting'i bozmaz.
+    postSignedZoomWebhook($this, [
+        'event' => 'meeting.participant_left',
+        'event_ts' => 1796408100000,
+        'payload' => [
+            'object' => [
+                'id' => '84512340000',
+                'participant' => [
+                    'registrant_id' => 'reg-ooo-B',
+                    'leave_time' => '2026-12-04T18:15:00Z',
+                ],
+            ],
+        ],
+    ])->assertOk();
+
+    $passB->refresh();
+    expect($passB->is_in_meeting)->toBeTrue()
+        ->and($passB->left_at)->toBeNull();
+})->group('TG-ARC-02');
+
+test('SyncZoomRegistrantStatus::failed uyarı günlüğü yazar ve zoom-webhook hız sınırı yüksektir', function (): void {
+    Log::spy();
+
+    $job = new SyncZoomRegistrantStatus(42, 'deny');
+    $job->failed(ZoomException::apiFailed('katılımcı durum güncelleme', 503));
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(static fn (string $message, array $context): bool => str_contains($message, 'başarısız oldu')
+        && ($context['event_join_pass_id'] ?? null) === 42
+        && ($context['action'] ?? null) === 'deny'
+        && ($context['status'] ?? null) === 503);
+
+    expect(SecurityServiceProvider::RATE_LIMITS['zoom-webhook'])->toBe(3000);
+})->group('TG-ARC-02', 'TG-SEC-10');

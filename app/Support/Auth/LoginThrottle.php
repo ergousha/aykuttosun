@@ -6,6 +6,7 @@ namespace App\Support\Auth;
 
 use App\Domain\Security\LockoutSchedule;
 use App\Models\LoginAttempt;
+use App\Models\Member;
 use App\Models\User;
 use Closure;
 use Illuminate\Database\ConnectionInterface;
@@ -33,6 +34,10 @@ use Normalizer;
  */
 final readonly class LoginThrottle
 {
+    public const string REALM_USER = 'user';
+
+    public const string REALM_MEMBER = 'member';
+
     /** Kilitlenme veya serileştirme hatasında işlemin en fazla deneme sayısı. */
     private const int TRANSACTION_ATTEMPTS = 5;
 
@@ -46,12 +51,12 @@ final readonly class LoginThrottle
     /**
      * Kalan bekleme süresi (saniye); bekleme yoksa 0. Hesap ve IP beklemelerinin uzunu döner.
      */
-    public function lockedFor(string $email, ?string $ip): int
+    public function lockedFor(string $email, ?string $ip, string $realm = self::REALM_USER): int
     {
         $now = Carbon::now();
 
         $lockedUntil = LoginAttempt::query()
-            ->whereIn('key', [$this->accountKey($email), $this->ipKey($ip)])
+            ->whereIn('key', [$this->accountKey($email, $realm), $this->ipKey($ip)])
             ->where('locked_until', '>', $now)
             ->max('locked_until');
 
@@ -62,9 +67,9 @@ final readonly class LoginThrottle
      * Parola denetiminden önce denemeyi hesap ve IP sayacına atomik olarak işler. Hesap veya IP beklemedeyse
      * hiçbir şey sayılmaz ve kalan süre döner (LoginReservation::isRejected()).
      */
-    public function reserve(string $email, ?string $ip): LoginReservation
+    public function reserve(string $email, ?string $ip, string $realm = self::REALM_USER): LoginReservation
     {
-        $keys = $this->keys($email, $ip);
+        $keys = $this->keys($email, $ip, $realm);
 
         return $this->locked($keys, function (array $rows, Carbon $now): LoginReservation {
             $lockedFor = 0;
@@ -128,9 +133,9 @@ final readonly class LoginThrottle
      * Hatalı denemeyi hesap ve IP sayacına işler (reserve() kullanılmayan yollar: çok adımlı doğrulamadan sonraki
      * yeniden denetim). Beklemedeki sayaç artmaz. Bu deneme bir bekleme başlattıysa süresi (saniye), yoksa 0.
      */
-    public function recordFailure(string $email, ?string $ip): int
+    public function recordFailure(string $email, ?string $ip, string $realm = self::REALM_USER): int
     {
-        $seconds = $this->locked($this->keys($email, $ip), function (array $rows, Carbon $now): int {
+        $seconds = $this->locked($this->keys($email, $ip, $realm), function (array $rows, Carbon $now): int {
             $seconds = 0;
 
             foreach ($rows as $attempt) {
@@ -148,13 +153,15 @@ final readonly class LoginThrottle
     }
 
     /**
-     * Başarılı girişten sonra kullanıcının hesap sayacını siler.
+     * Başarılı girişten sonra kullanıcının veya site üyesinin hesap sayacını siler.
      */
-    public function clear(User $user): void
+    public function clear(User|Member $authenticatable): void
     {
+        $prefix = $authenticatable instanceof Member ? 'member:' : 'user:';
+
         LoginAttempt::query()
             ->where('scope', LoginAttempt::SCOPE_ACCOUNT)
-            ->where('key', $this->hash(LoginAttempt::SCOPE_ACCOUNT, 'user:'.$user->getKey()))
+            ->where('key', $this->hash(LoginAttempt::SCOPE_ACCOUNT, $prefix.$authenticatable->getKey()))
             ->delete();
     }
 
@@ -172,24 +179,28 @@ final readonly class LoginThrottle
     }
 
     /**
-     * Hesap sayacının dayandığı kimlik: eşleşen kullanıcı varsa "user:<id>", yoksa sadeleştirilmiş adres.
+     * Hesap sayacının dayandığı kimlik: eşleşen kayıt varsa "user:<id>" / "member:<id>", yoksa sadeleştirilmiş adres.
      */
-    public function accountIdentity(string $email): string
+    public function accountIdentity(string $email, string $realm = self::REALM_USER): string
     {
         $email = trim($email);
+        $isMember = $realm === self::REALM_MEMBER;
 
         if ($email !== '') {
-            $userId = User::query()->where('email', $email)->value('id');
+            $id = $isMember
+                ? Member::query()->where('email', mb_strtolower($email))->value('id')
+                : User::query()->where('email', $email)->value('id');
 
-            if ($userId !== null) {
-                return 'user:'.(is_scalar($userId) ? (string) $userId : '');
+            if ($id !== null) {
+                return ($isMember ? 'member:' : 'user:').(is_scalar($id) ? (string) $id : '');
             }
         }
 
         $normalized = class_exists(Normalizer::class) ? Normalizer::normalize($email, Normalizer::FORM_KD) : $email;
         $stripped = preg_replace('/\p{Mn}+/u', '', is_string($normalized) ? $normalized : $email);
+        $prefix = $isMember ? 'member-email:' : 'email:';
 
-        return 'email:'.mb_strtolower(is_string($stripped) ? $stripped : $email);
+        return $prefix.mb_strtolower(is_string($stripped) ? $stripped : $email);
     }
 
     /**
@@ -268,17 +279,17 @@ final readonly class LoginThrottle
     /**
      * @return array<string, string> key → scope
      */
-    private function keys(string $email, ?string $ip): array
+    private function keys(string $email, ?string $ip, string $realm = self::REALM_USER): array
     {
         return [
-            $this->accountKey($email) => LoginAttempt::SCOPE_ACCOUNT,
+            $this->accountKey($email, $realm) => LoginAttempt::SCOPE_ACCOUNT,
             $this->ipKey($ip) => LoginAttempt::SCOPE_IP,
         ];
     }
 
-    private function accountKey(string $email): string
+    private function accountKey(string $email, string $realm = self::REALM_USER): string
     {
-        return $this->hash(LoginAttempt::SCOPE_ACCOUNT, $this->accountIdentity($email));
+        return $this->hash(LoginAttempt::SCOPE_ACCOUNT, $this->accountIdentity($email, $realm));
     }
 
     private function ipKey(?string $ip): string

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Security\LockoutSchedule;
+use App\Models\BlockedEmail;
+use App\Models\Member;
 use App\Models\User;
 use App\Support\Auth\AuthenticationAuditor;
 use App\Support\Auth\LoginThrottle;
@@ -47,6 +49,12 @@ class SecurityServiceProvider extends ServiceProvider
         'dinle' => 60,
         // Söz beğeni sayacı (POST /i/begen/soz/{id}, K-ED-11).
         'begeni' => 60,
+        // Site üyeliği uç noktaları (#64).
+        'member-register' => 5,
+        'member-login' => 10,
+        'member-mfa' => 10,
+        'member-verification' => 6,
+        'member-password-reset' => 5,
     ];
 
     /** Parola sızıntı servisi (api.pwnedpasswords.com) için en uzun bekleme, saniye. */
@@ -128,6 +136,32 @@ class SecurityServiceProvider extends ServiceProvider
 
             $this->app->make(SessionTerminator::class)->terminate($user, $this->currentSessionOf($user));
         });
+
+        // #64: üye parolası değişince, hesap pasifleştirilince, engellenince veya anonimleştirilince oturumları kapanır.
+        Member::updated(function (Member $member): void {
+            $passwordChanged = $member->wasChanged('password');
+            $deactivated = $member->wasChanged('is_active') && ! $member->is_active;
+            $blocked = $member->wasChanged('blocked_at') && $member->blocked_at !== null;
+            $anonymized = $member->wasChanged('anonymized_at') && $member->anonymized_at !== null;
+
+            if (! $passwordChanged && ! $deactivated && ! $blocked && ! $anonymized) {
+                return;
+            }
+
+            $except = $passwordChanged && ! $deactivated && ! $blocked && ! $anonymized
+                ? $this->currentMemberSessionOf($member)
+                : null;
+
+            $this->app->make(SessionTerminator::class)->terminateMember($member, $except);
+        });
+
+        BlockedEmail::created(function (BlockedEmail $blocked): void {
+            $member = Member::query()->where('email', $blocked->email)->first();
+
+            if ($member instanceof Member) {
+                $this->app->make(SessionTerminator::class)->terminateMember($member);
+            }
+        });
     }
 
     /**
@@ -139,6 +173,18 @@ class SecurityServiceProvider extends ServiceProvider
         $actor = $this->app->make(AuthFactory::class)->guard()->user();
 
         if (! $request instanceof Request || ! $request->hasSession() || ! $actor instanceof User || ! $actor->is($user)) {
+            return null;
+        }
+
+        return $request->session()->getId();
+    }
+
+    private function currentMemberSessionOf(Member $member): ?string
+    {
+        $request = $this->app->make('request');
+        $actor = $this->app->make(AuthFactory::class)->guard('member')->user();
+
+        if (! $request instanceof Request || ! $request->hasSession() || ! $actor instanceof Member || ! $actor->is($member)) {
             return null;
         }
 

@@ -229,6 +229,8 @@ yazılır.
 | `ozet-son-yedek`, `ozet-yedek-uyarisi`, `ozet-yedek-indirme`, `ozet-cop-kutusu`, `ozet-anonimlestirme` | Özet › Bakım (Admin): son yedek, indirme uyarısı (veya güncel), çöp kutusu, anonimleştirme | D3 |
 | `ozet-yaklasan-etkinlikler`, `ozet-zamanlanmis`, `ozet-en-cok-okunanlar`, `ozet-gunun-ayeti`, `ozet-gunun-hadisi`, `ozet-gunun-sozu` | Özet: yaklaşan etkinlikler, zamanlanmış yayınlar, son 7 günün en çok okunanları, bugünün hikmeti | D3 |
 | `ayar-sayfa-onbellegi`, `onbellegi-temizle` | Site › Ayarlar: tam sayfa önbelleği anahtarı, "Önbelleği temizle" | D3 |
+| `uyelik-kayit-*`, `uyelik-giris-*`, `uyelik-mfa-*`, `uyelik-sifirla-*`, `uyelik-yeni-*`, `uyelik-hesap-*`, `uyelik-profil-*`, `uyelik-parola-*`, `uyelik-kurtarma-*`, `uyelik-sil-*`, `uyelik-cikis`, `uyelik-dogrula-yeniden`, `uyelik-basari`, `uyelik-bilgi`, `uyelik-hatalari` | Site üyeliği, e-posta doğrulama, isteğe bağlı MFA ve `/hesabim` ekranları (#64) | E-D |
+| `uye-engelle`, `uye-etkinlestir`, `uye-disari-aktar`, `uye-verisini-sil`, `uye-verisini-sil-onay`, `engel-alan-eposta`, `engel-alan-eposta-neden` | Panel › Etkinlikler › Üyeler, Engellenen E-postalar ve Kullanıcılar › Site Üyeleri (#64) | E-D |
 
 ## Başlangıç senaryoları
 
@@ -250,3 +252,4 @@ yazılır.
 | `etkinlik/basvuru-yonetimi.feature` (`@panel @etkinlik`, TG-APP-16, TG-SEC-13) | Etkin, iki görünümde (`--mobilde-hepsi`) |
 | `etkinlik/ozet-ve-kisisel-veri.feature` (`@panel @etkinlik`, TG-APP-05, TG-APP-16, TG-SEC-15) | Etkin, iki görünümde (`--mobilde-hepsi`; entegrasyon) |
 | `operasyon/yonetim.feature` (`@panel @operasyon`, TG-DB-11/TG-DB-10/TG-APP-25: yedek alma ve indirme, çöp kutusundan geri yükleme, istatistik) | Etkin, iki görünümde geçiyor (D3) |
+| `uyelik/uyelik.feature`, `uyelik/panel-uyeler.feature` (`@ziyaretci @uyelik`, `@panel @uyelik`, TG-SEC-01/05/14/15, TG-APP-01/20: site üyeliği, MFA, hesap silme, panel kullanıcı ve üye listesi) | Etkin, iki görünümde geçiyor (#64) |

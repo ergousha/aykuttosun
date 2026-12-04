@@ -49,6 +49,12 @@ final readonly class ServiceWorker
         '/onizleme',
         '/i/',
         '/sw.js',
+        '/kayit',
+        '/giris',
+        '/cikis',
+        '/eposta-dogrula',
+        '/parola-sifirla',
+        '/hesabim',
     ];
 
     public function __construct(

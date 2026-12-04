@@ -56,6 +56,10 @@ final readonly class AuthenticationAuditor
 
     public function handleFailed(Failed $event): void
     {
+        if ($event->guard !== 'web') {
+            return;
+        }
+
         $user = $event->user instanceof User ? $event->user : null;
 
         $reason = match (true) {

@@ -39,16 +39,34 @@ class CreateEvent extends CreateContentRecord
         $config = app(ZoomConfig::class);
 
         if (! $config->isEnabled() || ! $config->hasOAuthCredentials()) {
+            Notification::make()
+                ->warning()
+                ->title('Etkinlik kaydedildi ancak Zoom toplantısı oluşturulmadı')
+                ->body('Site içi gömülü oda kipi seçili ancak Zoom API etkin veya yapılandırılmış değil (Site › Zoom Ayarları).')
+                ->send();
+
             return;
         }
 
         try {
             app(ZoomMeetingProvisioner::class)->provision($record);
+            $body = $record->zoom_settings_synced_at !== null
+                ? "Toplantı güvenlik bayraklarıyla Zoom'a bağlandı (Kimlik: {$record->zoom_external_id})."
+                : "Toplantı oluşturuldu (Kimlik: {$record->zoom_external_id}) ancak güvenlik ayarlarının takip eşitlemesi tamamlanamadı; üstteki 'Zoom Toplantısını Eşitle' ile yeniden deneyebilirsiniz.";
+
             Notification::make()
                 ->success()
                 ->title('Zoom toplantısı oluşturuldu')
-                ->body("Toplantı güvenlik bayraklarıyla Zoom'a bağlandı (Kimlik: {$record->zoom_external_id}).")
+                ->body($body)
                 ->send();
+
+            if (! $config->hasSdkCredentials()) {
+                Notification::make()
+                    ->warning()
+                    ->title('Meeting SDK anahtarları eksik')
+                    ->body('Site içi gömülü odanın açılabilmesi için Site › Zoom Ayarları ekranından SDK Client ID ve Secret bilgilerini tanımlayın.')
+                    ->send();
+            }
         } catch (ZoomException $exception) {
             Notification::make()
                 ->warning()

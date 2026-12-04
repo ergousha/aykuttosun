@@ -4,21 +4,16 @@
     KVKK hesap silme (anonimleştirme).
 --}}
 @php
-    use App\Domain\Events\EventMedium;
     use App\Domain\Events\PhoneNumber;
     use App\Domain\Events\RegistrationStatus;
     use App\Domain\Site\SiteIcon;
-    use App\Domain\Zoom\ZoomJoinWindow;
     use App\Http\Requests\MemberRegisterRequest;
-    use Illuminate\Support\Carbon;
 
     $basari = session('uyelik.basari');
     $bilgi = session('uyelik.bilgi');
     $existingPhone = $member->phone();
     $selectedCountry = old('ulke', PhoneNumber::DEFAULT_REGION);
     $phoneValue = old('telefon', $existingPhone?->international() ?? '');
-    $now = Carbon::now();
-    $joinWindowMinutes ??= ZoomJoinWindow::DEFAULT_MINUTES;
 @endphp
 @extends('site.layouts.app', ['meta' => $meta])
 
@@ -329,17 +324,7 @@
                             @php
                                 $regEvent = $registration->event;
                                 $eventVisible = $regEvent !== null && !$regEvent->trashed() && $regEvent->isVisible();
-                                $regJoinState =
-                                    $eventVisible &&
-                                    $registration->status === RegistrationStatus::Approved &&
-                                    $regEvent->medium === EventMedium::Zoom
-                                        ? ZoomJoinWindow::state(
-                                            $regEvent->eventSchedule(),
-                                            $regEvent->isCancelled(),
-                                            $joinWindowMinutes,
-                                            $now,
-                                        )
-                                        : null;
+                                $regJoinButton = $joinButtons[$registration->id] ?? null;
                             @endphp
                             <li class="tevhidhane-basvuru-satiri" data-test="uyelik-basvuru-satiri">
                                 <div>
@@ -353,14 +338,20 @@
                                             {{ $regEvent->timeLabel()->timeRange() }} ·
                                             {{ $regEvent->placeName() }}</small>
                                     @endif
-                                    @if ($regJoinState === ZoomJoinWindow::STATE_EARLY)
-                                        <small class="muted" data-test="uyelik-basvuru-katil-bekleme">Katıl butonu
-                                            etkinlikten {{ $joinWindowMinutes }} dakika önce açılacaktır.</small>
+                                    @if ($regJoinButton?->isEarly())
+                                        <small class="muted"
+                                            data-test="uyelik-basvuru-katil-bekleme">{{ $regJoinButton->earlyMessage() }}.</small>
+                                    @elseif ($regJoinButton?->isLocked())
+                                        <small class="muted" data-test="uyelik-basvuru-katil-kilitli">Oda giriş hakkı
+                                            kullanıldı.</small>
+                                    @elseif ($regJoinButton?->isRevoked())
+                                        <small class="muted" data-test="uyelik-basvuru-katil-iptal">Oda erişimi iptal
+                                            edildi.</small>
                                     @endif
                                 </div>
                                 <div class="tevhidhane-basvuru-eylemler">
-                                    @if ($regJoinState === ZoomJoinWindow::STATE_OPEN)
-                                        <a class="btn btn-gold sm" href="{{ $regEvent->path() }}/katil"
+                                    @if ($regJoinButton?->isOpen())
+                                        <a class="btn btn-gold sm" href="{{ $regJoinButton->joinPath }}"
                                             data-test="uyelik-basvuru-katil">@include('site.partials.icon', ['icon' => SiteIcon::Play])Katıl</a>
                                     @endif
                                     <span @class([

@@ -133,6 +133,7 @@ class ZoomSettingsPage extends Page
                             ->maxLength(255)
                             ->placeholder($this->secretPlaceholder('account_id'))
                             ->helperText($this->secretHelperText('account_id'))
+                            ->hintAction($this->clearSecretAction('account_id'))
                             ->extraInputAttributes(['data-test' => 'zoom-ayar-account-id']),
                         TextInput::make('host_user_id')
                             ->label('Toplantı sahibi (Host User ID / e-posta)')
@@ -148,6 +149,7 @@ class ZoomSettingsPage extends Page
                             ->maxLength(255)
                             ->placeholder($this->secretPlaceholder('client_id'))
                             ->helperText($this->secretHelperText('client_id'))
+                            ->hintAction($this->clearSecretAction('client_id'))
                             ->extraInputAttributes(['data-test' => 'zoom-ayar-client-id']),
                         TextInput::make('client_secret')
                             ->label('OAuth Client Secret')
@@ -156,6 +158,7 @@ class ZoomSettingsPage extends Page
                             ->maxLength(255)
                             ->placeholder($this->secretPlaceholder('client_secret'))
                             ->helperText($this->secretHelperText('client_secret'))
+                            ->hintAction($this->clearSecretAction('client_secret'))
                             ->extraInputAttributes(['data-test' => 'zoom-ayar-client-secret']),
                     ]),
                 Section::make('Meeting SDK (Site İçi Gömülü Oda)')
@@ -169,6 +172,7 @@ class ZoomSettingsPage extends Page
                             ->maxLength(255)
                             ->placeholder($this->secretPlaceholder('sdk_client_id'))
                             ->helperText($this->secretHelperText('sdk_client_id'))
+                            ->hintAction($this->clearSecretAction('sdk_client_id'))
                             ->extraInputAttributes(['data-test' => 'zoom-ayar-sdk-client-id']),
                         TextInput::make('sdk_client_secret')
                             ->label('SDK Client Secret')
@@ -177,6 +181,7 @@ class ZoomSettingsPage extends Page
                             ->maxLength(255)
                             ->placeholder($this->secretPlaceholder('sdk_client_secret'))
                             ->helperText($this->secretHelperText('sdk_client_secret'))
+                            ->hintAction($this->clearSecretAction('sdk_client_secret'))
                             ->extraInputAttributes(['data-test' => 'zoom-ayar-sdk-client-secret']),
                     ]),
             ]);
@@ -242,6 +247,12 @@ class ZoomSettingsPage extends Page
         /** @var array<string, mixed> $state */
         $state = $this->form->getState();
         $settings = app(Settings::class);
+        $config = app(ZoomConfig::class);
+        $currentPlain = [
+            'enabled' => $config->isEnabled(),
+            'host_user_id' => $config->hostUserId(),
+            'join_window_minutes' => $config->joinWindowMinutes(),
+        ];
         $changed = [];
         $oauthChanged = false;
 
@@ -253,7 +264,7 @@ class ZoomSettingsPage extends Page
                 'host_user_id' => is_string($value) && trim($value) !== '' ? trim($value) : 'me',
             };
 
-            if ($settings->get($key) !== $value || ! $settings->has($key)) {
+            if ($currentPlain[$field] !== $value) {
                 $settings->set($key, $value, encrypted: false);
                 $changed[] = $key;
             }
@@ -287,6 +298,34 @@ class ZoomSettingsPage extends Page
         $this->mount();
 
         Notification::make()->success()->title('Zoom ayarları kaydedildi')->send();
+    }
+
+    private function clearSecretAction(string $field): Action
+    {
+        [$settingKey, $configKey] = self::SECRET_FIELDS[$field];
+
+        return Action::make('clear_'.$field)
+            ->label('Temizle')
+            ->icon(Heroicon::OutlinedTrash)
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading('Veritabanındaki gizli kayıt silinsin mi?')
+            ->modalDescription('Bu alan veritabanından silinir; varsa .env yedeği kullanılmaya başlar.')
+            ->visible(static fn (): bool => app(ZoomConfig::class)->secretSource($settingKey, $configKey) === 'db')
+            ->action(function () use ($field, $settingKey): void {
+                abort_unless(static::canAccess(), 403);
+
+                app(Settings::class)->forget($settingKey);
+
+                if (in_array($field, ['account_id', 'client_id', 'client_secret'], true)) {
+                    app(ZoomOAuthTokenProvider::class)->forget();
+                }
+
+                app(AuditLogger::class)->log(AuditAction::Update, summary: ['cleared_settings' => [$settingKey]]);
+                $this->mount();
+
+                Notification::make()->success()->title('Veritabanı kaydı temizlendi')->send();
+            });
     }
 
     private function secretPlaceholder(string $field): string

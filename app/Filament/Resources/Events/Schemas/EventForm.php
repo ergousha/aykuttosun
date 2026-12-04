@@ -171,7 +171,12 @@ final class EventForm
                         ->extraAttributes(['data-test' => 'etkinlik-alan-zoom-modu']),
                     Text::make(static fn (?Event $record): string => self::zoomSyncSummary($record))
                         ->visible(static fn (Get $get): bool => self::medium($get) === EventMedium::Zoom && self::zoomMode($get) === ZoomMode::ApiEmbedded)
-                        ->color(static fn (?Event $record): string => $record?->zoom_external_id !== null ? 'success' : 'info')
+                        ->color(static fn (?Event $record): string => match (true) {
+                            $record?->zoom_external_id !== null => 'success',
+                            $record instanceof Event && $record->exists => 'warning',
+                            ! app(ZoomConfig::class)->isFullyConfigured() => 'warning',
+                            default => 'info',
+                        })
                         ->columnSpanFull(),
                     TextInput::make('zoom_url')
                         ->label('Zoom katılım bağlantısı')
@@ -268,7 +273,11 @@ final class EventForm
         }
 
         if (! app(ZoomConfig::class)->isEnabled() || ! app(ZoomConfig::class)->hasOAuthCredentials()) {
-            return 'Zoom API henüz etkin veya yapılandırılmış değil (Site › Zoom Ayarları). Etkinleştirildiğinde toplantı otomatik oluşturulabilir.';
+            return 'Zoom API henüz etkin veya yapılandırılmış değil (Site › Zoom Ayarları). Etkinleştirilmeden bu etkinlik için Zoom toplantısı açılmaz.';
+        }
+
+        if ($record instanceof Event && $record->exists) {
+            return 'Bu etkinlik için henüz Zoom toplantısı oluşturulmamış. Kaydederek veya üstteki "Zoom Toplantısı Oluştur" düğmesiyle toplantıyı açabilirsiniz.';
         }
 
         return 'Kaydedildiğinde Zoom API üzerinden güvenli toplantı (manuel onay, tek cihaz, Zoom onay e-postası kapalı) otomatik oluşturulacaktır.';

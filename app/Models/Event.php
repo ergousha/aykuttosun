@@ -496,6 +496,12 @@ class Event extends Model implements ShowcaseContent
             }
 
             $this->zoom_mode = ZoomMode::ManualShared;
+        } elseif ($this->zoom_mode === ZoomMode::ManualShared) {
+            foreach (['zoom_external_id', 'zoom_settings_synced_at'] as $field) {
+                if ($this->getAttribute($field) !== null) {
+                    $this->setAttribute($field, null);
+                }
+            }
         }
 
         if (! $this->medium->allowsPublicUrl()) {

@@ -92,13 +92,13 @@ return [
         | Sitenin geri kalanı ve /panel hiçbir biçimde etkilenmez.
         */
         'zoom_embed' => [
-            'script-src' => ['https://source.zoom.us', 'https://*.zoom.us', "'wasm-unsafe-eval'", 'blob:'],
+            'script-src' => ['https://source.zoom.us', "'wasm-unsafe-eval'", 'blob:'],
             'style-src' => ["'self'", "'unsafe-inline'", 'https://source.zoom.us', 'https://*.zoom.us'],
             'connect-src' => ['https://source.zoom.us', 'https://*.zoom.us', 'wss://*.zoom.us', 'blob:', 'data:'],
             'img-src' => ['https://source.zoom.us', 'https://*.zoom.us', 'blob:', 'data:'],
             'font-src' => ['https://source.zoom.us', 'https://*.zoom.us', 'data:'],
             'media-src' => ['https://*.zoom.us', 'blob:', 'data:'],
-            'worker-src' => ["'self'", 'https://source.zoom.us', 'https://*.zoom.us', 'blob:'],
+            'worker-src' => ["'self'", 'https://source.zoom.us', 'blob:'],
             'frame-src' => ['https://*.zoom.us'],
         ],
     ],

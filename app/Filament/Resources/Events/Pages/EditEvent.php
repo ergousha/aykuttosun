@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Events\Pages;
 
 use App\Domain\Content\ContentType;
+use App\Domain\Events\EventMedium;
+use App\Domain\Zoom\ZoomMode;
 use App\Exceptions\ZoomException;
 use App\Filament\Actions\PreviewAction;
 use App\Filament\Content\Pages\EditContentRecord;
@@ -65,6 +67,14 @@ class EditEvent extends EditContentRecord
     private ?CarbonImmutable $originalZoomEndsAt = null;
 
     private bool $wasCancelledBeforeSave = false;
+
+    private bool $originalWasApiEmbedded = false;
+
+    private ?string $originalZoomExternalId = null;
+
+    private ?string $originalZoomUrl = null;
+
+    private bool $clearedApiLinkOnModeSwitch = false;
 
     protected function getHeaderActions(): array
     {
@@ -131,11 +141,40 @@ class EditEvent extends EditContentRecord
      */
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
+        $this->clearedApiLinkOnModeSwitch = false;
+
         if ($record instanceof Event) {
             $this->originalZoomTitle = $record->title;
             $this->originalZoomStartsAt = $record->starts_at;
             $this->originalZoomEndsAt = $record->ends_at;
             $this->wasCancelledBeforeSave = $record->isCancelled();
+            $this->originalWasApiEmbedded = $record->isApiEmbeddedZoom();
+            $this->originalZoomExternalId = $record->zoom_external_id;
+            $this->originalZoomUrl = $record->zoom_url;
+
+            if ($this->originalWasApiEmbedded) {
+                $rawMedium = $data['medium'] ?? $record->medium;
+                $rawMode = $data['zoom_mode'] ?? $record->zoom_mode;
+                $nextMedium = $rawMedium instanceof EventMedium ? $rawMedium : EventMedium::tryFrom(is_string($rawMedium) ? $rawMedium : '');
+                $nextMode = $rawMode instanceof ZoomMode ? $rawMode : ZoomMode::tryFrom(is_string($rawMode) ? $rawMode : '');
+                $leavingApiEmbedded = $nextMedium !== EventMedium::Zoom || $nextMode !== ZoomMode::ApiEmbedded;
+
+                if ($leavingApiEmbedded) {
+                    $data['zoom_external_id'] = null;
+                    $data['zoom_settings_synced_at'] = null;
+
+                    if ($nextMedium === EventMedium::Zoom && $nextMode === ZoomMode::ManualShared) {
+                        $submittedUrl = is_string($data['zoom_url'] ?? null) ? trim($data['zoom_url']) : '';
+
+                        if ($submittedUrl === '' || $submittedUrl === trim((string) $this->originalZoomUrl)) {
+                            $data['zoom_url'] = null;
+                            $data['zoom_meeting_id'] = null;
+                            $data['zoom_passcode'] = null;
+                            $this->clearedApiLinkOnModeSwitch = true;
+                        }
+                    }
+                }
+            }
         }
 
         return $this->mapEventErrors(fn (): Model => parent::handleRecordUpdate($record, $data));
@@ -145,26 +184,83 @@ class EditEvent extends EditContentRecord
     {
         $record = $this->getRecord();
 
-        if (! $record instanceof Event || ! $record->isApiEmbeddedZoom()) {
+        if (! $record instanceof Event) {
+            return;
+        }
+
+        $provisioner = app(ZoomMeetingProvisioner::class);
+
+        if ($this->originalWasApiEmbedded && ! $record->isApiEmbeddedZoom()) {
+            $deleteFailed = false;
+
+            if ($this->originalZoomExternalId !== null) {
+                try {
+                    $provisioner->deleteExternalMeeting($this->originalZoomExternalId);
+                } catch (ZoomException $exception) {
+                    $deleteFailed = true;
+                    Notification::make()
+                        ->warning()
+                        ->title('Etkinlik güncellendi ancak eski Zoom API toplantısı kaldırılamadı')
+                        ->body($exception->getMessage())
+                        ->send();
+                }
+            }
+
+            if ($this->clearedApiLinkOnModeSwitch) {
+                Notification::make()
+                    ->warning()
+                    ->title('Elle paylaşılan bağlantıya geçildi')
+                    ->body('Önceki Zoom API toplantı bağlantısı (manuel onay gerektirir) temizlendi. Katılımcılar için yeni bir manuel Zoom bağlantısı girin.')
+                    ->send();
+            } elseif (! $deleteFailed && $this->originalZoomExternalId !== null) {
+                Notification::make()
+                    ->info()
+                    ->title('Önceki Zoom API toplantısı kaldırıldı')
+                    ->body("Bağlı Zoom toplantısı ({$this->originalZoomExternalId}) temizlendi.")
+                    ->send();
+            }
+
+            return;
+        }
+
+        if (! $record->isApiEmbeddedZoom()) {
             return;
         }
 
         $config = app(ZoomConfig::class);
 
         if (! $config->isEnabled() || ! $config->hasOAuthCredentials()) {
+            if ($record->zoom_external_id === null && ! $record->isCancelled()) {
+                Notification::make()
+                    ->warning()
+                    ->title('Etkinlik kaydedildi ancak Zoom toplantısı oluşturulmadı')
+                    ->body('Site içi gömülü oda kipi seçili ancak Zoom API etkin veya yapılandırılmış değil (Site › Zoom Ayarları).')
+                    ->send();
+            }
+
             return;
         }
-
-        $provisioner = app(ZoomMeetingProvisioner::class);
 
         try {
             if ($record->zoom_external_id === null && ! $record->isCancelled()) {
                 $provisioner->provision($record);
+                $body = $record->zoom_settings_synced_at !== null
+                    ? "Toplantı güvenlik bayraklarıyla Zoom'a bağlandı (Kimlik: {$record->zoom_external_id})."
+                    : "Toplantı oluşturuldu (Kimlik: {$record->zoom_external_id}) ancak güvenlik ayarlarının takip eşitlemesi tamamlanamadı; üstteki 'Zoom Toplantısını Eşitle' ile yeniden deneyebilirsiniz.";
+
                 Notification::make()
                     ->success()
                     ->title('Zoom toplantısı oluşturuldu')
-                    ->body("Toplantı güvenlik bayraklarıyla Zoom'a bağlandı (Kimlik: {$record->zoom_external_id}).")
+                    ->body($body)
                     ->send();
+
+                if (! $config->hasSdkCredentials()) {
+                    Notification::make()
+                        ->warning()
+                        ->title('Meeting SDK anahtarları eksik')
+                        ->body('Site içi gömülü odanın açılabilmesi için Site › Zoom Ayarları ekranından SDK Client ID ve Secret bilgilerini tanımlayın.')
+                        ->send();
+                }
 
                 return;
             }
@@ -174,11 +270,12 @@ class EditEvent extends EditContentRecord
             }
 
             if ($record->isCancelled() && ! $this->wasCancelledBeforeSave) {
+                $deletedExternalId = $record->zoom_external_id;
                 $provisioner->handleCancellation($record);
                 Notification::make()
                     ->info()
                     ->title('Zoom toplantısı iptal edildi')
-                    ->body("Bağlı Zoom toplantısı ({$record->zoom_external_id}) kaldırıldı.")
+                    ->body("Bağlı Zoom toplantısı ({$deletedExternalId}) kaldırıldı.")
                     ->send();
 
                 return;

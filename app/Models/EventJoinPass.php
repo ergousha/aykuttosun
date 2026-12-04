@@ -78,6 +78,14 @@ class EventJoinPass extends Model
         return $this->claimed_at !== null;
     }
 
+    /**
+     * Üye gerçekten Zoom odasına katıldıysa (webhook `joined_at` yazdıysa) hak kilitlidir.
+     */
+    public function isLocked(): bool
+    {
+        return $this->joined_at !== null;
+    }
+
     public function isRevoked(): bool
     {
         return $this->revoked_at !== null;

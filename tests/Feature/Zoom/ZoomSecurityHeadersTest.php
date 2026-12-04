@@ -48,6 +48,12 @@ test('AllowZoomEmbed başlık gevşetmeleri yalnızca /etkinlikler/tevhidhane/{s
         ->toContain('blob:')
         ->toContain('data:');
 
+    // script-src yalnızca source.zoom.us ile sınırlandırılmıştır (*.zoom.us jokerine izin verilmez).
+    preg_match('/script-src\s+([^;]+)/', $zoomCsp, $scriptSrcMatch);
+    expect($scriptSrcMatch[1] ?? '')
+        ->toContain('https://source.zoom.us')
+        ->not->toContain('https://*.zoom.us');
+
     // Sitenin geri kalanı ve /panel gevşetmelerden etkilenmez (TG-SEC-09, TG-APP-24).
     foreach (['/', '/etkinlikler', '/etkinlikler/tevhidhane', '/hesabim', '/panel/login'] as $path) {
         $res = $this->actingAs($member, 'member')->get($path)->assertOk();

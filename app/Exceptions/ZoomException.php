@@ -12,6 +12,13 @@ use RuntimeException;
  */
 final class ZoomException extends RuntimeException
 {
+    public function __construct(
+        string $message,
+        public readonly ?int $status = null,
+    ) {
+        parent::__construct($message);
+    }
+
     public static function notConfigured(): self
     {
         return new self('Zoom API ayarları eksik veya etkin değil. Site › Zoom Ayarları ekranını kontrol edin.');
@@ -21,14 +28,14 @@ final class ZoomException extends RuntimeException
     {
         return new self($status !== null
             ? "Zoom kimlik doğrulaması başarısız oldu (HTTP {$status}). Account ID, Client ID ve Client Secret bilgilerini kontrol edin."
-            : 'Zoom kimlik doğrulama sunucusuna ulaşılamadı.');
+            : 'Zoom kimlik doğrulama sunucusuna ulaşılamadı.', $status);
     }
 
     public static function apiFailed(string $operation, ?int $status = null): self
     {
         return new self($status !== null
             ? "Zoom {$operation} isteği başarısız oldu (HTTP {$status})."
-            : "Zoom {$operation} isteği sırasında bağlantı hatası oluştu.");
+            : "Zoom {$operation} isteği sırasında bağlantı hatası oluştu.", $status);
     }
 
     public static function invalidResponse(string $operation): self

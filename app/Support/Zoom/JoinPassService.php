@@ -20,23 +20,36 @@ use App\Models\EventRegistration;
 use App\Models\Member;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Cache\Repository as ConcreteCacheRepository;
+use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use JsonException;
 
 /**
  * Katılım geçiş hakkı ve gömülü Zoom oturumu yaşam döngüsü (#66, Epic #41).
  *
  * - `roomState()` salt okunurdur; GET isteğinde ASLA geçiş hakkı oluşturmaz veya tüketmez.
- * - `claimAndIssueSession()` atomik veritabanı kilidi (`claimed_at IS NULL AND revoked_at IS NULL`) ile
- *   hakkı tek kez tüketir, Zoom'a sentetik KVKK e-postası + tam adla JIT kayıt açar ve HS256 SDK JWT üretir.
+ * - `claimAndIssueSession()` onaylı başvuru başına idempotenttir: üye odaya gerçekten katılmadığı
+ *   (`joined_at IS NULL`) ve erişimi iptal edilmediği (`revoked_at IS NULL`) sürece saklı `zoom_join_url`/`tk`
+ *   bilgisini yeniden kullanarak (Zoom'un günlük 3 registrant çağrısı sınırına takılmadan) taze HS256 SDK JWT üretir.
+ *   Kesin tek-kullanım kilidi `joined_at` (webhook) veya `revoked_at` üzerinden uygulanır.
  */
 final readonly class JoinPassService
 {
+    private const int REGISTRANT_LOCK_SECONDS = 15;
+
+    private const int REGISTRANT_LOCK_WAIT_SECONDS = 10;
+
     public function __construct(
         private ZoomConfig $config,
         private ZoomClient $client,
         private SdkSignatureGenerator $signatures,
+        private CacheRepository $cache,
     ) {}
 
     /**
@@ -112,7 +125,7 @@ final readonly class JoinPassService
                 return new ZoomRoomState(ZoomRoomState::REVOKED, $event->zoom_mode, $windowMinutes, $opensAt, inAppBrowser: $inApp);
             }
 
-            if ($pass->isClaimed()) {
+            if ($pass->isLocked()) {
                 return new ZoomRoomState(ZoomRoomState::LOCKED, $event->zoom_mode, $windowMinutes, $opensAt, inAppBrowser: $inApp);
             }
         }
@@ -132,7 +145,7 @@ final readonly class JoinPassService
     }
 
     /**
-     * POST /etkinlikler/tevhidhane/{slug}/katil/oturum: atomik kilit + JIT Zoom Registrant + HS256 SDK JWT.
+     * POST /etkinlikler/tevhidhane/{slug}/katil/oturum: idempotent JIT Zoom Registrant + taze HS256 SDK JWT.
      *
      * @throws JoinPassConflictException
      * @throws JoinPassUnavailableException
@@ -155,6 +168,12 @@ final readonly class JoinPassService
             throw new JoinPassUnavailableException('Bu etkinlik site içi gömülü oda kipinde değildir.', 422);
         }
 
+        $registration = $this->approvedRegistration($event, $member);
+
+        if (! $registration instanceof EventRegistration) {
+            throw new JoinPassUnavailableException('Bu odaya yalnızca başvurusu onaylanan üyeler katılabilir.', 403);
+        }
+
         if (! ZoomJoinWindow::isOpen($schedule, false, $windowMinutes, $nowUtc)) {
             throw new JoinPassUnavailableException("Toplantı odası etkinlikten {$windowMinutes} dakika önce açılacaktır.", 422);
         }
@@ -163,13 +182,7 @@ final readonly class JoinPassService
             throw new JoinPassUnavailableException('Zoom toplantı odası henüz hazır değil. Lütfen kısa bir süre sonra tekrar deneyin.', 503);
         }
 
-        $registration = $this->approvedRegistration($event, $member);
-
-        if (! $registration instanceof EventRegistration) {
-            throw new JoinPassUnavailableException('Bu odaya yalnızca başvurusu onaylanan üyeler katılabilir.', 403);
-        }
-
-        $pass = $this->claimPassAtomically($event, $registration, $member, $nowUtc);
+        $pass = $this->resolveActivePass($event, $registration, $member);
         $meetingNumber = SdkSignatureGenerator::normalizeMeetingNumber((string) $event->zoom_external_id);
         $displayName = trim((string) $member->full_name);
 
@@ -178,23 +191,7 @@ final readonly class JoinPassService
         }
 
         try {
-            [$firstName, $lastName] = $this->splitFullName($displayName);
-            $registered = $this->client->addRegistrant(
-                meetingId: $meetingNumber,
-                firstName: $firstName,
-                lastName: $lastName,
-                syntheticEmail: $pass->synthetic_email,
-            );
-            $tk = ZoomJoinWindow::extractTk($registered['join_url']);
-
-            if ($tk === null) {
-                throw ZoomException::invalidResponse('katılımcı katılım belirteci');
-            }
-
-            $pass->forceFill([
-                'zoom_registrant_id' => $registered['registrant_id'],
-                'zoom_join_url' => $registered['join_url'],
-            ])->save();
+            $tk = $this->ensureRegistrantToken($pass, $meetingNumber, $displayName, $nowUtc);
 
             $signature = $this->signatures->generate(
                 sdkClientId: $this->config->sdkClientId(),
@@ -203,19 +200,10 @@ final readonly class JoinPassService
                 role: SdkSignatureGenerator::ROLE_ATTENDEE,
                 now: $nowUtc,
             );
-        } catch (\Throwable $exception) {
-            // Geçici Zoom API hatasında üyenin hakkı yanmasın: yalnızca henüz odaya girilmediyse kilidi geri aç.
-            EventJoinPass::query()
-                ->whereKey($pass->id)
-                ->whereNull('joined_at')
-                ->where('claimed_at', $nowUtc)
-                ->update(['claimed_at' => null]);
+        } catch (ZoomException|InvalidArgumentException|JsonException $exception) {
+            report($exception);
 
-            if ($exception instanceof ZoomException) {
-                throw new JoinPassUnavailableException($exception->getMessage(), 503);
-            }
-
-            throw new JoinPassUnavailableException('Toplantı oturumu başlatılamadı. Lütfen tekrar deneyin.', 503);
+            throw new JoinPassUnavailableException('Toplantı oturumu başlatılamadı. Lütfen kısa bir süre sonra tekrar deneyin.', 503);
         }
 
         return new ZoomSessionPayload(
@@ -227,6 +215,24 @@ final readonly class JoinPassService
             userName: $displayName,
             userEmail: $pass->synthetic_email,
         );
+    }
+
+    /**
+     * Moderatör/Admin "Giriş hakkını sıfırla" aksiyonu: kilit veya iptali kaldırır, `reset_count` artırır.
+     * Mevcut `zoom_registrant_id` / `zoom_join_url` korunur (Zoom'un günlük 3 registrant çağrısı sınırına takılmamak için).
+     */
+    public function resetPass(EventJoinPass $pass): EventJoinPass
+    {
+        $pass->forceFill([
+            'claimed_at' => null,
+            'joined_at' => null,
+            'left_at' => null,
+            'is_in_meeting' => false,
+            'revoked_at' => null,
+            'reset_count' => $pass->reset_count + 1,
+        ])->save();
+
+        return $pass;
     }
 
     private function approvedRegistration(Event $event, Member $member): ?EventRegistration
@@ -245,39 +251,117 @@ final readonly class JoinPassService
             && SdkSignatureGenerator::normalizeMeetingNumber($event->zoom_external_id) !== '';
     }
 
-    private function claimPassAtomically(
+    private function resolveActivePass(
         Event $event,
         EventRegistration $registration,
         Member $member,
-        CarbonImmutable $nowUtc,
     ): EventJoinPass {
-        return DB::transaction(function () use ($event, $registration, $member, $nowUtc): EventJoinPass {
+        return DB::transaction(function () use ($event, $registration, $member): EventJoinPass {
             $pass = $this->findOrCreatePass($event, $registration, $member);
 
-            $affected = EventJoinPass::query()
-                ->whereKey($pass->id)
-                ->whereNull('claimed_at')
-                ->whereNull('revoked_at')
-                ->whereHas('registration', static function ($query): void {
-                    $query->where('status', RegistrationStatus::Approved->value)
-                        ->whereNull('anonymized_at');
-                })
-                ->update(['claimed_at' => $nowUtc]);
+            $stillApproved = EventRegistration::query()
+                ->whereKey($registration->id)
+                ->where('status', RegistrationStatus::Approved->value)
+                ->whereNull('anonymized_at')
+                ->exists();
 
-            if ($affected !== 1) {
-                $fresh = EventJoinPass::query()->find($pass->id);
-
-                if ($fresh instanceof EventJoinPass && $fresh->isRevoked()) {
-                    throw JoinPassConflictException::revoked();
-                }
-
-                throw JoinPassConflictException::alreadyClaimed();
+            if (! $stillApproved) {
+                throw new JoinPassUnavailableException('Bu odaya yalnızca başvurusu onaylanan üyeler katılabilir.', 403);
             }
 
-            $pass->claimed_at = $nowUtc;
+            $this->assertPassCanIssue($pass);
 
             return $pass;
         });
+    }
+
+    private function assertPassCanIssue(EventJoinPass $pass): void
+    {
+        if ($pass->isRevoked()) {
+            throw JoinPassConflictException::revoked();
+        }
+
+        if ($pass->isLocked()) {
+            throw JoinPassConflictException::alreadyClaimed();
+        }
+    }
+
+    private function ensureRegistrantToken(
+        EventJoinPass $pass,
+        string $meetingNumber,
+        string $displayName,
+        CarbonImmutable $nowUtc,
+    ): string {
+        $existingTk = ZoomJoinWindow::extractTk($pass->zoom_join_url);
+
+        if ($existingTk !== null && is_string($pass->zoom_registrant_id) && $pass->zoom_registrant_id !== '') {
+            if ($pass->claimed_at === null) {
+                $pass->forceFill(['claimed_at' => $nowUtc])->save();
+            }
+
+            return $existingTk;
+        }
+
+        return $this->withRegistrantLock($pass->event_registration_id, function () use ($pass, $meetingNumber, $displayName, $nowUtc): string {
+            $fresh = EventJoinPass::query()->find($pass->id) ?? $pass;
+            $this->assertPassCanIssue($fresh);
+
+            $freshTk = ZoomJoinWindow::extractTk($fresh->zoom_join_url);
+
+            if ($freshTk !== null && is_string($fresh->zoom_registrant_id) && $fresh->zoom_registrant_id !== '') {
+                if ($fresh->claimed_at === null) {
+                    $fresh->forceFill(['claimed_at' => $nowUtc])->save();
+                }
+
+                return $freshTk;
+            }
+
+            [$firstName, $lastName] = $this->splitFullName($displayName);
+            $registered = $this->client->addRegistrant(
+                meetingId: $meetingNumber,
+                firstName: $firstName,
+                lastName: $lastName,
+                syntheticEmail: $fresh->synthetic_email,
+            );
+            $tk = ZoomJoinWindow::extractTk($registered['join_url']);
+
+            if ($tk === null) {
+                throw ZoomException::invalidResponse('katılımcı katılım belirteci');
+            }
+
+            $fresh->forceFill([
+                'zoom_registrant_id' => $registered['registrant_id'],
+                'zoom_join_url' => $registered['join_url'],
+                'claimed_at' => $fresh->claimed_at ?? $nowUtc,
+            ])->save();
+
+            return $tk;
+        });
+    }
+
+    /**
+     * Aynı kayıt için eşzamanlı ilk POST isteklerini sıraya alarak mükerrer `addRegistrant` çağrısını önler.
+     *
+     * @param  callable(): string  $callback
+     */
+    private function withRegistrantLock(int $registrationId, callable $callback): string
+    {
+        $store = $this->cache instanceof ConcreteCacheRepository ? $this->cache->getStore() : null;
+
+        if (! $store instanceof LockProvider) {
+            return $callback();
+        }
+
+        try {
+            /** @var string $tk */
+            $tk = $store
+                ->lock('zoom:pass:register:'.$registrationId, self::REGISTRANT_LOCK_SECONDS)
+                ->block(self::REGISTRANT_LOCK_WAIT_SECONDS, $callback);
+
+            return $tk;
+        } catch (LockTimeoutException) {
+            return $callback();
+        }
     }
 
     private function findOrCreatePass(
@@ -287,6 +371,7 @@ final readonly class JoinPassService
     ): EventJoinPass {
         $existing = EventJoinPass::query()
             ->where('event_registration_id', $registration->id)
+            ->lockForUpdate()
             ->first();
 
         if ($existing instanceof EventJoinPass) {
@@ -303,8 +388,10 @@ final readonly class JoinPassService
                 'synthetic_email' => $syntheticEmail,
             ]);
         } catch (QueryException) {
+            // MariaDB REPEATABLE READ altında yeni commit edilen satırı görebilmek için kilitlemeli okuma.
             $raced = EventJoinPass::query()
                 ->where('event_registration_id', $registration->id)
+                ->lockForUpdate()
                 ->first();
 
             if ($raced instanceof EventJoinPass) {

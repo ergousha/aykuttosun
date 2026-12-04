@@ -142,6 +142,103 @@ test('api_embedded etkinlikte tarih değişikliği PATCH, iptal ise DELETE ile Z
 
     Http::assertSent(static fn (Request $req): bool => $req->method() === 'DELETE'
         && $req->url() === 'https://api.zoom.us/v2/meetings/84599990000');
+
+    // İptal sonrası dış toplantı alanları temizlenir; iptal geri alınınca yeni toplantı açılabilir.
+    $event->refresh();
+    expect($event->zoom_external_id)->toBeNull()
+        ->and($event->zoom_url)->toBeNull()
+        ->and($event->zoom_settings_synced_at)->toBeNull();
+})->group('TG-TST-06');
+
+test('takip PATCH hatasında oluşturulan toplantı yetim kalmaz ve kimlik korunur', function (): void {
+    enableFakeZoomConfig();
+
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-patch-fail', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/users/me/meetings' => Http::response([
+            'id' => 84511112222,
+            'join_url' => 'https://us02web.zoom.us/j/84511112222?pwd=Safe',
+            'password' => 'Safe',
+        ], 201),
+        'https://api.zoom.us/v2/meetings/84511112222' => Http::response(['message' => 'rate limited'], 429),
+    ]);
+
+    Livewire::test(CreateEvent::class)
+        ->fillForm([
+            'title' => 'PATCH Hata Dersi',
+            'medium' => 'zoom',
+            'zoom_mode' => ZoomMode::ApiEmbedded->value,
+            'starts_at' => '2026-12-09 21:00',
+            'ends_at' => '2026-12-09 22:00',
+            'approval_mode' => 'manual',
+            'status' => 'published',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors()
+        ->assertNotified('Zoom toplantısı oluşturuldu');
+
+    $event = Event::query()->sole();
+    expect($event->zoom_external_id)->toBe('84511112222')
+        ->and($event->zoom_url)->toBe('https://us02web.zoom.us/j/84511112222?pwd=Safe')
+        ->and($event->zoom_settings_synced_at)->toBeNull();
+})->group('TG-TST-06');
+
+test('api_embedded kipinden manual_shared veya başka mecraya geçilince eski Zoom toplantısı silinir ve kırık API bağlantısı temizlenir', function (): void {
+    enableFakeZoomConfig();
+
+    $event1 = Event::factory()->published()->apiEmbedded('84533334444')->create([
+        'zoom_url' => 'https://us02web.zoom.us/j/84533334444?pwd=ApiOnly',
+    ]);
+    $event2 = Event::factory()->published()->apiEmbedded('84555556666')->create();
+
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-switch', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/meetings/*' => Http::response([], 204),
+    ]);
+
+    // api_embedded -> manual_shared (yeni manuel URL girilmeden): eski toplantı silinir ve API URL'si temizlenir.
+    Livewire::test(EditEvent::class, ['record' => $event1->getRouteKey()])
+        ->fillForm(['zoom_mode' => ZoomMode::ManualShared->value])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertNotified('Elle paylaşılan bağlantıya geçildi');
+
+    $event1->refresh();
+    expect($event1->zoom_mode)->toBe(ZoomMode::ManualShared)
+        ->and($event1->zoom_external_id)->toBeNull()
+        ->and($event1->zoom_url)->toBeNull();
+
+    // Zoom -> InPerson: eski Zoom toplantısı yetim kalmadan DELETE ile kaldırılır.
+    Livewire::test(EditEvent::class, ['record' => $event2->getRouteKey()])
+        ->fillForm(['medium' => 'in_person', 'location' => 'Konya'])
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertNotified('Önceki Zoom API toplantısı kaldırıldı');
+
+    Http::assertSent(static fn (Request $req): bool => $req->method() === 'DELETE'
+        && $req->url() === 'https://api.zoom.us/v2/meetings/84533334444');
+    Http::assertSent(static fn (Request $req): bool => $req->method() === 'DELETE'
+        && $req->url() === 'https://api.zoom.us/v2/meetings/84555556666');
+})->group('TG-TST-06');
+
+test('Zoom kapalıyken api_embedded etkinlik oluşturulursa sessizce geçilmez ve uyarı bildirimi gösterilir', function (): void {
+    Http::fake();
+
+    Livewire::test(CreateEvent::class)
+        ->fillForm([
+            'title' => 'Zoom Kapalı Dersi',
+            'medium' => 'zoom',
+            'zoom_mode' => ZoomMode::ApiEmbedded->value,
+            'starts_at' => '2026-12-09 21:00',
+            'ends_at' => '2026-12-09 22:00',
+            'approval_mode' => 'manual',
+            'status' => 'published',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors()
+        ->assertNotified('Etkinlik kaydedildi ancak Zoom toplantısı oluşturulmadı');
+
+    Http::assertNothingSent();
 })->group('TG-TST-06');
 
 test('manual_shared acil durum yedeğinde Zoom API çağrısı yapılmaz ve kopyalama api_embedded kimliğini temizler', function (): void {

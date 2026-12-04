@@ -6,26 +6,14 @@
 --}}
 @php
     use App\Domain\Events\EventMedium;
-    use App\Domain\Events\EventSchedule;
     use App\Domain\Events\RegistrationClosure;
     use App\Domain\Events\RegistrationStatus;
     use App\Domain\Site\SiteIcon;
-    use App\Domain\Zoom\ZoomJoinWindow;
     use App\Http\Controllers\Site\TevhidhaneRegistrationController;
     use App\Http\Requests\TevhidhaneApplyRequest;
-    use Illuminate\Support\Carbon;
 
     $basari = session(TevhidhaneRegistrationController::SUCCESS_FLASH);
     $bilgi = session(TevhidhaneRegistrationController::NOTICE_FLASH);
-    $joinWindowMinutes ??= ZoomJoinWindow::DEFAULT_MINUTES;
-    $eventSchedule = new EventSchedule($event->startsAt, $event->endsAt);
-    $joinState =
-        $registration !== null &&
-        $registration->status === RegistrationStatus::Approved &&
-        $event->medium === EventMedium::Zoom
-            ? ZoomJoinWindow::state($eventSchedule, $event->cancelled, $joinWindowMinutes, Carbon::now())
-            : null;
-    $joinOpensAt = ZoomJoinWindow::opensAt($eventSchedule, $joinWindowMinutes);
     $closedMessage =
         $event->closure !== null &&
         !in_array($event->closure, [RegistrationClosure::NotRequired, RegistrationClosure::Cancelled], true)
@@ -119,19 +107,26 @@
                                 $registration->status === RegistrationStatus::Cancelled,
                         ])>{{ $registration->status->memberBadgeLabel() }}</span>
                         @if ($registration->status === RegistrationStatus::Approved)
-                            @if ($joinState === ZoomJoinWindow::STATE_OPEN)
+                            @if ($joinButton->isOpen())
                                 <p class="muted">Toplantı odası açılmıştır. Aşağıdaki butonla doğrudan site içinden
                                     katılabilirsiniz.</p>
                                 <div class="listen mt-sm">
-                                    <a class="btn btn-gold" href="{{ $event->path }}/katil"
+                                    <a class="btn btn-gold" href="{{ $joinButton->joinPath }}"
                                         data-test="tevhidhane-katil">@include('site.partials.icon', ['icon' => SiteIcon::Play])Katıl</a>
                                 </div>
-                            @elseif ($joinState === ZoomJoinWindow::STATE_EARLY)
+                            @elseif ($joinButton->isEarly())
                                 <p class="muted" data-test="tevhidhane-katil-bekleme"
-                                    data-opens-at="{{ $joinOpensAt->toIso8601String() }}">Başvurunuz onaylandı. Katıl
-                                    butonu etkinlikten {{ $joinWindowMinutes }} dakika önce açılacaktır
-                                    ({{ $joinOpensAt->setTimezone($event->time->startsAt->getTimezone())->format('d.m.Y H:i') }}).
+                                    data-opens-at="{{ $joinButton->opensAt->toIso8601String() }}">Başvurunuz onaylandı.
+                                    {{ $joinButton->earlyMessage() }}
+                                    ({{ $joinButton->opensAt->setTimezone($event->time->startsAt->getTimezone())->format('d.m.Y H:i') }}).
                                 </p>
+                            @elseif ($joinButton->isLocked())
+                                <p class="muted" data-test="tevhidhane-katil-kilitli">Bu etkinlik için oda giriş
+                                    hakkınız kullanılmıştır. Yeniden giriş gerekiyorsa yönetim ekibiyle iletişime
+                                    geçebilirsiniz.</p>
+                            @elseif ($joinButton->isRevoked())
+                                <p class="muted" data-test="tevhidhane-katil-iptal">Bu etkinlik için toplantı odası
+                                    erişiminiz yönetici tarafından iptal edilmiştir.</p>
                             @else
                                 <p class="muted">Başvurunuz onaylandı. Katılım bilgilendirmesi ve hatırlatma e-postası
                                     kayıtlı e-posta adresinize iletilir.</p>

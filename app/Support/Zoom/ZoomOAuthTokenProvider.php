@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Zoom;
 
 use App\Exceptions\ZoomException;
+use Illuminate\Cache\Repository as ConcreteCacheRepository;
+use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -18,6 +21,10 @@ final readonly class ZoomOAuthTokenProvider
     private const int EXPIRY_SAFETY_MARGIN_SECONDS = 120;
 
     private const int MIN_CACHE_TTL_SECONDS = 60;
+
+    private const int REFRESH_LOCK_SECONDS = 10;
+
+    private const int REFRESH_LOCK_WAIT_SECONDS = 5;
 
     public function __construct(
         private ZoomConfig $config,
@@ -33,13 +40,67 @@ final readonly class ZoomOAuthTokenProvider
         $cacheKey = $this->cacheKey();
 
         if (! $forceRefresh) {
-            $cached = $this->cache->get($cacheKey);
+            $cached = $this->readCachedToken($cacheKey);
 
-            if (is_string($cached) && $cached !== '') {
+            if ($cached !== null) {
                 return $cached;
             }
         }
 
+        $store = $this->cache instanceof ConcreteCacheRepository ? $this->cache->getStore() : null;
+
+        if (! $store instanceof LockProvider) {
+            return $this->fetchAndCache($cacheKey);
+        }
+
+        try {
+            /** @var string $token */
+            $token = $store
+                ->lock($cacheKey.':refresh', self::REFRESH_LOCK_SECONDS)
+                ->block(self::REFRESH_LOCK_WAIT_SECONDS, function () use ($cacheKey, $forceRefresh): string {
+                    if (! $forceRefresh) {
+                        $cached = $this->readCachedToken($cacheKey);
+
+                        if ($cached !== null) {
+                            return $cached;
+                        }
+                    }
+
+                    return $this->fetchAndCache($cacheKey);
+                });
+
+            return $token;
+        } catch (LockTimeoutException) {
+            if (! $forceRefresh) {
+                $cached = $this->readCachedToken($cacheKey);
+
+                if ($cached !== null) {
+                    return $cached;
+                }
+            }
+
+            return $this->fetchAndCache($cacheKey);
+        }
+    }
+
+    public function forget(): void
+    {
+        if (! $this->config->hasOAuthCredentials()) {
+            return;
+        }
+
+        $this->cache->forget($this->cacheKey());
+    }
+
+    private function readCachedToken(string $cacheKey): ?string
+    {
+        $cached = $this->cache->get($cacheKey);
+
+        return is_string($cached) && $cached !== '' ? $cached : null;
+    }
+
+    private function fetchAndCache(string $cacheKey): string
+    {
         try {
             $response = Http::acceptJson()
                 ->timeout($this->config->timeout())
@@ -72,15 +133,6 @@ final readonly class ZoomOAuthTokenProvider
         $this->cache->put($cacheKey, $accessToken, $ttl);
 
         return $accessToken;
-    }
-
-    public function forget(): void
-    {
-        if (! $this->config->hasOAuthCredentials()) {
-            return;
-        }
-
-        $this->cache->forget($this->cacheKey());
     }
 
     private function cacheKey(): string

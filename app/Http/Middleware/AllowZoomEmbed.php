@@ -16,8 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * - Permissions-Policy: yalnızca bu rotada `camera=(self), microphone=(self)` açılır.
  * - Cross-Origin-Opener-Policy: `same-origin`, Cross-Origin-Embedder-Policy: `credentialless` (SharedArrayBuffer).
- * - Content-Security-Policy: Zoom Meeting SDK kaynakları (`source.zoom.us`, `*.zoom.us`, `wss://*.zoom.us`,
- *   `'wasm-unsafe-eval'`, `blob:`, `data:`) yalnızca bu rotaya eklenir; sitenin geri kalanı ve /panel etkilenmez.
+ * - Content-Security-Policy: Zoom Meeting SDK kaynakları (`source.zoom.us`, `zoom.us`, `*.zoom.us`, `wss://*.zoom.us`,
+ *   `zoom.com`, `*.zoom.com`, `wss://*.zoom.com`, `dmogdx0jrul3u.cloudfront.net`, `'wasm-unsafe-eval'`, `blob:`, `data:`)
+ *   yalnızca bu rotaya eklenir; sitenin geri kalanı ve /panel etkilenmez.
  */
 final readonly class AllowZoomEmbed
 {

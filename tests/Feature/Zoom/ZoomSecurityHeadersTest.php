@@ -48,11 +48,27 @@ test('AllowZoomEmbed başlık gevşetmeleri yalnızca /etkinlikler/tevhidhane/{s
         ->toContain('blob:')
         ->toContain('data:');
 
-    // script-src yalnızca source.zoom.us ile sınırlandırılmıştır (*.zoom.us jokerine izin verilmez).
+    // connect-src kök zoom.us (POST https://zoom.us/api/v1/wc/info), zoom.com ve CloudFront CDN'ini içerir.
+    preg_match('/connect-src\s+([^;]+)/', $zoomCsp, $connectSrcMatch);
+    $connectSources = explode(' ', trim($connectSrcMatch[1] ?? ''));
+    expect($connectSources)->toContain(
+        'https://source.zoom.us',
+        'https://zoom.us',
+        'https://*.zoom.us',
+        'wss://*.zoom.us',
+        'https://zoom.com',
+        'https://*.zoom.com',
+        'wss://*.zoom.com',
+        'https://dmogdx0jrul3u.cloudfront.net',
+    );
+
+    // script-src yalnızca belirli Zoom/CDN kökenleriyle sınırlandırılmıştır (*.zoom.us / *.zoom.com jokerine izin verilmez).
     preg_match('/script-src\s+([^;]+)/', $zoomCsp, $scriptSrcMatch);
-    expect($scriptSrcMatch[1] ?? '')
-        ->toContain('https://source.zoom.us')
-        ->not->toContain('https://*.zoom.us');
+    $scriptSources = explode(' ', trim($scriptSrcMatch[1] ?? ''));
+    expect($scriptSources)
+        ->toContain('https://source.zoom.us', 'https://zoom.us', 'https://dmogdx0jrul3u.cloudfront.net')
+        ->not->toContain('https://*.zoom.us')
+        ->not->toContain('https://*.zoom.com');
 
     // Sitenin geri kalanı ve /panel gevşetmelerden etkilenmez (TG-SEC-09, TG-APP-24).
     foreach (['/', '/etkinlikler', '/etkinlikler/tevhidhane', '/hesabim', '/panel/login'] as $path) {
@@ -62,7 +78,7 @@ test('AllowZoomEmbed başlık gevşetmeleri yalnızca /etkinlikler/tevhidhane/{s
 
         expect($perm)->toContain('camera=()')->toContain('microphone=()')->not->toContain('camera=(self)')
             ->and($res->headers->get('Cross-Origin-Embedder-Policy'))->toBeNull()
-            ->and($csp)->not->toContain('source.zoom.us')->not->toContain("'wasm-unsafe-eval'")
+            ->and($csp)->not->toContain('source.zoom.us')->not->toContain('zoom.us')->not->toContain('zoom.com')->not->toContain('dmogdx0jrul3u.cloudfront.net')->not->toContain("'wasm-unsafe-eval'")
             ->and((string) $res->getContent())->not->toContain('zoom-room');
     }
 })->group('TG-SEC-09', 'TG-APP-24');

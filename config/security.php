@@ -90,16 +90,74 @@ return [
         | Yalnızca site içi gömülü Zoom odası sayfasında (GET /etkinlikler/tevhidhane/{slug}/katil) uygulanan
         | Zoom Meeting SDK kaynakları (#66, TG-SEC-09). Ekleyen: App\Http\Middleware\AllowZoomEmbed.
         | Sitenin geri kalanı ve /panel hiçbir biçimde etkilenmez.
+        |
+        | CSP'de https://*.zoom.us yalnızca alt alan adlarını eşler; SDK'nin oturum bilgisi çağrısı
+        | (POST https://zoom.us/api/v1/wc/info) için kök https://zoom.us, bölgesel Zoom uç noktaları için
+        | zoom.com / *.zoom.com ve yedek SDK varlık CDN'i için dmogdx0jrul3u.cloudfront.net ayrıca eklenir.
         */
         'zoom_embed' => [
-            'script-src' => ['https://source.zoom.us', "'wasm-unsafe-eval'", 'blob:'],
-            'style-src' => ["'self'", "'unsafe-inline'", 'https://source.zoom.us', 'https://*.zoom.us'],
-            'connect-src' => ['https://source.zoom.us', 'https://*.zoom.us', 'wss://*.zoom.us', 'blob:', 'data:'],
-            'img-src' => ['https://source.zoom.us', 'https://*.zoom.us', 'blob:', 'data:'],
-            'font-src' => ['https://source.zoom.us', 'https://*.zoom.us', 'data:'],
-            'media-src' => ['https://*.zoom.us', 'blob:', 'data:'],
-            'worker-src' => ["'self'", 'https://source.zoom.us', 'blob:'],
-            'frame-src' => ['https://*.zoom.us'],
+            'script-src' => [
+                'https://source.zoom.us',
+                'https://zoom.us',
+                'https://dmogdx0jrul3u.cloudfront.net',
+                "'wasm-unsafe-eval'",
+                'blob:',
+            ],
+            'style-src' => [
+                "'self'",
+                "'unsafe-inline'",
+                'https://source.zoom.us',
+                'https://zoom.us',
+                'https://*.zoom.us',
+                'https://*.zoom.com',
+            ],
+            'connect-src' => [
+                'https://source.zoom.us',
+                'https://zoom.us',
+                'https://*.zoom.us',
+                'wss://*.zoom.us',
+                'https://zoom.com',
+                'https://*.zoom.com',
+                'wss://*.zoom.com',
+                'https://dmogdx0jrul3u.cloudfront.net',
+                'blob:',
+                'data:',
+            ],
+            'img-src' => [
+                'https://source.zoom.us',
+                'https://zoom.us',
+                'https://*.zoom.us',
+                'https://*.zoom.com',
+                'https://dmogdx0jrul3u.cloudfront.net',
+                'blob:',
+                'data:',
+            ],
+            'font-src' => [
+                'https://source.zoom.us',
+                'https://zoom.us',
+                'https://*.zoom.us',
+                'https://*.zoom.com',
+                'data:',
+            ],
+            'media-src' => [
+                'https://zoom.us',
+                'https://*.zoom.us',
+                'https://*.zoom.com',
+                'https://dmogdx0jrul3u.cloudfront.net',
+                'blob:',
+                'data:',
+            ],
+            'worker-src' => [
+                "'self'",
+                'https://source.zoom.us',
+                'https://dmogdx0jrul3u.cloudfront.net',
+                'blob:',
+            ],
+            'frame-src' => [
+                'https://zoom.us',
+                'https://*.zoom.us',
+                'https://*.zoom.com',
+            ],
         ],
     ],
 

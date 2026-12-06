@@ -39,8 +39,11 @@ test('JoinPassStatus durum makinesi, etiketler ve renkler', function (): void {
         ->and(JoinPassStatus::fromState(false, false, false, true, false))->toBe(JoinPassStatus::Claimed)
         ->and(JoinPassStatus::fromState(false, false, false, false, false))->toBe(JoinPassStatus::NotJoined)
         ->and(JoinPassStatus::NotJoined->canClaim())->toBeTrue()
-        ->and(JoinPassStatus::Claimed->canClaim())->toBeFalse()
-        ->and(JoinPassStatus::Revoked->canClaim())->toBeFalse();
+        ->and(JoinPassStatus::Claimed->canClaim())->toBeTrue()
+        ->and(JoinPassStatus::InMeeting->canClaim())->toBeTrue()
+        ->and(JoinPassStatus::Left->canClaim())->toBeTrue()
+        ->and(JoinPassStatus::Revoked->canClaim())->toBeFalse()
+        ->and(JoinPassStatus::Claimed->getLabel())->toBe('Oturum Başlatıldı');
 
     foreach (JoinPassStatus::cases() as $status) {
         expect($status->getLabel())->not->toBeEmpty()

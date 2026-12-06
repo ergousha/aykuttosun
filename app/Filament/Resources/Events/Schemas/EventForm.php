@@ -280,6 +280,6 @@ final class EventForm
             return 'Bu etkinlik için henüz Zoom toplantısı oluşturulmamış. Kaydederek veya üstteki "Zoom Toplantısı Oluştur" düğmesiyle toplantıyı açabilirsiniz.';
         }
 
-        return 'Kaydedildiğinde Zoom API üzerinden güvenli toplantı (manuel onay, tek cihaz, Zoom onay e-postası kapalı) otomatik oluşturulacaktır.';
+        return 'Kaydedildiğinde Zoom API üzerinden toplantı (manuel onay, host öncesi katılım, girişte sessiz mikrofon, Zoom onay e-postası kapalı) otomatik oluşturulacaktır.';
     }
 }

@@ -140,10 +140,6 @@
                                             @elseif ($joinButton?->isEarly())
                                                 <span class="tevhidhane-katil-bilgi" data-test="tevhidhane-katil-bekleme"
                                                     data-opens-at="{{ $joinButton->opensAt->toIso8601String() }}">{{ $joinButton->earlyMessage() }}</span>
-                                            @elseif ($joinButton?->isLocked())
-                                                <span class="tevhidhane-katil-bilgi"
-                                                    data-test="tevhidhane-katil-kilitli">Giriş
-                                                    hakkı kullanıldı</span>
                                             @elseif ($joinButton?->isRevoked())
                                                 <span class="tevhidhane-katil-bilgi" data-test="tevhidhane-katil-iptal">Oda
                                                     erişimi iptal edildi</span>

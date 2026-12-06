@@ -1,7 +1,7 @@
 {{--
-    GET /etkinlikler/tevhidhane/{slug}/katil — Site içi gömülü Zoom odası (#66, Epic #41).
+    GET /etkinlikler/tevhidhane/{slug}/katil — Site içi gömülü Zoom odası (#66, #75, Epic #41).
     web + auth:member + verified + MemberNoCacheHeaders (no-store, noindex) + AllowZoomEmbed.
-    Giriş hakkı GET isteğinde ASLA tüketilmez; yalnızca "Toplantıya Katıl" ile POST .../katil/oturum atılır.
+    GET isteği salt okunurdur; "Toplantıya Katıl" ile POST .../katil/oturum atılarak tam çerçeve odak modu açılır.
     Değişkenler: $meta, $event (EventPublicView), $member (Member), $room (ZoomRoomState), $sessionEndpoint.
 --}}
 @php
@@ -30,7 +30,7 @@
         ],
     ])
 
-    <section class="section">
+    <section class="section zoom-oda-bolum" data-zoom-section>
         <div class="wrap narrow zoom-oda-duzen" data-zoom-room data-status="{{ $room->status }}"
             data-session-url="{{ $sessionEndpoint }}" data-in-app-hint="{{ $room->inAppBrowser ? '1' : '0' }}"
             data-test="zoom-oda-sayfasi">
@@ -85,17 +85,6 @@
                         <a class="btn sm" href="{{ route('site.etkinlikler.tevhidhane') }}">Tevhidhâne</a>
                     </div>
                 </div>
-            @elseif ($room->status === ZoomRoomState::LOCKED)
-                <div class="card zoom-durum-karti zoom-durum-uyari" role="status" data-test="zoom-durum-kilitli">
-                    <h2>Giriş hakkınız kullanılmıştır</h2>
-                    <p>Bu etkinlik için tek kullanımlık oda giriş hakkınız daha önce kullanılmıştır. Bağlantınız
-                        koptuysa veya yeniden giriş yapmanız gerekiyorsa yönetim ekibiyle iletişime geçerek giriş
-                        hakkınızın sıfırlanmasını talep edebilirsiniz.</p>
-                    <div class="listen mt-sm">
-                        <a class="btn sm" href="{{ route('site.etkinlikler.tevhidhane') }}">Tevhidhâne Etkinlikleri</a>
-                        <a class="btn sm" href="{{ route('site.uyelik.hesabim') }}">Hesabım</a>
-                    </div>
-                </div>
             @elseif ($room->status === ZoomRoomState::REVOKED)
                 <div class="card zoom-durum-karti zoom-durum-uyari" role="status" data-test="zoom-durum-iptal-hak">
                     <h2>Oda erişiminiz iptal edilmiştir</h2>
@@ -147,7 +136,7 @@
                     @endif
                 </div>
             @else
-                {{-- E-posta / uygulama içi tarayıcı (WebView) uyarısı — giriş hakkını yakmadan önce gösterilir --}}
+                {{-- E-posta / uygulama içi tarayıcı (WebView) uyarısı --}}
                 <div @class([
                     'card',
                     'zoom-webview-uyari',
@@ -158,7 +147,6 @@
                         kamera izinlerinin sorunsuz çalışması için lütfen bu bağlantıyı kopyalayıp <b>Safari</b> veya
                         <b>Chrome</b> tarayıcısında açın.
                     </p>
-                    <p class="muted">Giriş hakkınız henüz kullanılmamıştır.</p>
                     <div class="listen mt-sm">
                         <button class="btn btn-gold" type="button" data-zoom-copy-url data-test="zoom-baglanti-kopyala">
                             @include('site.partials.icon', ['icon' => SiteIcon::Copy])Bağlantıyı Kopyala
@@ -182,8 +170,8 @@
                             <dd data-test="zoom-uye-adi">{{ $member->full_name }}</dd>
                         </div>
                         <div>
-                            <dt>Giriş kuralı</dt>
-                            <dd>Tek cihaz kuralı (aynı anda yalnızca bir cihazdan katılım sağlanabilir)</dd>
+                            <dt>Ses başlangıcı</dt>
+                            <dd>Mikrofonunuz kapalı (sessiz) olarak katılırsınız</dd>
                         </div>
                     </dl>
 
@@ -196,17 +184,18 @@
                         <ul>
                             <li>"Toplantıya Katıl" butonuna bastığınızda tarayıcınız mikrofon ve kamera izni
                                 isteyebilir; lütfen <b>İzin Ver</b> seçeneğini onaylayın.</li>
-                            <li>Ses duymakta zorlanırsanız toplantı çubuğundaki <b>Sese Katıl</b> düğmesine dokunun.
-                            </li>
-                            <li>Toplantıya katıldıktan sonra bağlantınız kopar ve giriş hakkınız kilitlenirse
-                                yönetim ekibi panelden giriş hakkınızı sıfırlayabilir.</li>
+                            <li>Karşı tarafı duymak için toplantı çubuğundaki <b>Sese Katıl</b> düğmesine dokunun;
+                                mikrofonunuz varsayılan olarak kapalı (sessiz) başlar, konuşmak istediğinizde
+                                açabilirsiniz.</li>
+                            <li>Bağlantınız koparsa veya toplantıdan çıkarsanız aynı sayfa üzerinden dilediğiniz zaman
+                                tekrar katılabilirsiniz.</li>
                         </ul>
                     </div>
 
                     <div class="zoom-mesaj zoom-mesaj-hata zoom-gizli" role="alert" data-zoom-error
                         data-test="zoom-oda-hata"></div>
-                    <div class="zoom-mesaj zoom-mesaj-bilgi zoom-gizli" role="status" aria-live="polite"
-                        data-zoom-status data-test="zoom-oda-durum"></div>
+                    <div class="zoom-mesaj zoom-mesaj-bilgi zoom-gizli" role="status" aria-live="polite" data-zoom-status
+                        data-test="zoom-oda-durum"></div>
 
                     <div class="listen mt-sm">
                         <button class="btn btn-gold" type="button" data-zoom-join-btn data-test="zoom-oturum-baslat">
@@ -216,14 +205,7 @@
                     </div>
                 </div>
 
-                {{-- SharedArrayBuffer yedek uyarısı (gerekirse JS gösterir) --}}
-                <div class="card zoom-sab-uyari zoom-gizli" role="status" data-zoom-sab-warning
-                    data-test="zoom-sab-uyari">
-                    <p>Tarayıcınız gelişmiş çoklu video görünümünü (SharedArrayBuffer) desteklemiyor; toplantı standart
-                        ses ve görüntü kipinde açılmaktadır.</p>
-                </div>
-
-                {{-- @zoom/meetingsdk gömülü oda alanı --}}
+                {{-- @zoom/meetingsdk gömülü oda alanı (toplantı açılınca tam çerçeve odak moduna geçer) --}}
                 <div class="zoom-oda-kap zoom-gizli" data-zoom-stage data-test="zoom-oda-kap">
                     <div id="zoom-meeting-root" class="zoom-meeting-root" data-test="zoom-meeting-root"></div>
                 </div>

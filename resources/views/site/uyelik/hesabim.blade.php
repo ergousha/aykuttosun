@@ -341,9 +341,6 @@
                                     @if ($regJoinButton?->isEarly())
                                         <small class="muted"
                                             data-test="uyelik-basvuru-katil-bekleme">{{ $regJoinButton->earlyMessage() }}.</small>
-                                    @elseif ($regJoinButton?->isLocked())
-                                        <small class="muted" data-test="uyelik-basvuru-katil-kilitli">Oda giriş hakkı
-                                            kullanıldı.</small>
                                     @elseif ($regJoinButton?->isRevoked())
                                         <small class="muted" data-test="uyelik-basvuru-katil-iptal">Oda erişimi iptal
                                             edildi.</small>

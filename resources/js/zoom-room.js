@@ -1,12 +1,13 @@
 /**
- * Site içi gömülü Zoom odası (#66, Epic #41).
+ * Site içi gömülü Zoom odası (#66, #75, Epic #41).
  *
  * Ayrı Vite girişi olarak derlenir; ana sitenin paket boyutunu ve Lighthouse puanını etkilemez (TG-APP-24).
  * Sorumlulukları:
- * 1. Erken gelişte canlı geri sayım (GET isteği hak tüketmez).
- * 2. Uygulama içi tarayıcı (WebView) tespiti — hak yakmadan "Safari veya Chrome ile Aç" uyarısı + kopyalama.
- * 3. "Toplantıya Katıl" tıklanınca CSRF korumalı POST .../katil/oturum isteği → @zoom/meetingsdk gömülü oturumu.
- * 4. SharedArrayBuffer yokluğunda güvenli fallback bildirimi ve toplantıdayken beforeunload uyarısı.
+ * 1. Erken gelişte canlı geri sayım (GET isteği salt okunurdur).
+ * 2. Uygulama içi tarayıcı (WebView) tespiti — "Safari veya Chrome ile Aç" uyarısı + kopyalama.
+ * 3. "Toplantıya Katıl" tıklanınca CSRF korumalı POST .../katil/oturum isteği → @zoom/meetingsdk tam çerçeve odak modu.
+ * 4. ResizeObserver ile pencere/ekran boyutu değiştikçe Zoom bileşenini dinamik yeniden boyutlandırma ve
+ *    oturum kapandığında sayfayı yenilemeden tekrar katılabilme.
  */
 
 const WEBVIEW_PATTERNS = [
@@ -173,6 +174,23 @@ function bindLeaveGuard() {
     };
 }
 
+function measureStageSize(stageEl, meetingRoot) {
+    const rect = (meetingRoot || stageEl)?.getBoundingClientRect();
+    const rawWidth = rect && rect.width > 0 ? rect.width : window.innerWidth;
+    const rawHeight = rect && rect.height > 0 ? rect.height : Math.max(460, window.innerHeight - 60);
+
+    return {
+        width: Math.max(320, Math.floor(rawWidth)),
+        height: Math.max(360, Math.floor(rawHeight)),
+    };
+}
+
+function nextFrame() {
+    return new Promise((resolve) => {
+        window.requestAnimationFrame(() => resolve());
+    });
+}
+
 function initZoomRoom() {
     const root = document.querySelector('[data-zoom-room]');
 
@@ -192,7 +210,6 @@ function initZoomRoom() {
     const joinBtn = root.querySelector('[data-zoom-join-btn]');
     const errorEl = root.querySelector('[data-zoom-error]');
     const statusEl = root.querySelector('[data-zoom-status]');
-    const sabWarning = root.querySelector('[data-zoom-sab-warning]');
     const stageEl = root.querySelector('[data-zoom-stage]');
     const meetingRoot = root.querySelector('#zoom-meeting-root');
     const sessionUrl = root.getAttribute('data-session-url') || '';
@@ -215,6 +232,66 @@ function initZoomRoom() {
     let cachedSession = null;
     let sdkClient = null;
     let sdkInitialized = false;
+    let lastAppliedSize = { width: 0, height: 0 };
+    let resizeTimer = null;
+
+    const enterFocusMode = () => {
+        document.body.classList.add('zoom-oda-aktif');
+        welcomeCard?.classList.add('zoom-gizli');
+        stageEl?.classList.remove('zoom-gizli');
+    };
+
+    const exitFocusMode = () => {
+        document.body.classList.remove('zoom-oda-aktif');
+        stageEl?.classList.add('zoom-gizli');
+        welcomeCard?.classList.remove('zoom-gizli');
+    };
+
+    const syncVideoSize = () => {
+        if (!sdkClient || !sdkInitialized || !document.body.classList.contains('zoom-oda-aktif')) {
+            return;
+        }
+
+        const size = measureStageSize(stageEl, meetingRoot);
+
+        if (Math.abs(size.width - lastAppliedSize.width) <= 2 && Math.abs(size.height - lastAppliedSize.height) <= 2) {
+            return;
+        }
+
+        lastAppliedSize = size;
+
+        if (typeof sdkClient.updateVideoOptions === 'function') {
+            sdkClient.updateVideoOptions({
+                isResizable: false,
+                popper: {
+                    disableDraggable: true,
+                    anchorPosition: { top: 0, left: 0 },
+                },
+                viewSizes: {
+                    default: size,
+                },
+            });
+        }
+    };
+
+    const scheduleResize = () => {
+        if (resizeTimer !== null) {
+            window.clearTimeout(resizeTimer);
+        }
+
+        resizeTimer = window.setTimeout(() => {
+            resizeTimer = null;
+            syncVideoSize();
+        }, 150);
+    };
+
+    if (typeof ResizeObserver === 'function' && stageEl) {
+        const observer = new ResizeObserver(scheduleResize);
+        observer.observe(stageEl);
+    }
+
+    window.addEventListener('resize', scheduleResize);
+    window.addEventListener('orientationchange', scheduleResize);
 
     joinBtn.addEventListener('click', async () => {
         if (joining) {
@@ -230,7 +307,7 @@ function initZoomRoom() {
                 cachedSession && Date.now() - cachedSession.fetchedAt < SESSION_REUSE_MS ? cachedSession.payload : null;
 
             if (!payload) {
-                setBanner(statusEl, 'Giriş hakkınız doğrulanıyor ve toplantı odası hazırlanıyor…');
+                setBanner(statusEl, 'Toplantı odası hazırlanıyor…');
 
                 const response = await fetch(sessionUrl, {
                     method: 'POST',
@@ -249,7 +326,7 @@ function initZoomRoom() {
                 if (!response.ok) {
                     const fallbackMessage =
                         response.status === 409
-                            ? 'Bu etkinlik için giriş hakkınız kilitlenmiş veya iptal edilmiştir.'
+                            ? 'Bu etkinlik için oda erişiminiz iptal edilmiştir.'
                             : response.status === 429
                               ? 'Çok fazla deneme yapıldı. Lütfen kısa bir süre sonra tekrar deneyin.'
                               : 'Toplantı oturumu başlatılamadı. Lütfen tekrar deneyin.';
@@ -272,20 +349,17 @@ function initZoomRoom() {
                 cachedSession = { payload, fetchedAt: Date.now() };
             }
 
-            if (typeof SharedArrayBuffer === 'undefined') {
-                sabWarning?.classList.remove('zoom-gizli');
-            }
-
             setBanner(statusEl, 'Zoom istemcisi yükleniyor…');
-            stageEl?.classList.remove('zoom-gizli');
+            enterFocusMode();
+            await nextFrame();
+
+            const initialSize = measureStageSize(stageEl, meetingRoot);
+            lastAppliedSize = initialSize;
 
             if (!sdkClient || !sdkInitialized) {
                 const sdkModule = await import('@zoom/meetingsdk/embedded');
                 const ZoomMtgEmbedded = sdkModule.default ?? sdkModule;
                 const client = ZoomMtgEmbedded.createClient();
-
-                const width = Math.max(320, Math.min(meetingRoot.clientWidth || window.innerWidth - 32, 1120));
-                const height = Math.max(460, Math.min(Math.round(window.innerHeight * 0.72), 720));
 
                 await client.init({
                     zoomAppRoot: meetingRoot,
@@ -294,9 +368,13 @@ function initZoomRoom() {
                     leaveOnPageUnload: true,
                     customize: {
                         video: {
-                            isResizable: true,
+                            isResizable: false,
+                            popper: {
+                                disableDraggable: true,
+                                anchorPosition: { top: 0, left: 0 },
+                            },
                             viewSizes: {
-                                default: { width, height },
+                                default: initialSize,
                             },
                         },
                     },
@@ -307,13 +385,21 @@ function initZoomRoom() {
                         if (state && state.state === 'Closed') {
                             leaveGuard.disable();
                             cachedSession = null;
-                            setBanner(statusEl, 'Toplantı oturumu sonlandı.');
+                            exitFocusMode();
+                            joining = false;
+                            joinBtn.removeAttribute('disabled');
+                            setBanner(
+                                statusEl,
+                                'Toplantı oturumu sonlandı. Dilediğiniz zaman tekrar katılabilirsiniz.',
+                            );
                         }
                     });
                 }
 
                 sdkClient = client;
                 sdkInitialized = true;
+            } else {
+                syncVideoSize();
             }
 
             leaveGuard.enable();
@@ -327,13 +413,16 @@ function initZoomRoom() {
                 tk: payload.tk,
             });
 
-            welcomeCard?.classList.add('zoom-gizli');
             setBanner(statusEl, '');
+            syncVideoSize();
         } catch (error) {
             leaveGuard.disable();
+            exitFocusMode();
+
             if (!sdkInitialized) {
                 sdkClient = null;
             }
+
             const reason =
                 error && typeof error === 'object' && 'reason' in error && typeof error.reason === 'string'
                     ? error.reason

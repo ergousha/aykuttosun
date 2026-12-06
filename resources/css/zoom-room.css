@@ -1,4 +1,4 @@
-/* Site içi gömülü Zoom odası (#66) — yalnızca /etkinlikler/tevhidhane/{slug}/katil sayfasında yüklenir. */
+/* Site içi gömülü Zoom odası (#66, #75) — yalnızca /etkinlikler/tevhidhane/{slug}/katil sayfasında yüklenir. */
 
 .zoom-oda-duzen {
     display: flex;
@@ -92,21 +92,45 @@
     align-self: center;
 }
 
-.zoom-sab-uyari {
-    border-left: 4px solid var(--gold);
-    font-size: 0.93rem;
-}
-
 .zoom-oda-kap {
     width: 100%;
-    min-height: 520px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
+    min-height: 460px;
     overflow: hidden;
     background: var(--card);
 }
 
 .zoom-meeting-root {
+    position: relative;
     width: 100%;
-    min-height: 520px;
+    height: 100%;
+}
+
+/* Odak / tam çerçeve modu (#75): toplantı açılınca sayfa başlığı ve dar çerçeve kalkar. */
+body.zoom-oda-aktif .page-head {
+    display: none;
+}
+
+body.zoom-oda-aktif .zoom-oda-bolum {
+    padding: 0;
+}
+
+body.zoom-oda-aktif .zoom-oda-duzen {
+    max-width: none;
+    width: 100%;
+    padding: 0;
+    gap: 0;
+}
+
+body.zoom-oda-aktif .zoom-oda-kap {
+    width: 100%;
+    height: calc(100dvh - 60px - var(--tabh, 64px) - env(safe-area-inset-bottom));
+    min-height: 460px;
+    border: 0;
+    border-radius: 0;
+}
+
+@media (width >= 1080px) {
+    body.zoom-oda-aktif .zoom-oda-kap {
+        height: calc(100dvh - 60px);
+    }
 }

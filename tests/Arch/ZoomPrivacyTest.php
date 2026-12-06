@@ -24,7 +24,7 @@ const ZOOM_CODE_SOURCES = [
     'app/Http/Controllers/Zoom',
     'app/Http/Middleware/VerifyZoomSignature.php',
     'app/Http/Middleware/AllowZoomEmbed.php',
-    'app/Jobs/SyncZoomRegistrantStatus.php',
+    'app/Console/Commands/SyncZoomMeetingsCommand.php',
     'app/Jobs/DeleteZoomRegistrant.php',
     'app/Listeners/ScrubEventJoinPasses.php',
 ];

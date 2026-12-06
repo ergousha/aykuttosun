@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Tek kullanımlık site içi Zoom katılım geçiş hakkı (#66, Epic #41).
+ * Site içi Zoom katılım geçiş hakkı (#66, #75, Epic #41).
  *
  * @property int $id
  * @property int $event_id
@@ -76,14 +76,6 @@ class EventJoinPass extends Model
     public function isClaimed(): bool
     {
         return $this->claimed_at !== null;
-    }
-
-    /**
-     * Üye gerçekten Zoom odasına katıldıysa (webhook `joined_at` yazdıysa) hak kilitlidir.
-     */
-    public function isLocked(): bool
-    {
-        return $this->joined_at !== null;
     }
 
     public function isRevoked(): bool

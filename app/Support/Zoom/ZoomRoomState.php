@@ -16,7 +16,6 @@ use Carbon\CarbonImmutable;
  * - not_approved : Üyenin onaylı başvurusu yok
  * - not_zoom     : Etkinlik Zoom mecrasında değil
  * - early        : Açılış penceresinden önce (canlı geri sayım)
- * - locked       : Tek kullanımlık giriş hakkı daha önce tüketilmiş
  * - revoked      : Erişim yönetici tarafından iptal edilmiş
  * - unavailable  : Zoom toplantısı / SDK ayarları henüz hazır değil
  * - manual_ready : manual_shared acil durum yedeği (yalnızca onaylı üyeye açılış penceresinde)
@@ -33,8 +32,6 @@ final readonly class ZoomRoomState
     public const string NOT_ZOOM = 'not_zoom';
 
     public const string EARLY = 'early';
-
-    public const string LOCKED = 'locked';
 
     public const string REVOKED = 'revoked';
 

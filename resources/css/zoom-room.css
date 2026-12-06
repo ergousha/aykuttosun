@@ -94,9 +94,9 @@
 
 .zoom-oda-kap {
     width: 100%;
-    min-height: 460px;
-    overflow: hidden;
-    background: var(--card);
+    min-height: 360px;
+    overflow: auto;
+    background: #181818;
 }
 
 .zoom-meeting-root {
@@ -105,8 +105,17 @@
     height: 100%;
 }
 
-/* Odak / tam çerçeve modu (#75): toplantı açılınca sayfa başlığı ve dar çerçeve kalkar. */
-body.zoom-oda-aktif .page-head {
+/* Odak / tam çerçeve modu (#75): toplantı açılınca site kabuğu gizlenir ve sahne tüm ekrana oturur. */
+body.zoom-oda-aktif {
+    padding-bottom: 0;
+    overflow: hidden;
+}
+
+body.zoom-oda-aktif .topbar,
+body.zoom-oda-aktif .page-head,
+body.zoom-oda-aktif .footer,
+body.zoom-oda-aktif .tabbar,
+body.zoom-oda-aktif .install-toast {
     display: none;
 }
 
@@ -123,14 +132,11 @@ body.zoom-oda-aktif .zoom-oda-duzen {
 
 body.zoom-oda-aktif .zoom-oda-kap {
     width: 100%;
-    height: calc(100dvh - 60px - var(--tabh, 64px) - env(safe-area-inset-bottom));
-    min-height: 460px;
+    height: 100dvh;
+    min-height: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     border: 0;
     border-radius: 0;
-}
-
-@media (width >= 1080px) {
-    body.zoom-oda-aktif .zoom-oda-kap {
-        height: calc(100dvh - 60px);
-    }
+    background: #181818;
+    overflow: auto;
 }

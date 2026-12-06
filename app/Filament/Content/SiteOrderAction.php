@@ -36,7 +36,7 @@ final class SiteOrderAction
         string $submitTest,
     ): Action {
         return Action::make('listOrder')
-            ->label(static fn (): string => 'Sitede sıralama: '.($current()->value === 'manual' ? 'elle' : 'tarih'))
+            ->label(static fn (): string => 'Sitede sıralama: '.$current()->shortLabel())
             ->icon(Heroicon::OutlinedArrowsUpDown)
             ->color('gray')
             ->authorize('reorder')
@@ -51,7 +51,7 @@ final class SiteOrderAction
             ])
             ->modalSubmitActionLabel('Kaydet')
             ->modalSubmitAction(static fn (Action $action): Action => $action->extraAttributes(['data-test' => $submitTest]))
-            ->action(static function (array $data) use ($enumClass, $save, $settingKey): void {
+            ->action(static function (array $data) use ($enumClass, $current, $save, $settingKey): void {
                 $raw = $data['order'] ?? null;
                 $order = $raw instanceof $enumClass ? $raw : $enumClass::tryFrom(is_string($raw) ? $raw : '');
 
@@ -59,8 +59,20 @@ final class SiteOrderAction
                     return;
                 }
 
+                $before = $current();
+
+                if ($before === $order) {
+                    Notification::make()->info()->title('Sıralama zaten güncel')->body($order->getLabel())->send();
+
+                    return;
+                }
+
                 $save($order);
-                app(AuditLogger::class)->log(AuditAction::Update, summary: ['settings' => [$settingKey]]);
+                app(AuditLogger::class)->log(AuditAction::Update, summary: [
+                    'settings' => [$settingKey],
+                    'from' => $before->value,
+                    'to' => $order->value,
+                ]);
                 PageCache::bump();
 
                 Notification::make()->success()->title('Sıralama kaydedildi')->body($order->getLabel())->send();

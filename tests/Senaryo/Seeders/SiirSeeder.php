@@ -76,6 +76,25 @@ final class SiirSeeder extends ScenarioSeeder
             ]);
         }
 
+        if ($this->bool('divan_coklu', false)) {
+            Poem::query()->create([
+                'category' => PoemCategory::Nutuk,
+                'title' => 'Edeb Nutku',
+                'body' => "Edeb iledir erkân,\nHakk iledir her ân.",
+                'signature' => "Aykut TOSUN\n01.11.2026",
+                'status' => ContentStatus::Published,
+                'published_at' => Carbon::now()->subDays(4),
+            ]);
+            Poem::query()->create([
+                'category' => PoemCategory::Hikmet,
+                'title' => 'Sır Hikmeti',
+                'body' => "Sır gönülde saklıdır,\nÂşık sözü haklıdır.",
+                'signature' => "Aykut TOSUN\n30.10.2026",
+                'status' => ContentStatus::Published,
+                'published_at' => Carbon::now()->subDays(5),
+            ]);
+        }
+
         $this->remember('title', $poem->title);
         $this->remember('path', $poem->path());
         $this->remember('stanzas', $poem->poem()->stanzas);

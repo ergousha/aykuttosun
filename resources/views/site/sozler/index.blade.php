@@ -35,7 +35,7 @@
         'subtitle' => 'Aykut Tosun’dan hikmetli sözler',
         'crumbs' => [['Ana Sayfa', '/'], ['Sözler', null]],
     ])
-    <section class="section" data-sozler data-sira-kapsayici>
+    <section class="section" data-sozler>
         <div class="wrap">
             <div class="search-row">
                 <input class="search" id="sozSearch" type="search" placeholder="Sözlerde ara… (ör. aşk, dert, gönül)"

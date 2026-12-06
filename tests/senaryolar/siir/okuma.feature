@@ -61,3 +61,9 @@
     Diyelim ki üç kıtalık yayında bir şiir var
     Eğer ki ziyaretçi şiirler listesinde sıralamayı "Eskiden yeniye" olarak değiştirirse
     O zaman şiirler satır numaraları korunarak eskiden yeniye sıralanır
+
+  @TG-APP-10
+  Senaryo: Ziyaretçi Divân sayfasında Nutuklar ve Hikmetler listelerini birlikte sıralar
+    Diyelim ki yayında birden çok nutuk ve hikmet var
+    Eğer ki ziyaretçi Divân sayfasında sıralamayı "Eskiden yeniye" olarak değiştirirse
+    O zaman hem Nutuklar hem Hikmetler satır numaraları korunarak eskiden yeniye sıralanır

@@ -51,6 +51,15 @@
     O zaman sözler sunucuya istek gitmeden eskiden yeniye sıralanır
     Ve sayfa yenilenince de sıralama tercihi korunur
 
+  @TG-APP-22
+  Senaryo: Sözler sıralaması arama ve Rastgele düğmesiyle uyumlu çalışır; geçersiz kayıt temizlenir
+    Diyelim ki tarayıcıda eski veya geçersiz bir söz sıralama tercihi kayıtlı
+    Eğer ki ziyaretçi sözler sayfasını açarsa
+    O zaman sözler yeniden eskiye sıralı görünür
+    Eğer ki ziyaretçi söz sıralamasını "Eskiden yeniye" olarak değiştirirse
+    Ve arama kutusuna "sabır" yazıp ardından rastgele söz isterse
+    O zaman tüm sözler eskiden yeniye sırada kalır ve bir söz vurgulanır
+
   Senaryo: Sözler sayfasında ciddi erişilebilirlik sorunu yoktur
     Eğer ki ziyaretçi sözler sayfasını açarsa
     O zaman sayfada ciddi bir erişilebilirlik sorunu bulunmaz

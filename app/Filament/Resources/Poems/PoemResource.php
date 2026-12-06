@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Poems;
 
+use App\Domain\Content\ContentOrder;
 use App\Domain\Media\MediaRole;
 use App\Domain\Poetry\PoemCategory;
 use App\Domain\Poetry\PoemParser;
@@ -18,6 +19,7 @@ use App\Filament\Resources\Poems\Pages\ListPoems;
 use App\Models\Poem;
 use BackedEnum;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -184,6 +186,11 @@ class PoemResource extends ContentResource
                 ContentTable::publishedAtColumn(),
             ])
             ->defaultSort(static fn (Builder $query): Builder => $query->scopes(['siteOrdered']))
+            ->reorderRecordsTriggerAction(static fn (Action $action): Action => $action->tooltip(
+                static fn (): ?string => Poem::listOrder() === ContentOrder::Date
+                    ? 'Sürükle-bırak sırası "Sitede sıralama: elle" seçiliyken sitede geçerli olur.'
+                    : null,
+            ))
             ->filters([
                 ...ContentTable::filters(),
                 SelectFilter::make('category')

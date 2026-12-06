@@ -148,11 +148,16 @@ test('tohum: eski şiirler sırasıyla yayında, biri sesli, bir taslak; ikinci 
 
     expect(Poem::query()->count())->toBe(13)
         ->and(Poem::visible()->count())->toBe(12)
+        ->and(Poem::forListing()->pluck('slug')->first())->toBe('edeb-ya-hu')
         ->and(Poem::query()->visible()->ordered()->pluck('slug')->first())->toBe('sadakat-andi')
         ->and($audio->hasMediaFor(MediaRole::Audio))->toBeTrue()
         ->and($audio->signature)->toBe("Aykut TOSUN\n16.11.2026")
         ->and($audio->published_at?->setTimezone('Europe/Istanbul')->format('Y-m-d H:i'))->toBe('2026-11-16 12:00')
         ->and($draft->status)->toBe(ContentStatus::Draft);
+
+    Poem::setListOrder(ContentOrder::Manual);
+    expect(Poem::forListing()->pluck('slug')->first())->toBe('sadakat-andi');
+    Poem::setListOrder(ContentOrder::Date);
 
     $audio->update(['title' => 'Editörün başlığı']);
     $audio->syncMedia(MediaRole::Audio, null);

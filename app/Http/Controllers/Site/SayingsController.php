@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Site;
 
-use App\Domain\Content\ContentOrder;
 use App\Http\Controllers\Controller;
-use App\Models\Saying;
 use App\Support\Sayings\SayingList;
 use Illuminate\Contracts\View\View;
 
@@ -19,7 +17,7 @@ final class SayingsController extends Controller
     {
         return view('site.sozler.index', [
             'sayings' => $sayings->published(),
-            'manualOrder' => ContentOrder::isManual(Saying::ORDER_SETTING_KEY),
+            'manualOrder' => $sayings->isManualOrder(),
         ]);
     }
 }

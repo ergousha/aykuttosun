@@ -22,7 +22,7 @@ final class PoemDivanController extends Controller
         return view('site.siir.divan', [
             'nutuklar' => $entries->filter(static fn (Poem $poem): bool => $poem->category === PoemCategory::Nutuk)->values(),
             'hikmetler' => $entries->filter(static fn (Poem $poem): bool => $poem->category === PoemCategory::Hikmet)->values(),
-            'manualOrder' => ContentOrder::isManual(Poem::ORDER_SETTING_KEY),
+            'manualOrder' => ContentOrder::isManual(Poem::ORDER_SETTING_KEY, Poem::DEFAULT_ORDER),
         ]);
     }
 }

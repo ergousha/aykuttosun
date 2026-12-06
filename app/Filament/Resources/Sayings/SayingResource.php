@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Sayings;
 
+use App\Domain\Content\ContentOrder;
 use App\Domain\DailyWisdom\WisdomKind;
 use App\Domain\Media\MediaRole;
 use App\Filament\Content\ContentResource;
@@ -17,6 +18,7 @@ use App\Filament\Resources\Sayings\Pages\EditSaying;
 use App\Filament\Resources\Sayings\Pages\ListSayings;
 use App\Models\Saying;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -97,6 +99,11 @@ class SayingResource extends ContentResource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort(static fn (Builder $query): Builder => $query->scopes(['siteOrdered']))
+            ->reorderRecordsTriggerAction(static fn (Action $action): Action => $action->tooltip(
+                static fn (): ?string => Saying::listOrder() === ContentOrder::Date
+                    ? 'Sürükle-bırak sırası "Sitede sıralama: elle" seçiliyken sitede geçerli olur.'
+                    : null,
+            ))
             ->recordActions([AssignToCalendarAction::make(WisdomKind::Saying), ...ContentTable::recordActions()])
             ->searchPlaceholder('Sözlerde ara (irfan, İRFÂN …)')
             ->paginated([25, 50, 100, 'all'])

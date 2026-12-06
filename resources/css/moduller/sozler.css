@@ -68,12 +68,12 @@
 }
 
 /* Arama ve sıralama satırı hizalaması */
-.search-row {
+[data-sozler] .search-row {
     align-items: center;
     margin-bottom: 18px;
 }
 
-.search-row .search {
+[data-sozler] .search-row .search {
     margin-bottom: 0;
 }
 

@@ -248,21 +248,38 @@ test('elle sıralama denetim kaydı yazar, önbelleği yeniler; sitede sıralama
         ->and($log->summary)->toBe(['reorder' => [$second->id, $first->id]])
         ->and(app(PageCache::class)->version())->toBeGreaterThan($version);
 
-    $target = $class::listOrder() === WritingOrder::Manual ? WritingOrder::Date : WritingOrder::Manual;
+    $before = $class::listOrder();
+    $target = $before === WritingOrder::Manual ? WritingOrder::Date : WritingOrder::Manual;
     $orderVersion = app(PageCache::class)->version();
 
     Livewire::test($list)
         ->assertActionVisible('listOrder')
         ->mountAction('listOrder')
-        ->assertSchemaStateSet(['order' => $class::listOrder()])
+        ->assertSchemaStateSet(['order' => $before])
         ->fillForm(['order' => $target->value])
         ->callMountedAction()
         ->assertHasNoActionErrors()
         ->assertNotified('Sıralama kaydedildi');
 
     expect($class::listOrder())->toBe($target)
-        ->and(AuditLog::query()->latest('id')->value('summary'))->toBe(['settings' => [$class::orderSettingKey()]])
+        ->and(AuditLog::query()->latest('id')->value('summary'))->toBe([
+            'settings' => [$class::orderSettingKey()],
+            'from' => $before->value,
+            'to' => $target->value,
+        ])
         ->and(app(PageCache::class)->version())->toBeGreaterThan($orderVersion);
+
+    $auditCount = AuditLog::query()->count();
+    $stableVersion = app(PageCache::class)->version();
+
+    Livewire::test($list)
+        ->mountAction('listOrder')
+        ->fillForm(['order' => $target->value])
+        ->callMountedAction()
+        ->assertNotified('Sıralama zaten güncel');
+
+    expect(AuditLog::query()->count())->toBe($auditCount)
+        ->and(app(PageCache::class)->version())->toBe($stableVersion);
 })->with(['makale', 'deneme'])->group('TG-SEC-06', 'TG-APP-24');
 
 test('panel listesi sitedeki sırayla açılır', function (): void {

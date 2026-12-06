@@ -187,8 +187,8 @@ class ZoomSettingsPage extends Page
                             ->hintAction($this->clearSecretAction('sdk_client_secret'))
                             ->extraInputAttributes(['data-test' => 'zoom-ayar-sdk-client-secret']),
                     ]),
-                Section::make('Webhook (Kesin Tek Kullanım Kilidi)')
-                    ->description('Zoom Marketplace Event Subscriptions ekranına aşağıdaki adresi girin ve Secret Token bilgisini kaydedin. Katılımcı odaya girdiğinde geçiş hakkı senkron olarak kilitlenir.')
+                Section::make('Webhook (Canlı Katılım Takibi)')
+                    ->description('Zoom Marketplace Event Subscriptions ekranına aşağıdaki adresi girin ve Secret Token bilgisini kaydedin. Katılımcı odaya girip çıktığında paneldeki canlı katılım durumu otomatik güncellenir.')
                     ->columns(2)
                     ->schema([
                         TextInput::make('webhook_url')

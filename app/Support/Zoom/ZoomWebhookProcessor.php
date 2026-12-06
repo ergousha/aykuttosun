@@ -7,8 +7,6 @@ namespace App\Support\Zoom;
 use App\Domain\Zoom\SdkSignatureGenerator;
 use App\Domain\Zoom\SyntheticEmail;
 use App\Domain\Zoom\ZoomWebhookVerifier;
-use App\Exceptions\ZoomException;
-use App\Jobs\SyncZoomRegistrantStatus;
 use App\Models\Event;
 use App\Models\EventJoinPass;
 use App\Models\ZoomWebhookEvent;
@@ -17,24 +15,18 @@ use DateTimeInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Zoom Webhook olay işleyicisi (#67, Epic #41, TG-ARC-02, TG-SEC-13).
+ * Zoom Webhook olay işleyicisi (#67, #75, Epic #41, TG-ARC-02, TG-SEC-13).
  *
  * - Her olayı `zoom_webhook_events.event_key` üzerinden idempotent kaydeder (kişisel veri saklamaz).
- * - `meeting.participant_joined`: geçiş hakkını `joined_at` + `is_in_meeting = true` olarak işaretler ve
- *   Hostinger cron kısıtı nedeniyle (TG-ARC-02) 2 sn zaman aşımıyla senkron `deny` çağırır; geçici ağ/API
- *   hatasında `SyncZoomRegistrantStatus` kuyruk yedeğini devreye alır.
+ * - `meeting.participant_joined`: canlı katılım telemetrisini (`joined_at`, `is_in_meeting = true`) günceller;
+ *   tek kullanımlık kilit kaldırıldığı için Zoom API'ye otomatik `deny` göndermez (#75).
  * - `meeting.participant_left` / `meeting.ended`: `left_at` ve `is_in_meeting = false` günceller.
  */
 final readonly class ZoomWebhookProcessor
 {
-    public const int SYNC_DENY_TIMEOUT_SECONDS = 2;
-
-    public const int SYNC_DENY_LOCK_WAIT_SECONDS = 1;
-
     public const string OUTCOME_PROCESSED = 'processed';
 
     public const string OUTCOME_DUPLICATE = 'duplicate';
@@ -42,8 +34,6 @@ final readonly class ZoomWebhookProcessor
     public const string OUTCOME_IGNORED = 'ignored';
 
     public function __construct(
-        private ZoomConfig $config,
-        private ZoomClient $client,
         private ZoomWebhookVerifier $verifier,
     ) {}
 
@@ -90,8 +80,8 @@ final readonly class ZoomWebhookProcessor
             rawBody: $rawBody,
         );
 
-        /** @var array{outcome: string, pendingDeny: array{pass: EventJoinPass, meetingId: string, registrantId: string}|null} $result */
-        $result = DB::transaction(function () use (
+        /** @var string $outcome */
+        $outcome = DB::transaction(function () use (
             $eventKey,
             $eventType,
             $meetingId,
@@ -100,18 +90,17 @@ final readonly class ZoomWebhookProcessor
             $participant,
             $object,
             $nowUtc,
-        ): array {
+        ): string {
             $record = $this->claimWebhookEvent($eventKey, $eventType, $meetingId !== '' ? $meetingId : null, $nowUtc);
 
             if (! $record instanceof ZoomWebhookEvent) {
-                return ['outcome' => self::OUTCOME_DUPLICATE, 'pendingDeny' => null];
+                return self::OUTCOME_DUPLICATE;
             }
 
             $matchedPass = null;
-            $pendingDeny = null;
 
             if ($eventType === ZoomWebhookVerifier::EVENT_PARTICIPANT_JOINED) {
-                [$matchedPass, $pendingDeny] = $this->handleParticipantJoined($meetingId, $registrantId, $participantEmail, $participant, $nowUtc);
+                $matchedPass = $this->handleParticipantJoined($meetingId, $registrantId, $participantEmail, $participant, $nowUtc);
             } elseif ($eventType === ZoomWebhookVerifier::EVENT_PARTICIPANT_LEFT) {
                 $matchedPass = $this->handleParticipantLeft($meetingId, $registrantId, $participantEmail, $participant, $nowUtc);
             } elseif ($eventType === ZoomWebhookVerifier::EVENT_MEETING_ENDED) {
@@ -123,24 +112,14 @@ final readonly class ZoomWebhookProcessor
                 'processed_at' => $nowUtc,
             ])->save();
 
-            $outcome = in_array($eventType, [
+            return in_array($eventType, [
                 ZoomWebhookVerifier::EVENT_PARTICIPANT_JOINED,
                 ZoomWebhookVerifier::EVENT_PARTICIPANT_LEFT,
                 ZoomWebhookVerifier::EVENT_MEETING_ENDED,
             ], true) ? self::OUTCOME_PROCESSED : self::OUTCOME_IGNORED;
-
-            return ['outcome' => $outcome, 'pendingDeny' => $pendingDeny];
         });
 
-        if ($result['pendingDeny'] !== null) {
-            $this->denySynchronouslyWithFallback(
-                $result['pendingDeny']['pass'],
-                $result['pendingDeny']['meetingId'],
-                $result['pendingDeny']['registrantId'],
-            );
-        }
-
-        return $result['outcome'];
+        return $outcome;
     }
 
     /**
@@ -157,7 +136,6 @@ final readonly class ZoomWebhookProcessor
 
     /**
      * @param  array<string, mixed>  $participant
-     * @return array{0: EventJoinPass|null, 1: array{pass: EventJoinPass, meetingId: string, registrantId: string}|null}
      */
     private function handleParticipantJoined(
         string $meetingId,
@@ -165,15 +143,14 @@ final readonly class ZoomWebhookProcessor
         ?string $participantEmail,
         array $participant,
         CarbonImmutable $nowUtc,
-    ): array {
+    ): ?EventJoinPass {
         $pass = $this->matchPass($meetingId, $registrantId, $participantEmail);
 
         if (! $pass instanceof EventJoinPass) {
-            return [null, null];
+            return null;
         }
 
         $joinedAt = $this->parseDateTime($this->stringField($participant, 'join_time')) ?? $nowUtc;
-        $effectiveRegistrantId = $pass->zoom_registrant_id ?? $registrantId;
 
         if ($pass->left_at !== null && $joinedAt->lessThanOrEqualTo($pass->left_at)) {
             if ($pass->joined_at === null) {
@@ -187,11 +164,7 @@ final readonly class ZoomWebhookProcessor
             ])->save();
         }
 
-        $pendingDeny = ($effectiveRegistrantId !== null && $effectiveRegistrantId !== '' && $meetingId !== '' && $this->config->isEnabled() && $this->config->hasOAuthCredentials())
-            ? ['pass' => $pass, 'meetingId' => $meetingId, 'registrantId' => $effectiveRegistrantId]
-            : null;
-
-        return [$pass, $pendingDeny];
+        return $pass;
     }
 
     /**
@@ -268,33 +241,6 @@ final readonly class ZoomWebhookProcessor
                 'is_in_meeting' => false,
                 'updated_at' => $nowUtc,
             ]);
-    }
-
-    private function denySynchronouslyWithFallback(EventJoinPass $pass, string $meetingId, string $registrantId): void
-    {
-        try {
-            $this->client->updateRegistrantStatus(
-                meetingId: $meetingId,
-                registrantId: $registrantId,
-                syntheticEmail: $pass->synthetic_email,
-                action: 'deny',
-                timeout: self::SYNC_DENY_TIMEOUT_SECONDS,
-                retryOnUnauthorized: false,
-                lockWaitSeconds: self::SYNC_DENY_LOCK_WAIT_SECONDS,
-                totalBudgetSeconds: (float) self::SYNC_DENY_TIMEOUT_SECONDS,
-            );
-        } catch (ZoomException $exception) {
-            Log::warning('Zoom webhook senkron deny isteği başarısız oldu.', [
-                'event_join_pass_id' => $pass->id,
-                'zoom_meeting_id' => $meetingId,
-                'status' => $exception->status,
-                'transient' => $exception->isTransient(),
-            ]);
-
-            if ($exception->isTransient()) {
-                SyncZoomRegistrantStatus::dispatch($pass->id, 'deny');
-            }
-        }
     }
 
     private function matchPass(string $meetingId, ?string $registrantId, ?string $participantEmail): ?EventJoinPass

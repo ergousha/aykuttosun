@@ -16,9 +16,9 @@ use Illuminate\Support\Facades\Route;
 | Site içi gömülü Zoom odası (#66) ve Zoom Webhook (#67, Epic #41):
 |
 | - GET  /etkinlikler/tevhidhane/{slug}/katil        : web + auth:member + verified + no-store/noindex + AllowZoomEmbed.
-|   Giriş hakkını ASLA GET isteğinde tüketmez.
+|   Salt okunur oda ekranı.
 | - POST /etkinlikler/tevhidhane/{slug}/katil/oturum : web + auth:member + verified + no-store/noindex + StrictThrottle + CSRF.
-|   Atomik tek giriş kilidi, JIT Zoom Registrant ve HS256 Meeting SDK JWT döner.
+|   İdempotent JIT Zoom Registrant ve HS256 Meeting SDK JWT döner.
 | - POST /zoom/webhook                               : oturumsuz site grubu (CSRF istisna listesi BOŞ — K-B1-11) +
 |   StrictThrottle + VerifyZoomSignature (x-zm-signature HMAC-SHA256 + CRC url_validation).
 */

@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace App\Support\Zoom;
 
+use App\Domain\Events\EventMedium;
 use App\Domain\Events\EventSchedule;
+use App\Domain\Zoom\ZoomMode;
 use App\Exceptions\ZoomException;
 use App\Models\Event;
 use Carbon\CarbonImmutable;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 /**
- * Zoom API toplantı oluşturma ve senkronizasyon servisi (#66, Epic #41).
+ * Zoom API toplantı oluşturma ve senkronizasyon servisi (#66, #75, Epic #41).
  *
- * - `POST /v2/users/{host}/meetings` ile güvenlik bayrakları (`approval_type: 1`, `allow_multiple_devices: false`,
- *   `use_pmi: false`, `join_before_host: false`, `registrants_confirmation_email: false`) uygulanır.
- * - Hemen ardından `PATCH /v2/meetings/{id}` ile `registrants_confirmation_email: false` garantilenir.
+ * - `POST /v2/users/{host}/meetings` ile toplantı ayarları (`approval_type: 1`, `allow_multiple_devices: true`,
+ *   `use_pmi: false`, `join_before_host: true`, `jbh_time: 0`, `waiting_room: false`, `mute_upon_entry: true`,
+ *   `registrants_confirmation_email: false`) uygulanır.
+ * - Hemen ardından `PATCH /v2/meetings/{id}` ile aynı ayarların Zoom tarafında kesinleştiği garanti edilir.
  * - Tarih/saat veya başlık değişikliklerinde `PATCH`, iptalde `DELETE` ile Zoom senkronize edilir.
  */
 final readonly class ZoomMeetingProvisioner
@@ -132,6 +138,57 @@ final readonly class ZoomMeetingProvisioner
         $this->client->deleteMeeting($externalMeetingId);
     }
 
+    /**
+     * Yaklaşan (henüz bitmemiş ve iptal edilmemiş) gömülü Zoom toplantılarını güncel ayarlarla eşitler (#75).
+     *
+     * @return array{synced: int, failed: int}
+     *
+     * @throws ZoomException
+     */
+    public function syncUpcomingMeetings(?DateTimeInterface $now = null): array
+    {
+        if (! $this->config->isEnabled() || ! $this->config->hasOAuthCredentials()) {
+            throw ZoomException::notConfigured();
+        }
+
+        $nowUtc = CarbonImmutable::instance($now ?? Carbon::now())->utc();
+        $openEndedCutoff = $nowUtc->subMinutes(EventSchedule::OPEN_ENDED_MINUTES);
+
+        $events = Event::query()
+            ->where('medium', EventMedium::Zoom->value)
+            ->where('zoom_mode', ZoomMode::ApiEmbedded->value)
+            ->whereNotNull('zoom_external_id')
+            ->whereNull('cancelled_at')
+            ->where(static function (Builder $query) use ($nowUtc, $openEndedCutoff): void {
+                $query->where('ends_at', '>', $nowUtc)
+                    ->orWhere(static function (Builder $openEnded) use ($openEndedCutoff): void {
+                        $openEnded->whereNull('ends_at')
+                            ->where('starts_at', '>', $openEndedCutoff);
+                    });
+            })
+            ->orderBy('starts_at')
+            ->get();
+
+        $synced = 0;
+        $failed = 0;
+
+        foreach ($events as $event) {
+            if ($event->eventSchedule()->isOver($nowUtc)) {
+                continue;
+            }
+
+            try {
+                $this->syncSchedule($event);
+                $synced++;
+            } catch (ZoomException $exception) {
+                report($exception);
+                $failed++;
+            }
+        }
+
+        return ['synced' => $synced, 'failed' => $failed];
+    }
+
     private function clearExternalFields(Event $event): void
     {
         $event->forceFill([
@@ -166,9 +223,12 @@ final readonly class ZoomMeetingProvisioner
     {
         return [
             'approval_type' => 1,
-            'allow_multiple_devices' => false,
+            'allow_multiple_devices' => true,
             'use_pmi' => false,
-            'join_before_host' => false,
+            'join_before_host' => true,
+            'jbh_time' => 0,
+            'waiting_room' => false,
+            'mute_upon_entry' => true,
             'registrants_confirmation_email' => false,
             'registrants_email_notification' => false,
         ];

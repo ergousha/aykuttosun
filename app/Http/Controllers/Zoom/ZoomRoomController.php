@@ -19,10 +19,10 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Site içi gömülü Zoom odası (#66, Epic #41):
+ * Site içi gömülü Zoom odası (#66, #75, Epic #41):
  *
- * - GET  /etkinlikler/tevhidhane/{slug}/katil        : salt okunur karşılama/geri sayım/WebView/oda ekranı (ASLA hak tüketmez).
- * - POST /etkinlikler/tevhidhane/{slug}/katil/oturum : atomik tek kullanım kilidi + JIT Zoom Registrant + HS256 SDK JWT JSON.
+ * - GET  /etkinlikler/tevhidhane/{slug}/katil        : salt okunur karşılama/geri sayım/WebView/oda ekranı.
+ * - POST /etkinlikler/tevhidhane/{slug}/katil/oturum : idempotent JIT Zoom Registrant + HS256 SDK JWT JSON.
  */
 final class ZoomRoomController extends Controller
 {

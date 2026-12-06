@@ -259,17 +259,17 @@ final class RegistrationActions
 
     public static function resetJoinPass(): Action
     {
-        return Action::make('giris-hakkini-sifirla')
-            ->label('Giriş Hakkını Sıfırla')
+        return Action::make('erisimi-yeniden-ac')
+            ->label('Erişimi Yeniden Aç')
             ->icon(Heroicon::OutlinedArrowPath)
             ->color('warning')
             ->requiresConfirmation()
-            ->modalHeading('Oda giriş hakkı sıfırlansın mı?')
-            ->modalDescription('Üyenin Zoom kaydı yeniden onaylanır (approve) ve kilitli/iptal edilmiş oda giriş hakkı açılır.')
+            ->modalHeading('Oda erişimi yeniden açılsın mı?')
+            ->modalDescription('Üyenin Zoom kaydı yeniden onaylanır (approve) ve iptal edilmiş oda erişimi açılır.')
             ->schema([
                 Toggle::make('send_email')
                     ->label('Üyeye bilgilendirme e-postası gönder')
-                    ->helperText('Etkinleştirilirse üyeye giriş hakkının yenilendiğini bildiren e-posta kuyruğa alınır.')
+                    ->helperText('Etkinleştirilirse üyeye oda erişiminin yeniden açıldığını bildiren e-posta kuyruğa alınır.')
                     ->default(false),
             ])
             ->visible(static function (EventRegistration $record): bool {
@@ -279,10 +279,9 @@ final class RegistrationActions
 
                 $pass = $record->joinPass;
 
-                return $pass instanceof EventJoinPass
-                    && ($pass->isLocked() || $pass->isRevoked() || $pass->isClaimed());
+                return $pass instanceof EventJoinPass && $pass->isRevoked();
             })
-            ->extraAttributes(['data-test' => 'basvuru-giris-sifirla'])
+            ->extraAttributes(['data-test' => 'basvuru-erisimi-yeniden-ac'])
             ->action(static function (EventRegistration $record, array $data): void {
                 abort_unless(self::canChange($record), 403);
                 $pass = $record->joinPass;
@@ -296,7 +295,7 @@ final class RegistrationActions
                 } catch (ZoomException $exception) {
                     Notification::make()
                         ->danger()
-                        ->title('Zoom giriş hakkı sıfırlanamadı')
+                        ->title('Oda erişimi yeniden açılamadı')
                         ->body($exception->getMessage())
                         ->send();
 
@@ -317,7 +316,7 @@ final class RegistrationActions
 
                 Notification::make()
                     ->success()
-                    ->title('Oda giriş hakkı sıfırlandı')
+                    ->title('Oda erişimi yeniden açıldı')
                     ->body($emailQueued ? 'Üyeye bilgilendirme e-postası kuyruğa alındı.' : null)
                     ->send();
             });
@@ -331,7 +330,7 @@ final class RegistrationActions
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Oda erişimi iptal edilsin mi?')
-            ->modalDescription('Üyenin Zoom kaydı engellenir (deny) ve bu etkinlik için yeni giriş erişimi iptal edilir. Devam eden toplantıda hâlihazırda odada bulunan katılımcıyı çıkarmaz; gerekiyorsa Zoom içinden çıkarılmalıdır. Daha sonra "Giriş Hakkını Sıfırla" ile yeniden açılabilir.')
+            ->modalDescription('Üyenin Zoom kaydı engellenir (deny) ve bu etkinlik için yeni giriş erişimi iptal edilir. Devam eden toplantıda hâlihazırda odada bulunan katılımcıyı çıkarmaz; gerekiyorsa Zoom içinden çıkarılmalıdır. Daha sonra "Erişimi Yeniden Aç" ile tekrar açılabilir.')
             ->visible(static function (EventRegistration $record): bool {
                 if (! self::canChange($record)) {
                     return false;

@@ -21,7 +21,7 @@ final class EventSettings
     /** Planlanmış etkinlik yokken "Yaklaşan etkinlikler" kartındaki metin (İG §4.7.1, eski sitenin metni). */
     public const string EMPTY_MESSAGE = 'events.empty_message';
 
-    /** /etkinlikler sayfasının altındaki bilgilendirme kartı metni (eski sitenin metni). */
+    /** /etkinlikler/tevhidhane sayfasının altındaki bilgilendirme kartı metni (eski sitenin metni). */
     public const string INFO_TEXT = 'events.info_text';
 
     /** Başvuru/üyelik onay kutusunun bağlandığı aydınlatma metni sayfasının kısa adı (/sayfa/{slug}). */

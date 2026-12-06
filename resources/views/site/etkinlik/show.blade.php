@@ -7,7 +7,10 @@
     use App\Domain\Events\EventMedium;
     use App\Domain\Events\EventStatus;
     use App\Domain\Site\SiteIcon;
+    use App\Support\Events\EventPages;
 
+    $youtubeJoinUrl =
+        !$event->cancelled && $event->medium === EventMedium::YouTube ? EventPages::YOUTUBE_STREAMS_URL : null;
     $watchUrl = $event->cancelled ? null : $event->publicUrl;
 @endphp
 @extends('site.layouts.app', ['meta' => $meta])
@@ -65,8 +68,13 @@
                     </dl>
                 </div>
                 <div class="listen" data-test="etkinlik-eylemler">
+                    @if ($youtubeJoinUrl !== null)
+                        <a class="btn btn-gold" href="{{ $youtubeJoinUrl }}" target="_blank" rel="noopener"
+                            data-test="etkinlik-katil">@include('site.partials.icon', ['icon' => SiteIcon::Play])Katıl</a>
+                    @endif
                     @if ($watchUrl !== null)
-                        <a class="btn btn-gold" href="{{ $watchUrl }}" target="_blank" rel="noopener"
+                        <a class="btn{{ $youtubeJoinUrl === null ? ' btn-gold' : '' }}" href="{{ $watchUrl }}"
+                            target="_blank" rel="noopener"
                             data-test="etkinlik-izle">@include('site.partials.icon', [
                                 'icon' =>
                                     $event->medium === EventMedium::YouTube

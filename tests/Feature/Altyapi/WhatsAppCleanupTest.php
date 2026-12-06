@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Schema;
 /*
 | WhatsApp Business Cloud API temizliği (#63 / K-ED-16; TG-DB-01..03, TG-SEC-07, TG-SEC-16):
 | gönderim tabloları, whatsapp.* ayarları, webhook rotaları ve dış izin listesi kayıtları kaldırılmış;
-| /iletisim ve /etkinlikler sayfalarındaki herkese açık ContactChannelType::WhatsApp (wa.me) bağlantısı korunmuştur.
+| /iletisim ve /etkinlikler/tevhidhane sayfalarındaki herkese açık ContactChannelType::WhatsApp (wa.me) bağlantısı korunmuştur.
 */
 
 test('WhatsApp Cloud API tabloları, rotaları, yapılandırması ve izin listesi kayıtları kaldırılmıştır', function (): void {
@@ -72,7 +72,7 @@ test('ileri yönlü WhatsApp temizlik migration\'ı eski tabloları, whatsapp.* 
     }
 })->group('TG-DB-02', 'TG-DB-03', 'TG-TST-10');
 
-test('/iletisim ve /etkinlikler sayfalarında herkese açık WhatsApp (wa.me) iletişim bağlantısı korunur', function (): void {
+test('/iletisim ve /etkinlikler/tevhidhane sayfalarında herkese açık WhatsApp (wa.me) iletişim bağlantısı korunur', function (): void {
     Page::factory()->system(PageTemplate::Contact)->published()->create();
     ContactChannel::query()->create([
         'group' => ContactGroup::School,
@@ -82,5 +82,5 @@ test('/iletisim ve /etkinlikler sayfalarında herkese açık WhatsApp (wa.me) il
     ]);
 
     $this->get('/iletisim')->assertOk()->assertSee('https://wa.me/905550000009', false);
-    $this->get('/etkinlikler')->assertOk()->assertSee('https://wa.me/905550000009', false);
+    $this->get('/etkinlikler/tevhidhane')->assertOk()->assertSee('https://wa.me/905550000009', false);
 })->group('TG-APP-20', 'TG-TST-10');

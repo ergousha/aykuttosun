@@ -14,6 +14,7 @@ use App\Domain\Site\ContactGroup;
 use App\Domain\Text\ExcerptGenerator;
 use App\Models\ContactChannel;
 use App\Models\Event;
+use App\Models\EventRegistration;
 use App\Models\Member;
 use App\Support\Site\PageMeta;
 use App\Support\Site\SiteShell;
@@ -43,6 +44,9 @@ final readonly class EventPages
 
     public const string TEVHIDHANE_SUBTITLE = 'Üyelere açık sohbet meclisleri ve canlı dersler.';
 
+    /** Açık YouTube etkinliklerinin ayrıntı sayfasındaki sabit canlı yayın "Katıl" bağlantısı. */
+    public const string YOUTUBE_STREAMS_URL = 'https://www.youtube.com/@aykuttosunofficial/streams';
+
     private const int DESCRIPTION_LENGTH = 158;
 
     public function __construct(
@@ -66,8 +70,6 @@ final readonly class EventPages
             ),
             'events' => $events,
             'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
-            'infoText' => $this->settings->string(EventSettings::INFO_TEXT, EventSettings::LEGACY_INFO_TEXT),
-            'channels' => $this->schoolChannels(),
         ]);
     }
 
@@ -94,38 +96,12 @@ final readonly class EventPages
 
     public function tevhidhaneGuest(): View
     {
-        return view('site.etkinlik.tevhidhane', [
-            'meta' => new PageMeta(
-                title: self::TEVHIDHANE_TITLE.' – '.self::LIST_TITLE,
-                description: self::TEVHIDHANE_SUBTITLE,
-                canonicalPath: '/etkinlikler/tevhidhane',
-                noindex: true,
-            ),
-            'gate' => 'guest',
-            'member' => null,
-            'events' => [],
-            'registrations' => [],
-            'joinButtons' => [],
-            'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
-        ]);
+        return $this->tevhidhaneView('guest');
     }
 
     public function tevhidhaneUnverified(Member $member): View
     {
-        return view('site.etkinlik.tevhidhane', [
-            'meta' => new PageMeta(
-                title: self::TEVHIDHANE_TITLE.' – '.self::LIST_TITLE,
-                description: self::TEVHIDHANE_SUBTITLE,
-                canonicalPath: '/etkinlikler/tevhidhane',
-                noindex: true,
-            ),
-            'gate' => 'unverified',
-            'member' => $member,
-            'events' => [],
-            'registrations' => [],
-            'joinButtons' => [],
-            'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
-        ]);
+        return $this->tevhidhaneView('unverified', member: $member);
     }
 
     public function tevhidhaneIndex(Member $member): View
@@ -146,20 +122,13 @@ final readonly class EventPages
             );
         }
 
-        return view('site.etkinlik.tevhidhane', [
-            'meta' => new PageMeta(
-                title: self::TEVHIDHANE_TITLE.' – '.self::LIST_TITLE,
-                description: self::TEVHIDHANE_SUBTITLE,
-                canonicalPath: '/etkinlikler/tevhidhane',
-                noindex: true,
-            ),
-            'gate' => 'verified',
-            'member' => $member,
-            'events' => $events,
-            'registrations' => $registrations,
-            'joinButtons' => $joinButtons,
-            'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
-        ]);
+        return $this->tevhidhaneView(
+            gate: 'verified',
+            member: $member,
+            events: $events,
+            registrations: $registrations,
+            joinButtons: $joinButtons,
+        );
     }
 
     public function tevhidhaneShow(Event $event, Member $member): View
@@ -229,6 +198,36 @@ final readonly class EventPages
         $summary = trim((string) $event->summary);
 
         return ExcerptGenerator::generate($summary !== '' ? $summary : $event->time->longDate().' · '.$event->time->timeRange().' · '.$event->place, self::DESCRIPTION_LENGTH);
+    }
+
+    /**
+     * @param  list<EventPublicView>  $events
+     * @param  array<int, EventRegistration>  $registrations
+     * @param  array<int, JoinButtonState>  $joinButtons
+     */
+    private function tevhidhaneView(
+        string $gate,
+        ?Member $member = null,
+        array $events = [],
+        array $registrations = [],
+        array $joinButtons = [],
+    ): View {
+        return view('site.etkinlik.tevhidhane', [
+            'meta' => new PageMeta(
+                title: self::TEVHIDHANE_TITLE.' – '.self::LIST_TITLE,
+                description: self::TEVHIDHANE_SUBTITLE,
+                canonicalPath: '/etkinlikler/tevhidhane',
+                noindex: true,
+            ),
+            'gate' => $gate,
+            'member' => $member,
+            'events' => $events,
+            'registrations' => $registrations,
+            'joinButtons' => $joinButtons,
+            'emptyMessage' => $this->settings->string(EventSettings::EMPTY_MESSAGE, EventSettings::LEGACY_EMPTY_MESSAGE),
+            'infoText' => $this->settings->string(EventSettings::INFO_TEXT, EventSettings::LEGACY_INFO_TEXT),
+            'channels' => $this->schoolChannels(),
+        ]);
     }
 
     /**

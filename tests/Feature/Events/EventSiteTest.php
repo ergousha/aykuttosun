@@ -14,6 +14,7 @@ use App\Models\ContactChannel;
 use App\Models\Event;
 use App\Models\Member;
 use App\Models\TalkSeries;
+use App\Support\Events\EventPages;
 use App\Support\PageCache\PageCache;
 use Database\Factories\EventFactory;
 use Database\Seeders\Modules\SiteShellSeeder;
@@ -67,7 +68,8 @@ test('/etkinlikler yaklaşan görünür açık etkinlikleri başlangıç sıras�
         ->toContain('href="'.$sooner->path().'"')
         ->toContain('href="'.$later->path().'"')
         ->toContain('"@type":"Event"')
-        ->toContain(EventSettings::LEGACY_INFO_TEXT)
+        ->not->toContain('data-test="etkinlik-bilgi-karti"')
+        ->not->toContain(EventSettings::LEGACY_INFO_TEXT)
         ->not->toContain('Özel Zoom Dersi')
         ->not->toContain('Taslak Etkinlik')
         ->not->toContain('Geçmiş Yayın')
@@ -75,18 +77,24 @@ test('/etkinlikler yaklaşan görünür açık etkinlikleri başlangıç sıras�
         ->and(strpos($html, $sooner->path()))->toBeLessThan(strpos($html, $later->path()));
 })->group('TG-APP-14');
 
-test('yaklaşan açık etkinlik yokken ayardaki bilgilendirme metni ve okulun kanalları görünür', function (): void {
+test('yaklaşan açık etkinlik yokken ayardaki boş liste metni görünür; bilgilendirme kartı Tevhidhâne sayfasındadır', function (): void {
     app(Settings::class)->set(EventSettings::EMPTY_MESSAGE, 'Yeni dönem programı yakında duyurulacak.');
     ContactChannel::query()->create(['group' => ContactGroup::School, 'type' => ContactChannelType::Instagram, 'label' => 'Instagram', 'url' => 'https://www.instagram.com/ornek/']);
     ContactChannel::query()->create(['group' => ContactGroup::School, 'type' => ContactChannelType::WhatsApp, 'label' => 'WhatsApp', 'handle' => '+90 555 000 00 09']);
 
-    $html = eventHtml((string) $this->get('/etkinlikler')->assertOk()->getContent());
+    $openHtml = eventHtml((string) $this->get('/etkinlikler')->assertOk()->getContent());
 
-    expect($html)->toContain('data-test="etkinlik-yok"')
+    expect($openHtml)->toContain('data-test="etkinlik-yok"')
         ->toContain('<p>Yeni dönem programı yakında duyurulacak.</p>')
-        ->toContain('href="https://www.instagram.com/ornek/"')
-        ->toContain('wa.me/905550000009')
+        ->not->toContain('data-test="etkinlik-bilgi-karti"')
         ->not->toContain('data-test="etkinlik-listesi"');
+
+    $tevhidhaneHtml = eventHtml((string) $this->get('/etkinlikler/tevhidhane')->assertOk()->getContent());
+
+    expect($tevhidhaneHtml)->toContain('data-test="etkinlik-bilgi-karti"')
+        ->toContain(EventSettings::LEGACY_INFO_TEXT)
+        ->toContain('href="https://www.instagram.com/ornek/"')
+        ->toContain('wa.me/905550000009');
 });
 
 test('Zoom bağlantısı, kimliği, şifresi ve katılım notu hiçbir site yanıtında yoktur', function (): void {
@@ -135,16 +143,24 @@ test('açık etkinlik sayfası: tarih, saat, mecra, seri, açıklama, JSON-LD Ev
     $this->get('/etkinlik/'.Event::factory()->published()->create()->slug)->assertNotFound();
 });
 
-test('iptal edilen açık etkinlikte iptal notu görünür; YouTube etkinliğinde izleme bağlantısı vardır', function (): void {
+test('iptal edilen açık etkinlikte iptal notu görünür; YouTube etkinliğinde sabit Katıl ve varsa izleme bağlantısı vardır', function (): void {
     $cancelled = Event::factory()->published()->youtube()->cancelled()->create(['title' => 'İptal Yayın']);
     $youtube = Event::factory()->published()->youtube()->create();
+    $youtubeWithoutUrl = Event::factory()->published()->youtube(null)->create(['title' => 'Bağlantısız YouTube Yayını']);
 
     expect(eventHtml((string) $this->get($cancelled->path())->getContent()))
         ->toContain('Bu etkinlik iptal edilmiştir.')
         ->toContain('Hocamızın rahatsızlığı')
         ->toContain('"eventStatus":"https://schema.org/EventCancelled"')
+        ->not->toContain('data-test="etkinlik-katil"')
         ->and(eventHtml((string) $this->get($youtube->path())->getContent()))
-        ->toContain('href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"');
+        ->toContain('data-test="etkinlik-katil"')
+        ->toContain('href="'.EventPages::YOUTUBE_STREAMS_URL.'"')
+        ->toContain('href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"')
+        ->and(eventHtml((string) $this->get($youtubeWithoutUrl->path())->getContent()))
+        ->toContain('class="btn btn-gold" href="'.EventPages::YOUTUBE_STREAMS_URL.'" target="_blank" rel="noopener" data-test="etkinlik-katil"')
+        ->toContain('Katıl</a>')
+        ->not->toContain('data-test="etkinlik-izle"');
 
     $list = eventHtml((string) $this->get('/etkinlikler')->getContent());
 
@@ -222,5 +238,6 @@ test('açık etkinlik detay sayfasında başka eylem bağlantısı olmasa bile P
         ->assertSee('data-test="etkinlik-eylemler"', false)
         ->assertSee('data-test="etkinlik-paylas"', false)
         ->assertSee('data-share-title="Yüz Yüze Buluşma"', false)
-        ->assertSee('Paylaş');
+        ->assertSee('Paylaş')
+        ->assertDontSee('data-test="etkinlik-katil"', false);
 })->group('TG-APP-24', 'TG-TST-10');

@@ -113,7 +113,7 @@ class EventSettingsPage extends Page
                             ->label('Bilgilendirme kartı')
                             ->rows(3)
                             ->maxLength(600)
-                            ->helperText('Listenin altındaki kart (Instagram ve WhatsApp düğmeleriyle).'),
+                            ->helperText('Tevhidhâne sayfasının altındaki bilgilendirme kartı (Instagram ve WhatsApp düğmeleriyle).'),
                     ]),
                 Section::make('Yeni etkinliklerin varsayılanları ve e-posta hatırlatma')
                     ->columns(2)

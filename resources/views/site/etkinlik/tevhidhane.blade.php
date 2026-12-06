@@ -5,11 +5,13 @@
       - unverified: etkinlik listesi gizli; doğrulama hatırlatması + yeniden gönderme.
       - verified: yaklaşan Tevhidhâne etkinlikleri ve üyenin canlı başvuru durumu.
     Değişkenler: $meta, $gate ('guest'|'unverified'|'verified'), $member (?Member),
-                 $events (list<EventPublicView>), $registrations (array<int, EventRegistration>), $emptyMessage.
+                 $events (list<EventPublicView>), $registrations (array<int, EventRegistration>), $emptyMessage,
+                 $infoText, $channels (list<ContactChannel>).
 --}}
 @php
     use App\Domain\Events\RegistrationClosure;
     use App\Domain\Events\RegistrationStatus;
+    use App\Domain\Site\ContactChannelType;
     use App\Domain\Site\SiteIcon;
     use App\Http\Controllers\Site\TevhidhaneRegistrationController;
     use App\Support\Events\EventPages;
@@ -168,6 +170,19 @@
                     </div>
                 @endif
             @endif
+            <div class="card center mt-sm" data-test="etkinlik-bilgi-karti">
+                <div class="card-ico centered">@include('site.partials.icon', ['icon' => SiteIcon::Calendar])</div>
+                <p>{{ $infoText }}</p>
+                @if ($channels !== [])
+                    <div class="listen listen-center">
+                        @foreach ($channels as $channel)
+                            <a class="btn{{ $channel->type === ContactChannelType::Instagram ? ' btn-gold' : '' }}"
+                                href="{{ $channel->href() }}"
+                                @if ($channel->isExternal()) target="_blank" rel="noopener" @endif>@include('site.partials.icon', ['icon' => $channel->type->icon()]){{ $channel->type->getLabel() }}</a>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
         </div>
     </section>
 @endsection

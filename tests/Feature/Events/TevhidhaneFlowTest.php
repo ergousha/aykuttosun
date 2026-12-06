@@ -168,6 +168,7 @@ test('doğrulanmış üye Tevhidhâne listesinde tüm canlı durumları görür,
         ->toContain('Onaylandı')
         ->toContain('Reddedildi')
         ->toContain('İptal')
+        ->toContain('data-test="etkinlik-bilgi-karti"')
         ->not->toContain(EventFactory::ZOOM_URL)
         ->not->toContain(EventFactory::ZOOM_PASSCODE)
         ->not->toContain(EventFactory::ZOOM_MEETING_ID);

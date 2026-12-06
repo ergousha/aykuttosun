@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Site;
 
+use App\Domain\Content\ContentOrder;
 use App\Domain\Poetry\PoemCategory;
 use App\Http\Controllers\Controller;
 use App\Models\Poem;
@@ -25,6 +26,7 @@ final class PoemController extends Controller
         return view('site.siir.index', [
             'category' => $resolved,
             'poems' => Poem::forListing($resolved)->get(),
+            'manualOrder' => ContentOrder::isManual(Poem::ORDER_SETTING_KEY, Poem::DEFAULT_ORDER),
         ]);
     }
 
@@ -34,10 +36,12 @@ final class PoemController extends Controller
 
         abort_unless($poem instanceof Poem, 404);
 
+        $neighbours = $poem->visibleNeighbours();
+
         return view('site.siir.show', [
             'poem' => $poem,
-            'previous' => $poem->previousVisible(),
-            'next' => $poem->nextVisible(),
+            'previous' => $neighbours->previous,
+            'next' => $neighbours->next,
             'preview' => false,
         ]);
     }

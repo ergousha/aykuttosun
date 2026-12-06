@@ -40,12 +40,22 @@
             <div class="search-row">
                 <input class="search" id="sozSearch" type="search" placeholder="Sözlerde ara… (ör. aşk, dert, gönül)"
                     aria-label="Sözlerde ara" autocomplete="off" data-soz-ara data-test="soz-arama">
+                @include('site.partials.siralama-secici', [
+                    'id' => 'sozSort',
+                    'storageKey' => 'td-sira-sozler',
+                    'manualOrder' => $manualOrder ?? false,
+                    'testPrefix' => 'soz',
+                    'inline' => true,
+                ])
                 <button type="button" class="btn" id="sozRandom" data-soz-rastgele
                     data-test="rastgele-soz">@include('site.partials.icon', ['icon' => SiteIcon::Shuffle])Rastgele</button>
             </div>
-            <div class="soz-grid" id="sozGrid">
+            <div class="soz-grid" id="sozGrid" data-sira-liste>
                 @foreach ($sayings as $saying)
-                    @include('site.sozler.partials.soz-karti', ['saying' => $saying])
+                    @include('site.sozler.partials.soz-karti', [
+                        'saying' => $saying,
+                        'sortIndex' => $loop->index,
+                    ])
                 @endforeach
             </div>
             <p class="muted center" id="sozEmpty" data-soz-bos data-test="soz-sonuc-yok"

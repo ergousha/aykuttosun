@@ -66,3 +66,17 @@
     width: 20px;
     height: 20px;
 }
+
+/* Arama ve sıralama satırı hizalaması */
+[data-sozler] .search-row {
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+[data-sozler] .search-row .search {
+    margin-bottom: 0;
+}
+
+.sira-secici-satir {
+    flex-shrink: 0;
+}

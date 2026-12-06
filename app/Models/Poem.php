@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Domain\Content\ContentOrder;
 use App\Domain\Poetry\PoemCategory;
 use App\Domain\Poetry\PoemExcerpt;
 use App\Domain\Poetry\PoemParser;
 use App\Domain\Poetry\PoemRenderer;
 use App\Domain\Poetry\PoemText;
+use App\Domain\Settings\Settings;
+use App\Domain\Writings\Neighbours;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasMedia;
 use App\Models\Concerns\HasPublication;
@@ -64,6 +67,10 @@ class Poem extends Model implements ShowcaseContent
     use SoftDeletes;
     use TracksAuthors;
 
+    public const string ORDER_SETTING_KEY = 'poems.order';
+
+    public const ContentOrder DEFAULT_ORDER = ContentOrder::Date;
+
     #[\Override]
     protected $attributes = [
         'category' => PoemCategory::Siir->value,
@@ -86,6 +93,40 @@ class Poem extends Model implements ShowcaseContent
                 $poem->sort_order = (is_numeric($max) ? (int) $max : 0) + 1;
             }
         });
+    }
+
+    public static function defaultOrder(): ContentOrder
+    {
+        return self::DEFAULT_ORDER;
+    }
+
+    public static function listOrder(): ContentOrder
+    {
+        return ContentOrder::fromSetting(self::ORDER_SETTING_KEY, self::defaultOrder());
+    }
+
+    public static function setListOrder(ContentOrder $order): void
+    {
+        app(Settings::class)->set(self::ORDER_SETTING_KEY, $order->value);
+    }
+
+    public static function orderSettingKey(): string
+    {
+        return self::ORDER_SETTING_KEY;
+    }
+
+    public function sortDateKey(): int
+    {
+        $date = $this->written_at?->format('Ymd')
+            ?? $this->published_at?->format('Ymd')
+            ?? $this->created_at?->format('Ymd');
+
+        return $date !== null ? (int) $date : 0;
+    }
+
+    public function sortTimestamp(): int
+    {
+        return $this->published_at?->getTimestamp() ?? 0;
     }
 
     public function searchableText(): string
@@ -157,16 +198,36 @@ class Poem extends Model implements ShowcaseContent
     }
 
     /**
+     * Aynı kategoride listedeki önceki ve sonraki görünür şiir.
+     * Hem önceki hem sonraki bağlantıyı kullanan ekranlar (PoemController, PoemPreviewController)
+     * tek hafif sorguyla (id, slug, title) komşuları almak için bu metodu bir kez çağırır.
+     *
+     * @return Neighbours<self>
+     */
+    public function visibleNeighbours(?ContentOrder $order = null): Neighbours
+    {
+        $items = self::query()
+            ->visible()
+            ->inCategory($this->category)
+            ->select(['id', 'slug', 'title'])
+            ->siteOrdered($order)
+            ->get()
+            ->all();
+
+        return Neighbours::find(array_values($items), fn (self $item): bool => $item->id === $this->id);
+    }
+
+    /**
      * Listede (görünür şiirler, sırayla) bir önceki şiir.
      */
     public function previousVisible(): ?self
     {
-        return $this->neighbourQuery('<')->orderByDesc('sort_order')->orderByDesc('id')->first();
+        return $this->visibleNeighbours()->previous;
     }
 
     public function nextVisible(): ?self
     {
-        return $this->neighbourQuery('>')->orderBy('sort_order')->orderBy('id')->first();
+        return $this->visibleNeighbours()->next;
     }
 
     /**
@@ -179,7 +240,27 @@ class Poem extends Model implements ShowcaseContent
     }
 
     /**
-     * Ziyaretçi listesi: görünür şiirler, panel sırasıyla; ses göstergesi için medya önceden yüklenir (N+1 yok).
+     * Liste sırası (ContentOrder; verilmezse ayarlanan varsayılan).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function siteOrdered(Builder $query, ?ContentOrder $order = null): void
+    {
+        if (($order ?? self::listOrder()) === ContentOrder::Manual) {
+            $query->orderBy($this->qualifyColumn('sort_order'))->orderBy($this->qualifyColumn('id'));
+
+            return;
+        }
+
+        $query->orderByRaw('COALESCE(DATE(poems.written_at), DATE(poems.published_at), DATE(poems.created_at)) DESC')
+            ->orderByDesc($this->qualifyColumn('published_at'))
+            ->orderByDesc($this->qualifyColumn('sort_order'))
+            ->orderByDesc($this->qualifyColumn('id'));
+    }
+
+    /**
+     * Ziyaretçi listesi: görünür şiirler, aktif site sırasıyla; ses göstergesi için medya önceden yüklenir (N+1 yok).
      * Kategori verilirse yalnızca o bölümün kayıtları döner.
      *
      * @param  Builder<self>  $query
@@ -187,7 +268,7 @@ class Poem extends Model implements ShowcaseContent
     #[Scope]
     protected function forListing(Builder $query, ?PoemCategory $category = null): void
     {
-        $query->visible()->ordered()->with('media.variants');
+        $query->visible()->siteOrdered()->with('media.variants');
 
         if ($category instanceof PoemCategory) {
             $query->where($this->qualifyColumn('category'), $category->value);
@@ -204,7 +285,7 @@ class Poem extends Model implements ShowcaseContent
     {
         $query->visible()
             ->whereIn($this->qualifyColumn('category'), array_map(static fn (PoemCategory $category): string => $category->value, PoemCategory::divanCases()))
-            ->ordered()
+            ->siteOrdered()
             ->with('media.variants');
     }
 
@@ -247,20 +328,6 @@ class Poem extends Model implements ShowcaseContent
             'written_at' => 'immutable_date',
             'sort_order' => 'integer',
         ];
-    }
-
-    /**
-     * @return Builder<self>
-     */
-    private function neighbourQuery(string $direction): Builder
-    {
-        $order = $this->qualifyColumn('sort_order');
-
-        return self::query()
-            ->visible()
-            ->where($this->qualifyColumn('category'), $this->category->value)
-            ->where(fn (Builder $query): Builder => $query->where($order, $direction, $this->sort_order)
-                ->orWhere(fn (Builder $same): Builder => $same->where($order, $this->sort_order)->where($this->qualifyColumn('id'), $direction, $this->id)));
     }
 
     // Ana sayfa vitrini kartı (C1 K-C1-06, entegrasyon K-CE-03).

@@ -20,10 +20,12 @@ final class PoemPreviewController extends Controller
 
         abort_unless($poem instanceof Poem, 404);
 
+        $neighbours = $poem->visibleNeighbours();
+
         return view('site.siir.show', [
             'poem' => $poem,
-            'previous' => $poem->previousVisible(),
-            'next' => $poem->nextVisible(),
+            'previous' => $neighbours->previous,
+            'next' => $neighbours->next,
             'preview' => true,
         ]);
     }

@@ -35,4 +35,12 @@ enum WritingOrder: string implements HasDescription, HasLabel
             self::Manual => 'Listedeki "Sırala" düğmesiyle sürükleyip bıraktığınız sıra. Henüz sıralanmamış yeni yazılar en üstte görünür.',
         };
     }
+
+    public function shortLabel(): string
+    {
+        return match ($this) {
+            self::Date => 'tarih',
+            self::Manual => 'elle',
+        };
+    }
 }

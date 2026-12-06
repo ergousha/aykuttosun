@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Content\ContentOrder;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
 use App\Domain\Publishing\ContentStatus;
@@ -15,9 +16,9 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Support\DailyWisdom\WisdomFactory;
 use Tests\Support\Media\CreatesMedia;
 
-test('sözler sayfası eski sitenin işaretlemesiyle yalnızca görünen sözleri elle sıralamasıyla listeler', function (): void {
-    $second = WisdomFactory::saying('İkinci sırada söz.', ['sort_order' => 2]);
-    $first = WisdomFactory::saying('Birinci sırada söz.', ['sort_order' => 1]);
+test('sözler sayfası varsayılan olarak yeniden eskiye, elle sıra aktifse sort_order ile listeler ve sıralama seçicisi sunar', function (): void {
+    $older = WisdomFactory::saying('Eski söz.', ['sort_order' => 1, 'published_at' => Carbon::now()->subDays(2)]);
+    $newer = WisdomFactory::saying('Yeni söz.', ['sort_order' => 2, 'published_at' => Carbon::now()->subDay()]);
     WisdomFactory::saying('Taslak söz.', ['status' => ContentStatus::Draft, 'published_at' => null]);
     WisdomFactory::saying('Yarın yayımlanacak söz.', ['status' => ContentStatus::Scheduled, 'published_at' => Carbon::now()->addDay()]);
     WisdomFactory::saying('Silinmiş söz.')->delete();
@@ -30,20 +31,35 @@ test('sözler sayfası eski sitenin işaretlemesiyle yalnızca görünen sözler
         ->toContain('<p>Aykut Tosun’dan hikmetli sözler</p>')
         ->toContain('<input class="search" id="sozSearch" type="search" placeholder="Sözlerde ara… (ör. aşk, dert, gönül)"')
         ->toContain('data-test="rastgele-soz"')
-        ->toContain('<div class="soz-grid" id="sozGrid">')
-        ->toContain('data-copy-text="Birinci sırada söz." data-copy-signed')
-        ->toContain('data-share-quote="Birinci sırada söz."')
-        ->toContain('data-soz-begen="'.$first->id.'"')
-        ->toContain('data-begen-url="/i/begen/soz/'.$first->id.'"')
+        ->toContain('data-test="soz-siralama"')
+        ->toContain('<option value="yeni" selected>Yeniden eskiye</option>')
+        ->toContain('<option value="eski">Eskiden yeniye</option>')
+        ->not->toContain('<option value="varsayilan"')
+        ->toContain('<div class="soz-grid" id="sozGrid" data-sira-liste>')
+        ->toContain('data-sira-oge data-sira-varsayilan="0"')
+        ->toContain('data-sira-id="'.$newer->id.'"')
+        ->toContain('data-copy-text="Yeni söz." data-copy-signed')
+        ->toContain('data-share-quote="Yeni söz."')
+        ->toContain('data-soz-begen="'.$newer->id.'"')
+        ->toContain('data-begen-url="/i/begen/soz/'.$newer->id.'"')
         ->toContain('data-test="soz-begen"')
-        ->toContain('"@type":"Quotation","text":"Birinci sırada söz."')
+        ->toContain('"@type":"Quotation","text":"Yeni söz."')
         ->toContain('2 hikmetli söz.')
         ->not->toContain('Taslak söz.')
         ->not->toContain('Yarın yayımlanacak söz.')
         ->not->toContain('Silinmiş söz.')
-        ->and(strpos($html, '<blockquote data-test="soz-metni">'.$first->text))->toBeLessThan(strpos($html, '<blockquote data-test="soz-metni">'.$second->text))
+        ->not->toMatch('/\son[a-z]+\s*=/i')
+        ->not->toMatch('/<[^>]+\sstyle\s*=/i')
+        ->and(strpos($html, '<blockquote data-test="soz-metni">'.$newer->text))->toBeLessThan(strpos($html, '<blockquote data-test="soz-metni">'.$older->text))
         ->and(substr_count($html, 'data-test="soz-karti"'))->toBe(2);
-})->group('TG-APP-22');
+
+    Saying::setListOrder(ContentOrder::Manual);
+    $manualHtml = (string) $this->get('/sozler')->assertOk()->getContent();
+
+    expect($manualHtml)
+        ->toContain('<option value="varsayilan" selected>Varsayılan sıra</option>')
+        ->and(strpos($manualHtml, '<blockquote data-test="soz-metni">'.$older->text))->toBeLessThan(strpos($manualHtml, '<blockquote data-test="soz-metni">'.$newer->text));
+})->group('TG-APP-22', 'TG-SEC-08');
 
 test('sözler sayfası ses dosyalarıyla birlikte sabit sayıda sorguyla çizilir (N+1 yok)', function (): void {
     Storage::fake('media', ['url' => '/media']);

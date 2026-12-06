@@ -176,8 +176,14 @@ class PoemResource extends ContentResource
                     ->falseIcon(Heroicon::OutlinedMinus)
                     ->falseColor('gray'),
                 ContentTable::statusColumn(),
+                TextColumn::make('written_at')
+                    ->label('Yazılış tarihi')
+                    ->date('d.m.Y')
+                    ->placeholder('—')
+                    ->sortable(),
                 ContentTable::publishedAtColumn(),
             ])
+            ->defaultSort(static fn (Builder $query): Builder => $query->scopes(['siteOrdered']))
             ->filters([
                 ...ContentTable::filters(),
                 SelectFilter::make('category')

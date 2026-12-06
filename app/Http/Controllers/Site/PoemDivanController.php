@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Site;
 
+use App\Domain\Content\ContentOrder;
 use App\Domain\Poetry\PoemCategory;
 use App\Http\Controllers\Controller;
 use App\Models\Poem;
@@ -21,6 +22,7 @@ final class PoemDivanController extends Controller
         return view('site.siir.divan', [
             'nutuklar' => $entries->filter(static fn (Poem $poem): bool => $poem->category === PoemCategory::Nutuk)->values(),
             'hikmetler' => $entries->filter(static fn (Poem $poem): bool => $poem->category === PoemCategory::Hikmet)->values(),
+            'manualOrder' => ContentOrder::isManual(Poem::ORDER_SETTING_KEY),
         ]);
     }
 }

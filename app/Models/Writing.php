@@ -206,6 +206,19 @@ abstract class Writing extends Model implements DraftableFromPdf, ShowcaseConten
         return implode("\n", [$this->title, (string) $this->subtitle, (string) $this->excerpt, BlockText::plain($this->body)]);
     }
 
+    public function sortDateKey(): int
+    {
+        $date = $this->signed_at?->format('Ymd')
+            ?? $this->published_at?->utc()->format('Ymd');
+
+        return $date !== null ? (int) $date : 0;
+    }
+
+    public function sortTimestamp(): int
+    {
+        return $this->published_at?->getTimestamp() ?? 0;
+    }
+
     /**
      * Liste sırası (WritingOrder; verilmezse tür ayarı).
      *

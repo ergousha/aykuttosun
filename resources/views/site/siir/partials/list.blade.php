@@ -11,10 +11,13 @@
 @if ($poems->isEmpty())
     <p class="muted" data-test="{{ $emptyTest }}">{{ $emptyText }}</p>
 @else
-    <div class="list" data-test="{{ $listTest }}">
+    <div class="list" data-test="{{ $listTest }}" data-sira-liste data-sira-numarali>
         @foreach ($poems as $poem)
-            <a class="row" href="{{ $poem->path() }}" data-test="siir-satiri"><span
-                    class="num">{{ $loop->iteration }}</span><span class="t"><b>{{ $poem->title }}</b><span>
+            <a class="row" href="{{ $poem->path() }}" data-test="siir-satiri" data-sira-oge
+                data-sira-varsayilan="{{ $loop->index }}" data-sira-gun="{{ $poem->sortDateKey() }}"
+                data-sira-tarih="{{ $poem->sortTimestamp() }}" data-sira-sira="{{ $poem->sort_order }}"
+                data-sira-id="{{ $poem->id }}"><span class="num">{{ $loop->iteration }}</span><span
+                    class="t"><b>{{ $poem->title }}</b><span>
                         @if ($poem->written_at)
                             <time
                                 datetime="{{ $poem->written_at->format('Y-m-d') }}">{{ $poem->writtenAtLabel() }}</time>

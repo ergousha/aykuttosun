@@ -388,3 +388,18 @@ Then('kategori kartlarında {string} düğmeleri kartların altına hizalı gör
             }
         });
 });
+
+When('ziyaretçi makaleler listesinde sıralamayı {string} olarak değiştirirse', (secenek) => {
+    cy.dt('yazi-siralama').select(secenek);
+});
+
+Then('makaleler satır numaraları korunarak eskiden yeniye sıralanır', () => {
+    cy.dt('yazi-satiri').then(($satirlar) => {
+        const basliklar = [...$satirlar].map((s) =>
+            s.querySelector('[data-test="yazi-satiri-baslik"]').textContent.trim(),
+        );
+        const numaralar = [...$satirlar].map((s) => s.querySelector('.num').textContent.trim());
+        expect(basliklar).to.deep.equal(['Üçüncü Makale', 'İkinci Makale', 'Birinci Makale']);
+        expect(numaralar).to.deep.equal(['1', '2', '3']);
+    });
+});

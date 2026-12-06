@@ -52,12 +52,20 @@
             [PoemCategory::DIVAN_TITLE, null],
         ],
     ])
-    <section class="section">
+    <section class="section" data-siir data-sira-kapsayici>
         <div class="wrap narrow">
             @include('site.siir.partials.tabs', [
                 'activeMain' => 'divan',
                 'activeSub' => 'tumu',
             ])
+            @if ($nutuklar->isNotEmpty() || $hikmetler->isNotEmpty())
+                @include('site.partials.siralama-secici', [
+                    'id' => 'divanSort',
+                    'storageKey' => 'td-sira-divan',
+                    'manualOrder' => $manualOrder ?? false,
+                    'testPrefix' => 'siir',
+                ])
+            @endif
 
             <div class="siir-bolum" id="nutuklar" data-test="divan-nutuklar">
                 <div class="sec-head siir-bolum-baslik">

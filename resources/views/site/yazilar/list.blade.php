@@ -13,14 +13,22 @@
         'title' => $type->pluralLabel(),
         'crumbs' => [['Yazılar', '/yazilar'], [$type->pluralLabel(), null]],
     ])
-    <section class="section">
+    <section class="section" data-yazilar data-sira-kapsayici>
         <div class="wrap narrow">
             @if ($writings->isEmpty())
                 <p class="muted" data-test="yazi-listesi-bos">Henüz {{ mb_strtolower($type->label()) }} yayımlanmadı.</p>
             @else
-                <div class="list" data-test="yazi-listesi">
+                @include('site.partials.siralama-secici', [
+                    'id' => 'yaziSort',
+                    'storageKey' => 'td-sira-' . $type->value,
+                    'manualOrder' => $manualOrder ?? false,
+                    'testPrefix' => 'yazi',
+                ])
+                <div class="list" data-test="yazi-listesi" data-sira-liste data-sira-numarali>
                     @foreach ($writings as $writing)
-                        <a class="row" href="{{ $writing->path() }}" data-test="yazi-satiri">
+                        <a class="row" href="{{ $writing->path() }}" data-test="yazi-satiri" data-sira-oge
+                            data-sira-varsayilan="{{ $loop->index }}" data-sira-gun="{{ $writing->sortDateKey() }}"
+                            data-sira-tarih="{{ $writing->sortTimestamp() }}" data-sira-id="{{ $writing->id }}">
                             <span class="num">{{ $loop->iteration }}</span>
                             <span class="t">
                                 <b data-test="yazi-satiri-baslik">{{ $writing->title }}</b>

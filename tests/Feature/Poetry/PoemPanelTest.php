@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Audit\AuditAction;
+use App\Domain\Content\ContentOrder;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
 use App\Domain\Poetry\PoemCategory;
@@ -168,13 +169,14 @@ test('yayın durumu kuralları: geçmişe zamanlama alanın altında Türkçe ha
 })->group('TG-APP-02');
 
 test('tablo: elle sıralama denetim kaydı yazar ve önbelleği yeniler; durum ve ses sütunları', function (): void {
-    $first = panelPoem(['title' => 'Birinci']);
-    $second = panelPoem(['title' => 'İkinci']);
+    $first = panelPoem(['title' => 'Birinci', 'written_at' => '2026-01-01']);
+    $second = panelPoem(['title' => 'İkinci', 'written_at' => '2026-06-01']);
     $second->syncMedia(MediaRole::Audio, CreatesMedia::make(MediaType::Audio));
     $version = app(PageCache::class)->version();
 
     Livewire::test(ListPoems::class)
-        ->assertCanSeeTableRecords([$first, $second], inOrder: true)
+        ->assertCanSeeTableRecords([$second, $first], inOrder: true)
+        ->assertTableColumnVisible('written_at')
         ->assertTableColumnStateSet('has_audio', true, $second)
         ->assertTableColumnStateSet('has_audio', false, $first)
         ->assertTableColumnStateSet('status', ContentStatus::Draft, $first)
@@ -185,6 +187,30 @@ test('tablo: elle sıralama denetim kaydı yazar ve önbelleği yeniler; durum v
     expect($second->refresh()->sort_order)->toBeLessThan($first->refresh()->sort_order)
         ->and($log->summary)->toBe(['reorder' => [$second->id, $first->id]])
         ->and(app(PageCache::class)->version())->toBeGreaterThan($version);
+})->group('TG-SEC-06', 'TG-APP-24');
+
+test('panelde Şiirler listesi "Sitede sıralama" ayarı denetim kaydı yazar, önbellek yeniler ve tablo sırasını değiştirir', function (): void {
+    $old = panelPoem(['title' => 'Eski Şiir', 'written_at' => '2025-01-01', 'sort_order' => 1]);
+    $new = panelPoem(['title' => 'Yeni Şiir', 'written_at' => '2026-06-01', 'sort_order' => 2]);
+    $version = app(PageCache::class)->version();
+
+    Livewire::test(ListPoems::class)
+        ->assertCanSeeTableRecords([$new, $old], inOrder: true)
+        ->assertActionVisible('listOrder')
+        ->mountAction('listOrder')
+        ->assertSchemaStateSet(['order' => ContentOrder::Date])
+        ->fillForm(['order' => ContentOrder::Manual->value])
+        ->callMountedAction()
+        ->assertHasNoActionErrors()
+        ->assertNotified('Sıralama kaydedildi');
+
+    expect(Poem::listOrder())->toBe(ContentOrder::Manual)
+        ->and(settings(Poem::orderSettingKey()))->toBe('manual')
+        ->and(AuditLog::query()->latest('id')->value('summary'))->toBe(['settings' => [Poem::orderSettingKey()]])
+        ->and(app(PageCache::class)->version())->toBeGreaterThan($version);
+
+    Livewire::test(ListPoems::class)
+        ->assertCanSeeTableRecords([$old, $new], inOrder: true);
 })->group('TG-SEC-06', 'TG-APP-24');
 
 test('çöp kutusu: Editör geri yükler, kalıcı silme yalnızca Admin', function (): void {

@@ -89,11 +89,11 @@ test('liste eski sitenin satırlarını çizer: numara, başlık, tarih · kısa
         'href="/yazilar" data-test="breadcrumb-link">Yazılar</a>',
         'Makaleler',
         '<h1>Makaleler</h1>',
-        '<a class="row" href="/makale/kalplerin-anahtari-sukur" data-test="yazi-satiri">',
+        '<a class="row" href="/makale/kalplerin-anahtari-sukur" data-test="yazi-satiri"',
         '<span class="num">1</span>',
         'datetime="2026-08-25">25 Ağustos 2026</time>',
         'İnsan, sahip olmadıklarını düşündükçe fakirleşir; sahip olduklarını fark ettikçe…',
-        '<a class="row" href="/makale/kalbin-en-buyuk-hastaligi-gaflet" data-test="yazi-satiri">',
+        '<a class="row" href="/makale/kalbin-en-buyuk-hastaligi-gaflet" data-test="yazi-satiri"',
         '<span class="num">2</span>',
         '22 Temmuz 2026',
     ], escape: false)
@@ -127,12 +127,23 @@ test('liste ve okuma sayfası türün sırasını izler; elle sıra ayarı sitey
     $older = publishedWriting(['title' => 'Eski', 'signed_at' => '2026-01-01', 'sort_order' => 1]);
     $newer = publishedWriting(['title' => 'Yeni', 'signed_at' => '2026-06-01', 'sort_order' => 2]);
 
-    $this->get('/makaleler')->assertSeeInOrder(['>Yeni<', '>Eski<'], escape: false);
+    $this->get('/makaleler')
+        ->assertSee('data-test="yazi-siralama"', escape: false)
+        ->assertSee('<option value="yeni" selected>Yeniden eskiye</option>', escape: false)
+        ->assertDontSee('<option value="varsayilan"', escape: false)
+        ->assertSeeInOrder(['>Yeni<', '>Eski<'], escape: false);
     $this->get($newer->path())->assertSee('href="/makale/eski"', escape: false)->assertSee('Sonraki →');
 
     Article::setListOrder(WritingOrder::Manual);
 
-    $this->get('/makaleler')->assertSeeInOrder(['>Eski<', '>Yeni<'], escape: false);
+    $this->get('/makaleler')
+        ->assertSee('<option value="varsayilan" selected>Varsayılan sıra</option>', escape: false)
+        ->assertSeeInOrder(['>Eski<', '>Yeni<'], escape: false);
+
+    publishedWriting(['title' => 'Deneme Bir', 'signed_at' => null], Essay::class);
+    $this->get('/denemeler')
+        ->assertSee('data-test="yazi-siralama"', escape: false)
+        ->assertSee('<option value="varsayilan" selected>Varsayılan sıra</option>', escape: false);
     $this->get($older->path())
         ->assertSeeInOrder(['<a class="next" href="/makale/yeni" data-test="yazi-sonraki">', '<small>Sonraki →</small>', '<b>Yeni</b>'], escape: false)
         ->assertDontSee('data-test="yazi-onceki"', escape: false);

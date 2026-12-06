@@ -8,7 +8,7 @@ use App\Models\Saying;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Ziyaretçiye görünen sözler, paneldeki elle sıralamayla (sort_order). Ses dosyaları önceden yüklenir (N+1 yok).
+ * Ziyaretçiye görünen sözler, varsayılan site sıralamasıyla (ContentOrder). Ses dosyaları önceden yüklenir (N+1 yok).
  */
 final class SayingList
 {
@@ -17,6 +17,6 @@ final class SayingList
      */
     public function published(): Collection
     {
-        return Saying::query()->visible()->with('media.variants')->orderBy('sort_order')->orderBy('id')->get();
+        return Saying::query()->visible()->with('media.variants')->siteOrdered()->get();
     }
 }

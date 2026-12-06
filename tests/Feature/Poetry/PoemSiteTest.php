@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Content\ContentOrder;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaStatus;
 use App\Domain\Media\MediaType;
@@ -84,9 +85,9 @@ test('yazılış tarihi sayfa başlığında ve listede Türkçe tarih olarak g�
         ->and(poemHtml('/siirler'))->toMatch('/<time\s+datetime="2026-11-16">16 Kasım 2026<\/time>/');
 })->group('TG-APP-10');
 
-test('liste: görünür şiirler panel sırasıyla numaralı; taslak, arşiv, zamanı gelmemiş ve silinen yoktur', function (): void {
-    $second = sitePoem(['title' => 'İkinci Şiir', 'sort_order' => 2]);
-    $first = sitePoem(['title' => 'Birinci Şiir', 'sort_order' => 1]);
+test('liste: görünür şiirler varsayılan yeniden eskiye (ve elle sıra seçiliyse panel sırasıyla) numaralıdır; taslak, arşiv, zamanı gelmemiş ve silinen yoktur', function (): void {
+    $older = sitePoem(['title' => 'Birinci Şiir', 'sort_order' => 1, 'published_at' => Carbon::now()->subDays(3)]);
+    $newer = sitePoem(['title' => 'İkinci Şiir', 'sort_order' => 2, 'published_at' => Carbon::now()->subDay()]);
     sitePoem(['title' => 'Taslak Şiir', 'status' => ContentStatus::Draft, 'published_at' => null]);
     sitePoem(['title' => 'Arşiv Şiir', 'status' => ContentStatus::Archived]);
     sitePoem(['title' => 'Yarınki Şiir', 'status' => ContentStatus::Scheduled, 'published_at' => Carbon::now()->addDay()]);
@@ -96,11 +97,15 @@ test('liste: görünür şiirler panel sırasıyla numaralı; taslak, arşiv, za
 
     expect($html)
         ->toContain('<title>Şiirler | Aykut Tosun</title>')
-        ->toContain('content="Aykut Tosun’un aşk, hâl ve hakikat üzerine tasavvufî şiirleri. Birinci Şiir, İkinci Şiir…"')
+        ->toContain('content="Aykut Tosun’un aşk, hâl ve hakikat üzerine tasavvufî şiirleri. İkinci Şiir, Birinci Şiir…"')
         ->toContain('"@type":"CollectionPage"')
         ->toContain('<a href="/" data-test="breadcrumb-link">Ana Sayfa</a>')
-        ->toMatch('/<a class="row" href="\/siir\/'.$first->slug.'" data-test="siir-satiri"><span\s+class="num">1<\/span>/')
-        ->toMatch('/<a class="row" href="\/siir\/'.$second->slug.'" data-test="siir-satiri"><span\s+class="num">2<\/span>/')
+        ->toContain('data-test="siir-siralama"')
+        ->toContain('<option value="yeni" selected>Yeniden eskiye</option>')
+        ->toContain('<option value="eski">Eskiden yeniye</option>')
+        ->not->toContain('<option value="varsayilan"')
+        ->toMatch('/<a class="row" href="\/siir\/'.$newer->slug.'" data-test="siir-satiri"[^>]*><span\s+class="num">1<\/span>/')
+        ->toMatch('/<a class="row" href="\/siir\/'.$older->slug.'" data-test="siir-satiri"[^>]*><span\s+class="num">2<\/span>/')
         ->toContain('Ey tâlibim, edeb sana yol olsun, İkrârın dilinde değil, hâl olsun, Bir bakışın kırık…')
         ->not->toContain('Taslak Şiir')
         ->not->toContain('Arşiv Şiir')
@@ -108,8 +113,15 @@ test('liste: görünür şiirler panel sırasıyla numaralı; taslak, arşiv, za
         ->not->toContain('Silinen Şiir')
         ->not->toContain('style=');
 
-    expect(strpos($html, 'Birinci Şiir'))->toBeLessThan(strpos($html, 'İkinci Şiir'))
+    expect(strpos($html, 'İkinci Şiir'))->toBeLessThan(strpos($html, 'Birinci Şiir'))
         ->and(Poem::visible()->count())->toBe(2);
+
+    Poem::setListOrder(ContentOrder::Manual);
+    $manualHtml = poemHtml('/siirler');
+
+    expect($manualHtml)
+        ->toContain('<option value="varsayilan" selected>Varsayılan sıra</option>')
+        ->and(strpos($manualHtml, 'Birinci Şiir'))->toBeLessThan(strpos($manualHtml, 'İkinci Şiir'));
 })->group('TG-APP-02');
 
 test('şiir yokken liste boş durum metni gösterir', function (): void {
@@ -151,11 +163,25 @@ test('eski adresler: sondaki eğik çizgi 301 ile eğik çizgisize gider', funct
     $this->get('/siir/mirac')->assertOk()->assertSee($poem->title);
 })->group('TG-APP-24');
 
-test('önceki/sonraki yalnızca görünür şiirler arasında, liste sırasıyla', function (): void {
-    $a = sitePoem(['title' => 'Bir', 'sort_order' => 1]);
+test('önceki/sonraki yalnızca görünür şiirler arasında, aktif liste sırasıyla', function (): void {
+    $a = sitePoem(['title' => 'Bir', 'sort_order' => 1, 'published_at' => Carbon::now()->subDays(3)]);
     sitePoem(['title' => 'Taslak', 'sort_order' => 2, 'status' => ContentStatus::Draft, 'published_at' => null]);
-    $c = sitePoem(['title' => 'Üç', 'sort_order' => 3]);
-    $d = sitePoem(['title' => 'Dört', 'sort_order' => 3]);
+    $c = sitePoem(['title' => 'Üç', 'sort_order' => 3, 'published_at' => Carbon::now()->subDays(2)]);
+    $d = sitePoem(['title' => 'Dört', 'sort_order' => 3, 'published_at' => Carbon::now()->subDay()]);
+
+    expect(poemHtml($d->path()))
+        ->not->toContain('data-test="siir-onceki"')
+        ->toMatch('#<a class="next" href="'.$c->path().'" data-test="siir-sonraki"><small>Sonraki\s+→</small><b>Üç</b></a>#u');
+
+    expect(poemHtml($c->path()))
+        ->toMatch('#<a href="'.$d->path().'" data-test="siir-onceki"><small>←\s+Önceki</small><b>Dört</b></a>#u')
+        ->toContain('href="'.$a->path().'" data-test="siir-sonraki"');
+
+    expect(poemHtml($a->path()))
+        ->toContain('href="'.$c->path().'" data-test="siir-onceki"')
+        ->not->toContain('data-test="siir-sonraki"');
+
+    Poem::setListOrder(ContentOrder::Manual);
 
     expect(poemHtml($a->path()))
         ->not->toContain('data-test="siir-onceki"')
@@ -357,19 +383,19 @@ test('Divân ve alt başlıkları boşken kendi boş durum metinlerini gösterir
 
 test('Nutuk ve Hikmet okuma sayfaları kategoriye özel başlık, ekmek kırıntısı, JSON-LD ve kategori içi önceki/sonraki verir', function (): void {
     $siir = sitePoem(['title' => 'Şiir Bir', 'category' => PoemCategory::Siir, 'sort_order' => 1]);
-    $nutuk1 = sitePoem(['title' => 'Nutuk Bir', 'category' => PoemCategory::Nutuk, 'sort_order' => 1]);
-    $nutuk2 = sitePoem(['title' => 'Nutuk İki', 'category' => PoemCategory::Nutuk, 'sort_order' => 2]);
+    $nutuk1 = sitePoem(['title' => 'Nutuk Bir', 'category' => PoemCategory::Nutuk, 'sort_order' => 1, 'published_at' => Carbon::now()->subDays(2)]);
+    $nutuk2 = sitePoem(['title' => 'Nutuk İki', 'category' => PoemCategory::Nutuk, 'sort_order' => 2, 'published_at' => Carbon::now()->subDay()]);
     $hikmet = sitePoem(['title' => 'Hikmet Bir', 'category' => PoemCategory::Hikmet, 'sort_order' => 1]);
 
-    $nutukHtml = poemHtml($nutuk1->path());
+    $nutukHtml = poemHtml($nutuk2->path());
     expect($nutukHtml)
-        ->toContain('<title>Nutuk Bir – Nutuk | Aykut Tosun</title>')
+        ->toContain('<title>Nutuk İki – Nutuk | Aykut Tosun</title>')
         ->toContain('<p>Nutuk · Aykut Tosun</p>')
-        ->toContain('"@type":"CreativeWork","genre":"Nutuk","name":"Nutuk Bir"')
+        ->toContain('"@type":"CreativeWork","genre":"Nutuk","name":"Nutuk İki"')
         ->toContain('href="/siirler" data-test="breadcrumb-link">Şiirler</a>')
         ->toContain('href="/siirler/divan" data-test="breadcrumb-link">Nutuklar ve Hikmetler Divânı</a>')
         ->toContain('href="/siirler/nutuklar" data-test="breadcrumb-link">Nutuklar</a>')
-        ->toContain('href="'.$nutuk2->path().'" data-test="siir-sonraki"')
+        ->toContain('href="'.$nutuk1->path().'" data-test="siir-sonraki"')
         ->not->toContain('data-test="siir-onceki"')
         ->not->toContain($siir->path())
         ->not->toContain($hikmet->path());

@@ -249,6 +249,7 @@ test('elle sıralama denetim kaydı yazar, önbelleği yeniler; sitede sıralama
         ->and(app(PageCache::class)->version())->toBeGreaterThan($version);
 
     $target = $class::listOrder() === WritingOrder::Manual ? WritingOrder::Date : WritingOrder::Manual;
+    $orderVersion = app(PageCache::class)->version();
 
     Livewire::test($list)
         ->assertActionVisible('listOrder')
@@ -259,7 +260,9 @@ test('elle sıralama denetim kaydı yazar, önbelleği yeniler; sitede sıralama
         ->assertHasNoActionErrors()
         ->assertNotified('Sıralama kaydedildi');
 
-    expect($class::listOrder())->toBe($target);
+    expect($class::listOrder())->toBe($target)
+        ->and(AuditLog::query()->latest('id')->value('summary'))->toBe(['settings' => [$class::orderSettingKey()]])
+        ->and(app(PageCache::class)->version())->toBeGreaterThan($orderVersion);
 })->with(['makale', 'deneme'])->group('TG-SEC-06', 'TG-APP-24');
 
 test('panel listesi sitedeki sırayla açılır', function (): void {

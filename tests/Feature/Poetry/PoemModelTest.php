@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Content\ContentOrder;
 use App\Domain\Content\ContentType;
 use App\Domain\Media\MediaRole;
 use App\Domain\Poetry\PoemCategory;
@@ -147,7 +148,7 @@ test('tohum: eski şiirler sırasıyla yayında, biri sesli, bir taslak; ikinci 
 
     expect(Poem::query()->count())->toBe(13)
         ->and(Poem::visible()->count())->toBe(12)
-        ->and(Poem::forListing()->pluck('slug')->first())->toBe('sadakat-andi')
+        ->and(Poem::query()->visible()->ordered()->pluck('slug')->first())->toBe('sadakat-andi')
         ->and($audio->hasMediaFor(MediaRole::Audio))->toBeTrue()
         ->and($audio->signature)->toBe("Aykut TOSUN\n16.11.2026")
         ->and($audio->published_at?->setTimezone('Europe/Istanbul')->format('Y-m-d H:i'))->toBe('2026-11-16 12:00')
@@ -185,8 +186,58 @@ test('varsayılan kategori Şiir dir; vitrin kartı etiketi kategoriye göre Şi
 
     expect($siir->category)->toBe(PoemCategory::Siir)
         ->and(Poem::forListing(PoemCategory::Siir)->pluck('id')->all())->toBe([$siir->id])
-        ->and(Poem::forDivanListing()->pluck('id')->all())->toBe([$nutuk->id, $hikmet->id])
+        ->and(Poem::forDivanListing()->pluck('id')->all())->toBe([$hikmet->id, $nutuk->id])
         ->and(ShowcaseCard::fromModel(ContentType::Siir, $siir)?->label())->toBe('Şiir')
         ->and(ShowcaseCard::fromModel(ContentType::Siir, $nutuk)?->label())->toBe('Nutuk')
         ->and(ShowcaseCard::fromModel(ContentType::Siir, $hikmet)?->label())->toBe('Hikmet');
+
+    Poem::setListOrder(ContentOrder::Manual);
+    expect(Poem::forDivanListing()->pluck('id')->all())->toBe([$nutuk->id, $hikmet->id]);
+})->group('TG-APP-10');
+
+test('siteOrdered ve visibleNeighbours aktif sıralama düzenini ve kategoriyi izler', function (): void {
+    $oldest = Poem::query()->create([
+        'title' => 'En Eski',
+        'body' => 'a',
+        'written_at' => '2025-01-01',
+        'sort_order' => 1,
+        'status' => ContentStatus::Published,
+        'published_at' => Carbon::parse('2026-01-01 10:00:00'),
+    ]);
+    $middle = Poem::query()->create([
+        'title' => 'Orta',
+        'body' => 'b',
+        'written_at' => null,
+        'sort_order' => 3,
+        'status' => ContentStatus::Published,
+        'published_at' => Carbon::parse('2026-03-01 10:00:00'),
+    ]);
+    $newest = Poem::query()->create([
+        'title' => 'En Yeni',
+        'body' => 'c',
+        'written_at' => '2026-06-01',
+        'sort_order' => 2,
+        'status' => ContentStatus::Published,
+        'published_at' => Carbon::parse('2026-02-01 10:00:00'),
+    ]);
+    Poem::query()->create([
+        'title' => 'Farklı Kategori',
+        'category' => PoemCategory::Nutuk,
+        'body' => 'd',
+        'written_at' => '2026-07-01',
+        'status' => ContentStatus::Published,
+        'published_at' => Carbon::parse('2026-07-01 10:00:00'),
+    ]);
+
+    expect(Poem::listOrder())->toBe(ContentOrder::Date)
+        ->and(Poem::forListing(PoemCategory::Siir)->pluck('id')->all())->toBe([$newest->id, $middle->id, $oldest->id])
+        ->and($middle->previousVisible()?->id)->toBe($newest->id)
+        ->and($middle->nextVisible()?->id)->toBe($oldest->id);
+
+    Poem::setListOrder(ContentOrder::Manual);
+
+    expect(Poem::listOrder())->toBe(ContentOrder::Manual)
+        ->and(Poem::forListing(PoemCategory::Siir)->pluck('id')->all())->toBe([$oldest->id, $newest->id, $middle->id])
+        ->and($newest->previousVisible()?->id)->toBe($oldest->id)
+        ->and($newest->nextVisible()?->id)->toBe($middle->id);
 })->group('TG-APP-10');

@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Domain\Content\ContentOrder;
 use App\Domain\Legacy\LegacyDataset;
 use App\Domain\Legacy\LegacyType;
 use App\Models\HomeFeaturedItem;
 use App\Models\LegacyImport;
+use App\Models\Saying;
 use Tests\Support\Legacy\LegacyFixture;
 use Tests\Support\Legacy\LegacyImports;
 use Tests\Support\Legacy\PageText;
@@ -60,12 +62,22 @@ test('örnek sayfalarda eski sitenin metni ile aktarılmış içeriğin metni bi
 
 test('sözler sayfası eski sitedeki sözleri aynı sırayla gösterir; günün sözü sona eklenir', function (): void {
     $legacy = PageText::texts((string) file_get_contents(LegacyFixture::root().'/tests/Support/Legacy/sayfalar/sozler.html'), "//figure[contains(concat(' ', normalize-space(@class), ' '), ' soz ')]/blockquote");
+    $daily = PageText::normalize((string) LegacyFixture::dataset()->dailySaying());
+
     $current = PageText::texts((string) $this->get('/sozler')->assertOk()->getContent(), "//figure[contains(concat(' ', normalize-space(@class), ' '), ' soz ')]/blockquote");
 
     expect($legacy)->toHaveCount(54)
-        ->and(array_slice($current, 0, 54))->toBe($legacy)
         ->and($current)->toHaveCount(55)
-        ->and($current[54])->toBe(PageText::normalize((string) LegacyFixture::dataset()->dailySaying()));
+        ->and($current[0])->toBe($daily)
+        ->and(array_slice($current, 1, 54))->toBe(array_reverse($legacy));
+
+    Saying::setListOrder(ContentOrder::Manual);
+
+    $manual = PageText::texts((string) $this->get('/sozler')->assertOk()->getContent(), "//figure[contains(concat(' ', normalize-space(@class), ' '), ' soz ')]/blockquote");
+
+    expect($manual)->toHaveCount(55)
+        ->and(array_slice($manual, 0, 54))->toBe($legacy)
+        ->and($manual[54])->toBe($daily);
 })->group('TG-DB-12', 'TG-APP-11');
 
 test('ana sayfa Okuma Köşesi eski ana sayfadaki gibi ilk makale, deneme ve şiiri gösterir (K-DD-05)', function (): void {

@@ -199,3 +199,20 @@ When('editör şiir metnini boş bırakıp kaydetmeye çalışırsa', () => {
     cy.dt('siir-metni-alani').type('   \n\n   ', { delay: 0 });
     cy.dt('siir-kaydet').filter(':visible').first().click();
 });
+
+When('ziyaretçi şiirler listesinde sıralamayı {string} olarak değiştirirse', (secenek) => {
+    cy.visit('/siirler');
+    cy.dt('siir-satiri').should('have.length', 2);
+    cy.dt('siir-siralama').select(secenek);
+});
+
+Then('şiirler satır numaraları korunarak eskiden yeniye sıralanır', () => {
+    cy.get('@siir').then((siir) => {
+        cy.dt('siir-satiri').then(($satirlar) => {
+            const basliklar = [...$satirlar].map((s) => s.querySelector('b').textContent.trim());
+            const numaralar = [...$satirlar].map((s) => s.querySelector('.num').textContent.trim());
+            expect(basliklar).to.deep.equal([siir.other_title, siir.title]);
+            expect(numaralar).to.deep.equal(['1', '2']);
+        });
+    });
+});

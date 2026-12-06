@@ -587,3 +587,26 @@ test('var olan veritabanında mobil yan menüdeki Kitaplar çapa bağlantıları
         ->toContain('href="/kitaplar#irfan-risaleleri"')
         ->toContain('href="/kitaplar#ilmi-ve-tasavvufi-eserler"');
 })->group('TG-APP-20', 'TG-DB-03', 'TG-TST-10');
+
+test('Türkçe ek harfler için ayrılmış küçük yazı tipi alt kümeleri vardır ve ana sayfa uygulama kartı simgesi tembel yüklenir', function (): void {
+    $fontsCss = (string) file_get_contents(resource_path('css/fonts.css'));
+
+    foreach ([
+        'cinzel-normal-tr.woff2',
+        'cormorant-garamond-italic-tr.woff2',
+        'cormorant-garamond-normal-tr.woff2',
+        'source-sans-3-normal-tr.woff2',
+    ] as $file) {
+        expect(is_file(resource_path('fonts/'.$file)))->toBeTrue($file)
+            ->and($fontsCss)->toContain("url('../fonts/{$file}')");
+    }
+
+    // Türkçe harfler (Ğğ, İ, Şş) ayrı tr alt kümesinde olduğundan genel latin-ext aralığı onları çekmez.
+    expect($fontsCss)
+        ->toContain('U+011E-011F, U+0130, U+015E-015F')
+        ->toContain('U+0100-011D, U+0120-012F, U+0132-015D, U+0160-02BA');
+
+    $html = siteHtml();
+
+    expect($html)->toMatch('/<div class="card app-card">\s*<img[^>]*loading="lazy"[^>]*decoding="async"/s');
+})->group('TG-APP-24', 'TG-TST-10');

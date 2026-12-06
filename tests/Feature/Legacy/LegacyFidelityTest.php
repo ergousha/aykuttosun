@@ -60,7 +60,7 @@ test('örnek sayfalarda eski sitenin metni ile aktarılmış içeriğin metni bi
     expect($differences)->toBe([]);
 })->group('TG-DB-12', 'TG-APP-07', 'TG-APP-10');
 
-test('sözler sayfası eski sitedeki sözleri aynı sırayla gösterir; günün sözü sona eklenir', function (): void {
+test('sözler sayfası varsayılan tarih sırasıyla yeniden eskiye, elle sırada eski site sırasıyla gösterir', function (): void {
     $legacy = PageText::texts((string) file_get_contents(LegacyFixture::root().'/tests/Support/Legacy/sayfalar/sozler.html'), "//figure[contains(concat(' ', normalize-space(@class), ' '), ' soz ')]/blockquote");
     $daily = PageText::normalize((string) LegacyFixture::dataset()->dailySaying());
 

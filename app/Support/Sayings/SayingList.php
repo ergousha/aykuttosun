@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Sayings;
 
+use App\Domain\Content\ContentOrder;
 use App\Models\Saying;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -18,5 +19,10 @@ final class SayingList
     public function published(): Collection
     {
         return Saying::query()->visible()->with('media.variants')->siteOrdered()->get();
+    }
+
+    public function isManualOrder(): bool
+    {
+        return Saying::listOrder() === ContentOrder::Manual;
     }
 }

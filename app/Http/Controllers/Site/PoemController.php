@@ -26,7 +26,7 @@ final class PoemController extends Controller
         return view('site.siir.index', [
             'category' => $resolved,
             'poems' => Poem::forListing($resolved)->get(),
-            'manualOrder' => ContentOrder::isManual(Poem::ORDER_SETTING_KEY),
+            'manualOrder' => ContentOrder::isManual(Poem::ORDER_SETTING_KEY, Poem::DEFAULT_ORDER),
         ]);
     }
 

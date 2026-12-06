@@ -13,7 +13,7 @@
         'title' => $type->pluralLabel(),
         'crumbs' => [['Yazılar', '/yazilar'], [$type->pluralLabel(), null]],
     ])
-    <section class="section" data-yazilar data-sira-kapsayici>
+    <section class="section" data-yazilar>
         <div class="wrap narrow">
             @if ($writings->isEmpty())
                 <p class="muted" data-test="yazi-listesi-bos">Henüz {{ mb_strtolower($type->label()) }} yayımlanmadı.</p>

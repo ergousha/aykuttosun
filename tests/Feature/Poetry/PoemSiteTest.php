@@ -443,3 +443,29 @@ test('Divân ve alt başlık sayfalarının sondaki eğik çizgileri 301 ile eğ
     expect($countQueries())->toBe($few)
         ->and($few)->toBeLessThanOrEqual(8);
 })->group('TG-APP-24');
+
+test('şiirler sunucu sırası istemci veri öznitelikleriyle (aynı gün, null written_at ve sort_order bağ-bozucu dahil) birebir örtüşür', function (): void {
+    sitePoem(['title' => 'Tarihsiz Sabah', 'written_at' => null, 'published_at' => '2026-05-10 08:00:00', 'sort_order' => 1]);
+    sitePoem(['title' => 'Yazılış Aynı Gün Öğle', 'written_at' => '2026-05-10', 'published_at' => '2026-05-10 12:00:00', 'sort_order' => 2]);
+    sitePoem(['title' => 'Aynı An Yüksek Sıra', 'written_at' => '2026-05-10', 'published_at' => '2026-05-10 12:00:00', 'sort_order' => 9]);
+    sitePoem(['title' => 'Yeni Gün', 'written_at' => '2026-05-11', 'published_at' => '2026-05-09 10:00:00', 'sort_order' => 1]);
+
+    $html = poemHtml('/siirler');
+    preg_match_all('/<a\b[^>]*data-sira-oge\b[^>]*>/i', $html, $matches);
+
+    $domMeta = array_map(static function (string $tag): array {
+        $attr = static fn (string $name): int => preg_match('/data-sira-'.$name.'="(\d+)"/', $tag, $m) ? (int) $m[1] : 0;
+
+        return ['gun' => $attr('gun'), 'tarih' => $attr('tarih'), 'sira' => $attr('sira'), 'id' => $attr('id')];
+    }, $matches[0]);
+
+    $domIds = array_column($domMeta, 'id');
+    $clientSorted = $domMeta;
+    usort($clientSorted, static fn (array $a, array $b): int => ($b['gun'] <=> $a['gun'])
+        ?: ($b['tarih'] <=> $a['tarih'])
+        ?: ($b['sira'] <=> $a['sira'])
+        ?: ($b['id'] <=> $a['id']));
+
+    expect($domIds)->toHaveCount(4)
+        ->and($domIds)->toBe(array_column($clientSorted, 'id'));
+})->group('TG-APP-10');

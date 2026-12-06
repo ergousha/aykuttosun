@@ -140,3 +140,29 @@ test('söz metni kaydedilirken temizlenir ve parmak izi normalleştirilmiş meti
         ->and($saying->signedText())->toBe("“Niyet kalbin\nkıblesidir.” — Aykut Tosun")
         ->and(Saying::query()->create(['text' => 'İkinci.'])->sort_order)->toBe(2);
 })->group('TG-APP-11');
+
+test('sözler sunucu sırası istemci veri öznitelikleriyle (eşit tarih bağ-bozucu dahil) birebir örtüşür', function (): void {
+    $sameDay = Carbon::parse('2026-10-01 12:00:00');
+    WisdomFactory::saying('Söz 1 (düşük sira)', ['published_at' => $sameDay, 'sort_order' => 1]);
+    WisdomFactory::saying('Söz 2 (yüksek sira)', ['published_at' => $sameDay, 'sort_order' => 5]);
+    WisdomFactory::saying('Söz 3 (aynı gün ve sıra, yeni id)', ['published_at' => $sameDay, 'sort_order' => 5]);
+    WisdomFactory::saying('Söz 4 (daha yeni tarih)', ['published_at' => Carbon::parse('2026-10-02 08:00:00'), 'sort_order' => 1]);
+
+    $html = (string) $this->get('/sozler')->assertOk()->getContent();
+    preg_match_all('/<figure\b[^>]*data-sira-oge\b[^>]*>/i', $html, $matches);
+
+    $domMeta = array_map(static function (string $tag): array {
+        $attr = static fn (string $name): int => preg_match('/data-sira-'.$name.'="(\d+)"/', $tag, $m) ? (int) $m[1] : 0;
+
+        return ['tarih' => $attr('tarih'), 'sira' => $attr('sira'), 'id' => $attr('id')];
+    }, $matches[0]);
+
+    $domIds = array_column($domMeta, 'id');
+    $clientSorted = $domMeta;
+    usort($clientSorted, static fn (array $a, array $b): int => ($b['tarih'] <=> $a['tarih'])
+        ?: ($b['sira'] <=> $a['sira'])
+        ?: ($b['id'] <=> $a['id']));
+
+    expect($domIds)->toHaveCount(4)
+        ->and($domIds)->toBe(array_column($clientSorted, 'id'));
+})->group('TG-APP-22');

@@ -1,6 +1,6 @@
 // Sözler sayfası ve panelde sözler (tests/senaryolar/sozler/*.feature). Veri adımları:
 // gunluk-hikmet/adimlar/hikmet-verisi.js ("sözler havuzunda … sözü de var", "… editör panele giriş yapmış").
-import { Then, When } from '@badeball/cypress-cucumber-preprocessor';
+import { Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
 
 function sozlerSayfasi(secenekler = {}) {
     cy.visit('/sozler', secenekler);
@@ -203,5 +203,35 @@ Then('sayfa yenilenince de sıralama tercihi korunur', () => {
             'Sabır, Allah’ın nizamı içinde yaşamaktır.',
             'Özlem vuslatın anahtarıdır.',
         ]);
+    });
+});
+
+Given('tarayıcıda eski veya geçersiz bir söz sıralama tercihi kayıtlı', () => {
+    cy.visit('/sozler', {
+        onBeforeLoad(win) {
+            win.localStorage.setItem('td-sira-sozler:yeni', 'varsayilan');
+        },
+    });
+});
+
+When('arama kutusuna {string} yazıp ardından rastgele söz isterse', (sorgu) => {
+    cy.dt('soz-arama').type(sorgu);
+    cy.dt('soz-karti').filter(':visible').should('have.length', 1);
+    cy.dt('rastgele-soz').click();
+});
+
+Then('tüm sözler eskiden yeniye sırada kalır ve bir söz vurgulanır', () => {
+    cy.dt('soz-karti').filter(':visible').should('have.length', 3);
+    cy.dt('soz-metni').then(($metinler) => {
+        const sirali = [...$metinler].map((oge) => oge.textContent.trim());
+        expect(sirali).to.deep.equal([
+            'İrfân, gönlün Hakk’a açılan penceresidir.',
+            'Sabır, Allah’ın nizamı içinde yaşamaktır.',
+            'Özlem vuslatın anahtarıdır.',
+        ]);
+    });
+    cy.dt('soz-karti').should(($kartlar) => {
+        const vurgulu = [...$kartlar].filter((kart) => kart.classList.contains('is-highlighted'));
+        expect(vurgulu).to.have.length(1);
     });
 });

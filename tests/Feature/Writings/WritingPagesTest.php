@@ -463,3 +463,28 @@ test('sayfalarda satır içi olay işleyicisi ve style özniteliği yok; betikle
             ->and(interactiveWithoutDataTest($html))->toBe([], $path);
     }
 })->group('TG-SEC-08', 'TG-TST-04');
+
+test('yazılar sunucu sırası istemci veri öznitelikleriyle (aynı gün, tarihsiz ve eşit an bağ-bozucu dahil) birebir örtüşür', function (): void {
+    publishedWriting(['title' => 'Tarihsiz Sabah', 'signed_at' => null, 'published_at' => '2026-05-10 08:00:00', 'sort_order' => 10]);
+    publishedWriting(['title' => 'İmzalı Öğle', 'signed_at' => '2026-05-10', 'published_at' => '2026-05-10 12:00:00', 'sort_order' => 1]);
+    publishedWriting(['title' => 'Aynı An Yeni ID', 'signed_at' => '2026-05-10', 'published_at' => '2026-05-10 12:00:00', 'sort_order' => 0]);
+    publishedWriting(['title' => 'Yeni Gün', 'signed_at' => '2026-05-11', 'published_at' => '2026-05-01 09:00:00', 'sort_order' => 1]);
+
+    $html = (string) $this->get('/makaleler')->assertOk()->getContent();
+    preg_match_all('/<a\b[^>]*data-sira-oge\b[^>]*>/i', $html, $matches);
+
+    $domMeta = array_map(static function (string $tag): array {
+        $attr = static fn (string $name): int => preg_match('/data-sira-'.$name.'="(\d+)"/', $tag, $m) ? (int) $m[1] : 0;
+
+        return ['gun' => $attr('gun'), 'tarih' => $attr('tarih'), 'id' => $attr('id')];
+    }, $matches[0]);
+
+    $domIds = array_column($domMeta, 'id');
+    $clientSorted = $domMeta;
+    usort($clientSorted, static fn (array $a, array $b): int => ($b['gun'] <=> $a['gun'])
+        ?: ($b['tarih'] <=> $a['tarih'])
+        ?: ($b['id'] <=> $a['id']));
+
+    expect($domIds)->toHaveCount(4)
+        ->and($domIds)->toBe(array_column($clientSorted, 'id'));
+})->group('TG-APP-08');

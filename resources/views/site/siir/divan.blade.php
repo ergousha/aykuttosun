@@ -52,7 +52,7 @@
             [PoemCategory::DIVAN_TITLE, null],
         ],
     ])
-    <section class="section" data-siir data-sira-kapsayici>
+    <section class="section" data-siir>
         <div class="wrap narrow">
             @include('site.siir.partials.tabs', [
                 'activeMain' => 'divan',

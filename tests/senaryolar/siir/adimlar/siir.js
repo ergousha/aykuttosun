@@ -216,3 +216,30 @@ Then('şiirler satır numaraları korunarak eskiden yeniye sıralanır', () => {
         });
     });
 });
+
+Given('yayında birden çok nutuk ve hikmet var', () => {
+    cy.tohumla('siir', { other: false, divan: true, divan_coklu: true });
+});
+
+When('ziyaretçi Divân sayfasında sıralamayı {string} olarak değiştirirse', (secenek) => {
+    cy.visit('/siirler/divan');
+    cy.dt('divan-nutuklar-listesi', 'siir-satiri').should('have.length', 2);
+    cy.dt('divan-hikmetler-listesi', 'siir-satiri').should('have.length', 2);
+    cy.dt('siir-siralama').select(secenek);
+});
+
+Then('hem Nutuklar hem Hikmetler satır numaraları korunarak eskiden yeniye sıralanır', () => {
+    cy.dt('divan-nutuklar-listesi', 'siir-satiri').then(($satirlar) => {
+        const basliklar = [...$satirlar].map((s) => s.querySelector('b').textContent.trim());
+        const numaralar = [...$satirlar].map((s) => s.querySelector('.num').textContent.trim());
+        expect(basliklar).to.deep.equal(['Edeb Nutku', 'İrfân Nutku']);
+        expect(numaralar).to.deep.equal(['1', '2']);
+    });
+
+    cy.dt('divan-hikmetler-listesi', 'siir-satiri').then(($satirlar) => {
+        const basliklar = [...$satirlar].map((s) => s.querySelector('b').textContent.trim());
+        const numaralar = [...$satirlar].map((s) => s.querySelector('.num').textContent.trim());
+        expect(basliklar).to.deep.equal(['Sır Hikmeti', 'Gönül Hikmeti']);
+        expect(numaralar).to.deep.equal(['1', '2']);
+    });
+});

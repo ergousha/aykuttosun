@@ -33,5 +33,7 @@ test('liste sırası seçeneklerinin Türkçe adı ve açıklaması vardır', fu
     expect(WritingOrder::Date->getLabel())->toBe('Tarihe göre (yeniden eskiye)')
         ->and(WritingOrder::Manual->getLabel())->toBe('Elle belirlenen sıra')
         ->and(WritingOrder::Date->getDescription())->toContain('Yayın/imza tarihi')
-        ->and(WritingOrder::Manual->getDescription())->toContain('sürükleyip');
+        ->and(WritingOrder::Manual->getDescription())->toContain('sürükleyip')
+        ->and(WritingOrder::Date->shortLabel())->toBe('tarih')
+        ->and(WritingOrder::Manual->shortLabel())->toBe('elle');
 });

@@ -70,7 +70,7 @@
         'subtitle' => $subtitle,
         'crumbs' => $pageCrumbs,
     ])
-    <section class="section" data-siir data-sira-kapsayici>
+    <section class="section" data-siir>
         <div class="wrap narrow">
             @include('site.siir.partials.tabs', [
                 'activeMain' => $isDivan ? 'divan' : 'siirler',

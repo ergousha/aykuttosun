@@ -69,6 +69,8 @@ class Poem extends Model implements ShowcaseContent
 
     public const string ORDER_SETTING_KEY = 'poems.order';
 
+    public const ContentOrder DEFAULT_ORDER = ContentOrder::Date;
+
     #[\Override]
     protected $attributes = [
         'category' => PoemCategory::Siir->value,
@@ -95,7 +97,7 @@ class Poem extends Model implements ShowcaseContent
 
     public static function defaultOrder(): ContentOrder
     {
-        return ContentOrder::Date;
+        return self::DEFAULT_ORDER;
     }
 
     public static function listOrder(): ContentOrder
@@ -116,8 +118,8 @@ class Poem extends Model implements ShowcaseContent
     public function sortDateKey(): int
     {
         $date = $this->written_at?->format('Ymd')
-            ?? $this->published_at?->utc()->format('Ymd')
-            ?? $this->created_at?->utc()->format('Ymd');
+            ?? $this->published_at?->format('Ymd')
+            ?? $this->created_at?->format('Ymd');
 
         return $date !== null ? (int) $date : 0;
     }
@@ -197,6 +199,8 @@ class Poem extends Model implements ShowcaseContent
 
     /**
      * Aynı kategoride listedeki önceki ve sonraki görünür şiir.
+     * Hem önceki hem sonraki bağlantıyı kullanan ekranlar (PoemController, PoemPreviewController)
+     * tek hafif sorguyla (id, slug, title) komşuları almak için bu metodu bir kez çağırır.
      *
      * @return Neighbours<self>
      */
@@ -249,7 +253,7 @@ class Poem extends Model implements ShowcaseContent
             return;
         }
 
-        $query->orderByRaw('COALESCE(poems.written_at, DATE(poems.published_at), DATE(poems.created_at)) DESC')
+        $query->orderByRaw('COALESCE(DATE(poems.written_at), DATE(poems.published_at), DATE(poems.created_at)) DESC')
             ->orderByDesc($this->qualifyColumn('published_at'))
             ->orderByDesc($this->qualifyColumn('sort_order'))
             ->orderByDesc($this->qualifyColumn('id'));

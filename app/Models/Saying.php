@@ -56,6 +56,8 @@ class Saying extends Model
 
     public const string ORDER_SETTING_KEY = 'sayings.order';
 
+    public const ContentOrder DEFAULT_ORDER = ContentOrder::Date;
+
     #[\Override]
     protected $attributes = [
         'sort_order' => 0,
@@ -88,7 +90,7 @@ class Saying extends Model
 
     public static function defaultOrder(): ContentOrder
     {
-        return ContentOrder::Date;
+        return self::DEFAULT_ORDER;
     }
 
     public static function listOrder(): ContentOrder

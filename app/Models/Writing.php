@@ -209,7 +209,7 @@ abstract class Writing extends Model implements DraftableFromPdf, ShowcaseConten
     public function sortDateKey(): int
     {
         $date = $this->signed_at?->format('Ymd')
-            ?? $this->published_at?->utc()->format('Ymd');
+            ?? $this->published_at?->format('Ymd');
 
         return $date !== null ? (int) $date : 0;
     }

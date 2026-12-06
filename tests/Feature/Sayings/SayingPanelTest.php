@@ -318,9 +318,23 @@ test('panelde Sözler tablosu varsayılan olarak yeniden eskiye açılır ve "Si
 
     expect(Saying::listOrder())->toBe(ContentOrder::Manual)
         ->and(settings(Saying::orderSettingKey()))->toBe('manual')
-        ->and(AuditLog::query()->latest('id')->value('summary'))->toBe(['settings' => [Saying::orderSettingKey()]])
+        ->and(AuditLog::query()->latest('id')->value('summary'))->toBe([
+            'settings' => [Saying::orderSettingKey()],
+            'from' => 'date',
+            'to' => 'manual',
+        ])
         ->and(app(PageCache::class)->version())->toBeGreaterThan($version);
 
+    $auditCount = AuditLog::query()->count();
+    $stableVersion = app(PageCache::class)->version();
+
     Livewire::test(ListSayings::class)
-        ->assertCanSeeTableRecords([$old, $new], inOrder: true);
+        ->assertCanSeeTableRecords([$old, $new], inOrder: true)
+        ->mountAction('listOrder')
+        ->fillForm(['order' => ContentOrder::Manual->value])
+        ->callMountedAction()
+        ->assertNotified('Sıralama zaten güncel');
+
+    expect(AuditLog::query()->count())->toBe($auditCount)
+        ->and(app(PageCache::class)->version())->toBe($stableVersion);
 })->group('TG-SEC-06', 'TG-APP-24');

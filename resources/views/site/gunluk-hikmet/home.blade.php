@@ -150,7 +150,8 @@
     <section class="section alt hide-standalone">
         <div class="wrap">
             <div class="card app-card">
-                <img src="{{ $shell->setting(SiteShell::APP_ICON) }}" width="72" height="72" alt="">
+                <img src="{{ $shell->setting(SiteShell::APP_ICON) }}" width="72" height="72" alt=""
+                    loading="lazy" decoding="async">
                 <div class="app-card-text">
                     <h3>Aykut Tosun cebinizde</h3>
                     <p>Siteyi telefonunuzun ana ekranına ekleyin; bir uygulama gibi tam ekran açılsın.</p>

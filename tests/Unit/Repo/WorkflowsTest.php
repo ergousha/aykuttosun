@@ -435,3 +435,9 @@ test('mobil zengin metin araç çubuğu taşmaz ve bin/senaryo Linux çıktı iz
         ->and(repoFile('bin/senaryo'))
         ->toContain('chmod -R a+rX /sonuclar');
 })->group('TG-TST-07', 'TG-TST-10');
+
+test('nightly.yml Lighthouse raporu artefaktı gizli .lighthouseci dizinini içerir', function (): void {
+    expect(workflowJob('nightly.yml', 'lighthouse'))
+        ->toContain('path: .lighthouseci/')
+        ->toContain('include-hidden-files: true');
+})->group('TG-CI-08', 'TG-TST-10');

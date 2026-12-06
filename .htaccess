@@ -14,6 +14,12 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Park edilen tefekkurdenizi.com alan adının tüm isteklerini (kök, www ve alt yollar)
+    # kalıcı olarak tefekkurilik sayfasına yönlendir (.well-known SSL doğrulaması hariç).
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteCond %{HTTP_HOST} ^(?:www\.)?tefekkurdenizi\.com(?::\d+)?$ [NC]
+    RewriteRule ^ https://aykuttosun.org/tefekkurilik [R=301,L,QSD]
+
     # Gizli dosya ve dizinler (.env, .git, .htaccess ...). .well-known (SSL doğrulaması) hariç.
     RewriteCond %{REQUEST_URI} !^/\.well-known/
     RewriteRule (^|/)\. - [F,L]

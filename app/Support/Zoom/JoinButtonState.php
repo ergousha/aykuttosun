@@ -16,10 +16,10 @@ use Carbon\CarbonImmutable;
 use DateTimeInterface;
 
 /**
- * Tevhidhâne listesi, detay ve /hesabim ekranları için "Katıl" düğmesi durum sunucusu (#66).
+ * Tevhidhâne listesi, detay ve /hesabim ekranları için "Katıl" düğmesi durum sunucusu (#66, #75).
  *
  * Üç şablondaki yinelenen pencere hesaplamasını tek yerde toplar, şablon içindeki `Carbon::now()` çağrılarını
- * kaldırır ve kilitli (`LOCKED`) / iptal edilmiş (`REVOKED`) geçiş haklarında yanıltıcı "Katıl" butonu göstermez.
+ * kaldırır ve yönetici tarafından iptal edilmiş (`REVOKED`) erişimlerde yanıltıcı "Katıl" butonu göstermez.
  */
 final readonly class JoinButtonState
 {
@@ -28,8 +28,6 @@ final readonly class JoinButtonState
     public const string EARLY = 'early';
 
     public const string OPEN = 'open';
-
-    public const string LOCKED = 'locked';
 
     public const string REVOKED = 'revoked';
 
@@ -89,11 +87,6 @@ final readonly class JoinButtonState
         return $this->status === self::EARLY && $this->opensAt instanceof CarbonImmutable;
     }
 
-    public function isLocked(): bool
-    {
-        return $this->status === self::LOCKED;
-    }
-
     public function isRevoked(): bool
     {
         return $this->status === self::REVOKED;
@@ -128,14 +121,8 @@ final readonly class JoinButtonState
         $opensAt = ZoomJoinWindow::opensAt($schedule, $windowMinutes);
         $pass = $registration->joinPass;
 
-        if ($pass instanceof EventJoinPass) {
-            if ($pass->isRevoked()) {
-                return new self(self::REVOKED, $windowMinutes, $opensAt);
-            }
-
-            if ($pass->isLocked()) {
-                return new self(self::LOCKED, $windowMinutes, $opensAt);
-            }
+        if ($pass instanceof EventJoinPass && $pass->isRevoked()) {
+            return new self(self::REVOKED, $windowMinutes, $opensAt);
         }
 
         if ($windowState === ZoomJoinWindow::STATE_EARLY) {

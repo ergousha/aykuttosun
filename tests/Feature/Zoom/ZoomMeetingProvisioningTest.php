@@ -91,10 +91,14 @@ test('api_embedded Zoom etkinliği oluşturulunca Zoom API güvenlik bayrakları
             && $body['timezone'] === 'Europe/Istanbul'
             && $body['duration'] === 90
             && ($settings['approval_type'] ?? null) === 1
-            && ($settings['allow_multiple_devices'] ?? null) === false
+            && ($settings['allow_multiple_devices'] ?? null) === true
             && ($settings['use_pmi'] ?? null) === false
-            && ($settings['join_before_host'] ?? null) === false
-            && ($settings['registrants_confirmation_email'] ?? null) === false;
+            && ($settings['join_before_host'] ?? null) === true
+            && ($settings['jbh_time'] ?? null) === 0
+            && ($settings['waiting_room'] ?? null) === false
+            && ($settings['mute_upon_entry'] ?? null) === true
+            && ($settings['registrants_confirmation_email'] ?? null) === false
+            && ($settings['registrants_email_notification'] ?? null) === false;
     });
 
     Http::assertSent(static function (Request $request): bool {
@@ -106,7 +110,11 @@ test('api_embedded Zoom etkinliği oluşturulunca Zoom API güvenlik bayrakları
 
         return ($settings['registrants_confirmation_email'] ?? null) === false
             && ($settings['approval_type'] ?? null) === 1
-            && ($settings['allow_multiple_devices'] ?? null) === false;
+            && ($settings['allow_multiple_devices'] ?? null) === true
+            && ($settings['join_before_host'] ?? null) === true
+            && ($settings['jbh_time'] ?? null) === 0
+            && ($settings['waiting_room'] ?? null) === false
+            && ($settings['mute_upon_entry'] ?? null) === true;
     });
 })->group('TG-TST-06', 'TG-SEC-16');
 
@@ -268,3 +276,65 @@ test('manual_shared acil durum yedeğinde Zoom API çağrısı yapılmaz ve kopy
         ->and($copy->zoom_settings_synced_at)->toBeNull()
         ->and($copy->zoom_url)->toBeNull();
 })->group('TG-DB-02', 'TG-TST-06');
+
+test('zoom:sync-meetings komutu yalnızca yaklaşan gömülü Zoom toplantılarını güncel ayarlarla eşitler', function (): void {
+    // Zoom kapalıyken hata kodu döner.
+    config(['services.zoom.enabled' => false]);
+    $this->artisan('zoom:sync-meetings')->assertFailed();
+
+    enableFakeZoomConfig();
+
+    // Eşitlenecek yaklaşan toplantı yoksa başarılı bilgi verir.
+    $this->artisan('zoom:sync-meetings')->assertSuccessful();
+
+    $upcoming = Event::factory()->published()->apiEmbedded('84588880001')
+        ->startingAt(Carbon::parse('2026-12-09 18:00:00', 'UTC'), 90)
+        ->create(['title' => 'Yaklaşan Ders', 'zoom_settings_synced_at' => null]);
+
+    // Bitmiş, iptal edilmiş ve manual_shared etkinlikler atlanmalıdır.
+    Event::factory()->published()->apiEmbedded('84588880002')->past()->create();
+    Event::factory()->published()->apiEmbedded('84588880003')->cancelled()
+        ->startingAt(Carbon::parse('2026-12-10 18:00:00', 'UTC'), 90)
+        ->create();
+    Event::factory()->published()
+        ->startingAt(Carbon::parse('2026-12-11 18:00:00', 'UTC'), 90)
+        ->create(['zoom_mode' => ZoomMode::ManualShared]);
+
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-batch-1', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/meetings/84588880001' => Http::response([], 204),
+    ]);
+
+    $this->artisan('zoom:sync-meetings')->assertSuccessful();
+
+    expect($upcoming->refresh()->zoom_settings_synced_at)->not->toBeNull();
+
+    Http::assertSent(static function (Request $request): bool {
+        if ($request->method() !== 'PATCH' || $request->url() !== 'https://api.zoom.us/v2/meetings/84588880001') {
+            return false;
+        }
+
+        $settings = $request->data()['settings'] ?? [];
+
+        return ($settings['join_before_host'] ?? null) === true
+            && ($settings['jbh_time'] ?? null) === 0
+            && ($settings['waiting_room'] ?? null) === false
+            && ($settings['mute_upon_entry'] ?? null) === true
+            && ($settings['allow_multiple_devices'] ?? null) === true;
+    });
+    Http::assertNotSent(static fn (Request $request): bool => str_contains($request->url(), '84588880002')
+        || str_contains($request->url(), '84588880003'));
+
+    // Kısmi API hatasında komut uyarı vererek FAILURE döner.
+    Event::factory()->published()->apiEmbedded('84588880004')
+        ->startingAt(Carbon::parse('2026-12-12 18:00:00', 'UTC'), 90)
+        ->create(['title' => 'Hatalı Ders']);
+
+    Http::fake([
+        'https://zoom.us/oauth/token*' => Http::response(['access_token' => 'tok-batch-2', 'expires_in' => 3600], 200),
+        'https://api.zoom.us/v2/meetings/84588880001' => Http::response([], 204),
+        'https://api.zoom.us/v2/meetings/84588880004' => Http::response(['message' => 'Server error'], 500),
+    ]);
+
+    $this->artisan('zoom:sync-meetings')->assertFailed();
+})->group('TG-TST-06');

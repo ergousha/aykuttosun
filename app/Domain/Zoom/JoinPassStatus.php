@@ -22,7 +22,7 @@ enum JoinPassStatus: string implements HasColor, HasLabel
     {
         return match ($this) {
             self::NotJoined => 'Henüz Girmedi',
-            self::Claimed => 'Oturum Başlatıldı (Kilitli)',
+            self::Claimed => 'Oturum Başlatıldı',
             self::InMeeting => 'Odada',
             self::Left => 'Çıktı',
             self::Revoked => 'İptal Edildi',
@@ -42,7 +42,7 @@ enum JoinPassStatus: string implements HasColor, HasLabel
 
     public function canClaim(): bool
     {
-        return $this === self::NotJoined;
+        return $this !== self::Revoked;
     }
 
     public static function fromState(

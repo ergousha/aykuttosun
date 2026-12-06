@@ -16,7 +16,7 @@
     Ve sayfada ciddi bir erişilebilirlik sorunu bulunmaz
 
   @panel @TG-APP-16 @TG-SEC-06
-  Senaryo: Editör panelde canlı katılım rozetini görür ve kilitli giriş hakkını sıfırlayabilir
+  Senaryo: Editör panelde canlı katılım rozetini görür
     Diyelim ki odada bulunan onaylı bir üyesi olan "Canlı Moderatör Dersi" Zoom etkinliği var
     Ve editör etkinlik yönetimine giriş yapmış
     Eğer ki editör etkinliğin başvurularını açarsa

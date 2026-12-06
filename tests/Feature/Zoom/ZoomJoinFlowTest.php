@@ -112,7 +112,7 @@ test('GET .../katil hakkı tüketmez, pencere öncesi geri sayım ve WebView uya
         ->toContain('data-test="zoom-baglanti-kopyala"')
         ->and(EventJoinPass::query()->count())->toBe(0);
 
-    // Normal tarayıcıda karşılama ekranı gelir ama GET hâlâ hak tüketmez.
+    // Normal tarayıcıda karşılama ekranı gelir, SharedArrayBuffer uyarısı yer almaz ve GET hak tüketmez.
     $ready = $this->actingAs($member, 'member')
         ->withHeader('User-Agent', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/130.0.0.0 Safari/537.36')
         ->get($event->path().'/katil')
@@ -120,10 +120,11 @@ test('GET .../katil hakkı tüketmez, pencere öncesi geri sayım ve WebView uya
 
     expect((string) $ready->getContent())->toContain('data-test="zoom-oda-karsilama"')
         ->toContain('Mehmet Demir')
+        ->not->toContain('data-test="zoom-sab-uyari"')
         ->and(EventJoinPass::query()->count())->toBe(0);
 })->group('TG-APP-14', 'TG-SEC-09');
 
-test('POST .../katil/oturum atomik olarak tek kez başarılı olur, sentetik KVKK e-posta ile JIT kayıt açar ve HS256 JWT döner', function (): void {
+test('POST .../katil/oturum sentetik KVKK e-posta ile JIT kayıt açar, HS256 JWT döner ve girip çıktıktan sonra sınırsız yeniden girişe izin verir', function (): void {
     $member = Member::factory()->create([
         'full_name' => 'Zeynep Şahin',
         'email' => 'gercek.zeynep@ornek.test',
@@ -202,25 +203,33 @@ test('POST .../katil/oturum atomik olarak tek kez başarılı olur, sentetik KVK
 
     Http::assertSentCount(2); // 1 OAuth + 1 registrant, yeniden denemede 0 yeni Zoom isteği.
 
-    // Üye gerçekten Zoom odasına katıldıktan sonra (joined_at yazılınca) ikinci deneme 409 Conflict döner.
-    $pass->forceFill(['joined_at' => Carbon::now()])->save();
+    // Üye toplantıya girip çıktıktan sonra da (joined_at / left_at dolu olsa dahi) tekrar giriş serbesttir;
+    // saklı tk yeniden kullanılır ve yeni addRegistrant çağrısı yapılmaz (#75).
+    $pass->forceFill([
+        'joined_at' => Carbon::now()->subMinute(),
+        'left_at' => Carbon::now(),
+        'is_in_meeting' => false,
+    ])->save();
 
-    $this->actingAs($member, 'member')
+    Carbon::setTestNow(Carbon::parse('2026-12-04 18:02:00', 'UTC'));
+    $rejoin = $this->actingAs($member, 'member')
         ->postJson($event->path().'/katil/oturum')
-        ->assertStatus(409);
+        ->assertOk();
+
+    expect($rejoin->json('tk'))->toBe('tek-kullanimlik-tk-987')
+        ->and($rejoin->json('signature'))->not->toBe($retry->json('signature'));
 
     Http::assertSentCount(2);
 
-    // GET .../katil kilitli ekranı gösterir; Tevhidhâne kartı, detay ve /hesabim aktif Katıl butonu göstermez.
+    // GET .../katil hazır karşılama ekranını gösterir; Tevhidhâne kartı, detay ve /hesabim aktif Katıl butonunu korur.
     $this->actingAs($member, 'member')
         ->get($event->path().'/katil')
         ->assertOk()
-        ->assertSee('Giriş hakkınız kullanılmıştır');
+        ->assertSee('data-test="zoom-oda-karsilama"', false);
 
     foreach (['/etkinlikler/tevhidhane', $event->path(), '/hesabim'] as $url) {
         $html = (string) $this->actingAs($member, 'member')->get($url)->assertOk()->getContent();
-        expect($html)->not->toContain('data-test="tevhidhane-katil"')
-            ->not->toContain('data-test="uyelik-basvuru-katil"');
+        expect($html)->toMatch('/data-test="(tevhidhane-katil|uyelik-basvuru-katil)"/');
     }
 })->group('TG-APP-14', 'TG-CFG-09', 'TG-TST-06');
 
@@ -281,19 +290,19 @@ test('onaysız üye Zoom yapılandırılmamış olsa bile 503 yerine 403 alır v
     $this->actingAs($memberB, 'member')->postJson($event->path().'/katil/oturum')->assertOk();
 })->group('TG-SEC-10', 'TG-APP-14');
 
-test('panelde Giriş hakkını sıfırla aksiyonu kilitli geçiş hakkını açar, reset_count artırır ve denetim kaydı yazar', function (): void {
+test('panelde Erişimi Yeniden Aç aksiyonu iptal edilmiş erişimi açar, reset_count artırır ve denetim kaydı yazar', function (): void {
     $editor = User::factory()->editor()->create();
     $member = Member::factory()->create();
     $event = Event::factory()->published()->apiEmbedded('84500007777')
         ->startingAt(Carbon::parse('2026-12-04 18:10:00', 'UTC'), 90)
         ->create();
     $reg = EventRegistration::factory()->for($event)->forMember($member)->approved()->create();
-    $pass = EventJoinPass::factory()->forRegistration($reg)->create([
+    $pass = EventJoinPass::factory()->forRegistration($reg)->revoked()->create([
         'zoom_registrant_id' => 'reg-reset-1',
         'zoom_join_url' => 'https://us02web.zoom.us/w/84500007777?tk=sakli-tk-reset',
         'claimed_at' => Carbon::now()->subMinutes(5),
         'joined_at' => Carbon::now()->subMinutes(4),
-        'is_in_meeting' => true,
+        'is_in_meeting' => false,
     ]);
 
     $this->actingAs($editor);
@@ -307,30 +316,28 @@ test('panelde Giriş hakkını sıfırla aksiyonu kilitli geçiş hakkını aça
         'ownerRecord' => $event,
         'pageClass' => EditEvent::class,
     ])
-        ->callTableAction('giris-hakkini-sifirla', $reg)
-        ->assertNotified('Oda giriş hakkı sıfırlandı');
+        ->callTableAction('erisimi-yeniden-ac', $reg)
+        ->assertNotified('Oda erişimi yeniden açıldı');
 
     Http::assertSent(static fn (Request $request): bool => $request->method() === 'PUT'
         && $request->url() === 'https://api.zoom.us/v2/meetings/84500007777/registrants/status'
         && ($request->data()['action'] ?? null) === 'approve');
 
     $pass->refresh();
-    expect($pass->claimed_at)->toBeNull()
-        ->and($pass->joined_at)->toBeNull()
-        ->and($pass->is_in_meeting)->toBeFalse()
+    expect($pass->revoked_at)->toBeNull()
         ->and($pass->reset_count)->toBe(1)
         ->and($pass->zoom_registrant_id)->toBe('reg-reset-1');
 
     $audit = AuditLog::query()->latest('id')->first();
     expect($audit?->summary['action'] ?? null)->toBe('zoom_join_pass_reset');
 
-    // Sıfırlama sonrası üye saklı tk ile yeni addRegistrant çağrısı olmadan tekrar oturum açabilir.
+    // Yeniden açma sonrası üye saklı tk ile yeni addRegistrant çağrısı olmadan tekrar oturum açabilir.
     $this->actingAs($member, 'member')
         ->postJson($event->path().'/katil/oturum')
         ->assertOk()
         ->assertJsonPath('tk', 'sakli-tk-reset');
 
-    Http::assertSentCount(2); // Yalnızca sıfırlama sırasındaki OAuth + approve isteği; yeni addRegistrant yok.
+    Http::assertSentCount(2); // Yalnızca yeniden açma sırasındaki OAuth + approve isteği; yeni addRegistrant yok.
 })->group('TG-APP-16', 'TG-SEC-06');
 
 test('manual_shared acil durum yedeği yalnızca onaylı üyeye pencere içinde toplantı bağlantısı sunar', function (): void {

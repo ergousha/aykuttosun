@@ -31,13 +31,13 @@ use InvalidArgumentException;
 use JsonException;
 
 /**
- * Katılım geçiş hakkı ve gömülü Zoom oturumu yaşam döngüsü (#66, Epic #41).
+ * Katılım geçiş hakkı ve gömülü Zoom oturumu yaşam döngüsü (#66, #75, Epic #41).
  *
  * - `roomState()` salt okunurdur; GET isteğinde ASLA geçiş hakkı oluşturmaz veya tüketmez.
- * - `claimAndIssueSession()` onaylı başvuru başına idempotenttir: üye odaya gerçekten katılmadığı
- *   (`joined_at IS NULL`) ve erişimi iptal edilmediği (`revoked_at IS NULL`) sürece saklı `zoom_join_url`/`tk`
- *   bilgisini yeniden kullanarak (Zoom'un günlük 3 registrant çağrısı sınırına takılmadan) taze HS256 SDK JWT üretir.
- *   Kesin tek-kullanım kilidi `joined_at` (webhook) veya `revoked_at` üzerinden uygulanır.
+ * - `claimAndIssueSession()` onaylı başvuru başına idempotenttir: erişimi yönetici tarafından iptal
+ *   edilmediği (`revoked_at IS NULL`) sürece üye daha önce girip çıkmış olmasına bakılmaksızın saklı
+ *   `zoom_join_url`/`tk` bilgisini yeniden kullanarak (Zoom'un günlük 3 registrant çağrısı sınırına
+ *   takılmadan) taze HS256 SDK JWT üretir (#75).
  */
 final readonly class JoinPassService
 {
@@ -120,14 +120,8 @@ final readonly class JoinPassService
 
         $pass = EventJoinPass::query()->where('event_registration_id', $registration->id)->first();
 
-        if ($pass instanceof EventJoinPass) {
-            if ($pass->isRevoked()) {
-                return new ZoomRoomState(ZoomRoomState::REVOKED, $event->zoom_mode, $windowMinutes, $opensAt, inAppBrowser: $inApp);
-            }
-
-            if ($pass->isLocked()) {
-                return new ZoomRoomState(ZoomRoomState::LOCKED, $event->zoom_mode, $windowMinutes, $opensAt, inAppBrowser: $inApp);
-            }
+        if ($pass instanceof EventJoinPass && $pass->isRevoked()) {
+            return new ZoomRoomState(ZoomRoomState::REVOKED, $event->zoom_mode, $windowMinutes, $opensAt, inAppBrowser: $inApp);
         }
 
         if (! $this->isEmbeddedReady($event)) {
@@ -218,8 +212,8 @@ final readonly class JoinPassService
     }
 
     /**
-     * Moderatör/Admin "Giriş Hakkını Sıfırla" aksiyonu (#67):
-     * Zoom API üzerinde registrant durumunu `approve` yapar, kilit/iptali kaldırır ve `reset_count` artırır.
+     * Moderatör/Admin "Erişimi Yeniden Aç" aksiyonu (#67, #75):
+     * Zoom API üzerinde registrant durumunu `approve` yapar, iptali (`revoked_at`) kaldırır ve `reset_count` artırır.
      * Mevcut `zoom_registrant_id` / `zoom_join_url` korunur (Zoom'un günlük 3 registrant çağrısı sınırına takılmamak için).
      *
      * @throws ZoomException
@@ -229,10 +223,6 @@ final readonly class JoinPassService
         $this->syncRemoteRegistrantStatus($pass, 'approve');
 
         $pass->forceFill([
-            'claimed_at' => null,
-            'joined_at' => null,
-            'left_at' => null,
-            'is_in_meeting' => false,
             'revoked_at' => null,
             'reset_count' => $pass->reset_count + 1,
         ])->save();
@@ -364,10 +354,6 @@ final readonly class JoinPassService
     {
         if ($pass->isRevoked()) {
             throw JoinPassConflictException::revoked();
-        }
-
-        if ($pass->isLocked()) {
-            throw JoinPassConflictException::alreadyClaimed();
         }
     }
 

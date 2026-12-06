@@ -120,10 +120,6 @@
                                     {{ $joinButton->earlyMessage() }}
                                     ({{ $joinButton->opensAt->setTimezone($event->time->startsAt->getTimezone())->format('d.m.Y H:i') }}).
                                 </p>
-                            @elseif ($joinButton->isLocked())
-                                <p class="muted" data-test="tevhidhane-katil-kilitli">Bu etkinlik için oda giriş
-                                    hakkınız kullanılmıştır. Yeniden giriş gerekiyorsa yönetim ekibiyle iletişime
-                                    geçebilirsiniz.</p>
                             @elseif ($joinButton->isRevoked())
                                 <p class="muted" data-test="tevhidhane-katil-iptal">Bu etkinlik için toplantı odası
                                     erişiminiz yönetici tarafından iptal edilmiştir.</p>

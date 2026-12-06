@@ -2,6 +2,7 @@
 // Arama ve yerel beğeni tamamen istemci tarafındadır: sayfa service worker önbelleğinden (çevrimdışı) açıldığında da
 // çalışır. Olay delegasyonu kullanılır; katı CSP: satır içi işleyici yok, stil yalnızca sınıfla.
 // Bkz. docs/kararlar.md K-C0-05, K-C4-06, K-ED-11.
+import { initListSort } from '../site/list-sort.js';
 import { store } from '../site/storage.js';
 
 const HIGHLIGHT_CLASS = 'is-highlighted';
@@ -117,6 +118,7 @@ function setup(root) {
     }
 
     hydrateLikes(root);
+    initListSort(root);
 
     root.addEventListener('click', (event) => {
         const likeBtn = event.target.closest('[data-soz-begen]');

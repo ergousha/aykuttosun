@@ -6,9 +6,12 @@ namespace App\Filament\Resources\Sayings\Pages;
 
 use App\Domain\Audit\AuditAction;
 use App\Domain\Audit\AuditLogger;
+use App\Domain\Content\ContentOrder;
 use App\Domain\Publishing\ContentStatus;
 use App\Domain\Sayings\SimilarityThreshold;
 use App\Domain\Settings\Settings;
+use App\Domain\Writings\WritingOrder;
+use App\Filament\Content\SiteOrderAction;
 use App\Filament\Resources\Sayings\SayingFields;
 use App\Filament\Resources\Sayings\SayingImportAction;
 use App\Filament\Resources\Sayings\SayingResource;
@@ -34,6 +37,19 @@ class ListSayings extends ListRecords
             $this->quickAddAction(),
             CreateAction::make()->label('Ayrıntılı ekle')->color('gray'),
             SayingImportAction::make(),
+            SiteOrderAction::make(
+                enumClass: ContentOrder::class,
+                current: static fn (): ContentOrder => Saying::listOrder(),
+                save: static function (ContentOrder|WritingOrder $order): void {
+                    if ($order instanceof ContentOrder) {
+                        Saying::setListOrder($order);
+                    }
+                },
+                settingKey: Saying::orderSettingKey(),
+                modalDescription: 'Ziyaretçi listesindeki ve yönetim panelindeki varsayılan sıra. Elle sıra için tablodaki "Sırala" düğmesiyle sözleri sürükleyip bırakın.',
+                buttonTest: 'soz-siralama',
+                submitTest: 'soz-siralama-kaydet',
+            ),
             $this->thresholdAction(),
         ];
     }

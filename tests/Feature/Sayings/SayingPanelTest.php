@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Domain\Audit\AuditAction;
+use App\Domain\Content\ContentOrder;
 use App\Domain\Content\ContentType;
 use App\Domain\Media\MediaRole;
 use App\Domain\Media\MediaType;
@@ -297,3 +298,29 @@ test('söz kaydı denetim kaydına yazılır', function (): void {
     expect(AuditLog::query()->where('auditable_type', 'soz')->where('auditable_id', $saying->id)->pluck('action')->all())
         ->toBe([AuditAction::Create, AuditAction::Update]);
 });
+
+test('panelde Sözler tablosu varsayılan olarak yeniden eskiye açılır ve "Sitede sıralama" ayarı denetim kaydı ile önbellek yeniler', function (): void {
+    $old = WisdomFactory::saying('Eski söz.', ['sort_order' => 1, 'published_at' => Carbon::now()->subDays(3)]);
+    $new = WisdomFactory::saying('Yeni söz.', ['sort_order' => 2, 'published_at' => Carbon::now()->subDay()]);
+    $version = app(PageCache::class)->version();
+
+    Livewire::test(ListSayings::class)
+        ->assertCanSeeTableRecords([$new, $old], inOrder: true)
+        ->assertTableColumnVisible('published_at')
+        ->assertTableColumnExists('created_at')
+        ->assertActionVisible('listOrder')
+        ->mountAction('listOrder')
+        ->assertSchemaStateSet(['order' => ContentOrder::Date])
+        ->fillForm(['order' => ContentOrder::Manual->value])
+        ->callMountedAction()
+        ->assertHasNoActionErrors()
+        ->assertNotified('Sıralama kaydedildi');
+
+    expect(Saying::listOrder())->toBe(ContentOrder::Manual)
+        ->and(settings(Saying::orderSettingKey()))->toBe('manual')
+        ->and(AuditLog::query()->latest('id')->value('summary'))->toBe(['settings' => [Saying::orderSettingKey()]])
+        ->and(app(PageCache::class)->version())->toBeGreaterThan($version);
+
+    Livewire::test(ListSayings::class)
+        ->assertCanSeeTableRecords([$old, $new], inOrder: true);
+})->group('TG-SEC-06', 'TG-APP-24');

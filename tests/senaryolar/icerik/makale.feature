@@ -66,6 +66,12 @@
     Eğer ki editör makaleler ekranında sıralamayı "Elle belirlenen sıra" olarak değiştirirse
     O zaman ziyaretçi makaleleri editörün belirlediği sırayla görür
 
+  @ziyaretci
+  Senaryo: Ziyaretçi makale listesini eskiden yeniye sıralar
+    Diyelim ki tarihe göre sıralanan üç makale ve bir editör hesabı var
+    Eğer ki ziyaretçi makaleler listesinde sıralamayı "Eskiden yeniye" olarak değiştirirse
+    O zaman makaleler satır numaraları korunarak eskiden yeniye sıralanır
+
   @TG-APP-22 @ziyaretci
   Senaryo taslağı: Arama şapkalı harf ve büyük-küçük harf farkını gözetmez
     Diyelim ki başlığında "İrfân" geçen yayında bir makale var

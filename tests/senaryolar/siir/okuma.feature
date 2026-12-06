@@ -55,3 +55,9 @@
     O zaman hem Nutuklar hem Hikmetler alt başlıklarını görür
     Ve Nutuklar ile Hikmetler alt sekmeleri kendi eserlerini listeler
     Ve sayfada ciddi bir erişilebilirlik sorunu bulunmaz
+
+  @TG-APP-10
+  Senaryo: Ziyaretçi şiir listesini eskiden yeniye sıralar ve satır numaraları güncellenir
+    Diyelim ki üç kıtalık yayında bir şiir var
+    Eğer ki ziyaretçi şiirler listesinde sıralamayı "Eskiden yeniye" olarak değiştirirse
+    O zaman şiirler satır numaraları korunarak eskiden yeniye sıralanır

@@ -3,7 +3,9 @@
     Ses dosyası varsa kartta "Sesli Dinle" oynatıcısı (K-C0-02). $saying: App\Models\Saying
 --}}
 @php use App\Domain\Site\SiteIcon; @endphp
-<figure class="soz" data-soz data-test="soz-karti">
+<figure class="soz" data-soz data-test="soz-karti" data-sira-oge data-sira-varsayilan="{{ $sortIndex ?? 0 }}"
+    data-sira-tarih="{{ $saying->sortTimestamp() }}" data-sira-sira="{{ $saying->sort_order }}"
+    data-sira-id="{{ $saying->id }}">
     <button type="button" class="icon-btn soz-begen" data-soz-begen="{{ $saying->id }}"
         data-begen-url="{{ route('site.begen', ['id' => $saying->id], false) }}" aria-pressed="false"
         aria-label="Sözü beğen" data-test="soz-begen">@include('site.partials.icon', ['icon' => SiteIcon::Heart])</button>

@@ -89,7 +89,7 @@ final readonly class Sitemap
         $entries[] = $this->entry(PoemCategory::DIVAN_PATH);
         $entries[] = $this->entry(PoemCategory::Nutuk->listPath());
         $entries[] = $this->entry(PoemCategory::Hikmet->listPath());
-        array_push($entries, ...$this->details(Poem::query()->visible()->scopes(['ordered']), ['id', 'slug', 'updated_at']));
+        array_push($entries, ...$this->details(Poem::query()->visible()->scopes(['siteOrdered']), ['id', 'slug', 'updated_at']));
         $entries[] = $this->entry('/sozler');
         array_push($entries, ...$this->page($system->get(PageTemplate::Contact->value)));
         array_push($entries, ...$this->page($system->get(PageTemplate::AppGuide->value)));

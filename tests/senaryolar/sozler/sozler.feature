@@ -43,6 +43,14 @@
     Eğer ki ziyaretçi aynı sözün beğenisini kaldırırsa
     O zaman söz beğenilmemiş görünür ve sayfa yenilenince de korunur
 
+  @TG-APP-22
+  Senaryo: Ziyaretçi sözleri yeniden eskiye ve eskiden yeniye anlık sıralar
+    Eğer ki ziyaretçi sözler sayfasını açarsa
+    O zaman sözler yeniden eskiye sıralı görünür
+    Eğer ki ziyaretçi söz sıralamasını "Eskiden yeniye" olarak değiştirirse
+    O zaman sözler sunucuya istek gitmeden eskiden yeniye sıralanır
+    Ve sayfa yenilenince de sıralama tercihi korunur
+
   Senaryo: Sözler sayfasında ciddi erişilebilirlik sorunu yoktur
     Eğer ki ziyaretçi sözler sayfasını açarsa
     O zaman sayfada ciddi bir erişilebilirlik sorunu bulunmaz

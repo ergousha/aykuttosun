@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Writings\Pages;
 
+use App\Domain\Content\ContentOrder;
 use App\Domain\Writings\WritingOrder;
 use App\Filament\Content\CreateDraftFromPdfAction;
+use App\Filament\Content\SiteOrderAction;
 use App\Filament\Resources\Writings\WritingResource;
-use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
-use Filament\Forms\Components\Radio;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
-use Filament\Support\Icons\Heroicon;
 
 /**
  * Makale/deneme listesi: yeni yazı, PDF'ten taslak (TG-APP-09; kaynak PDF yazıya bağlanır, "PDF olarak indir") ve
@@ -30,35 +28,19 @@ abstract class ListWritings extends ListRecords
         return [
             CreateAction::make()->extraAttributes(['data-test' => 'yazi-yeni']),
             CreateDraftFromPdfAction::make()->contentType($resource::contentType())->attachPdf(),
-            Action::make('listOrder')
-                ->label(static fn (): string => 'Sitede sıralama: '.($model::listOrder() === WritingOrder::Manual ? 'elle' : 'tarih'))
-                ->icon(Heroicon::OutlinedArrowsUpDown)
-                ->color('gray')
-                ->authorize('reorder')
-                ->modalHeading('Sitede sıralama')
-                ->modalDescription('Ziyaretçi listesindeki ve okuma sayfasındaki önceki/sonraki sırası. Elle sıra için tablodaki "Sırala" düğmesiyle yazıları sürükleyip bırakın.')
-                ->fillForm(static fn (): array => ['order' => $model::listOrder()->value])
-                ->schema([
-                    Radio::make('order')
-                        ->label('Liste sırası')
-                        ->options(WritingOrder::class)
-                        ->required(),
-                ])
-                ->modalSubmitActionLabel('Kaydet')
-                ->modalSubmitAction(static fn (Action $action): Action => $action->extraAttributes(['data-test' => 'yazi-siralama-kaydet']))
-                ->action(static function (array $data) use ($model): void {
-                    $order = $data['order'] ?? null;
-                    $order = $order instanceof WritingOrder ? $order : WritingOrder::tryFrom(is_string($order) ? $order : '');
-
-                    if (! $order instanceof WritingOrder) {
-                        return;
+            SiteOrderAction::make(
+                enumClass: WritingOrder::class,
+                current: static fn (): WritingOrder => $model::listOrder(),
+                save: static function (ContentOrder|WritingOrder $order) use ($model): void {
+                    if ($order instanceof WritingOrder) {
+                        $model::setListOrder($order);
                     }
-
-                    $model::setListOrder($order);
-
-                    Notification::make()->success()->title('Sıralama kaydedildi')->body($order->getLabel())->send();
-                })
-                ->extraAttributes(['data-test' => 'yazi-siralama']),
+                },
+                settingKey: $model::orderSettingKey(),
+                modalDescription: 'Ziyaretçi listesindeki ve okuma sayfasındaki önceki/sonraki sırası. Elle sıra için tablodaki "Sırala" düğmesiyle yazıları sürükleyip bırakın.',
+                buttonTest: 'yazi-siralama',
+                submitTest: 'yazi-siralama-kaydet',
+            ),
         ];
     }
 }

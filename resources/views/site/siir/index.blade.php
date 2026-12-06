@@ -70,12 +70,20 @@
         'subtitle' => $subtitle,
         'crumbs' => $pageCrumbs,
     ])
-    <section class="section">
+    <section class="section" data-siir data-sira-kapsayici>
         <div class="wrap narrow">
             @include('site.siir.partials.tabs', [
                 'activeMain' => $isDivan ? 'divan' : 'siirler',
                 'activeSub' => $activeSub,
             ])
+            @if ($poems->isNotEmpty())
+                @include('site.partials.siralama-secici', [
+                    'id' => 'siirSort',
+                    'storageKey' => 'td-sira-' . $category->value,
+                    'manualOrder' => $manualOrder ?? false,
+                    'testPrefix' => 'siir',
+                ])
+            @endif
             @include('site.siir.partials.list', [
                 'poems' => $poems,
                 'emptyText' => $category->emptyText(),

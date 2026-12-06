@@ -163,3 +163,45 @@ Then('sözler sayfasında {string} sözü yalnızca bir kez bulunur', (metin) =>
         expect([...$metinler].filter((oge) => oge.textContent.trim() === metin)).to.have.length(1);
     });
 });
+
+Then('sözler yeniden eskiye sıralı görünür', () => {
+    cy.dt('soz-metni').then(($metinler) => {
+        const sirali = [...$metinler].map((oge) => oge.textContent.trim());
+        expect(sirali).to.deep.equal([
+            'Özlem vuslatın anahtarıdır.',
+            'Sabır, Allah’ın nizamı içinde yaşamaktır.',
+            'İrfân, gönlün Hakk’a açılan penceresidir.',
+        ]);
+    });
+});
+
+When('ziyaretçi söz sıralamasını {string} olarak değiştirirse', (secenek) => {
+    cy.document().its('fonts.ready');
+    cy.intercept('**', cy.spy().as('siraIstegi'));
+    cy.dt('soz-siralama').select(secenek);
+});
+
+Then('sözler sunucuya istek gitmeden eskiden yeniye sıralanır', () => {
+    cy.get('@siraIstegi').should('not.have.been.called');
+    cy.dt('soz-metni').then(($metinler) => {
+        const sirali = [...$metinler].map((oge) => oge.textContent.trim());
+        expect(sirali).to.deep.equal([
+            'İrfân, gönlün Hakk’a açılan penceresidir.',
+            'Sabır, Allah’ın nizamı içinde yaşamaktır.',
+            'Özlem vuslatın anahtarıdır.',
+        ]);
+    });
+});
+
+Then('sayfa yenilenince de sıralama tercihi korunur', () => {
+    cy.reload();
+    cy.dt('soz-siralama').should('have.value', 'eski');
+    cy.dt('soz-metni').then(($metinler) => {
+        const sirali = [...$metinler].map((oge) => oge.textContent.trim());
+        expect(sirali).to.deep.equal([
+            'İrfân, gönlün Hakk’a açılan penceresidir.',
+            'Sabır, Allah’ın nizamı içinde yaşamaktır.',
+            'Özlem vuslatın anahtarıdır.',
+        ]);
+    });
+});

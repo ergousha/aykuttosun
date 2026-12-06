@@ -88,8 +88,15 @@ class SayingResource extends ContentResource
                     ->tooltip(static fn (bool $state): ?string => $state ? 'Ses kaydı var: sitede "Sesli Dinle" görünür' : null)
                     ->alignCenter(),
                 ContentTable::statusColumn(),
-                ContentTable::publishedAtColumn()->toggleable(isToggledHiddenByDefault: true),
+                ContentTable::publishedAtColumn()->toggleable(),
+                TextColumn::make('created_at')
+                    ->label('Eklenme tarihi')
+                    ->dateTime('d.m.Y H:i')
+                    ->placeholder('—')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
+            ->defaultSort(static fn (Builder $query): Builder => $query->scopes(['siteOrdered']))
             ->recordActions([AssignToCalendarAction::make(WisdomKind::Saying), ...ContentTable::recordActions()])
             ->searchPlaceholder('Sözlerde ara (irfan, İRFÂN …)')
             ->paginated([25, 50, 100, 'all'])

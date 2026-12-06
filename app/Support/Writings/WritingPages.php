@@ -8,6 +8,7 @@ use App\Domain\Blocks\BlockRenderer;
 use App\Domain\Blocks\RenderOptions;
 use App\Domain\Blocks\TableOfContents;
 use App\Domain\Content\ContentType;
+use App\Domain\Writings\WritingOrder;
 use App\Models\Writing;
 use Illuminate\Contracts\View\View;
 
@@ -50,11 +51,13 @@ final readonly class WritingPages
     public function list(ContentType $type): View
     {
         $writings = $this->catalog->list($type);
+        $model = WritingCatalog::modelFor($type);
 
         return view('site.yazilar.list', [
             'meta' => $this->meta->list($type, $writings),
             'type' => $type,
             'writings' => $writings,
+            'manualOrder' => $model::listOrder() === WritingOrder::Manual,
         ]);
     }
 

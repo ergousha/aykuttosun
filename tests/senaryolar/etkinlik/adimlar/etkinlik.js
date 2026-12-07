@@ -301,3 +301,148 @@ When('editör etkinliğin başvurularını açarsa', () => {
 Then('başvuru listesinde {string} canlı katılım rozeti görünür', (rozet) => {
     cy.dt('basvuru-oda-durumu').first().should('contain', rozet);
 });
+
+Given('{int} dakika sonra başlayacak {string} için onaylı bir üye var', (dakika, baslik) => {
+    kurulum.zoom_etkin = true;
+    kurulum.uye = { ad: 'Zeynep Şahin', eposta: 'zeynep.sohbet@ornek.test', dogrulanmis: true };
+    kurulum.etkinlikler.push({
+        anahtar: 'ders',
+        baslik,
+        mecra: 'zoom',
+        dakika,
+        zoom_modu: 'api_embedded',
+        uye_onayli: true,
+    });
+    tohumla();
+});
+
+When('üye toplantı odasını açıp sohbet penceresinde mesaj yazmaya başlarsa', () => {
+    uyeGirisiYap();
+    cy.dt('tevhidhane-katil').first().click();
+    cy.dt('zoom-oda-karsilama').should('be.visible');
+
+    cy.window().then((win) => {
+        const doc = win.document;
+
+        doc.body.classList.add('zoom-oda-aktif');
+
+        const dialog = doc.createElement('div');
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-label', 'Sohbet');
+        dialog.setAttribute('data-test', 'zoom-sohbet-diyalog');
+        dialog.style.cssText = 'position: absolute; top: 8px; left: 0; transform: translate3d(0px, 8px, 0px);';
+
+        const transitionWrap = doc.createElement('div');
+        const draggableWrap = doc.createElement('div');
+        draggableWrap.style.transform = 'translate(0px, 0px)';
+
+        const paper = doc.createElement('div');
+        paper.className = 'zoom-MuiPaper-root';
+        paper.style.cssText = 'box-sizing: border-box; padding: 24px; min-width: 376px; background: #242424;';
+
+        const wrap = doc.createElement('div');
+        wrap.className = 'zoom-MuiBox-root';
+
+        const header = doc.createElement('div');
+        header.setAttribute('aria-label', 'header');
+        header.style.cssText = 'height: 36px; padding-bottom: 16px;';
+        header.textContent = 'Sohbet';
+
+        const listBox = doc.createElement('div');
+        listBox.setAttribute('data-test', 'zoom-sohbet-liste');
+        listBox.style.cssText = 'height: min(90vh - 178px, 484px); position: relative;';
+
+        const virtualList = doc.createElement('div');
+        virtualList.className = 'ReactVirtualized__List';
+        listBox.appendChild(virtualList);
+
+        const privacyBox = doc.createElement('div');
+        privacyBox.setAttribute('aria-label', 'chat-privacy-notice');
+        privacyBox.setAttribute('data-test', 'zoom-sohbet-gizlilik');
+        privacyBox.style.height = '24px';
+        privacyBox.textContent = 'Mesajlarınızı kimler görebilir?';
+
+        const receiverBox = doc.createElement('div');
+        receiverBox.style.cssText = 'height: 36px; margin-top: 10px;';
+        receiverBox.textContent = 'To: Herkes';
+
+        const inputBox = doc.createElement('div');
+        const inputBase = doc.createElement('div');
+        inputBase.className = 'zoom-MuiInputBase-root';
+        inputBase.style.padding = '16px 14px';
+
+        const textarea = doc.createElement('textarea');
+        textarea.setAttribute('rows', '4');
+        textarea.setAttribute('placeholder', 'Mesajı buraya yazın ...');
+        textarea.setAttribute('data-test', 'zoom-sohbet-girdi');
+        textarea.style.cssText = 'width: 100%; height: 96px; font-size: 13px; box-sizing: border-box;';
+
+        inputBase.appendChild(textarea);
+        inputBox.appendChild(inputBase);
+        wrap.append(header, listBox, privacyBox, receiverBox, inputBox);
+        paper.appendChild(wrap);
+        draggableWrap.appendChild(paper);
+        transitionWrap.appendChild(draggableWrap);
+        dialog.appendChild(transitionWrap);
+        doc.body.appendChild(dialog);
+
+        const fullHeight = win.innerHeight;
+        let currentVvHeight = fullHeight;
+        const vv = win.visualViewport;
+
+        Object.defineProperty(vv, 'height', {
+            configurable: true,
+            get: () => currentVvHeight,
+        });
+        Object.defineProperty(vv, 'offsetTop', {
+            configurable: true,
+            get: () => 0,
+        });
+
+        win.__zoomTestKeyboard = {
+            setHeight(nextHeight) {
+                currentVvHeight = nextHeight;
+                vv.dispatchEvent(new win.Event('resize'));
+            },
+            fullHeight,
+            dialog,
+            listBox,
+            privacyBox,
+            textarea,
+        };
+
+        textarea.focus();
+        win.__zoomTestKeyboard.setHeight(410);
+    });
+});
+
+Then('mobil görünümde mesaj yazma kutusu sanal klavyenin üstünde kalır ve klavye kapanınca düzen geri döner', () => {
+    cy.window().then((win) => {
+        const { fullHeight, dialog, listBox, privacyBox, textarea, setHeight } = win.__zoomTestKeyboard;
+
+        if (win.innerWidth <= 767) {
+            expect(win.document.body.classList.contains('zoom-klavye-acik')).to.equal(true);
+
+            const dialogRect = dialog.getBoundingClientRect();
+            const textareaRect = textarea.getBoundingClientRect();
+            const listRect = listBox.getBoundingClientRect();
+
+            expect(dialogRect.top).to.be.at.least(0);
+            expect(dialogRect.bottom).to.be.at.most(411);
+            expect(textareaRect.top).to.be.at.least(0);
+            expect(textareaRect.bottom).to.be.at.most(411);
+            expect(listRect.height).to.be.at.least(44);
+            expect(win.getComputedStyle(privacyBox).display).to.equal('none');
+
+            setHeight(fullHeight);
+
+            expect(win.document.body.classList.contains('zoom-klavye-acik')).to.equal(false);
+            expect(win.getComputedStyle(privacyBox).display).to.not.equal('none');
+        } else {
+            expect(win.document.body.classList.contains('zoom-klavye-acik')).to.equal(false);
+        }
+
+        dialog.remove();
+        win.document.body.classList.remove('zoom-oda-aktif');
+    });
+});

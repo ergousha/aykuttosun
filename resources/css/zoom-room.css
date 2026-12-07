@@ -140,3 +140,84 @@ body.zoom-oda-aktif .zoom-oda-kap {
     background: #181818;
     overflow: auto;
 }
+
+/* Mobil sohbet (Chat) paneli ve sanal klavye uyumu (#87):
+ * Masaüstü yan panel yerleşimine dokunmadan, dar/dokunmatik ekranlarda klavye açıldığında
+ * Zoom sohbet diyaloğu görünür alana (visualViewport) oturtulur ve metin kutusu klavyenin üstünde kalır. */
+@media (width <= 767px), (pointer: coarse) and (height <= 540px) {
+    body.zoom-oda-aktif [data-zoom-chat-paper='true'] {
+        min-width: 0 !important;
+        max-width: 100vw !important;
+    }
+
+    body.zoom-oda-aktif [data-zoom-chat-input='true'] textarea {
+        font-size: 16px !important;
+    }
+
+    body.zoom-oda-aktif.zoom-klavye-acik [data-zoom-chat-dialog='true'] {
+        position: fixed !important;
+        inset: var(--zoom-vv-top, 0) 0 auto !important;
+        width: 100% !important;
+        height: var(--zoom-vv-height, 100dvh) !important;
+        max-height: var(--zoom-vv-height, 100dvh) !important;
+        margin: 0 !important;
+        transform: none !important;
+        z-index: 1400 !important;
+    }
+
+    body.zoom-oda-aktif.zoom-klavye-acik [data-zoom-chat-shell='true'] {
+        width: 100% !important;
+        height: 100% !important;
+        transform: none !important;
+    }
+
+    body.zoom-oda-aktif.zoom-klavye-acik [data-zoom-chat-paper='true'] {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 8px !important;
+        border-radius: 0 !important;
+        overflow: hidden !important;
+    }
+
+    body.zoom-oda-aktif.zoom-klavye-acik [data-zoom-chat-wrap='true'] {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+    }
+
+    body.zoom-oda-aktif.zoom-klavye-acik [data-zoom-chat-wrap='true'] > [aria-label='header'] {
+        flex: 0 0 auto !important;
+        padding-bottom: 6px !important;
+    }
+
+    body.zoom-oda-aktif.zoom-klavye-acik [data-zoom-chat-list='true'] {
+        flex: 1 1 0% !important;
+        height: auto !important;
+        min-height: 44px !important;
+        overflow: hidden !important;
+    }
+
+    body.zoom-oda-aktif.zoom-klavye-acik [data-zoom-chat-privacy='true'] {
+        display: none !important;
+    }
+
+    body.zoom-oda-aktif.zoom-klavye-acik [data-zoom-chat-input='true'] {
+        flex: 0 0 auto !important;
+    }
+
+    body.zoom-oda-aktif.zoom-klavye-acik [data-zoom-chat-input-base='true'] {
+        padding: 6px 8px !important;
+    }
+
+    body.zoom-oda-aktif.zoom-klavye-acik [data-zoom-chat-input='true'] textarea {
+        max-height: 64px !important;
+        line-height: 1.35 !important;
+        overflow-y: auto !important;
+    }
+}

@@ -8,6 +8,7 @@
  * 3. "Toplantıya Katıl" tıklanınca CSRF korumalı POST .../katil/oturum isteği → @zoom/meetingsdk tam çerçeve odak modu.
  * 4. Tam ekran odak modu (site üst menüsü, alt sekme çubuğu ve altbilgi gizli) ile ResizeObserver/MutationObserver
  *    üzerinden Zoom bileşeninin iç üst/alt bar payı ve görünüm en-boy oranına göre kesilmeden dinamik yerleşimi.
+ * 5. Mobil cihazlarda sanal klavye açıldığında Sohbet (Chat) penceresinin visualViewport içine sığdırılması (#87).
  */
 
 const WEBVIEW_PATTERNS = [
@@ -196,6 +197,118 @@ const RATIO_MARGIN = 0.002;
 const MIN_VIDEO_WIDTH = 280;
 const MIN_VIDEO_HEIGHT = 200;
 
+const MOBILE_CHAT_MEDIA_QUERY = '(max-width: 767px)';
+const COARSE_POINTER_MEDIA_QUERY = '(pointer: coarse)';
+const LANDSCAPE_MOBILE_MAX_HEIGHT = 540;
+const KEYBOARD_HEIGHT_DROP_PX = 100;
+const KEYBOARD_COMPACT_VIEWPORT_PX = 520;
+const CHAT_FOCUS_FALLBACK_DELAY_MS = 250;
+
+function isMobileChatViewport() {
+    if (typeof window.matchMedia === 'function') {
+        if (window.matchMedia(MOBILE_CHAT_MEDIA_QUERY).matches) {
+            return true;
+        }
+
+        if (
+            window.matchMedia(COARSE_POINTER_MEDIA_QUERY).matches &&
+            window.innerHeight <= LANDSCAPE_MOBILE_MAX_HEIGHT
+        ) {
+            return true;
+        }
+    }
+
+    return window.innerWidth <= 767;
+}
+
+function isTextEntryElement(el) {
+    if (!el || typeof el.tagName !== 'string') {
+        return false;
+    }
+
+    const tag = el.tagName.toUpperCase();
+
+    if (tag === 'TEXTAREA') {
+        return true;
+    }
+
+    if (tag === 'INPUT') {
+        const type = (el.getAttribute('type') || 'text').toLowerCase();
+
+        return !['button', 'checkbox', 'file', 'hidden', 'image', 'radio', 'reset', 'submit'].includes(type);
+    }
+
+    return Boolean(el.isContentEditable);
+}
+
+function findZoomChatDialog() {
+    const dialogs = document.querySelectorAll('[role="dialog"]');
+
+    for (const dialog of dialogs) {
+        const textarea = dialog.querySelector('textarea');
+
+        if (!textarea) {
+            continue;
+        }
+
+        const listEl = dialog.querySelector('.ReactVirtualized__List');
+        const privacyEl = dialog.querySelector('[aria-label="chat-privacy-notice"]');
+
+        if (listEl || privacyEl) {
+            return { dialog, listEl, privacyEl, textarea };
+        }
+    }
+
+    return null;
+}
+
+function tagZoomChatDialog() {
+    const match = findZoomChatDialog();
+
+    if (!match) {
+        return null;
+    }
+
+    const { dialog, listEl, privacyEl, textarea } = match;
+    const paper = dialog.querySelector('.zoom-MuiPaper-root') || textarea.closest('[class*="MuiPaper-root"]');
+    const wrap = paper ? paper.firstElementChild : null;
+
+    dialog.setAttribute('data-zoom-chat-dialog', 'true');
+
+    if (paper) {
+        paper.setAttribute('data-zoom-chat-paper', 'true');
+
+        let ancestor = paper.parentElement;
+
+        while (ancestor && ancestor !== dialog) {
+            ancestor.setAttribute('data-zoom-chat-shell', 'true');
+            ancestor = ancestor.parentElement;
+        }
+    }
+
+    if (wrap) {
+        wrap.setAttribute('data-zoom-chat-wrap', 'true');
+
+        for (const child of wrap.children) {
+            if (listEl && child.contains(listEl)) {
+                child.setAttribute('data-zoom-chat-list', 'true');
+            } else if (privacyEl && (child === privacyEl || child.contains(privacyEl))) {
+                child.setAttribute('data-zoom-chat-privacy', 'true');
+            } else if (child.contains(textarea)) {
+                child.setAttribute('data-zoom-chat-input', 'true');
+            }
+        }
+    }
+
+    const inputBase = textarea.closest('.zoom-MuiInputBase-root, [class*="MuiInputBase-root"]');
+
+    if (inputBase) {
+        inputBase.setAttribute('data-zoom-chat-input-base', 'true');
+    }
+
+    return { dialog, paper, wrap, textarea };
+}
+
 function measureStageRect(stageEl, meetingRoot) {
     const rect = (meetingRoot || stageEl)?.getBoundingClientRect();
     const width = rect && rect.width > 0 ? Math.floor(rect.width) : window.innerWidth;
@@ -349,12 +462,32 @@ function initZoomRoom() {
     let widgetMutationObserver = null;
     let widgetResizeObserver = null;
     let observedWidgetEl = null;
+    let chatBodyObserver = null;
+    let keyboardViewportBaselineHeight = 0;
+    let keyboardViewportLastWidth = 0;
+    let chatFocusSyncTimer = null;
 
     const clearPendingResize = () => {
         if (resizeTimer !== null) {
             window.clearTimeout(resizeTimer);
             resizeTimer = null;
         }
+    };
+
+    const clearChatFocusTimer = () => {
+        if (chatFocusSyncTimer !== null) {
+            window.clearTimeout(chatFocusSyncTimer);
+            chatFocusSyncTimer = null;
+        }
+    };
+
+    const resetMobileChatKeyboard = () => {
+        clearChatFocusTimer();
+        keyboardViewportBaselineHeight = 0;
+        keyboardViewportLastWidth = 0;
+        document.body.classList.remove('zoom-klavye-acik');
+        document.documentElement.style.removeProperty('--zoom-vv-height');
+        document.documentElement.style.removeProperty('--zoom-vv-top');
     };
 
     const stopWidgetObservers = () => {
@@ -364,6 +497,8 @@ function initZoomRoom() {
         widgetResizeObserver?.disconnect();
         widgetResizeObserver = null;
         observedWidgetEl = null;
+        chatBodyObserver?.disconnect();
+        chatBodyObserver = null;
     };
 
     const resetLayoutState = () => {
@@ -374,7 +509,12 @@ function initZoomRoom() {
     };
 
     const syncVideoSize = () => {
-        if (!sdkClient || !sdkInitialized || !document.body.classList.contains('zoom-oda-aktif')) {
+        if (
+            !sdkClient ||
+            !sdkInitialized ||
+            !document.body.classList.contains('zoom-oda-aktif') ||
+            document.body.classList.contains('zoom-klavye-acik')
+        ) {
             return;
         }
 
@@ -454,6 +594,83 @@ function initZoomRoom() {
         }, 100);
     };
 
+    const syncMobileChatKeyboard = () => {
+        if (!document.body.classList.contains('zoom-oda-aktif')) {
+            resetMobileChatKeyboard();
+
+            return;
+        }
+
+        const vv = window.visualViewport;
+        const vvWidth = Math.round(vv ? vv.width : window.innerWidth);
+        const vvHeight = Math.max(120, Math.round(vv ? vv.height : window.innerHeight));
+        const vvTop = Math.max(0, Math.round(vv ? vv.offsetTop : 0));
+
+        document.documentElement.style.setProperty('--zoom-vv-height', `${vvHeight}px`);
+        document.documentElement.style.setProperty('--zoom-vv-top', `${vvTop}px`);
+
+        if (keyboardViewportLastWidth === 0 || Math.abs(vvWidth - keyboardViewportLastWidth) > 40) {
+            keyboardViewportLastWidth = vvWidth;
+            keyboardViewportBaselineHeight = Math.max(window.innerHeight, vvHeight);
+        } else {
+            keyboardViewportBaselineHeight = Math.max(keyboardViewportBaselineHeight, window.innerHeight, vvHeight);
+        }
+
+        const chat = tagZoomChatDialog();
+        const wasKeyboardOpen = document.body.classList.contains('zoom-klavye-acik');
+
+        if (!chat || !isMobileChatViewport()) {
+            if (wasKeyboardOpen) {
+                document.body.classList.remove('zoom-klavye-acik');
+                window.scrollTo(0, 0);
+                scheduleResize();
+            }
+
+            return;
+        }
+
+        const activeEl = document.activeElement;
+        const chatInputFocused = Boolean(activeEl && chat.dialog.contains(activeEl) && isTextEntryElement(activeEl));
+        const heightDrop = Math.max(window.innerHeight - vvHeight, keyboardViewportBaselineHeight - vvHeight);
+        const keyboardOpen =
+            ((chatInputFocused || wasKeyboardOpen) && heightDrop >= KEYBOARD_HEIGHT_DROP_PX) ||
+            (chatInputFocused && vvHeight <= KEYBOARD_COMPACT_VIEWPORT_PX);
+
+        document.body.classList.toggle('zoom-klavye-acik', keyboardOpen);
+
+        if (keyboardOpen && chatInputFocused && typeof activeEl.scrollIntoView === 'function') {
+            window.requestAnimationFrame(() => {
+                activeEl.scrollIntoView({ block: 'nearest' });
+            });
+        }
+
+        if (wasKeyboardOpen && !keyboardOpen) {
+            window.scrollTo(0, 0);
+            scheduleResize();
+        }
+    };
+
+    const handleViewportUpdate = () => {
+        syncMobileChatKeyboard();
+
+        if (!document.body.classList.contains('zoom-klavye-acik')) {
+            scheduleResize();
+        }
+    };
+
+    const handleChatFocusChange = () => {
+        if (!document.body.classList.contains('zoom-oda-aktif')) {
+            return;
+        }
+
+        syncMobileChatKeyboard();
+        clearChatFocusTimer();
+        chatFocusSyncTimer = window.setTimeout(() => {
+            chatFocusSyncTimer = null;
+            syncMobileChatKeyboard();
+        }, CHAT_FOCUS_FALLBACK_DELAY_MS);
+    };
+
     function attachWidgetResizeObserver() {
         if (typeof ResizeObserver !== 'function') {
             return;
@@ -478,6 +695,7 @@ function initZoomRoom() {
         if (typeof MutationObserver === 'function') {
             widgetMutationObserver = new MutationObserver(() => {
                 attachWidgetResizeObserver();
+                syncMobileChatKeyboard();
                 scheduleResize();
             });
             widgetMutationObserver.observe(meetingRoot, {
@@ -485,6 +703,13 @@ function initZoomRoom() {
                 subtree: true,
                 attributes: true,
                 attributeFilter: ['id', 'hidden'],
+            });
+
+            chatBodyObserver = new MutationObserver(() => {
+                syncMobileChatKeyboard();
+            });
+            chatBodyObserver.observe(document.body, {
+                childList: true,
             });
         }
     };
@@ -496,10 +721,12 @@ function initZoomRoom() {
         stageEl?.classList.remove('zoom-gizli');
         window.scrollTo(0, 0);
         startWidgetObservers();
+        syncMobileChatKeyboard();
     };
 
     const exitFocusMode = () => {
         stopWidgetObservers();
+        resetMobileChatKeyboard();
         resetLayoutState();
         document.body.classList.remove('zoom-oda-aktif');
         stageEl?.classList.add('zoom-gizli');
@@ -511,9 +738,12 @@ function initZoomRoom() {
         observer.observe(stageEl);
     }
 
-    window.addEventListener('resize', scheduleResize);
-    window.addEventListener('orientationchange', scheduleResize);
-    window.visualViewport?.addEventListener('resize', scheduleResize);
+    window.addEventListener('resize', handleViewportUpdate);
+    window.addEventListener('orientationchange', handleViewportUpdate);
+    window.visualViewport?.addEventListener('resize', handleViewportUpdate);
+    window.visualViewport?.addEventListener('scroll', syncMobileChatKeyboard);
+    document.addEventListener('focusin', handleChatFocusChange);
+    document.addEventListener('focusout', handleChatFocusChange);
 
     joinBtn.addEventListener('click', async () => {
         if (joining) {

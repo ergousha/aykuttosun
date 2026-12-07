@@ -77,6 +77,10 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      # Hostinger PHP 8.6 sunana kadar 8.5 serisinde kalınır.
+      - dependency-name: php
+        update-types: [version-update:semver-major, version-update:semver-minor]
 
   # docker-compose.yml: mariadb:11.8 (TG-ENV-02: yalnızca 11.8 yama sürümleri), mailpit, node.
   - package-ecosystem: docker-compose

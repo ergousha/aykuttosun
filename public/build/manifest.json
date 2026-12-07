@@ -1,6 +1,6 @@
 {
   "node_modules/@zoom/meetingsdk/dist/esm/component-view.es.min.js": {
-    "file": "assets/component-view.es.min-BDSCfpAB.js",
+    "file": "assets/component-view.es.min-BpgU6Pt0.js",
     "name": "component-view.es.min",
     "src": "node_modules/@zoom/meetingsdk/dist/esm/component-view.es.min.js",
     "isDynamicEntry": true
@@ -146,7 +146,7 @@
     "isEntry": true
   },
   "resources/js/zoom-room.js": {
-    "file": "assets/zoom-room-BqFiYsVH.js",
+    "file": "assets/zoom-room-BFIXUWGF.js",
     "name": "zoom-room",
     "src": "resources/js/zoom-room.js",
     "isEntry": true,

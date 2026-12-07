@@ -1008,12 +1008,14 @@ final class PdfDraftBuilder
         $renumber = count($numbers) !== count(array_unique($numbers));
         /** @var array<int, array<int, int>> $byPage sayfa → eski numara → yeni numara */
         $byPage = [];
+        /** @var array<int, int> $newNumbers */
+        $newNumbers = [];
         $next = 0;
 
         foreach ($numbers as $index => $number) {
             $new = $renumber ? ++$next : $number;
             $byPage[$this->footnotePages[$index]][$number] ??= $new;
-            $this->blocks[$index]['data']['number'] = $new;
+            $newNumbers[$index] = $new;
         }
 
         ksort($byPage);
@@ -1037,15 +1039,27 @@ final class PdfDraftBuilder
             return '['.($found ?? $number).']';
         }, $text));
 
+        $updated = [];
+
         foreach ($this->blocks as $index => $block) {
-            if (is_string($block['data']['text'] ?? null)) {
-                $this->blocks[$index]['data']['text'] = $unmark($block['data']['text']);
+            $data = $block['data'];
+
+            if (isset($newNumbers[$index])) {
+                $data['number'] = $newNumbers[$index];
             }
 
-            if (is_array($block['data']['items'] ?? null)) {
-                $this->blocks[$index]['data']['items'] = array_map(static fn (mixed $item): mixed => is_string($item) ? $unmark($item) : $item, $block['data']['items']);
+            if (is_string($data['text'] ?? null)) {
+                $data['text'] = $unmark($data['text']);
             }
+
+            if (is_array($data['items'] ?? null)) {
+                $data['items'] = array_map(static fn (mixed $item): mixed => is_string($item) ? $unmark($item) : $item, $data['items']);
+            }
+
+            $updated[] = ['type' => $block['type'], 'data' => $data];
         }
+
+        $this->blocks = $updated;
 
         return $renumber;
     }

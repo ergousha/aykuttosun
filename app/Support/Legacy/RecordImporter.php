@@ -110,7 +110,7 @@ abstract class RecordImporter implements TypeImporter
 
             $result->target++;
 
-            if ($entry instanceof LegacyImport && $entry->target_hash !== null && $entry->target_hash !== $this->hash($model, $item)) {
+            if ($entry instanceof LegacyImport && $entry->target_hash !== null && ! hash_equals($entry->target_hash, $this->hash($model, $item))) {
                 $result->warn($item->label.': panelde düzenlenmiş; içerik ve biçim denetimi atlandı.');
 
                 continue;
@@ -172,7 +172,7 @@ abstract class RecordImporter implements TypeImporter
             return;
         }
 
-        if (! $adopted && $entry instanceof LegacyImport && $entry->target_hash !== null && $entry->target_hash !== $this->hash($model, $item) && ! $force) {
+        if (! $adopted && $entry instanceof LegacyImport && $entry->target_hash !== null && ! hash_equals($entry->target_hash, $this->hash($model, $item)) && ! $force) {
             $result->skipped++;
             $result->warn($item->label.': panelde düzenlenmiş; dokunulmadı (üzerine yazmak için --force).');
 

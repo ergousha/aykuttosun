@@ -63,7 +63,7 @@ final readonly class SettingImporter implements TypeImporter
                 $current = $this->settings->get($key);
                 $currentHash = ContentHash::of(['value' => $current]);
                 $untouched = $entry instanceof LegacyImport
-                    ? ($entry->target_hash === $currentHash)
+                    ? ($entry->target_hash !== null && hash_equals($entry->target_hash, $currentHash))
                     : in_array($current, [null, '', $value], true);
 
                 if (! $untouched && ! $context->options->force) {
@@ -114,7 +114,7 @@ final readonly class SettingImporter implements TypeImporter
 
             if ($current === $value) {
                 $result->formatChecked++;
-            } elseif ($entry instanceof LegacyImport && $entry->target_hash !== ContentHash::of(['value' => $current])) {
+            } elseif ($entry instanceof LegacyImport && ($entry->target_hash === null || ! hash_equals($entry->target_hash, ContentHash::of(['value' => $current])))) {
                 $result->warn($key.': panelde değiştirilmiş; içerik denetimi atlandı.');
             } else {
                 $result->fail($key.': değer kaynakla aynı değil.');

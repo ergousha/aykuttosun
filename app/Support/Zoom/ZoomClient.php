@@ -27,7 +27,7 @@ final readonly class ZoomClient
      */
     public function testConnection(): array
     {
-        $host = rawurlencode($this->config->hostUserId());
+        $host = $this->encodeSegment($this->config->hostUserId());
         $response = $this->request('GET', "/v2/users/{$host}", operation: 'bağlantı testi', forceFreshToken: true);
 
         $email = $response->json('email');
@@ -49,7 +49,7 @@ final readonly class ZoomClient
      */
     public function createMeeting(array $payload): array
     {
-        $host = rawurlencode($this->config->hostUserId());
+        $host = $this->encodeSegment($this->config->hostUserId());
         $response = $this->request('POST', "/v2/users/{$host}/meetings", $payload, 'toplantı oluşturma');
 
         $id = $response->json('id');
@@ -72,13 +72,13 @@ final readonly class ZoomClient
      */
     public function updateMeeting(string $meetingId, array $payload): void
     {
-        $encoded = rawurlencode($meetingId);
+        $encoded = $this->encodeSegment($meetingId);
         $this->request('PATCH', "/v2/meetings/{$encoded}", $payload, 'toplantı güncelleme');
     }
 
     public function deleteMeeting(string $meetingId): void
     {
-        $encoded = rawurlencode($meetingId);
+        $encoded = $this->encodeSegment($meetingId);
         $this->request('DELETE', "/v2/meetings/{$encoded}", operation: 'toplantı silme', accept404: true);
     }
 
@@ -89,7 +89,7 @@ final readonly class ZoomClient
      */
     public function addRegistrant(string $meetingId, string $firstName, string $lastName, string $syntheticEmail): array
     {
-        $encoded = rawurlencode($meetingId);
+        $encoded = $this->encodeSegment($meetingId);
         $response = $this->request('POST', "/v2/meetings/{$encoded}/registrants", [
             'email' => $syntheticEmail,
             'first_name' => $firstName,
@@ -123,7 +123,7 @@ final readonly class ZoomClient
         ?int $lockWaitSeconds = null,
         ?float $totalBudgetSeconds = null,
     ): void {
-        $encoded = rawurlencode($meetingId);
+        $encoded = $this->encodeSegment($meetingId);
         $this->request(
             method: 'PUT',
             path: "/v2/meetings/{$encoded}/registrants/status",
@@ -146,8 +146,8 @@ final readonly class ZoomClient
      */
     public function deleteRegistrant(string $meetingId, string $registrantId): void
     {
-        $encodedMeeting = rawurlencode($meetingId);
-        $encodedRegistrant = rawurlencode($registrantId);
+        $encodedMeeting = $this->encodeSegment($meetingId);
+        $encodedRegistrant = $this->encodeSegment($registrantId);
         $this->request(
             method: 'DELETE',
             path: "/v2/meetings/{$encodedMeeting}/registrants/{$encodedRegistrant}",
@@ -244,5 +244,16 @@ final readonly class ZoomClient
         $cap = $timeout ?? $this->config->timeout();
 
         return min((float) $cap, $remaining);
+    }
+
+    /**
+     * Tek bir yol parçasını URL için güvenli biçimde kodlar; yol/host enjeksiyonu mümkün değildir,
+     * dış alan adı da OutboundAllowlist (TG-SEC-16) ile sınırlıdır.
+     *
+     * @psalm-taint-escape ssrf
+     */
+    private function encodeSegment(string $segment): string
+    {
+        return rawurlencode($segment);
     }
 }

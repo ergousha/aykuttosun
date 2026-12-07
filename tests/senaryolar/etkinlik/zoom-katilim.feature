@@ -21,3 +21,9 @@
     Ve editör etkinlik yönetimine giriş yapmış
     Eğer ki editör etkinliğin başvurularını açarsa
     O zaman başvuru listesinde "Odada" canlı katılım rozeti görünür
+
+  @ziyaretci @TG-APP-14
+  Senaryo: Mobil toplantı odasında sanal klavye açıldığında sohbet yazma kutusu görünür kalır
+    Diyelim ki 10 dakika sonra başlayacak "Canlı Sohbet Dersi" için onaylı bir üye var
+    Eğer ki üye toplantı odasını açıp sohbet penceresinde mesaj yazmaya başlarsa
+    O zaman mobil görünümde mesaj yazma kutusu sanal klavyenin üstünde kalır ve klavye kapanınca düzen geri döner

@@ -1,6 +1,6 @@
 # Uygulama imajı: PHP 8.5 + Apache (üretimdeki Hostinger PHP sürümüyle aynı yama sürümü).
 # Hem `docker compose` içindeki app servisi hem de bin/* yardımcı betikleri bu imajı kullanır.
-FROM php:8.5-apache
+FROM php:8.6-apache
 
 ENV DEBIAN_FRONTEND=noninteractive \
     COMPOSER_ALLOW_SUPERUSER=1 \

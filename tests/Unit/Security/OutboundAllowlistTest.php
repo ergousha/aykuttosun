@@ -28,7 +28,7 @@ test('izin listesi ana makine, alt alan adı ve köken biçimlerini eşler', fun
 
 test('izinsiz adrese giden istek işleyiciye ulaşmadan engellenir', function (): void {
     $reached = false;
-    $handler = (new OutboundAllowlist(['api.pwnedpasswords.com']))(function () use (&$reached): string {
+    $handler = new OutboundAllowlist(['api.pwnedpasswords.com'])(function () use (&$reached): string {
         $reached = true;
 
         return 'yanıt';

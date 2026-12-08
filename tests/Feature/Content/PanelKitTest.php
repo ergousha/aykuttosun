@@ -95,6 +95,7 @@ test('düzenleme sayfasında kaydetme sonrası durum makinesinin güncellediği 
     Carbon::setTestNow('2026-11-24 12:00:00');
     $draft = kitArticle(['title' => 'İleri tarihli yayında']);
 
+    // Arayüzde Yayında seçiliyken tarih devre dışıdır (#89); sunucu normalleştirmesi yine de forma yansımalıdır.
     Livewire::test(EditTestArticle::class, ['record' => $draft->getRouteKey()])
         ->fillForm(['status' => 'published', 'published_at' => '2026-11-25 15:00'])
         ->call('save')
@@ -115,6 +116,62 @@ test('düzenleme sayfasında kaydetme sonrası durum makinesinin güncellediği 
         ->assertHasNoFormErrors()
         ->assertSet('data.status', 'published')
         ->assertSet('data.published_at', '2026-11-24 15:00');
+})->group('TG-APP-02', 'TG-TST-10');
+
+test('Yayında seçiliyken yayın tarihi alanı devre dışıdır; diğer durumlarda düzenlenebilir (#89)', function (): void {
+    Livewire::test(CreateTestArticle::class)
+        ->assertFormSet(['status' => 'draft'])
+        ->assertFormFieldEnabled('published_at')
+        ->fillForm(['status' => 'published'])
+        ->assertFormFieldDisabled('published_at')
+        ->assertSee('Yayında seçiliyken tarih değiştirilemez')
+        ->fillForm(['status' => 'scheduled'])
+        ->assertFormFieldEnabled('published_at')
+        ->assertDontSee('Yayında seçiliyken tarih değiştirilemez')
+        ->fillForm(['status' => 'archived'])
+        ->assertFormFieldEnabled('published_at');
+
+    $live = kitArticle(['status' => ContentStatus::Published, 'published_at' => Carbon::now()->subDay()]);
+
+    Livewire::test(EditTestArticle::class, ['record' => $live->getRouteKey()])
+        ->assertFormSet(['status' => 'published'])
+        ->assertFormFieldDisabled('published_at');
+})->group('TG-APP-02');
+
+test('ileri tarihli kayıt Yayında\'ya alınınca tarih temizlenir ve kaydedildiği an yayına girer; geçmiş tarih korunur (#89)', function (): void {
+    Carbon::setTestNow('2026-11-24 12:00:00');
+    $scheduled = kitArticle([
+        'title' => 'Zamanlanmış yazı',
+        'status' => ContentStatus::Scheduled,
+        'published_at' => Carbon::now()->addDays(2),
+    ]);
+
+    // Önceden: formda kalan ileri tarih yüzünden "Yayında" seçilse de kayıt yine Zamanlanmış kalıyordu.
+    Livewire::test(EditTestArticle::class, ['record' => $scheduled->getRouteKey()])
+        ->assertFormSet(['status' => 'scheduled'])
+        ->assertSet('data.published_at', '2026-11-26 15:00')
+        ->fillForm(['status' => 'published'])
+        ->assertSet('data.published_at', null)
+        ->assertFormFieldDisabled('published_at')
+        ->call('save')
+        ->assertHasNoFormErrors()
+        ->assertSet('data.status', 'published')
+        ->assertSet('data.published_at', '2026-11-24 15:00');
+
+    expect($scheduled->refresh()->status)->toBe(ContentStatus::Published)
+        ->and($scheduled->published_at?->toDateTimeString())->toBe('2026-11-24 12:00:00');
+
+    // Daha önce yayımlanıp taslağa alınmış içeriğin geçmiş tarihi yeniden yayında korunur.
+    $unpublished = kitArticle(['title' => 'Taslağa alınmış', 'published_at' => Carbon::parse('2026-01-10 08:00:00')]);
+
+    Livewire::test(EditTestArticle::class, ['record' => $unpublished->getRouteKey()])
+        ->fillForm(['status' => 'published'])
+        ->assertSet('data.published_at', '2026-01-10 11:00')
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($unpublished->refresh()->status)->toBe(ContentStatus::Published)
+        ->and($unpublished->published_at?->toDateTimeString())->toBe('2026-01-10 08:00:00');
 })->group('TG-APP-02', 'TG-TST-10');
 
 test('yayın kuralı ihlalinin Türkçe iletisi alanın altında görünür ve kayıt yazılmaz', function (): void {

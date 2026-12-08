@@ -303,19 +303,19 @@ test('arşivdeki yazı "Yayında" + ileri tarihle zamanlanmaz; hata tarih alanı
         ->call('save')
         ->assertHasFormErrors(['published_at']);
 
-    // Zamanlanmışken arşive alınmış (tarihi hâlâ ileride) kayıt yalnızca durumu "Yayında" yapılarak da zamanlanmaz.
+    // Zamanlanmışken arşive alınmış (tarihi hâlâ ileride) kayıt "Yayında" yapılınca zamanlanmaz: arayüz ileri tarihi
+    // temizler ve kayıt kaydedildiği an yayına girer (#89, K-ED-22).
     $future = panelWriting(Article::class, ['title' => 'Arşivde bekleyen', 'status' => ContentStatus::Archived, 'published_at' => Carbon::now()->addWeek()]);
 
     Livewire::test(EditArticle::class, ['record' => $future->getRouteKey()])
         ->fillForm(['status' => 'published'])
-        ->call('save')
-        ->assertHasFormErrors(['published_at'])
-        ->fillForm(['status' => 'draft'])
+        ->assertSet('data.published_at', null)
         ->call('save')
         ->assertHasNoFormErrors();
 
     expect($archived->refresh()->status)->toBe(ContentStatus::Archived)
-        ->and($future->refresh()->status)->toBe(ContentStatus::Draft);
+        ->and($future->refresh()->status)->toBe(ContentStatus::Published)
+        ->and($future->published_at?->isFuture())->toBeFalse();
 })->group('TG-APP-02', 'TG-TST-10');
 
 test('kaydedince kısa adres alanı normalleştirilmiş adresi gösterir', function (): void {

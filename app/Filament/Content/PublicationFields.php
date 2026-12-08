@@ -6,17 +6,26 @@ namespace App\Filament\Content;
 
 use App\Domain\Publishing\ContentStatus;
 use App\Domain\Publishing\PublicationStateMachine;
+use DateTimeInterface;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Throwable;
 
 /**
  * Yayın alanları (TG-APP-02, K-C0-04): durum seçimi yalnızca PublicationStateMachine'in mevcut durumdan izin
  * verdiği hedefleri gösterir; yayın tarihi İstanbul saatiyle gösterilir, UTC yazılır (K-A2-13). Sunucudaki
  * asıl kural HasPublication'dadır; ihlal iletisi alanın altında görünsün diye sayfalar
  * Pages\CreateContentRecord / Pages\EditContentRecord'dan türer (veya Concerns\MapsPublicationErrors).
+ *
+ * "Yayında" seçiliyken yayın tarihi devre dışıdır (#89): ileri tarihli yayın yalnızca "Zamanlanmış" ile yapılır.
+ * "Yayında"ya geçilince formdaki ileri tarih temizlenir (içerik kaydedildiği an yayına girer); boş ya da geçmiş
+ * tarih korunur. Devre dışı alan yine kaydedilir ki temizlenen tarih modele yansısın.
  *
  *     PublicationFields::section()                          // "Yayın" bölümü
  *     ...PublicationFields::components()                    // yalnızca iki alan
@@ -47,6 +56,11 @@ final class PublicationFields
             ->selectablePlaceholder(false)
             ->required()
             ->live()
+            ->afterStateUpdated(static function (mixed $state, Get $get, Set $set): void {
+                if (self::selected($state) === ContentStatus::Published && self::isFuture($get('published_at'))) {
+                    $set('published_at', null);
+                }
+            })
             ->helperText('Taslak ve Arşiv ziyaretçiye görünmez. Yayında hemen yayınlar; Zamanlanmış, seçilen tarihte kendiliğinden yayına alır.')
             ->extraInputAttributes(['data-test' => 'yayin-durumu']);
     }
@@ -57,7 +71,11 @@ final class PublicationFields
             ->label('Yayın tarihi')
             ->seconds(false)
             ->required(static fn (Get $get): bool => self::selected($get('status')) === ContentStatus::Scheduled)
-            ->helperText('İstanbul saati. Yayında seçilip boş bırakılırsa kaydedildiği an yazılır; ileri bir tarih verilirse içerik Zamanlanmış olur ve o an yayına girer.')
+            ->disabled(static fn (Get $get): bool => self::selected($get('status')) === ContentStatus::Published)
+            ->dehydrated()
+            ->helperText(static fn (Get $get): string => self::selected($get('status')) === ContentStatus::Published
+                ? 'Yayında seçiliyken tarih değiştirilemez: boşsa kaydedildiği an yazılır, geçmiş tarih korunur. İleri bir tarihte yayınlamak için Zamanlanmış\'ı seçin.'
+                : 'İstanbul saati. Zamanlanmış içerik bu tarihte kendiliğinden yayına girer.')
             ->extraInputAttributes(['data-test' => 'yayin-tarihi']);
     }
 
@@ -101,5 +119,25 @@ final class PublicationFields
     private static function selected(mixed $state): ?ContentStatus
     {
         return $state instanceof ContentStatus ? $state : (is_string($state) ? ContentStatus::tryFrom($state) : null);
+    }
+
+    /**
+     * Formdaki yayın tarihi (gösterim saat dilimi, K-A2-13) ileri bir an mı? Okunamayan değer ileri sayılmaz.
+     */
+    private static function isFuture(mixed $state): bool
+    {
+        if ($state instanceof DateTimeInterface) {
+            return Carbon::instance($state)->isFuture();
+        }
+
+        if (! is_string($state) || $state === '') {
+            return false;
+        }
+
+        try {
+            return Carbon::parse($state, FilamentTimezone::get())->isFuture();
+        } catch (Throwable) {
+            return false;
+        }
     }
 }

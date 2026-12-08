@@ -3981,3 +3981,12 @@ yapılmış, doğrulama sonunda kap ve geçici veritabanı temizlenmiştir.
   - `/`: LCP `2636 ms → 1962 ms` (`1961, 1962, 2032 ms`), `perf = 0.94 → 0.99`, yazı tipi toplamı `227 KB → 123 KB`.
   - `/makaleler`, `/sozler`, `/kitaplar`, `/siirler`, `/etkinlikler`, `/uygulama`: tamamı `perf = 1.00`, `a11y = 1.00`, `LCP = 1658–1659 ms`, `lhci assert` hatasız geçti.
 - **Testler:** `WorkflowsTest`, `SiteLayoutTest`, `make lint`, `make test`.
+
+### K-ED-22 · Panel içerik formlarında "Yayında" seçiliyken yayın tarihi alanının devre dışı olması (#89; `TG-APP-02`, `TG-TST-10`)
+- **Sorun (#89):** Ortak "Yayın" bölümünde (`PublicationFields`) Durum = "Yayında" seçilip ileri bir tarih girildiğinde durum makinesi (`PublicationStateMachine`: *Yayında + ileri tarih = Zamanlanmış*) kaydı "Zamanlanmış" yapıyordu. Kural tutarlı olsa da editörler "Yayında" seçtikleri hâlde kaydın zamanlanmasından ötürü kafa karışıklığı yaşıyordu. Ayrıca ileri tarihli bir "Zamanlanmış" kayıt "Yayında"ya çevrildiğinde formdaki eski tarih korunduğu için kayıt yine "Zamanlanmış" kalıyordu.
+- **Karar (yalnızca arayüz; durum makinesi ve `HasPublication` değişmedi):**
+  - `PublicationFields::publishedAt()` Durum = "Yayında" iken `disabled()` olur; ileri tarihli yayın yalnızca "Zamanlanmış" ile yapılır. Alan `dehydrated()` ile devre dışıyken de kaydedilir ki temizlenen tarih modele yansısın (Filament devre dışı alanı varsayılan olarak kaydetmez; aksi hâlde modeldeki eski ileri tarih kalır).
+  - `PublicationFields::status()` "Yayında"ya geçildiğinde formdaki tarih ileri bir an ise (gösterim saat dilimi, `K-A2-13`) temizler; içerik kaydedildiği an yayına girer. Boş tarih kaydedildiği anı alır, geçmiş tarih (daha önce yayımlanıp taslağa/arşive alınmış içerik, veri aktarımı) korunur.
+  - Tarih alanının açıklaması duruma göre değişir: "Yayında" iken neden değiştirilemediğini ve ileri tarih için "Zamanlanmış"ın seçilmesi gerektiğini söyler.
+  - Livewire durumu istemci tarafında elle değiştirilirse sunucu kuralı aynen uygulanır (ileri tarih → Zamanlanmış); bu bir yetki sınırı değil, yalnızca kullanılabilirlik düzeltmesidir.
+- **Testler:** `PanelKitTest` ("Yayında seçiliyken yayın tarihi alanı devre dışıdır…", "ileri tarihli kayıt Yayında'ya alınınca tarih temizlenir…"); `WritingPanelTest` (arşivdeki ileri tarihli yazı "Yayında"ya alınınca artık hata vermez, hemen yayına girer; elle gönderilen "Yayında + ileri tarih" sunucuda yine reddedilir).

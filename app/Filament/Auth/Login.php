@@ -13,11 +13,13 @@ use App\Support\Auth\LoginThrottle;
 use Filament\Actions\Action;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
 use Filament\Support\Components\Attributes\Exposed;
 use Filament\Support\Components\Attributes\Unexposed;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -41,6 +43,13 @@ class Login extends BaseLogin
     #[Exposed]
     public function authenticate(): ?LoginResponse
     {
+        // Önceki istek oturumu zaten açtıysa (ör. OTP 6. hanede otomatik gönderildikten sonra yönlendirme
+        // tamamlanmadan kullanıcı "Girişi doğrula"ya veya Enter'a bastıysa), kodu tekrar doğrulayıp replay
+        // korumasına takılma (#91).
+        if (Filament::auth()->check()) {
+            return app(LoginResponse::class);
+        }
+
         // Çok adımlı doğrulama kodu ayrı bir giriş denemesi değildir; Filament'in kendi hız sınırı uygulanır.
         if ($this->isSubmittingMultiFactorChallenge()) {
             return parent::authenticate();
@@ -75,6 +84,16 @@ class Login extends BaseLogin
             $this->getEmailFormComponent(),
             $this->getPasswordFormComponent(),
         ]);
+    }
+
+    #[Unexposed]
+    public function getSubheading(): string|Htmlable|null
+    {
+        if (filled($this->userUndertakingMultiFactorAuthentication)) {
+            return 'Giriş yapmaya devam etmek için doğrulama uygulamanızdaki 6 haneli kodu girin; 6. hane girildiğinde doğrulama otomatik başlar.';
+        }
+
+        return parent::getSubheading();
     }
 
     /** Senaryo testleri öğeleri yalnızca data-test ile seçer (TG-TST-04, tests/senaryolar/README.md). */

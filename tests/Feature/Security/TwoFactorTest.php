@@ -92,3 +92,54 @@ test('gizli anahtar ve kurtarma kodları veritabanında açık metin olarak durm
         ->and(AuditLog::query()->where('auditable_id', $admin->id)->where('action', AuditAction::Update)->get()->pluck('summary')->toJson())
         ->not->toContain($secret);
 })->group('TG-SEC-05');
+
+test('MFA kodu kabul edildikten sonra aynı kodla gelen ikinci gönderim geçersiz kod hatası vermez (#91)', function (): void {
+    [$admin, $secret] = adminWithTwoFactor();
+    $code = AppAuthentication::make()->getCurrentCode($admin, $secret);
+
+    $component = passwordStep();
+
+    $component->set('data.multiFactor.app.code', $code)
+        ->call('authenticate')
+        ->assertHasNoErrors()
+        ->assertRedirect('/panel');
+
+    $this->assertAuthenticatedAs($admin);
+
+    // 1. istek oturumu açıp /panel yönlendirmesini başlattığında kullanıcı yönlendirme tamamlanmadan
+    // "Girişi doğrula" butonuna veya Enter'a basarsa aynı kodla 2. istek gider.
+    $component->call('authenticate')
+        ->assertHasNoErrors()
+        ->assertRedirect('/panel');
+
+    $this->assertAuthenticatedAs($admin);
+    expect(AuditLog::query()->where('action', AuditAction::Login)->where('user_id', $admin->id)->count())->toBe(1);
+})->group('TG-SEC-05', 'TG-TST-10');
+
+test('MFA doğrulama adımında 6. hanede otomatik gönderim bilgisi gösterilir (#91)', function (): void {
+    adminWithTwoFactor();
+
+    passwordStep()->assertSee('6. hane girildiğinde doğrulama otomatik başlar');
+})->group('TG-SEC-05');
+
+test('tüketilmiş MFA kodu oturumu açılmamış yeni bir giriş denemesinde hâlâ reddedilir (#91)', function (): void {
+    [$admin, $secret] = adminWithTwoFactor();
+    $code = AppAuthentication::make()->getCurrentCode($admin, $secret);
+
+    passwordStep()
+        ->set('data.multiFactor.app.code', $code)
+        ->call('authenticate')
+        ->assertHasNoErrors();
+
+    $this->assertAuthenticatedAs($admin);
+
+    auth()->logout();
+    $this->assertGuest();
+
+    passwordStep()
+        ->set('data.multiFactor.app.code', $code)
+        ->call('authenticate')
+        ->assertHasErrors(['data.multiFactor.app.code']);
+
+    $this->assertGuest();
+})->group('TG-SEC-05');

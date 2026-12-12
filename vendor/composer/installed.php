@@ -985,9 +985,9 @@
             'dev_requirement' => false,
         ),
         'smalot/pdfparser' => array(
-            'pretty_version' => 'v2.14.0',
-            'version' => '2.14.0.0',
-            'reference' => '7bc5b066b32d1d749a64f9bdfa8bbc60c6990a38',
+            'pretty_version' => 'v2.15.0',
+            'version' => '2.15.0.0',
+            'reference' => '5554d3d8e075332e591b6f16923ebc8bc0823e07',
             'type' => 'library',
             'install_path' => __DIR__ . '/../smalot/pdfparser',
             'aliases' => array(),

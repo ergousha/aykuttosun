@@ -14,6 +14,10 @@ use Tests\TestCase;
 | Testler `bin/test` ile, worktree'ye özel test_<dizin> veritabanında koşar.
 */
 
+// Pest 5.4 TIA açılışta varsayılan dizin anahtarı için git (proc_open) çağırır; disable_functions altında
+// (TG-ENV-03) bunu önlemek için sabit önbellek dizini verilir.
+pest()->tia()->directory('.phpunit.cache/tia');
+
 // TestCase, RefreshDatabase'i ve yalnızca teste özel tabloları (tests/Support/Database/Migrations) içerir.
 pest()->extend(TestCase::class)
     ->in('Feature');

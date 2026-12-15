@@ -445,7 +445,9 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
      */
     public function filter(?callable $callback = null)
     {
-        $callback ??= fn ($value) => (bool) $value;
+        if (is_null($callback)) {
+            $callback = fn ($value) => (bool) $value;
+        }
 
         return new static(function () use ($callback) {
             foreach ($this as $key => $value) {
@@ -694,6 +696,7 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
      * Determine if the collection contains a single item.
      *
      * @param  (callable(TValue, TKey): bool)|null  $callback
+     * @return bool
      *
      * @deprecated 12.49.0 Use the `hasSole()` method instead.
      */
@@ -704,6 +707,8 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
 
     /**
      * Determine if the collection contains multiple items.
+     *
+     * @return bool
      *
      * @deprecated 12.50.0 Use the `hasMany()` method instead.
      */
@@ -861,6 +866,7 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
     /**
      * Multiply the items in the collection by the multiplier.
      *
+     * @param  int  $multiplier
      * @return static
      */
     public function multiply(int $multiplier)
@@ -989,7 +995,7 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
             if (is_null($keys)) {
                 yield from $this;
             } else {
-                foreach ($this as $itemKey => $item) {
+                foreach ($this as $item) {
                     $result = [];
 
                     foreach ($keys as $key) {
@@ -1000,7 +1006,7 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
                         }
                     }
 
-                    yield $itemKey => $result;
+                    yield $result;
                 }
             }
         });
@@ -1337,7 +1343,6 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
             ->unless($filter == null)
             ->filter($filter)
             ->take(2)
-            ->values()
             ->collect()
             ->sole();
     }
@@ -1348,6 +1353,7 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
      * @param  (callable(TValue, TKey): bool)|string|null  $key
      * @param  mixed  $operator
      * @param  mixed  $value
+     * @return bool
      */
     public function hasSole($key = null, $operator = null, $value = null): bool
     {
@@ -1618,6 +1624,7 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
     /**
      * Take items in the collection until a given point in time, with an optional callback on timeout.
      *
+     * @param  \DateTimeInterface  $timeout
      * @param  callable(TValue|null, TKey|null): mixed|null  $callback
      * @return static<TKey, TValue>
      */
@@ -1860,6 +1867,8 @@ class LazyCollection implements CanBeEscapedWhenCastToString, Enumerable
 
     /**
      * Count the number of items in the collection.
+     *
+     * @return int
      */
     public function count(): int
     {

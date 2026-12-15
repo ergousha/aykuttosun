@@ -327,14 +327,7 @@ class TextEntry extends Entry implements HasAffixActions, HasEmbeddedView
             $isCopyable = $this->isCopyable($stateItem, $relatedRecord);
 
             if ($isCopyable) {
-                $copyableState = $this->getCopyableState($stateItem, $relatedRecord) ?? $formattedState;
-
-                // JSON cannot encode `INF` or `NAN`, so they are copied as text.
-                if (is_float($copyableState) && (! is_finite($copyableState))) {
-                    $copyableState = (string) $copyableState;
-                }
-
-                $copyableStateJs = Js::from($copyableState);
+                $copyableStateJs = Js::from($this->getCopyableState($stateItem, $relatedRecord) ?? $formattedState);
                 $copyMessageJs = Js::from($this->getCopyMessage($stateItem, $relatedRecord));
                 $copyMessageDurationJs = Js::from($this->getCopyMessageDuration($stateItem, $relatedRecord));
                 $copyLabelJs = Js::from(__('filament::components/copyable.label', [

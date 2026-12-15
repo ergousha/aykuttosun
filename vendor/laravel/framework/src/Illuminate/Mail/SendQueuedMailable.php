@@ -168,7 +168,7 @@ class SendQueuedMailable
      */
     public function displayName()
     {
-        return $this->mailable::class;
+        return get_class($this->mailable);
     }
 
     /**

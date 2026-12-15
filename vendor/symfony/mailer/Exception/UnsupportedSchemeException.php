@@ -46,7 +46,7 @@ class UnsupportedSchemeException extends LogicException
         ],
         'mailersend' => [
             'class' => Bridge\MailerSend\Transport\MailerSendTransportFactory::class,
-            'package' => 'symfony/mailer-send-mailer',
+            'package' => 'symfony/mailersend-mailer',
         ],
         'mailgun' => [
             'class' => Bridge\Mailgun\Transport\MailgunTransportFactory::class,

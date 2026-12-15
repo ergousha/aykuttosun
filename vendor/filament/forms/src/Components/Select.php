@@ -47,9 +47,6 @@ use function Filament\Support\apply_search_constraint;
 use function Filament\Support\generate_search_column_expression;
 use function Filament\Support\generate_search_pattern;
 use function Filament\Support\generate_search_term_expression;
-use function Filament\Support\get_query_orders;
-use function Filament\Support\is_database_driver_supported;
-use function Livewire\store;
 
 class Select extends Field implements Contracts\CanDisableOptions, Contracts\HasAffixes, Contracts\HasNestedRecursiveValidationRules, HasEmbeddedView
 {
@@ -149,6 +146,13 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
     protected bool $isResolvingKeyForSelectedRecord = false;
 
     protected bool $isResolvingRelationshipForStateCasts = false;
+
+    protected ?Collection $cachedRelationshipRecords = null;
+
+    /**
+     * @var array<string | int, string> | null
+     */
+    protected ?array $cachedRelationshipOptions = null;
 
     protected int | Closure $optionsLimit = 50;
 
@@ -276,8 +280,6 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
                     'form' => $schema,
                     'schema' => $schema,
                 ]);
-
-                store($component->getLivewire())->unset('rememberedSelectRelationshipOptions');
 
                 $state = $component->isMultiple()
                     ? [
@@ -433,8 +435,6 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
                     'form' => $schema,
                     'schema' => $schema,
                 ]);
-
-                store($component->getLivewire())->unset('rememberedSelectRelationshipOptions');
 
                 $component->refreshSelectedOptionLabel();
             })
@@ -815,6 +815,8 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
         $this->relationshipTitleAttribute = $titleAttribute;
         $this->modifyRelationshipQueryUsing = $modifyQueryUsing;
         $this->shouldIgnoreRelationshipRecord = $ignoreRecord;
+        $this->cachedRelationshipRecords = null;
+        $this->cachedRelationshipOptions = null;
 
         $this->getSearchResultsUsing(static function (Select $component, ?string $search): array {
             return $component->getSearchResultsFromRelationship($search);
@@ -863,18 +865,17 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
                     $record->relationLoaded($component->getRelationshipName())
                 ) {
                     $relatedRecord = $record->getRelationValue($component->getRelationshipName());
-                    $relatedKey = $relatedRecord?->getAttribute($relationship->getOwnerKeyName());
 
                     if (
                         ($relatedRecord instanceof Model) &&
-                        ((string) (($relatedKey instanceof BackedEnum) ? $relatedKey->value : $relatedKey) === (string) $state)
+                        ((string) $relatedRecord->getAttribute($relationship->getOwnerKeyName()) === (string) $state)
                     ) {
                         return $relatedRecord;
                     }
                 }
             }
 
-            $relationship = app(RelationshipJoiner::class)->getRelationshipWithoutConstraints(fn () => $component->getRelationship());
+            $relationship = Relation::noConstraints(fn () => $component->getRelationship());
 
             $relationshipQuery = app(RelationshipJoiner::class)->prepareQueryForNoConstraints($relationship);
 
@@ -890,9 +891,8 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
             }
 
             $record = $relationshipQuery->first();
-            $relatedKey = $record?->getAttribute(Str::afterLast($qualifiedRelatedKeyName, '.'));
 
-            if ((! $record) || ((string) (($relatedKey instanceof BackedEnum) ? $relatedKey->value : $relatedKey) !== (string) $state)) {
+            if ((! $record) || ((string) $record->getAttribute(Str::afterLast($qualifiedRelatedKeyName, '.')) !== (string) $state)) {
                 return null;
             }
 
@@ -954,7 +954,7 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
                 }
             }
 
-            $relationship = app(RelationshipJoiner::class)->getRelationshipWithoutConstraints(fn () => $component->getRelationship());
+            $relationship = Relation::noConstraints(fn () => $component->getRelationship());
 
             $relationshipQuery = app(RelationshipJoiner::class)->prepareQueryForNoConstraints($relationship);
 
@@ -1025,7 +1025,7 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
      */
     public function getSearchResultsFromRelationship(?string $search): array
     {
-        $relationship = app(RelationshipJoiner::class)->getRelationshipWithoutConstraints(fn () => $this->getRelationship());
+        $relationship = Relation::noConstraints(fn () => $this->getRelationship());
 
         $relationshipQuery = app(RelationshipJoiner::class)->prepareQueryForNoConstraints($relationship);
 
@@ -1066,7 +1066,7 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
 
         $relationshipTitleAttribute = $this->getRelationshipTitleAttribute();
 
-        if (blank(get_query_orders($relationshipQuery))) {
+        if (empty($relationshipQuery->getQuery()->orders)) {
             $relationshipOrderByAttribute = $relationshipTitleAttribute;
 
             if (str_contains($relationshipOrderByAttribute, ' as ')) {
@@ -1098,11 +1098,23 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
             return null;
         }
 
-        $relationship = app(RelationshipJoiner::class)->getRelationshipWithoutConstraints(fn () => $this->getRelationship());
+        $relationship = Relation::noConstraints(fn () => $this->getRelationship());
 
         $qualifiedRelatedKeyName = $this->getQualifiedRelatedKeyNameForRelationship($relationship);
 
         if ($this->hasOptionLabelFromRecordUsingCallback()) {
+            if (
+                (! $this->modifyRelationshipQueryUsing) &&
+                (! $this->shouldIgnoreRelationshipRecord) &&
+                ($this->cachedRelationshipRecords !== null)
+            ) {
+                return $this->cachedRelationshipRecords
+                    ->mapWithKeys(fn (Model $record) => [
+                        $record->{Str::afterLast($qualifiedRelatedKeyName, '.')} => $this->getOptionLabelFromRecord($record),
+                    ])
+                    ->toArray();
+            }
+
             $relationshipQuery = app(RelationshipJoiner::class)->prepareQueryForNoConstraints($relationship);
 
             if ($this->shouldIgnoreRelationshipRecord && ($record = $this->getRecord())) {
@@ -1124,17 +1136,25 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
                 $relationshipQuery->limit($this->getOptionsLimit());
             }
 
-            $records = $this->rememberRelationshipOptionsQueryResults(
-                $relationshipQuery,
-                columns: [],
-                getResults: fn (): Collection => $relationshipQuery->get(),
-            );
+            $records = $relationshipQuery->get();
+
+            if ((! $this->modifyRelationshipQueryUsing) && (! $this->shouldIgnoreRelationshipRecord)) {
+                $this->cachedRelationshipRecords = $records;
+            }
 
             return $records
                 ->mapWithKeys(fn (Model $record) => [
                     $record->{Str::afterLast($qualifiedRelatedKeyName, '.')} => $this->getOptionLabelFromRecord($record),
                 ])
                 ->toArray();
+        }
+
+        if (
+            (! $this->modifyRelationshipQueryUsing) &&
+            (! $this->shouldIgnoreRelationshipRecord) &&
+            ($this->cachedRelationshipOptions !== null)
+        ) {
+            return $this->cachedRelationshipOptions;
         }
 
         $relationshipQuery = app(RelationshipJoiner::class)->prepareQueryForNoConstraints($relationship);
@@ -1160,7 +1180,7 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
 
         $relationshipTitleAttribute = $this->getRelationshipTitleAttribute();
 
-        if (blank(get_query_orders($relationshipQuery))) {
+        if (empty($relationshipQuery->getQuery()->orders)) {
             $relationshipOrderByAttribute = $relationshipTitleAttribute;
 
             if (str_contains($relationshipOrderByAttribute, ' as ')) {
@@ -1178,46 +1198,15 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
             $relationshipTitleAttribute = $relationshipQuery->qualifyColumn($relationshipTitleAttribute);
         }
 
-        return $this->rememberRelationshipOptionsQueryResults(
-            $relationshipQuery,
-            columns: [$relationshipTitleAttribute, $qualifiedRelatedKeyName],
-            getResults: fn (): array => $relationshipQuery
-                ->pluck($relationshipTitleAttribute, $qualifiedRelatedKeyName)
-                ->toArray(),
-        );
-    }
+        $options = $relationshipQuery
+            ->pluck($relationshipTitleAttribute, $qualifiedRelatedKeyName)
+            ->toArray();
 
-    /**
-     * Copies of the field, such as in repeater items, list the options of the same relationship, so the results
-     * are remembered on the Livewire component. A relationship may scope its query by each copy's record, so they
-     * are remembered separately for each distinct query.
-     *
-     * @template TResults
-     *
-     * @param  array<mixed>  $columns
-     * @param  Closure(): TResults  $getResults
-     * @return TResults
-     */
-    protected function rememberRelationshipOptionsQueryResults(Builder $query, array $columns, Closure $getResults): mixed
-    {
-        // A `modifyQueryUsing()` function or an ignored record can vary for each repeater item, so their options are not remembered.
-        // Other drivers may not support compiling the query to SQL for the cache key.
-        if ($this->modifyRelationshipQueryUsing || $this->shouldIgnoreRelationshipRecord || (! is_database_driver_supported($query->getConnection()))) {
-            return $getResults();
+        if ((! $this->modifyRelationshipQueryUsing) && (! $this->shouldIgnoreRelationshipRecord)) {
+            $this->cachedRelationshipOptions = $options;
         }
 
-        $baseQuery = $query->toBase();
-        $key = serialize([$query->getModel()::class, $baseQuery->toSql(), $baseQuery->getBindings(), array_keys($query->getEagerLoads()), $columns]);
-
-        $rememberedResults = store($this->getLivewire())->get('rememberedSelectRelationshipOptions', []);
-
-        if (! array_key_exists($key, $rememberedResults)) {
-            $rememberedResults[$key] = $getResults();
-
-            store($this->getLivewire())->set('rememberedSelectRelationshipOptions', $rememberedResults);
-        }
-
-        return $rememberedResults[$key];
+        return $options;
     }
 
     public function fillStateFromRelationship(): void
@@ -1298,7 +1287,12 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
             ($relationship instanceof BelongsToMany) ||
             ($relationship instanceof HasOneOrManyThrough)
         ) {
-            $this->modifyRelationshipQuery($relationship->getQuery());
+            if ($this->modifyRelationshipQueryUsing) {
+                $this->evaluate($this->modifyRelationshipQueryUsing, [
+                    'query' => $relationship->getQuery(),
+                    'search' => null,
+                ]);
+            }
 
             /** @var Collection $relatedRecords */
             $relatedRecords = $relationship->getResults();
@@ -1334,10 +1328,6 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
         }
 
         if ($relationship instanceof HasMany) {
-            $relationship->getQuery()->getQuery()->columns ??= [$relationship->getRelated()->qualifyColumn('*')];
-
-            $this->modifyRelationshipQuery($relationship->getQuery());
-
             /** @var Collection $relatedRecords */
             $relatedRecords = $relationship->getResults();
 
@@ -1351,10 +1341,6 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
         }
 
         if ($relationship instanceof HasOne) {
-            $relationship->getQuery()->getQuery()->columns ??= [$relationship->getRelated()->qualifyColumn('*')];
-
-            $this->modifyRelationshipQuery($relationship->getQuery());
-
             $relatedModel = $relationship->getResults();
 
             $this->state(
@@ -1376,18 +1362,6 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
         );
     }
 
-    protected function modifyRelationshipQuery(Builder $query): void
-    {
-        if (! $this->modifyRelationshipQueryUsing) {
-            return;
-        }
-
-        app(RelationshipJoiner::class)->scopeQueryToModifiedQuery($query, $this->evaluate($this->modifyRelationshipQueryUsing, [
-            'query' => $query,
-            'search' => null,
-        ]));
-    }
-
     public function saveStateToRelationship(): void
     {
         $relationship = $this->getRelationship();
@@ -1398,22 +1372,34 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
         if (($relationship instanceof HasOne) || ($relationship instanceof HasMany)) {
             $query = $relationship->getQuery();
 
-            $this->modifyRelationshipQuery($query);
+            if ($this->modifyRelationshipQueryUsing) {
+                $this->evaluate($this->modifyRelationshipQueryUsing, [
+                    'query' => $query,
+                    'search' => null,
+                ]);
+            }
 
             $query->update([
                 $relationship->getForeignKeyName() => null,
             ]);
 
             if (! empty($state)) {
-                $relationship = app(RelationshipJoiner::class)->getRelationshipWithoutConstraints(fn () => $this->getRelationship());
+                $relationship::noConstraints(function () use ($record, $state): void {
+                    $relationship = $this->getRelationship();
 
-                $query = $relationship->getQuery()->whereIn($relationship->getLocalKeyName(), Arr::wrap($state));
+                    $query = $relationship->getQuery()->whereIn($relationship->getLocalKeyName(), Arr::wrap($state));
 
-                $this->modifyRelationshipQuery($query);
+                    if ($this->modifyRelationshipQueryUsing) {
+                        $this->evaluate($this->modifyRelationshipQueryUsing, [
+                            'query' => $query,
+                            'search' => null,
+                        ]);
+                    }
 
-                $query->update([
-                    $relationship->getForeignKeyName() => $record->getAttribute($relationship->getLocalKeyName()),
-                ]);
+                    $query->update([
+                        $relationship->getForeignKeyName() => $record->getAttribute($relationship->getLocalKeyName()),
+                    ]);
+                });
             }
 
             $record->unsetRelation($relationshipName);
@@ -1446,7 +1432,12 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
             return;
         }
 
-        $this->modifyRelationshipQuery($relationship->getQuery());
+        if ($this->modifyRelationshipQueryUsing) {
+            $this->evaluate($this->modifyRelationshipQueryUsing, [
+                'query' => $relationship->getQuery(),
+                'search' => null,
+            ]);
+        }
 
         /** @var Collection $relatedRecords */
         $relatedRecords = $relationship->getResults();
@@ -1487,7 +1478,7 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
         $databaseConnection = $query->getConnection();
 
         $isForcedCaseInsensitive = $this->isSearchForcedCaseInsensitive();
-        $searchPattern = generate_search_pattern($search, hasLeadingWildcard: true, hasTrailingWildcard: true, databaseConnection: $databaseConnection);
+        $searchPattern = generate_search_pattern($search, hasLeadingWildcard: true, hasTrailingWildcard: true);
 
         $query->where(function (Builder $query) use ($databaseConnection, $isForcedCaseInsensitive, $searchPattern): Builder {
             $isFirst = true;
@@ -1946,11 +1937,6 @@ class Select extends Field implements Contracts\CanDisableOptions, Contracts\Has
 
         if ($state instanceof BackedEnum) {
             $state = $state->value;
-        }
-
-        // Options are rendered with their array key, so the same key is checked here.
-        if (is_string($state) || is_bool($state)) {
-            $state = array_key_first([$state => null]);
         }
 
         if ($this->hasDisabledOptions() && $this->isOptionDisabled($state, $optionLabel)) {

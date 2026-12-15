@@ -21,7 +21,6 @@ use Filament\Support\Facades\FilamentView;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Throwable;
 
@@ -132,16 +131,13 @@ abstract class EditTenantProfile extends Page
 
             $this->callHook('beforeValidate');
 
-            $data = [];
+            $data = $this->form->getState();
 
-            // Relationships are saved after this callback returns, so they are not saved when it halts.
-            $this->form->getState(afterValidate: function (array $state) use (&$data): void {
-                $this->callHook('afterValidate');
+            $this->callHook('afterValidate');
 
-                $data = $this->mutateFormDataBeforeSave($state);
+            $data = $this->mutateFormDataBeforeSave($data);
 
-                $this->callHook('beforeSave');
-            });
+            $this->callHook('beforeSave');
 
             $this->handleRecordUpdate($this->tenant, $data);
 
@@ -151,23 +147,14 @@ abstract class EditTenantProfile extends Page
                 $this->rollBackDatabaseTransaction() :
                 $this->commitDatabaseTransaction();
 
-            $this->discardUnsavedRecordChanges($this->tenant);
-
             return;
         } catch (Throwable $exception) {
             $this->rollBackDatabaseTransaction();
-
-            // Livewire runs the rest of the request's calls after a validation error, but not after other exceptions.
-            if ($exception instanceof ValidationException) {
-                $this->discardUnsavedRecordChanges($this->tenant);
-            }
 
             throw $exception;
         }
 
         $this->commitDatabaseTransaction();
-
-        $this->discardUnsavedRecordChanges($this->tenant, hasSucceeded: true);
 
         $this->getSavedNotification()?->send();
 

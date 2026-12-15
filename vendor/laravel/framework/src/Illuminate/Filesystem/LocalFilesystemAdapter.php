@@ -60,6 +60,7 @@ class LocalFilesystemAdapter extends FilesystemAdapter
      *
      * @param  string  $path
      * @param  \DateTimeInterface  $expiration
+     * @param  array  $options
      * @return string
      *
      * @throws \RuntimeException
@@ -91,6 +92,7 @@ class LocalFilesystemAdapter extends FilesystemAdapter
      *
      * @param  string  $path
      * @param  \DateTimeInterface  $expiration
+     * @param  array  $options
      * @return array
      *
      * @throws \RuntimeException
@@ -123,6 +125,7 @@ class LocalFilesystemAdapter extends FilesystemAdapter
     /**
      * Specify the name of the disk the adapter is managing.
      *
+     * @param  string  $disk
      * @return $this
      */
     public function diskName(string $disk)
@@ -135,6 +138,8 @@ class LocalFilesystemAdapter extends FilesystemAdapter
     /**
      * Indicate that signed URLs should serve the corresponding files.
      *
+     * @param  bool  $serve
+     * @param  \Closure|null  $urlGeneratorResolver
      * @return $this
      */
     public function shouldServeSignedUrls(bool $serve = true, ?Closure $urlGeneratorResolver = null)

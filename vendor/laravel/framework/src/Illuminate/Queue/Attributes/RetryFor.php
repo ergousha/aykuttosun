@@ -9,6 +9,8 @@ class RetryFor
 {
     /**
      * The number of seconds after being queued during which the queueable may be retried.
+     *
+     * @var int
      */
     public int $retryFor;
 

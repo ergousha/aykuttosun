@@ -12,6 +12,7 @@ trait ReadsClassAttributes
      *
      * @param  object  $target
      * @param  class-string  $attributeClass
+     * @param  string|null  $property
      * @param  mixed  $default
      * @return mixed
      */
@@ -54,6 +55,7 @@ trait ReadsClassAttributes
      *
      * @param  object  $target
      * @param  class-string  $attributeClass
+     * @param  \ReflectionClass|null  $declaringClass
      * @return object|null
      */
     protected function getAttributeInstance($target, string $attributeClass, ?ReflectionClass &$declaringClass = null)
@@ -91,6 +93,9 @@ trait ReadsClassAttributes
      * Determine if a property declared on a child class overrides an inherited attribute.
      *
      * @param  object  $target
+     * @param  \ReflectionClass  $reflection
+     * @param  string|null  $property
+     * @param  \ReflectionClass  $attributeDeclaringClass
      * @return bool
      */
     protected function propertyOverridesAttribute($target, ReflectionClass $reflection, ?string $property, ReflectionClass $attributeDeclaringClass)

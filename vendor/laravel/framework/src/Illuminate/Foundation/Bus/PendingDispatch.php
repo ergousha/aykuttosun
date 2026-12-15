@@ -22,6 +22,13 @@ class PendingDispatch
     use Conditionable, InteractsWithUniqueJobs, ReadsQueueAttributes;
 
     /**
+     * The job.
+     *
+     * @var mixed
+     */
+    protected $job;
+
+    /**
      * Indicates if the job should be dispatched immediately after sending the response.
      *
      * @var bool
@@ -31,10 +38,11 @@ class PendingDispatch
     /**
      * Create a new pending job dispatch.
      *
-     * @param  mixed  $job  The job.
+     * @param  mixed  $job
      */
-    public function __construct(protected $job)
+    public function __construct($job)
     {
+        $this->job = $job;
     }
 
     /**

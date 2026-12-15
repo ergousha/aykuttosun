@@ -32,6 +32,8 @@ class RouteClearCommand extends Command
 
     /**
      * Create a new route clear command instance.
+     *
+     * @param  \Illuminate\Filesystem\Filesystem  $files
      */
     public function __construct(Filesystem $files)
     {

@@ -28,10 +28,7 @@ trait HasToolbarActions
         // visible. We cannot simply clear it, as the bulk actions defined in the toolbar
         // of the table are also stored in this array, and we do not want to remove them,
         // only the bulk actions that are stored in the `$this->toolbarActions` array.
-        $existingActions = $this->toolbarActions;
-        $this->toolbarActions = [];
-
-        foreach ($existingActions as $existingAction) {
+        foreach ($this->toolbarActions as $existingAction) {
             if ($existingAction instanceof ActionGroup) {
                 /** @var array<Action> $flatExistingActions */
                 $flatExistingActions = $existingAction->getFlatActions();
@@ -41,6 +38,8 @@ trait HasToolbarActions
                 $this->removeCachedActions([$existingAction]);
             }
         }
+
+        $this->toolbarActions = [];
 
         $this->pushToolbarActions($actions);
 

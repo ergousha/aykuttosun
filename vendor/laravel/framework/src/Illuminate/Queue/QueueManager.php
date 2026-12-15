@@ -22,6 +22,13 @@ class QueueManager implements FactoryContract, MonitorContract
     use InteractsWithTime, ResolvesQueueRoutes;
 
     /**
+     * The application instance.
+     *
+     * @var \Illuminate\Contracts\Foundation\Application
+     */
+    protected $app;
+
+    /**
      * The array of resolved queue connections.
      *
      * @var array
@@ -38,10 +45,11 @@ class QueueManager implements FactoryContract, MonitorContract
     /**
      * Create a new queue manager instance.
      *
-     * @param  \Illuminate\Contracts\Foundation\Application  $app  The application instance.
+     * @param  \Illuminate\Contracts\Foundation\Application  $app
      */
-    public function __construct(protected $app)
+    public function __construct($app)
     {
+        $this->app = $app;
     }
 
     /**
@@ -405,6 +413,7 @@ class QueueManager implements FactoryContract, MonitorContract
      * Add a queue connection resolver.
      *
      * @param  string  $driver
+     * @param  \Closure  $resolver
      * @return void
      */
     public function extend($driver, Closure $resolver)
@@ -416,6 +425,7 @@ class QueueManager implements FactoryContract, MonitorContract
      * Add a queue connection resolver.
      *
      * @param  string  $driver
+     * @param  \Closure  $resolver
      * @return void
      */
     public function addConnector($driver, Closure $resolver)

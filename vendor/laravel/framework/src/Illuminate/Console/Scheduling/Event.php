@@ -102,6 +102,7 @@ class Event
     /**
      * Create a new event instance.
      *
+     * @param  \Illuminate\Console\Scheduling\EventMutex  $mutex
      * @param  string  $command
      * @param  \DateTimeZone|string|null  $timezone
      */
@@ -127,6 +128,7 @@ class Event
     /**
      * Run the given event.
      *
+     * @param  \Illuminate\Contracts\Container\Container  $container
      * @return void
      *
      * @throws \Throwable
@@ -242,6 +244,7 @@ class Event
     /**
      * Mark the command process as finished and run callbacks/cleanup.
      *
+     * @param  \Illuminate\Contracts\Container\Container  $container
      * @param  int  $exitCode
      * @return void
      */
@@ -259,6 +262,7 @@ class Event
     /**
      * Call all of the "before" callbacks for the event.
      *
+     * @param  \Illuminate\Contracts\Container\Container  $container
      * @return void
      */
     public function callBeforeCallbacks(Container $container)
@@ -271,6 +275,7 @@ class Event
     /**
      * Call all of the "after" callbacks for the event.
      *
+     * @param  \Illuminate\Contracts\Container\Container  $container
      * @return void
      */
     public function callAfterCallbacks(Container $container)
@@ -471,6 +476,7 @@ class Event
     /**
      * E-mail the output of the event to the recipients.
      *
+     * @param  \Illuminate\Contracts\Mail\Mailer  $mailer
      * @param  array  $addresses
      * @param  bool  $onlyIfOutputExists
      * @return void
@@ -614,6 +620,7 @@ class Event
     /**
      * Get the Guzzle HTTP client to use to send pings.
      *
+     * @param  \Illuminate\Contracts\Container\Container  $container
      * @return \GuzzleHttp\ClientInterface
      */
     protected function getHttpClient(Container $container)
@@ -632,6 +639,7 @@ class Event
     /**
      * Register a callback to be called before the operation.
      *
+     * @param  \Closure  $callback
      * @return $this
      */
     public function before(Closure $callback)
@@ -644,6 +652,7 @@ class Event
     /**
      * Register a callback to be called after the operation.
      *
+     * @param  \Closure  $callback
      * @return $this
      */
     public function after(Closure $callback)
@@ -654,6 +663,7 @@ class Event
     /**
      * Register a callback to be called after the operation.
      *
+     * @param  \Closure  $callback
      * @return $this
      */
     public function then(Closure $callback)
@@ -672,6 +682,7 @@ class Event
     /**
      * Register a callback that uses the output after the job runs.
      *
+     * @param  \Closure  $callback
      * @param  bool  $onlyIfOutputExists
      * @return $this
      */
@@ -685,6 +696,7 @@ class Event
     /**
      * Register a callback to be called if the operation succeeds.
      *
+     * @param  \Closure  $callback
      * @return $this
      */
     public function onSuccess(Closure $callback)
@@ -705,6 +717,7 @@ class Event
     /**
      * Register a callback that uses the output if the operation succeeds.
      *
+     * @param  \Closure  $callback
      * @param  bool  $onlyIfOutputExists
      * @return $this
      */
@@ -718,6 +731,7 @@ class Event
     /**
      * Register a callback to be called if the operation fails.
      *
+     * @param  \Closure  $callback
      * @return $this
      */
     public function onFailure(Closure $callback)
@@ -738,6 +752,7 @@ class Event
     /**
      * Register a callback that uses the output if the operation fails.
      *
+     * @param  \Closure  $callback
      * @param  bool  $onlyIfOutputExists
      * @return $this
      */
@@ -751,6 +766,7 @@ class Event
     /**
      * Get a callback that provides output.
      *
+     * @param  \Closure  $callback
      * @param  bool  $onlyIfOutputExists
      * @return \Closure
      */
@@ -768,6 +784,8 @@ class Event
     /**
      * Call the given event callback.
      *
+     * @param  \Illuminate\Contracts\Container\Container  $container
+     * @param  callable  $callback
      * @param  array<string, mixed>  $parameters
      * @return mixed
      */
@@ -785,6 +803,7 @@ class Event
     /**
      * Get the event parameters for the given callback.
      *
+     * @param  \Closure  $callback
      * @return array
      */
     protected function eventParametersForCallback(Closure $callback)
@@ -841,6 +860,7 @@ class Event
     /**
      * Set the event mutex implementation to be used.
      *
+     * @param  \Illuminate\Console\Scheduling\EventMutex  $mutex
      * @return $this
      */
     public function preventOverlapsUsing(EventMutex $mutex)
@@ -870,6 +890,7 @@ class Event
     /**
      * Set the mutex name or name resolver callback.
      *
+     * @param  \Closure|string  $mutexName
      * @return $this
      */
     public function createMutexNameUsing(Closure|string $mutexName)

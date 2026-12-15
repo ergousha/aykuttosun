@@ -150,7 +150,13 @@ class ChoiceQuestion extends Question
 
                 $result = array_search($value, $choices);
 
-                if (false === $result && isset($choices[$value])) {
+                if (!$isAssoc) {
+                    if (false !== $result) {
+                        $result = $choices[$result];
+                    } elseif (isset($choices[$value])) {
+                        $result = $choices[$value];
+                    }
+                } elseif (false === $result && isset($choices[$value])) {
                     $result = $value;
                 }
 
@@ -159,7 +165,7 @@ class ChoiceQuestion extends Question
                 }
 
                 // For associative choices, consistently return the key as string:
-                $multiselectChoices[] = $isAssoc ? (string) $result : $choices[$result];
+                $multiselectChoices[] = $isAssoc ? (string) $result : $result;
             }
 
             if ($multiselect) {

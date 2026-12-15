@@ -69,6 +69,7 @@ trait InteractsWithContainer
      * @template TInstance of object
      *
      * @param  string|class-string<TInstance>  $abstract
+     * @param  \Closure|null  $mock
      * @return ($abstract is class-string<TInstance> ? TInstance&\Mockery\MockInterface : \Mockery\MockInterface)
      */
     protected function mock($abstract, ?Closure $mock = null)
@@ -82,6 +83,7 @@ trait InteractsWithContainer
      * @template TInstance of object
      *
      * @param  string|class-string<TInstance>  $abstract
+     * @param  \Closure|null  $mock
      * @return ($abstract is class-string<TInstance> ? TInstance&\Mockery\MockInterface : \Mockery\MockInterface)
      */
     protected function partialMock($abstract, ?Closure $mock = null)
@@ -95,6 +97,7 @@ trait InteractsWithContainer
      * @template TInstance of object
      *
      * @param  string|class-string<TInstance>  $abstract
+     * @param  \Closure|null  $mock
      * @return ($abstract is class-string<TInstance> ? TInstance&\Mockery\MockInterface : \Mockery\MockInterface)
      */
     protected function spy($abstract, ?Closure $mock = null)
@@ -180,11 +183,6 @@ trait InteractsWithContainer
                 return $this;
             }
 
-            public function useFontsManifestFilename($filename)
-            {
-                return $this;
-            }
-
             public function preloadedAssets()
             {
                 return [];
@@ -203,11 +201,6 @@ trait InteractsWithContainer
             public function asset($asset, $buildDirectory = null)
             {
                 return '';
-            }
-
-            public function fonts($aliases = null)
-            {
-                return new HtmlString('');
             }
         });
 

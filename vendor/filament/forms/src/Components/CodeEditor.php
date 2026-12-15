@@ -24,7 +24,7 @@ class CodeEditor extends Field implements HasEmbeddedView
     {
         parent::setUp();
 
-        $this->textualState();
+        $this->string();
     }
 
     public function language(Language | string | Closure | null $language): static

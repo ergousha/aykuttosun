@@ -12,17 +12,26 @@ class QueuedCommand implements ShouldQueue
     use Dispatchable, Queueable;
 
     /**
+     * The data to pass to the Artisan command.
+     *
+     * @var array
+     */
+    protected $data;
+
+    /**
      * Create a new job instance.
      *
-     * @param  array  $data  The data to pass to the Artisan command.
+     * @param  array  $data
      */
-    public function __construct(protected $data)
+    public function __construct($data)
     {
+        $this->data = $data;
     }
 
     /**
      * Handle the job.
      *
+     * @param  \Illuminate\Contracts\Console\Kernel  $kernel
      * @return void
      */
     public function handle(KernelContract $kernel)

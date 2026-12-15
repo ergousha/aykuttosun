@@ -137,10 +137,6 @@ trait HasData
 
         if (($actionComponent = $this->getSchemaComponent()) instanceof ExposesStateToActionData) {
             foreach ($actionComponent->getChildSchemas() as $actionComponentChildSchema) {
-                if ($actionComponentChildSchema->isDirectlyHidden()) {
-                    continue;
-                }
-
                 $data = [
                     ...$data,
                     ...$actionComponentChildSchema->getState(shouldCallHooksBefore: false),

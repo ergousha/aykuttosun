@@ -36,6 +36,8 @@ class Message
 
     /**
      * Create a new message instance.
+     *
+     * @param  \Symfony\Component\Mime\Email  $message
      */
     public function __construct(Email $message)
     {
@@ -283,6 +285,7 @@ class Message
     /**
      * Ensure the given addresses cannot inject additional headers or commands.
      *
+     * @param  array  $addresses
      * @return array
      */
     protected function ensureAddressesAreSafe(array $addresses)
@@ -293,6 +296,7 @@ class Message
     /**
      * Add an address debug header for a list of recipients.
      *
+     * @param  string  $header
      * @param  \Symfony\Component\Mime\Address[]  $addresses
      * @return $this
      */
@@ -336,6 +340,7 @@ class Message
      * Attach a file to the message.
      *
      * @param  string|\Illuminate\Contracts\Mail\Attachable|\Illuminate\Mail\Attachment  $file
+     * @param  array  $options
      * @return $this
      */
     public function attach($file, array $options = [])
@@ -358,6 +363,7 @@ class Message
      *
      * @param  string|resource  $data
      * @param  string  $name
+     * @param  array  $options
      * @return $this
      */
     public function attachData($data, $name, array $options = [])

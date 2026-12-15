@@ -276,17 +276,11 @@ trait CanFormatState
                 ($decimalSeparator !== ArgumentValue::Default) ||
                 ($thousandsSeparator !== ArgumentValue::Default)
             ) {
-                $decimalSeparator = $decimalSeparator === ArgumentValue::Default ? '.' : $decimalSeparator;
-                $thousandsSeparator = $thousandsSeparator === ArgumentValue::Default ? ',' : $thousandsSeparator;
-
-                if ($decimalPlaces !== null) {
-                    return number_format($state, $decimalPlaces, $decimalSeparator, $thousandsSeparator);
-                }
-
-                // Keep the same decimal places as `Number::format()` would, then swap in the custom separators.
-                return strtr(
-                    Number::format($state, maxPrecision: $component->evaluate($maxDecimalPlaces, ['state' => $state, 'relatedRecord' => $relatedRecord]), locale: 'en'),
-                    [',' => $thousandsSeparator ?? ',', '.' => $decimalSeparator ?? '.'],
+                return number_format(
+                    $state,
+                    $decimalPlaces,
+                    $decimalSeparator === ArgumentValue::Default ? '.' : $decimalSeparator,
+                    $thousandsSeparator === ArgumentValue::Default ? ',' : $thousandsSeparator,
                 );
             }
 

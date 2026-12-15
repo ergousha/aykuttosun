@@ -122,28 +122,23 @@ class ButtonComponentColorMap
     {
         $textForBg = [];
 
-        $shades = array_keys($this->palette);
-
-        // The lightest shade is never a dark text candidate. A candidate rejected for one background is
-        // not tried again for the darker ones, so the index only moves forward and the loop stays linear.
-        $darkTextShadeIndex = 1;
+        $possibleDarkTextShades = $this->palette;
+        unset($possibleDarkTextShades[array_key_first($possibleDarkTextShades)]);
 
         $isFallbackAccessibleOnDarkerShades = true;
 
-        foreach ($shades as $bgShade) {
-            while (array_key_exists($darkTextShadeIndex, $shades)) {
-                $darkTextShade = $shades[$darkTextShadeIndex];
-
+        foreach (array_keys($this->palette) as $bgShade) {
+            foreach ($possibleDarkTextShades as $darkTextShade => $darkTextValue) {
                 if (
                     ($darkTextShade >= 800) &&
-                    (Color::calculateContrastRatio($this->palette[$bgShade], $this->palette[$darkTextShade]) >= $this->minContrastRatio)
+                    (Color::calculateContrastRatio($this->palette[$bgShade], $darkTextValue) >= $this->minContrastRatio)
                 ) {
                     $textForBg[$bgShade] = $darkTextShade;
 
                     continue 2;
                 }
 
-                $darkTextShadeIndex++;
+                unset($possibleDarkTextShades[$darkTextShade]);
             }
 
             if (

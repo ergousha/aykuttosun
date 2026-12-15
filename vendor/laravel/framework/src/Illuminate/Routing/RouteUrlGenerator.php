@@ -13,6 +13,20 @@ use function Illuminate\Support\enum_value;
 class RouteUrlGenerator
 {
     /**
+     * The URL generator instance.
+     *
+     * @var \Illuminate\Routing\UrlGenerator
+     */
+    protected $url;
+
+    /**
+     * The request instance.
+     *
+     * @var \Illuminate\Http\Request
+     */
+    protected $request;
+
+    /**
      * The named parameter defaults.
      *
      * @var array
@@ -44,13 +58,13 @@ class RouteUrlGenerator
     /**
      * Create a new Route URL generator.
      *
-     * @param  \Illuminate\Routing\UrlGenerator  $url  The URL generator instance.
-     * @param  \Illuminate\Http\Request  $request  The request instance.
+     * @param  \Illuminate\Routing\UrlGenerator  $url
+     * @param  \Illuminate\Http\Request  $request
      */
-    public function __construct(
-        protected $url,
-        protected $request,
-    ) {
+    public function __construct($url, $request)
+    {
+        $this->url = $url;
+        $this->request = $request;
     }
 
     /**
@@ -91,7 +105,7 @@ class RouteUrlGenerator
             $uri = preg_replace('#^(//|[^/?])+#', '', $uri);
 
             if ($base = $this->request->getBaseUrl()) {
-                $uri = preg_replace('#^'.preg_quote($base, '#').'#i', '', $uri);
+                $uri = preg_replace('#^'.$base.'#i', '', $uri);
             }
 
             return '/'.ltrim($uri, '/');
@@ -163,6 +177,7 @@ class RouteUrlGenerator
     /**
      * Format the array of route parameters.
      *
+     * @param  \Illuminate\Routing\Route  $route
      * @param  mixed  $parameters
      * @return array
      */
@@ -313,6 +328,7 @@ class RouteUrlGenerator
      * Replace all of the wildcard parameters for a route path.
      *
      * @param  string  $path
+     * @param  array  $parameters
      * @return string
      */
     protected function replaceRouteParameters($path, array &$parameters)
@@ -376,6 +392,7 @@ class RouteUrlGenerator
      * Add a query string to the URI.
      *
      * @param  string  $uri
+     * @param  array  $parameters
      * @return mixed
      */
     protected function addQueryString($uri, array $parameters)
@@ -395,6 +412,7 @@ class RouteUrlGenerator
     /**
      * Get the query string for a given route.
      *
+     * @param  array  $parameters
      * @return string
      */
     protected function getRouteQueryString(array $parameters)
@@ -432,6 +450,7 @@ class RouteUrlGenerator
     /**
      * Get the string parameters from a given list.
      *
+     * @param  array  $parameters
      * @return array
      */
     protected function getStringParameters(array $parameters)
@@ -442,6 +461,7 @@ class RouteUrlGenerator
     /**
      * Get the numeric parameters from a given list.
      *
+     * @param  array  $parameters
      * @return array
      */
     protected function getNumericParameters(array $parameters)
@@ -452,6 +472,7 @@ class RouteUrlGenerator
     /**
      * Set the default named parameters used by the URL generator.
      *
+     * @param  array  $defaults
      * @return void
      */
     public function defaults(array $defaults)

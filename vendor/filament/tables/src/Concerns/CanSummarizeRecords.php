@@ -5,17 +5,13 @@ namespace Filament\Tables\Concerns;
 use Closure;
 use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Support\Services\RelationshipJoiner;
-use Filament\Support\Services\RelationshipOrderer;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Str;
-use InvalidArgumentException;
 use stdClass;
-
-use function Filament\Support\is_database_driver_supported;
 
 trait CanSummarizeRecords
 {
@@ -93,7 +89,7 @@ trait CanSummarizeRecords
     #[Unexposed]
     public function getTableSummarySelectedState(?Builder $query = null, ?Closure $modifyQueryUsing = null): array
     {
-        if ((! $query) || (! is_database_driver_supported($query->getConnection()))) {
+        if (! $query) {
             return [];
         }
 
@@ -164,49 +160,11 @@ trait CanSummarizeRecords
         $queryToJoin = $query->getModel()->newQuery();
         $joins = [];
 
-        $grouping = $modifyQueryUsing ? $this->getTableGrouping() : null;
-        $groupingRelationshipName = $grouping?->getRelationshipName();
-        $groupingKeyColumn = null;
-
-        // The group key is selected with the same relationship sub-query that the groups are ordered by,
-        // since a join would not apply the relationship's constraints or the related model's global scopes.
-        if (filled($groupingRelationshipName) && (! $grouping->hasGroupQueryUsingCallback())) {
-            try {
-                $groupingKeyQuery = app(RelationshipOrderer::class)->buildSubquery(
-                    $query,
-                    $groupingRelationshipName,
-                    $grouping->getRelationshipAttribute(),
-                );
-            } catch (InvalidArgumentException) {
-                // Relationships that return many records cannot be selected as one value, so they are joined instead.
-                $groupingKeyQuery = null;
-            }
-
-            if ($groupingKeyQuery) {
-                $groupingKeyColumn = 'filament_grouping_key';
-
-                $query = $query->clone();
-
-                // `addSelect()` would otherwise select only the columns of the query's own table.
-                $query->getQuery()->columns ??= ['*'];
-
-                $query->addSelect([$groupingKeyColumn => $groupingKeyQuery]);
-            }
-        }
-
         $query = $query->getModel()->resolveConnection($query->getModel()->getConnectionName())
             ->table($query->toBase(), $query->getModel()->getTable());
 
         if ($modifyQueryUsing) {
             $query = $modifyQueryUsing($query) ?? $query;
-        }
-
-        if (filled($groupingKeyColumn) && filled($query->groups)) {
-            $query->groups = [
-                $grouping->isDate()
-                    ? new Expression("date({$groupingKeyColumn})")
-                    : $groupingKeyColumn,
-            ];
         }
 
         $group = $query->groups[0] ?? null;
@@ -221,7 +179,7 @@ trait CanSummarizeRecords
 
             $selects[] = "{$group} as \"{$groupSelectAlias}\"";
 
-            if (blank($groupingKeyColumn) && filled($groupingRelationshipName = $this->getTableGrouping()?->getRelationshipName())) {
+            if (filled($groupingRelationshipName = $this->getTableGrouping()?->getRelationshipName())) {
                 $joins = app(RelationshipJoiner::class)->getLeftJoinsForRelationship(
                     query: $queryToJoin,
                     relationship: $groupingRelationshipName,
@@ -229,10 +187,10 @@ trait CanSummarizeRecords
             }
         }
 
-        foreach ($joins as $join) {
-            $query->joins[] = $join;
-            $query->addBinding($join->getBindings(), 'join');
-        }
+        $query->joins = [
+            ...($query->joins ?? []),
+            ...$joins,
+        ];
 
         return $query
             ->selectRaw(implode(', ', $selects))

@@ -424,8 +424,7 @@ as `RequestException` or `ConnectException`:
 
 - Connection-establishment failures (DNS and proxy resolution, TCP connect, TLS
   setup, and QUIC connect) are `ConnectException`.
-- Other failures with no response, such as send and receive errors, a
-  connection that closes before the response headers are complete, and
+- Other failures with no response, such as send and receive errors and
   no-response HTTP/2 and HTTP/3 protocol errors, are `NetworkException`.
 - Response-transfer failures after response headers were received are
   `ResponseTransferException`. This includes response-aware cURL connection,
@@ -452,14 +451,7 @@ Guzzle now reports a no-response failure such as `NetworkException` instead of a
 previously caught this path with `RequestException` or
 `RequestExceptionInterface` should catch `NetworkExceptionInterface` or
 `TransferException` instead. `101 Switching Protocols` is unchanged and is still
-surfaced as a response, except the `101` that answers libcurl's own upgrade of
-an HTTP/2 request over `http://`.
-
-The built-in cURL and stream handlers now reject a response that has a space or
-tab between a header name and the colon, such as `X-Foo : bar`, and raise
-`RequestException`. Guzzle 7 accepts such a line as that header, except through
-the stream handler on PHP 8.1.32+, 8.2.28+, 8.3.19+, and 8.4.5+, where PHP
-rejects the response itself.
+surfaced as a response.
 
 The built-in cURL and stream handlers now reject a response subject to body
 framing when its `Content-Length` is malformed, conflicting, or present with
@@ -609,7 +601,7 @@ expected types.
 A few build- or version-specific rejections that previously threw
 `InvalidArgumentException` now throw `RequestException`, matching how the
 HTTP-version capability checks already behave: requesting `crypto_method` TLS
-1.3 on a libcurl or PHP built without it, and a stream-handler proxy whose raw
+1.3 on a libcurl built without it, and a stream-handler proxy whose raw
 transport this PHP build's `stream_get_transports()` does not provide (for
 example `tls://` on a build without OpenSSL). The same input works on another
 build, so it is a request failure rather than a caller error; a scheme invalid
@@ -720,9 +712,10 @@ values are still honoured, and requests sent directly through a client are
 unaffected.
 
 The built-in handlers invoke `on_headers` for the final response headers and for
-`101 Switching Protocols`, except the `101` that answers libcurl's own upgrade
-of an HTTP/2 request over `http://`, but not for other informational `1xx`
-responses such as `100 Continue` or `103 Early Hints`.
+`101 Switching Protocols`, but not for other informational `1xx` responses such
+as `100 Continue` or `103 Early Hints`. Guzzle does not expose a separate Early
+Hints API; a dedicated interim-response hook may be added in a future minor
+release.
 
 #### No-Content Response Bodies
 
@@ -735,8 +728,8 @@ callback) complete successfully; the `sink` option is not opened or written
 rather than the live transport stream. In particular, `stream => true` no longer
 exposes the live transport for a 2xx CONNECT response. Per RFC 9110 these
 responses cannot carry content, so any bytes a misbehaving server sends after
-the header section are never read. The cURL handlers already ignored such bytes
-via libcurl.
+the header section are never read. The cURL handler already behaved this way via
+libcurl.
 
 #### HTTP/2 Multiplexing
 
@@ -998,11 +991,12 @@ environment variables are resolved only under the CLI SAPI. Guzzle 7's stream
 handler never consulted the environment; it honored only the explicit `proxy`
 option.
 
-Because the stream handler cannot execute an `https://` or SOCKS proxy URL, an
+Because the stream handler cannot tunnel or speak TLS to a proxy, an
 `https_proxy` or `all_proxy` set to an `https://` or SOCKS URL now throws
 `InvalidArgumentException`, exactly as the same value passed through the `proxy`
-option already does, instead of connecting directly. An "https" request sent
-through an environment `http://` proxy is tunneled with CONNECT.
+option already does, instead of connecting directly. An environment `http://`
+proxy used for an "https" request still fails at connect time, because the
+handler cannot open a CONNECT tunnel.
 
 To ignore the proxy environment variables for a request or client, set the
 `proxy` option to `''`: an explicit option decision is final, so this forces a

@@ -29,57 +29,60 @@ class OptionsArrayStateCast implements StateCast
         /** @var array<mixed> $state */
         $state = Arr::wrap($state);
 
-        $items = [];
+        return array_reduce(
+            $state,
+            function (array $carry, $stateItem): array {
+                if (blank($stateItem)) {
+                    return $carry;
+                }
 
-        foreach ($state as $stateItem) {
-            if (blank($stateItem)) {
-                continue;
-            }
+                // Security: each option must be a scalar or `BackedEnum`, but a tampered
+                // request payload can deliver a nested array, which would throw a `TypeError`
+                // at the `strval()` below and crash the request. Fail closed by skipping it.
+                if ((! is_scalar($stateItem)) && (! $stateItem instanceof BackedEnum) && (! $stateItem instanceof Stringable)) {
+                    return $carry;
+                }
 
-            // Each option must be a scalar or `BackedEnum`. Other values, such as nested
-            // arrays, are skipped, as `strval()` below would throw a `TypeError`.
-            if ((! is_scalar($stateItem)) && (! $stateItem instanceof BackedEnum) && (! $stateItem instanceof Stringable)) {
-                continue;
-            }
+                if ($stateItem instanceof BackedEnum) {
+                    $stateItem = $stateItem->value;
+                }
 
-            if ($stateItem instanceof BackedEnum) {
-                $stateItem = $stateItem->value;
-            }
+                if ($stateItem instanceof Stringable) {
+                    $stateItem = (string) $stateItem;
+                }
 
-            if ($stateItem instanceof Stringable) {
-                $stateItem = (string) $stateItem;
-            }
+                if (! $this->shouldCastToInteger) {
+                    $carry[] = strval($stateItem);
 
-            if (! $this->shouldCastToInteger) {
-                $items[] = strval($stateItem);
-
-                continue;
-            }
-
-            if (
-                is_int($stateItem)
-                || (
-                    is_string($stateItem)
-                    && ctype_digit($stateItem)
-                    && (($stateItem === '0') || (! str($stateItem)->startsWith('0')))
-                )
-            ) {
-                $max = (string) PHP_INT_MAX;
+                    return $carry;
+                }
 
                 if (
-                    (strlen($stateItem) > strlen($max)) ||
-                    ((strlen($stateItem) === strlen($max)) && (strcmp($stateItem, $max) > 0))
+                    is_int($stateItem)
+                    || (
+                        is_string($stateItem)
+                        && ctype_digit($stateItem)
+                        && (($stateItem === '0') || (! str($stateItem)->startsWith('0')))
+                    )
                 ) {
-                    $items[] = strval($stateItem);
-                } else {
-                    $items[] = intval($stateItem);
-                }
-            } else {
-                $items[] = strval($stateItem);
-            }
-        }
+                    $max = (string) PHP_INT_MAX;
 
-        return $items;
+                    if (
+                        (strlen($stateItem) > strlen($max)) ||
+                        ((strlen($stateItem) === strlen($max)) && (strcmp($stateItem, $max) > 0))
+                    ) {
+                        $carry[] = strval($stateItem);
+                    } else {
+                        $carry[] = intval($stateItem);
+                    }
+                } else {
+                    $carry[] = strval($stateItem);
+                }
+
+                return $carry;
+            },
+            initial: [],
+        );
     }
 
     /**
@@ -98,26 +101,29 @@ class OptionsArrayStateCast implements StateCast
         /** @var array<mixed> $state */
         $state = Arr::wrap($state);
 
-        $items = [];
+        return array_reduce(
+            $state,
+            function (array $carry, $stateItem): array {
+                if (blank($stateItem)) {
+                    return $carry;
+                }
 
-        foreach ($state as $stateItem) {
-            if (blank($stateItem)) {
-                continue;
-            }
+                // Security: each option must be a scalar or `BackedEnum`, but a tampered
+                // request payload can deliver a nested array, which would throw a `TypeError`
+                // at the `strval()` below and crash the request. Fail closed by skipping it.
+                if ((! is_scalar($stateItem)) && (! $stateItem instanceof BackedEnum) && (! $stateItem instanceof Stringable)) {
+                    return $carry;
+                }
 
-            // Each option must be a scalar or `BackedEnum`. Other values, such as nested
-            // arrays, are skipped, as `strval()` below would throw a `TypeError`.
-            if ((! is_scalar($stateItem)) && (! $stateItem instanceof BackedEnum) && (! $stateItem instanceof Stringable)) {
-                continue;
-            }
+                if ($stateItem instanceof BackedEnum) {
+                    $stateItem = $stateItem->value;
+                }
 
-            if ($stateItem instanceof BackedEnum) {
-                $stateItem = $stateItem->value;
-            }
+                $carry[] = strval($stateItem);
 
-            $items[] = strval($stateItem);
-        }
-
-        return $items;
+                return $carry;
+            },
+            initial: [],
+        );
     }
 }

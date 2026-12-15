@@ -95,18 +95,14 @@ class Colorspace extends AbstractColorspace
      */
     private function importRgbColor(RgbColor $color): CmykColor
     {
-        $c = (255 - $color->red()->value()) / 255.0;
-        $m = (255 - $color->green()->value()) / 255.0;
-        $y = (255 - $color->blue()->value()) / 255.0;
-        $k = min([$c, $m, $y]);
+        $c = (255 - $color->red()->value()) / 255.0 * 100;
+        $m = (255 - $color->green()->value()) / 255.0 * 100;
+        $y = (255 - $color->blue()->value()) / 255.0 * 100;
+        $k = intval(round(min([$c, $m, $y])));
 
-        // remaining part that is not covered by the key channel
-        $rest = $k < 1 ? 1 - $k : 1;
-
-        $c = intval(round(($c - $k) / $rest * 100));
-        $m = intval(round(($m - $k) / $rest * 100));
-        $y = intval(round(($y - $k) / $rest * 100));
-        $k = intval(round($k * 100));
+        $c = intval(round($c - $k));
+        $m = intval(round($m - $k));
+        $y = intval(round($y - $k));
 
         try {
             return new CmykColor($c, $m, $y, $k, $color->alpha()->normalized());

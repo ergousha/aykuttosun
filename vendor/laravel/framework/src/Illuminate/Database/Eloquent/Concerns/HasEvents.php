@@ -113,7 +113,7 @@ trait HasEvents
     private function resolveObserverClassName($class)
     {
         if (is_object($class)) {
-            return $class::class;
+            return get_class($class);
         }
 
         if (class_exists($class)) {
@@ -418,6 +418,7 @@ trait HasEvents
     /**
      * Set the event dispatcher instance.
      *
+     * @param  \Illuminate\Contracts\Events\Dispatcher  $dispatcher
      * @return void
      */
     public static function setEventDispatcher(Dispatcher $dispatcher)

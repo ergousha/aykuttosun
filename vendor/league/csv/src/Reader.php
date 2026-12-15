@@ -39,6 +39,7 @@ use function iterator_count;
 use function strlen;
 use function substr;
 
+use const PHP_INT_MAX;
 use const STREAM_FILTER_READ;
 
 /**
@@ -233,21 +234,54 @@ class Reader extends AbstractCsv implements TabularDataReader, JsonSerializable
     /**
      * @throws Exception
      */
-    public function first(array $header = []): array
+    public function first(): array
     {
-        return $this->nth(0, $header);
-    }
-
-    public function last(array $header = []): array
-    {
-        return $this->getLastRecord($header);
+        return ResultSet::from($this)->first();
     }
 
     protected function getLastRecord(array $header): array
     {
-        foreach ($this->getRecords($header) as $record);
+        $header = $this->computeHeader($header);
+        $document = $this->getSeekableIterator();
+        $document->seek(PHP_INT_MAX);
+        $offset = $document->key();
+        $row = false;
+        for (; $offset >= 0; --$offset) {
+            if ($this->header_offset === $offset) {
+                continue;
+            }
+            $document->seek($offset);
+            /** @var array|false $row */
+            $row = $document->current(); /* @phpstan-ignore-line */
+            if ($row !== [null] && false !== $row) {
+                break;
+            }
+        }
 
-        return $record ?? [];
+        if (false === $row || $row === [null]) {
+            return [];
+        }
+
+        $formatter = fn (array $record): array => array_reduce(
+            $this->formatters,
+            fn (array $record, Closure $formatter): array => $formatter($record),
+            $record
+        );
+
+        $record = $row;
+        if ([] !== $header) {
+            $record = [];
+            foreach ($header as $index => $headerName) {
+                $record[$headerName] = $row[$index] ?? null;
+            }
+        }
+
+        return $formatter($record);
+    }
+
+    public function last(): array
+    {
+        return $this->getLastRecord([]);
     }
 
     /**
@@ -258,52 +292,29 @@ class Reader extends AbstractCsv implements TabularDataReader, JsonSerializable
     public function lastAsObject(string $className, array $header = []): ?object
     {
         $lastRecord = $this->getLastRecord($header);
+        if ([] === $lastRecord) {
+            return null;
+        }
 
-        return [] === $lastRecord ? null : Denormalizer::assign($className, $lastRecord);
+        return Denormalizer::assign($className, $lastRecord);
     }
 
     /**
      * @throws Exception
      */
-    public function nth(int $nth, array $header = []): array
+    public function nth(int $nth): array
     {
-        0 <= $nth || throw InvalidArgument::dueToInvalidRecordOffset($nth, __METHOD__);
-
-        $offset = 0;
-        foreach ($this->getRecords($header) as $record) {
-            if ($offset++ === $nth) {
-                return $record;
-            }
-        }
-
-        return [];
+        return ResultSet::from($this)->nth($nth);
     }
 
     /**
      * @param class-string $className
      *
      * @throws Exception
-     * @throws ReflectionException
      */
     public function nthAsObject(int $nth, string $className, array $header = []): ?object
     {
-        $header = $this->prepareHeader($header);
-        $record = $this->nth($nth);
-        if ([] === $record) {
-            return null;
-        }
-
-        if ([] === $header || $this->header === $header) {
-            return Denormalizer::assign($className, $record);
-        }
-
-        $row = array_values($record);
-        $record = [];
-        foreach ($header as $offset => $headerName) {
-            $record[$headerName] = $row[$offset] ?? null;
-        }
-
-        return Denormalizer::assign($className, $record);
+        return ResultSet::from($this)->nthAsObject($nth, $className, $header);
     }
 
     /**
@@ -313,7 +324,7 @@ class Reader extends AbstractCsv implements TabularDataReader, JsonSerializable
      */
     public function firstAsObject(string $className, array $header = []): ?object
     {
-        return $this->nthAsObject(0, $className, $header);
+        return ResultSet::from($this)->firstAsObject($className, $header);
     }
 
     public function fetchPairs(string|int $offset_index = 0, string|int $value_index = 1): Iterator
@@ -404,12 +415,12 @@ class Reader extends AbstractCsv implements TabularDataReader, JsonSerializable
 
     public function firstInferred(?Inspector $inspector = null, array $header = []): array
     {
-        return $this->inferSchema($inspector, $header)->format($this->first($header));
+        return $this->inferSchema($inspector, $header)->format($this->first());
     }
 
     public function lastInferred(?Inspector $inspector = null, array $header = []): array
     {
-        return $this->inferSchema($inspector, $header)->format($this->last($header));
+        return $this->inferSchema($inspector, $header)->format($this->last());
     }
 
     /**
@@ -419,7 +430,7 @@ class Reader extends AbstractCsv implements TabularDataReader, JsonSerializable
      */
     public function nthInferred(int $nth, ?Inspector $inspector = null, array $header = []): array
     {
-        return $this->inferSchema($inspector, $header)->format($this->nth($nth, $header));
+        return $this->inferSchema($inspector, $header)->format($this->nth($nth));
     }
 
     public function valueInferred(int|string $column = 0, ?Inspector $inspector = null, array $header = []): mixed

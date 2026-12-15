@@ -744,6 +744,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
      * Determine if the collection contains exactly one item. If a callback is provided, determine if exactly one item matches the condition.
      *
      * @param  (callable(TValue, TKey): bool)|null  $callback
+     * @return bool
      *
      * @deprecated 12.49.0 Use the `hasSole()` method instead.
      */
@@ -756,6 +757,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
      * Determine if the collection contains multiple items.
      *
      * @param  (callable(TValue, TKey): bool)|null  $callback
+     * @return bool
      *
      * @deprecated 12.50.0 Use the `hasMany()` method instead.
      */
@@ -865,7 +867,9 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
 
             $value = reset($pair);
 
-            $dictionary[$key] ??= [];
+            if (! isset($dictionary[$key])) {
+                $dictionary[$key] = [];
+            }
 
             $dictionary[$key][] = $value;
         }
@@ -918,6 +922,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
     /**
      * Multiply the items in the collection by the multiplier.
      *
+     * @param  int  $multiplier
      * @return static
      */
     public function multiply(int $multiplier)
@@ -1173,7 +1178,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
             return Arr::random($this->items);
         }
 
-        if ($this->useAsCallable($number)) {
+        if (is_callable($number)) {
             return $this->newInstance(Arr::random($this->items, $number($this), $preserveKeys));
         }
 
@@ -1488,6 +1493,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
      * @param  (callable(TValue, TKey): bool)|string|null  $key
      * @param  mixed  $operator
      * @param  mixed  $value
+     * @return bool
      */
     public function hasSole($key = null, $operator = null, $value = null): bool
     {
@@ -1987,6 +1993,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
      * Determine if an item exists at an offset.
      *
      * @param  TKey  $offset
+     * @return bool
      */
     public function offsetExists($offset): bool
     {
@@ -2009,6 +2016,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
      *
      * @param  TKey|null  $offset
      * @param  TValue  $value
+     * @return void
      */
     public function offsetSet($offset, $value): void
     {
@@ -2023,6 +2031,7 @@ class Collection implements ArrayAccess, CanBeEscapedWhenCastToString, Enumerabl
      * Unset the item at a given offset.
      *
      * @param  TKey  $offset
+     * @return void
      */
     public function offsetUnset($offset): void
     {

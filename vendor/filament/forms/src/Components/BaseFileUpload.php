@@ -15,9 +15,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use League\Flysystem\FilesystemException;
 use League\Flysystem\UnableToCheckFileExistence;
-use League\Flysystem\UnableToMoveFile;
+use League\Flysystem\UnableToRetrieveMetadata;
 use Livewire\Attributes\Renderless;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Throwable;
@@ -129,12 +128,6 @@ class BaseFileUpload extends Field implements Contracts\HasNestedRecursiveValida
 
         $this->beforeStateDehydrated(static function (BaseFileUpload $component): void {
             if ($component->isDisabled()) {
-                // A disabled field can't receive new uploads, so only files that already exist are kept.
-                $component->rawState(array_filter(
-                    Arr::wrap($component->getRawState()),
-                    static fn (mixed $file): bool => is_string($file) && filled($file),
-                ));
-
                 return;
             }
 
@@ -170,7 +163,7 @@ class BaseFileUpload extends Field implements Contracts\HasNestedRecursiveValida
 
                 try {
                     return $this->getDisk()->exists($file);
-                } catch (FilesystemException $exception) {
+                } catch (UnableToCheckFileExistence $exception) {
                     return false;
                 }
             }),
@@ -195,7 +188,7 @@ class BaseFileUpload extends Field implements Contracts\HasNestedRecursiveValida
             try {
                 $size = $storage->size($file);
                 $type = $storage->mimeType($file);
-            } catch (FilesystemException $exception) {
+            } catch (UnableToRetrieveMetadata | UnableToCheckFileExistence $exception) {
                 return null;
             }
         }
@@ -244,33 +237,12 @@ class BaseFileUpload extends Field implements Contracts\HasNestedRecursiveValida
                 return $this->disk;
             })->call($file))
         ) {
-            $disk = $this->getDisk();
-            $temporaryPath = (function (): string {
-                return $this->path;
-            })->call($file);
-
-            if ($disk instanceof FilesystemAdapter) {
-                // Laravel's `move()` does not accept options, so the driver is called directly
-                // to store the detected MIME type instead of the temporary file's metadata.
-                try {
-                    $disk->getDriver()->move($temporaryPath, $newPath, [
-                        'mimetype' => $file->getMimeType(),
-                        'MetadataDirective' => 'REPLACE',
-                    ]);
-
-                    $hasMoved = true;
-                } catch (UnableToMoveFile $exception) {
-                    throw_if($disk->getConfig()['throw'] ?? false, $exception);
-
-                    if ($disk->getConfig()['report'] ?? false) {
-                        report($exception);
-                    }
-
-                    $hasMoved = false;
-                }
-            } else {
-                $hasMoved = $disk->move($temporaryPath, $newPath);
-            }
+            $hasMoved = $this->getDisk()->move(
+                (function (): string {
+                    return $this->path;
+                })->call($file),
+                $newPath,
+            );
 
             if ($hasMoved && ($this->getVisibility() === 'public')) {
                 rescue(fn () => $this->getDisk()->setVisibility($newPath, 'public'), report: false);
@@ -783,10 +755,11 @@ class BaseFileUpload extends Field implements Contracts\HasNestedRecursiveValida
                         continue;
                     }
 
-                    // Any value that is not a temporary upload is saved as an existing file
-                    // path, and a non-string value, such as a JSON number, would be converted
-                    // into one. Only allowed string paths are accepted.
-                    if (is_string($file) && $this->isFilePathAuthorized($file, $originalPaths)) {
+                    if (! is_string($file)) {
+                        continue;
+                    }
+
+                    if ($this->isFilePathAuthorized($file, $originalPaths)) {
                         continue;
                     }
 
@@ -874,14 +847,14 @@ class BaseFileUpload extends Field implements Contracts\HasNestedRecursiveValida
             return null;
         }
 
-        // When `preventFilePathTampering()` is enabled, any value that is not a temporary
-        // upload must be a string path from the record (or approved by `allowFilePathUsing`).
-        // Other values are not passed to the `deleteUploadedFileUsing` callback or removed
-        // from state.
+        // Security: When `preventFilePathTampering()` is enabled, a string value is a
+        // client-controlled path that must trace back to the record (or be approved by
+        // `allowFilePathUsing`). Refuse unauthorized paths here so a tampered path can
+        // never reach the `deleteUploadedFileUsing` callback or be removed from state.
         if (
-            (! $file instanceof TemporaryUploadedFile) &&
+            is_string($file) &&
             $this->shouldPreventFilePathTampering() &&
-            ((! is_string($file)) || (! $this->isFilePathAuthorized($file)))
+            ! $this->isFilePathAuthorized($file)
         ) {
             return null;
         }
@@ -975,7 +948,7 @@ class BaseFileUpload extends Field implements Contracts\HasNestedRecursiveValida
                 continue;
             }
 
-            if ($shouldCheckAuthorization && ((! is_string($file)) || (! $this->isFilePathAuthorized($file, $originalPaths)))) {
+            if ($shouldCheckAuthorization && is_string($file) && ! $this->isFilePathAuthorized($file, $originalPaths)) {
                 $urls[$fileKey] = null;
 
                 continue;
@@ -1125,7 +1098,7 @@ class BaseFileUpload extends Field implements Contracts\HasNestedRecursiveValida
         $originalState = [
             $attribute => str_contains($statePath, '.')
                 ? $record->getOriginal($attribute)
-                : $record->getOriginal($attribute, $record->hasAttribute($attribute) ? $record->getAttribute($attribute) : null),
+                : $record->getOriginal($attribute, $record->getAttribute($attribute)),
         ];
 
         return array_values(array_filter(
@@ -1177,28 +1150,6 @@ class BaseFileUpload extends Field implements Contracts\HasNestedRecursiveValida
         return $rawState;
     }
 
-    /**
-     * Only keeps the stored file names of files in the field, so names can't be submitted for other files.
-     *
-     * @param  array<mixed>  $files
-     * @return string | array<string, string> | null
-     */
-    protected function getStoredFileNamesOfFiles(array $files): string | array | null
-    {
-        $storedFileNames = $this->getStoredFileNames();
-        $files = array_filter($files, static fn (mixed $file): bool => is_string($file) && filled($file));
-
-        if (! $this->isMultiple()) {
-            return filled($files) ? $storedFileNames : null;
-        }
-
-        if (! is_array($storedFileNames)) {
-            return [];
-        }
-
-        return array_intersect_key($storedFileNames, array_flip($files));
-    }
-
     public function isMultiple(): bool
     {
         return (bool) $this->evaluate($this->isMultiple);
@@ -1232,7 +1183,7 @@ class BaseFileUpload extends Field implements Contracts\HasNestedRecursiveValida
         parent::dehydrateState($state, $isDehydrated);
 
         if ((! $isDehydrated) && ($fileNamesStatePath = $this->getFileNamesStatePath())) {
-            $this->forgetState($state, $fileNamesStatePath);
+            Arr::forget($state, $fileNamesStatePath); /** @phpstan-ignore parameterByRef.type */
         }
     }
 
@@ -1241,14 +1192,12 @@ class BaseFileUpload extends Field implements Contracts\HasNestedRecursiveValida
      */
     public function getStateToDehydrate(mixed $state): array
     {
-        $files = Arr::wrap($state);
-
         $state = parent::getStateToDehydrate($state);
 
         if ($fileNamesStatePath = $this->getFileNamesStatePath()) {
             $state = [
                 ...$state,
-                $fileNamesStatePath => $this->getStoredFileNamesOfFiles($files),
+                $fileNamesStatePath => $this->getStoredFileNames(),
             ];
         }
 

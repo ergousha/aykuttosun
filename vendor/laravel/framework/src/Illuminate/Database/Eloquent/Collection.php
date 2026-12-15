@@ -82,7 +82,7 @@ class Collection extends BaseCollection implements QueueableCollection
 
         $ids = is_array($key) ? array_diff($key, $result->modelKeys()) : $key;
 
-        $exception->setModel($model::class, $ids);
+        $exception->setModel(get_class($model), $ids);
 
         throw $exception;
     }
@@ -287,6 +287,7 @@ class Collection extends BaseCollection implements QueueableCollection
      * Load a relationship path if it is not already eager loaded.
      *
      * @param  \Illuminate\Database\Eloquent\Collection<int, TModel>  $models
+     * @param  array  $path
      * @return void
      */
     protected function loadMissingRelation(self $models, array $path)
@@ -327,7 +328,7 @@ class Collection extends BaseCollection implements QueueableCollection
     {
         $this->pluck($relation)
             ->filter()
-            ->groupBy(fn ($model) => $model::class)
+            ->groupBy(fn ($model) => get_class($model))
             ->each(fn ($models, $className) => static::make($models)->load(
                 $relations[$className] ?? $relations[$models->first()->getMorphClass()] ?? []
             ));
@@ -346,7 +347,7 @@ class Collection extends BaseCollection implements QueueableCollection
     {
         $this->pluck($relation)
             ->filter()
-            ->groupBy(fn ($model) => $model::class)
+            ->groupBy(fn ($model) => get_class($model))
             ->each(fn ($models, $className) => static::make($models)->loadCount(
                 $relations[$className] ?? $relations[$models->first()->getMorphClass()] ?? []
             ));
@@ -682,7 +683,7 @@ class Collection extends BaseCollection implements QueueableCollection
      */
     public function getDictionary($items = null)
     {
-        $items ??= $this->items;
+        $items = is_null($items) ? $this->items : $items;
 
         $dictionary = [];
 
@@ -899,7 +900,7 @@ class Collection extends BaseCollection implements QueueableCollection
     {
         return method_exists($model, 'getQueueableClassName')
             ? $model->getQueueableClassName()
-            : $model::class;
+            : get_class($model);
     }
 
     /**
@@ -979,7 +980,7 @@ class Collection extends BaseCollection implements QueueableCollection
             throw new LogicException('Unable to create query for empty collection.');
         }
 
-        $class = $model::class;
+        $class = get_class($model);
 
         if ($this->contains(fn ($model) => ! $model instanceof $class)) {
             throw new LogicException('Unable to create query for collection with mixed types.');

@@ -45,11 +45,7 @@ use Symfony\Component\Routing\RequestContextAwareInterface;
 class RouterListener implements EventSubscriberInterface
 {
     private RequestContext $context;
-
-    /**
-     * @var \WeakMap<Request, RequestContext>
-     */
-    private \WeakMap $parentContexts;
+    private array $parentContexts = [];
 
     /**
      * @param RequestContext|null $context The RequestContext (can be null when $matcher implements RequestContextAwareInterface)
@@ -69,7 +65,6 @@ class RouterListener implements EventSubscriberInterface
         }
 
         $this->context = $context ?? $matcher->getContext();
-        $this->parentContexts = new \WeakMap();
     }
 
     private function setCurrentRequest(?Request $request): void
@@ -95,16 +90,16 @@ class RouterListener implements EventSubscriberInterface
             return;
         }
 
-        $request = $event->getRequest();
+        $id = spl_object_id($event->getRequest());
 
-        if (!isset($this->parentContexts[$request])) {
+        if (!isset($this->parentContexts[$id])) {
             return;
         }
 
         // The context of the parent is restored instead of being computed again:
         // while a sub-request runs, its trusted proxies also apply to the parent request
-        $parentContext = $this->parentContexts[$request];
-        unset($this->parentContexts[$request]);
+        $parentContext = $this->parentContexts[$id];
+        unset($this->parentContexts[$id]);
 
         $this->context
             ->setBaseUrl($parentContext->getBaseUrl())
@@ -122,7 +117,7 @@ class RouterListener implements EventSubscriberInterface
         $request = $event->getRequest();
 
         if (null !== $this->requestStack->getParentRequest()) {
-            $this->parentContexts[$request] = clone $this->context;
+            $this->parentContexts[spl_object_id($request)] = clone $this->context;
         }
 
         $this->setCurrentRequest($request);

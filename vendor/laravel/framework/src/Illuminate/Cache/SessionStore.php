@@ -11,15 +11,29 @@ class SessionStore implements Store
     use InteractsWithTime, RetrievesMultipleKeys;
 
     /**
+     * The key for cache items.
+     *
+     * @var string
+     */
+    public $key;
+
+    /**
+     * The session instance.
+     *
+     * @var \Illuminate\Contracts\Session\Session
+     */
+    public $session;
+
+    /**
      * Create a new session cache store.
      *
-     * @param  \Illuminate\Contracts\Session\Session  $session  The session instance.
-     * @param  string  $key  The key for cache items.
+     * @param  \Illuminate\Contracts\Session\Session  $session
+     * @param  string  $key
      */
-    public function __construct(
-        public $session,
-        public $key = '_cache',
-    ) {
+    public function __construct($session, $key = '_cache')
+    {
+        $this->key = $key;
+        $this->session = $session;
     }
 
     /**

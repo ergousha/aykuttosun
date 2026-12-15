@@ -97,6 +97,7 @@ class Email implements Rule, DataAwareRule, ValidatorAwareRule
     /**
      * Ensure that the email is an RFC compliant email address.
      *
+     * @param  bool  $strict
      * @return $this
      */
     public function rfcCompliant(bool $strict = false)
@@ -149,6 +150,7 @@ class Email implements Rule, DataAwareRule, ValidatorAwareRule
     /**
      * Ensure the email address is valid using PHP's native email validation functions.
      *
+     * @param  bool  $allowUnicode
      * @return $this
      */
     public function withNativeValidation(bool $allowUnicode = false)

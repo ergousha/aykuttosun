@@ -16,7 +16,7 @@ class MissingAttributeException extends OutOfBoundsException
     {
         parent::__construct(sprintf(
             'The attribute [%s] either does not exist or was not retrieved for model [%s].',
-            $key, $model::class
+            $key, get_class($model)
         ));
     }
 }

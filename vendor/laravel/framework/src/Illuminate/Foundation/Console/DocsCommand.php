@@ -79,6 +79,8 @@ class DocsCommand extends Command
 
     /**
      * Configure the current command.
+     *
+     * @return void
      */
     protected function configure(): void
     {

@@ -54,6 +54,7 @@ class SQLiteConnection extends Connection
     /**
      * Determine if the given database exception was caused by a unique constraint violation.
      *
+     * @param  \Exception  $exception
      * @return bool
      */
     protected function isUniqueConstraintError(Exception $exception)
@@ -64,6 +65,7 @@ class SQLiteConnection extends Connection
     /**
      * Extract the columns that caused a unique constraint violation.
      *
+     * @param  Exception  $exception
      * @return array{index: null, columns: list<string>}
      */
     protected function parseUniqueConstraintViolation(Exception $exception): array
@@ -118,6 +120,9 @@ class SQLiteConnection extends Connection
 
     /**
      * Get the schema state for the connection.
+     *
+     * @param  \Illuminate\Filesystem\Filesystem|null  $files
+     * @param  callable|null  $processFactory
      *
      * @throws \RuntimeException
      */

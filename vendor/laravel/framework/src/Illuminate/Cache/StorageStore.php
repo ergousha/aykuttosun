@@ -42,6 +42,7 @@ class StorageStore implements Store
     /**
      * Create a new storage cache store instance.
      *
+     * @param  \Illuminate\Contracts\Filesystem\Filesystem  $disk
      * @param  string  $directory
      * @param  string  $prefix
      * @param  array|bool|null  $serializableClasses

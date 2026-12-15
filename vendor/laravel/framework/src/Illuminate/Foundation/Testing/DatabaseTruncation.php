@@ -14,11 +14,15 @@ trait DatabaseTruncation
 
     /**
      * The cached names of the database tables for each connection.
+     *
+     * @var array
      */
     protected static array $allTables;
 
     /**
      * Truncate the database tables for all configured connections.
+     *
+     * @return void
      */
     protected function truncateDatabaseTables(): void
     {
@@ -51,6 +55,8 @@ trait DatabaseTruncation
 
     /**
      * Truncate the database tables for all configured connections.
+     *
+     * @return void
      */
     protected function truncateTablesForAllConnections(): void
     {
@@ -68,6 +74,10 @@ trait DatabaseTruncation
 
     /**
      * Truncate the database tables for the given database connection.
+     *
+     * @param  \Illuminate\Database\ConnectionInterface  $connection
+     * @param  string|null  $name
+     * @return void
      */
     protected function truncateTablesForConnection(ConnectionInterface $connection, ?string $name): void
     {
@@ -87,27 +97,15 @@ trait DatabaseTruncation
                     return $tables->reject(fn (array $table) => $this->tableExistsIn($table, $exceptTables));
                 }
             )
-            ->pluck('schema_qualified_name')
-            ->chunk(100)
-            ->each(fn ($tables) => $connection->withoutTablePrefix(function ($connection) use ($tables) {
-                // Check these tables for rows in a single query...
-                $query = $connection->query();
+            ->each(function (array $table) use ($connection) {
+                $connection->withoutTablePrefix(function ($connection) use ($table) {
+                    $table = $connection->table($table['schema_qualified_name']);
 
-                $tables->each(
-                    fn ($table, $key) => $query->selectSub($connection->table($table)->selectRaw('1')->limit(1), $key)
-                );
-
-                $hasRows = (array) $query->first();
-
-                $tables->filter(fn ($table, $key) => $hasRows[$key])->each(function ($table) use ($connection) {
-                    $table = $connection->table($table);
-
-                    // A previous truncation may have already emptied this table...
                     if ($table->exists()) {
                         $table->truncate();
                     }
                 });
-            }));
+            });
 
         $connection->setEventDispatcher($dispatcher);
     }
@@ -138,6 +136,8 @@ trait DatabaseTruncation
 
     /**
      * The database connections that should have their tables truncated.
+     *
+     * @return array
      */
     protected function connectionsToTruncate(): array
     {
@@ -176,6 +176,8 @@ trait DatabaseTruncation
 
     /**
      * Perform any work that should take place before the database has started truncating.
+     *
+     * @return void
      */
     protected function beforeTruncatingDatabase(): void
     {
@@ -184,6 +186,8 @@ trait DatabaseTruncation
 
     /**
      * Perform any work that should take place once the database has finished truncating.
+     *
+     * @return void
      */
     protected function afterTruncatingDatabase(): void
     {

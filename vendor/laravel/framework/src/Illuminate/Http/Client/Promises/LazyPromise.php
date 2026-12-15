@@ -34,6 +34,8 @@ class LazyPromise implements PromiseInterface
     /**
      * Build the promise from the promise builder.
      *
+     * @return \GuzzleHttp\Promise\PromiseInterface
+     *
      * @throws \RuntimeException If the promise has already been built
      */
     public function buildPromise(): PromiseInterface
@@ -117,6 +119,8 @@ class LazyPromise implements PromiseInterface
 
     /**
      * Determine if the promise has been created from the promise builder.
+     *
+     * @return bool
      */
     public function promiseNeedsBuilt(): bool
     {

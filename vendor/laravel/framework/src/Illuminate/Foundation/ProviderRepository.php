@@ -33,6 +33,7 @@ class ProviderRepository
      * Create a new service repository instance.
      *
      * @param  \Illuminate\Contracts\Foundation\Application  $app
+     * @param  \Illuminate\Filesystem\Filesystem  $files
      * @param  string  $manifestPath
      */
     public function __construct(ApplicationContract $app, Filesystem $files, $manifestPath)
@@ -45,6 +46,7 @@ class ProviderRepository
     /**
      * Register the application service providers.
      *
+     * @param  array  $providers
      * @return void
      */
     public function load(array $providers)
@@ -110,6 +112,7 @@ class ProviderRepository
      * Register the load events for the given provider.
      *
      * @param  string  $provider
+     * @param  array  $events
      * @return void
      */
     protected function registerLoadEvents($provider, array $events)
@@ -162,6 +165,7 @@ class ProviderRepository
     /**
      * Create a fresh service manifest data structure.
      *
+     * @param  array  $providers
      * @return array
      */
     protected function freshManifest(array $providers)

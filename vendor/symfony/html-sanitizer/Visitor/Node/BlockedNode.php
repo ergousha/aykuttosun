@@ -36,22 +36,10 @@ final class BlockedNode implements NodeInterface
     public function render(): string
     {
         $rendered = '';
-        $this->renderInto($rendered);
+        foreach ($this->children as $child) {
+            $rendered .= $child->render();
+        }
 
         return $rendered;
-    }
-
-    /**
-     * @internal
-     */
-    public function renderInto(string &$rendered): void
-    {
-        foreach ($this->children as $child) {
-            if ($child instanceof self || $child instanceof Node) {
-                $child->renderInto($rendered);
-            } else {
-                $rendered .= $child->render();
-            }
-        }
     }
 }

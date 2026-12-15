@@ -21,6 +21,8 @@ class DebounceLock
 
     /**
      * Create a new debounce lock manager instance.
+     *
+     * @param  \Illuminate\Contracts\Cache\Repository  $cache
      */
     public function __construct(Cache $cache)
     {
@@ -98,6 +100,7 @@ class DebounceLock
      * Remove the debounce token for the given job.
      *
      * @param  mixed  $job
+     * @param  string  $owner
      * @return void
      */
     public function release($job, string $owner = '')
@@ -161,7 +164,7 @@ class DebounceLock
 
         $jobName = method_exists($job, 'displayName')
             ? hash('xxh128', $job->displayName())
-            : $job::class;
+            : get_class($job);
 
         return 'laravel_debounced_job:'.$jobName.':'.$debounceId;
     }

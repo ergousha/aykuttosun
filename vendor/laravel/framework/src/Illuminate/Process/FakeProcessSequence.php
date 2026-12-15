@@ -30,6 +30,8 @@ class FakeProcessSequence
 
     /**
      * Create a new fake process sequence instance.
+     *
+     * @param  array  $processes
      */
     public function __construct(array $processes = [])
     {

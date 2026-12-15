@@ -71,33 +71,16 @@ final class Node implements NodeInterface
 
     public function render(): string
     {
-        $rendered = '';
-        $this->renderInto($rendered);
-
-        return $rendered;
-    }
-
-    /**
-     * @internal
-     */
-    public function renderInto(string &$rendered): void
-    {
         if (isset(self::VOID_ELEMENTS[$this->tagName])) {
-            $rendered .= '<'.$this->tagName.$this->renderAttributes().' />';
-
-            return;
+            return '<'.$this->tagName.$this->renderAttributes().' />';
         }
 
-        $rendered .= '<'.$this->tagName.$this->renderAttributes().'>';
+        $rendered = '<'.$this->tagName.$this->renderAttributes().'>';
         foreach ($this->children as $child) {
-            if ($child instanceof self || $child instanceof BlockedNode) {
-                $child->renderInto($rendered);
-            } else {
-                $rendered .= $child->render();
-            }
+            $rendered .= $child->render();
         }
 
-        $rendered .= '</'.$this->tagName.'>';
+        return $rendered.'</'.$this->tagName.'>';
     }
 
     private function renderAttributes(): string

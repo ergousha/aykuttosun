@@ -135,10 +135,6 @@ class ExporterClassGenerator extends ClassGenerator
         foreach ($schema->getColumns($table) as $column) {
             $columnName = $column['name'];
 
-            if ($this->isModelAttributeHidden($columnName, $model)) {
-                continue;
-            }
-
             if (str($columnName)->endsWith([
                 '_token',
             ])) {

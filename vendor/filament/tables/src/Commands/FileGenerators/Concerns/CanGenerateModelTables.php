@@ -93,10 +93,6 @@ trait CanGenerateModelTables
                 continue;
             }
 
-            if ($this->isModelAttributeHidden($columnName, $model)) {
-                continue;
-            }
-
             if (str($columnName)->endsWith([
                 '_token',
             ])) {

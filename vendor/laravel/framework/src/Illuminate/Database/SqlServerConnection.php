@@ -79,6 +79,9 @@ class SqlServerConnection extends Connection
 
     /**
      * Determine if the given database exception was caused by a unique constraint violation.
+     *
+     * @param  \Exception  $exception
+     * @return bool
      */
     protected function isUniqueConstraintError(Exception $exception): bool
     {
@@ -88,6 +91,7 @@ class SqlServerConnection extends Connection
     /**
      * Extract the index that caused a unique constraint violation.
      *
+     * @param  Exception  $exception
      * @return array{index: string|null, columns: list<string>}
      */
     protected function parseUniqueConstraintViolation(Exception $exception): array
@@ -139,6 +143,9 @@ class SqlServerConnection extends Connection
 
     /**
      * Get the schema state for the connection.
+     *
+     * @param  \Illuminate\Filesystem\Filesystem|null  $files
+     * @param  callable|null  $processFactory
      *
      * @throws \RuntimeException
      */

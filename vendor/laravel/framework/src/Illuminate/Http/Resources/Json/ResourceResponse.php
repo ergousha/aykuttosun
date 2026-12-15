@@ -9,12 +9,20 @@ use Illuminate\Support\Collection;
 class ResourceResponse implements Responsable
 {
     /**
+     * The underlying resource.
+     *
+     * @var mixed
+     */
+    public $resource;
+
+    /**
      * Create a new resource response.
      *
-     * @param  mixed  $resource  The underlying resource.
+     * @param  mixed  $resource
      */
-    public function __construct(public $resource)
+    public function __construct($resource)
     {
+        $this->resource = $resource;
     }
 
     /**
@@ -101,7 +109,7 @@ class ResourceResponse implements Responsable
      */
     protected function wrapper()
     {
-        return $this->resource::class::$wrap;
+        return get_class($this->resource)::$wrap;
     }
 
     /**

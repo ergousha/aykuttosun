@@ -137,6 +137,7 @@ class RetryCommand extends Command
     /**
      * Get the job IDs ranges, if applicable.
      *
+     * @param  array  $ranges
      * @return array
      */
     protected function getJobIdsByRanges(array $ranges)
@@ -230,6 +231,7 @@ class RetryCommand extends Command
     /**
      * Get the queueable options from the job.
      *
+     * @param  $queue
      * @param  \stdClass  $job
      * @return array
      */

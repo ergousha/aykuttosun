@@ -139,11 +139,6 @@ class Group extends Component
         return $this;
     }
 
-    public function hasGroupQueryUsingCallback(): bool
-    {
-        return $this->groupQueryUsing !== null;
-    }
-
     public function orderQueryUsing(?Closure $callback): static
     {
         $this->orderQueryUsing = $callback;
@@ -367,11 +362,9 @@ class Group extends Component
         }
 
         if (filled($relationshipName = $this->getRelationshipName())) {
-            return app(RelationshipOrderer::class)->orderQuery(
-                $query,
-                $relationshipName,
-                $this->getRelationshipAttribute(),
-                $direction,
+            return $query->orderBy(
+                app(RelationshipOrderer::class)->buildSubquery($query, $relationshipName, $this->getRelationshipAttribute()),
+                $direction
             );
         }
 

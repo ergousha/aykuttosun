@@ -84,13 +84,14 @@ class BroadcastEvent implements ShouldQueue
     /**
      * Handle the queued job.
      *
+     * @param  \Illuminate\Contracts\Broadcasting\Factory  $manager
      * @return void
      */
     public function handle(BroadcastingFactory $manager)
     {
         $name = method_exists($this->event, 'broadcastAs')
             ? enum_value($this->event->broadcastAs())
-            : $this->event::class;
+            : get_class($this->event);
 
         $channels = Arr::wrap($this->event->broadcastOn());
 
@@ -202,6 +203,9 @@ class BroadcastEvent implements ShouldQueue
 
     /**
      * Handle a job failure.
+     *
+     * @param  \Throwable|null  $e
+     * @return void
      */
     public function failed(?Throwable $e = null): void
     {
@@ -219,7 +223,7 @@ class BroadcastEvent implements ShouldQueue
      */
     public function displayName()
     {
-        return $this->event::class;
+        return get_class($this->event);
     }
 
     /**

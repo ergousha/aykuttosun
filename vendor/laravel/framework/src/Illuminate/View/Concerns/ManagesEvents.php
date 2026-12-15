@@ -29,6 +29,7 @@ trait ManagesEvents
     /**
      * Register multiple view composers via an array.
      *
+     * @param  array  $composers
      * @return array
      */
     public function composers(array $composers)

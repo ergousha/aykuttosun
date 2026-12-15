@@ -3,7 +3,6 @@
 namespace Filament\Actions\Concerns;
 
 use Closure;
-use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Support\ArrayRecord;
 use Illuminate\Database\Eloquent\Model;
@@ -25,8 +24,6 @@ trait CanBeHidden
     protected Model | string | null $cachedVisibilityRecordKey = null;
 
     protected bool $hasVisibilityCache = false;
-
-    protected ?int $cachedVisibilityRenderPass = null;
 
     public function hidden(bool | Closure $condition = true): static
     {
@@ -104,12 +101,6 @@ trait CanBeHidden
 
     protected function prepareVisibilityCache(): bool
     {
-        $renderPass = Action::getVisibilityCacheRenderPass();
-
-        if ($renderPass === null) {
-            return false;
-        }
-
         $current = $this->getCurrentVisibilityRecordKey();
 
         if ($current === null) {
@@ -118,17 +109,12 @@ trait CanBeHidden
             return false;
         }
 
-        if (
-            $this->hasVisibilityCache &&
-            ($this->cachedVisibilityRenderPass === $renderPass) &&
-            ($this->cachedVisibilityRecordKey === $current)
-        ) {
+        if ($this->hasVisibilityCache && ($this->cachedVisibilityRecordKey === $current)) {
             return true;
         }
 
         $this->clearVisibilityCache();
         $this->cachedVisibilityRecordKey = $current;
-        $this->cachedVisibilityRenderPass = $renderPass;
         $this->hasVisibilityCache = true;
 
         return true;
@@ -158,7 +144,6 @@ trait CanBeHidden
         $this->cachedIsHiddenInGroup = null;
         $this->cachedIsAuthorizedOrNotHiddenWhenUnauthorized = null;
         $this->cachedVisibilityRecordKey = null;
-        $this->cachedVisibilityRenderPass = null;
         $this->hasVisibilityCache = false;
 
         if ($this instanceof ActionGroup) {

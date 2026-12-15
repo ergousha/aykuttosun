@@ -5,6 +5,13 @@ namespace Illuminate\Foundation;
 class AliasLoader
 {
     /**
+     * The array of class aliases.
+     *
+     * @var array
+     */
+    protected $aliases;
+
+    /**
      * Indicates if a loader has been registered.
      *
      * @var bool
@@ -28,15 +35,17 @@ class AliasLoader
     /**
      * Create a new AliasLoader instance.
      *
-     * @param  array  $aliases  The array of class aliases.
+     * @param  array  $aliases
      */
-    private function __construct(protected $aliases)
+    private function __construct($aliases)
     {
+        $this->aliases = $aliases;
     }
 
     /**
      * Get or create the singleton alias loader instance.
      *
+     * @param  array  $aliases
      * @return \Illuminate\Foundation\AliasLoader
      */
     public static function getInstance(array $aliases = [])
@@ -180,6 +189,7 @@ class AliasLoader
     /**
      * Set the registered aliases.
      *
+     * @param  array  $aliases
      * @return void
      */
     public function setAliases(array $aliases)

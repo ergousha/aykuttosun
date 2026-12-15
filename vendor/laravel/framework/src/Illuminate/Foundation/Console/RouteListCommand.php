@@ -86,6 +86,8 @@ class RouteListCommand extends Command
 
     /**
      * Create a new route command instance.
+     *
+     * @param  \Illuminate\Routing\Router  $router
      */
     public function __construct(Router $router)
     {
@@ -148,6 +150,7 @@ class RouteListCommand extends Command
     /**
      * Get the route information for a given route.
      *
+     * @param  \Illuminate\Routing\Route  $route
      * @return array
      */
     protected function getRouteInformation(Route $route)
@@ -168,6 +171,7 @@ class RouteListCommand extends Command
      * Sort the routes by a given element.
      *
      * @param  string  $sort
+     * @param  array  $routes
      * @return array
      */
     protected function sortRoutes($sort, array $routes)
@@ -188,6 +192,7 @@ class RouteListCommand extends Command
     /**
      * Remove unnecessary columns from the routes.
      *
+     * @param  array  $routes
      * @return array
      */
     protected function pluckColumns(array $routes)
@@ -200,6 +205,7 @@ class RouteListCommand extends Command
     /**
      * Display the route information on the console.
      *
+     * @param  array  $routes
      * @return void
      */
     protected function displayRoutes(array $routes)
@@ -214,6 +220,7 @@ class RouteListCommand extends Command
     /**
      * Get the URI for the given route, including any binding fields.
      *
+     * @param  \Illuminate\Routing\Route  $route
      * @return string
      */
     protected function resolveUri(Route $route)
@@ -221,9 +228,7 @@ class RouteListCommand extends Command
         $uri = $route->uri();
 
         foreach ($route->bindingFields() as $parameter => $field) {
-            if (! empty($field)) {
-                $uri = str_replace("{{$parameter}}", "{{$parameter}:{$field}}", $uri);
-            }
+            $uri = str_replace("{{$parameter}}", "{{$parameter}:{$field}}", $uri);
         }
 
         return $uri;
@@ -245,6 +250,7 @@ class RouteListCommand extends Command
     /**
      * Get the file path and line number for a closure-based route.
      *
+     * @param  \Illuminate\Routing\Route  $route
      * @return string|null
      *
      * @throws \ReflectionException
@@ -265,6 +271,7 @@ class RouteListCommand extends Command
     /**
      * Determine if the route has been defined outside of the application.
      *
+     * @param  \Illuminate\Routing\Route  $route
      * @return bool
      */
     protected function isVendorRoute(Route $route)
@@ -292,6 +299,7 @@ class RouteListCommand extends Command
     /**
      * Determine if the route uses a framework controller.
      *
+     * @param  \Illuminate\Routing\Route  $route
      * @return bool
      */
     protected function isFrameworkController(Route $route)
@@ -305,6 +313,7 @@ class RouteListCommand extends Command
     /**
      * Filter the route by URI and / or name.
      *
+     * @param  array  $route
      * @return array|null
      */
     protected function filterRoute(array $route)
@@ -354,6 +363,7 @@ class RouteListCommand extends Command
     /**
      * Parse the column list.
      *
+     * @param  array  $columns
      * @return array
      */
     protected function parseColumns(array $columns)
@@ -429,13 +439,13 @@ class RouteListCommand extends Command
             $spaces = str_repeat(' ', max($maxMethod + 6 - mb_strlen($method), 0));
 
             $dots = str_repeat('.', max(
-                $terminalWidth - mb_strwidth($method.$spaces.$uri.$action) - 6 - ($action ? 1 : 0), 0
+                $terminalWidth - mb_strlen($method.$spaces.$uri.$action) - 6 - ($action ? 1 : 0), 0
             ));
 
             $dots = empty($dots) ? $dots : " $dots";
 
-            if ($action && ! $this->output->isVerbose() && mb_strwidth($method.$spaces.$uri.$action.$dots) > ($terminalWidth - 6)) {
-                $action = substr($action, 0, $terminalWidth - 7 - mb_strwidth($method.$spaces.$uri.$dots)).'…';
+            if ($action && ! $this->output->isVerbose() && mb_strlen($method.$spaces.$uri.$action.$dots) > ($terminalWidth - 6)) {
+                $action = substr($action, 0, $terminalWidth - 7 - mb_strlen($method.$spaces.$uri.$dots)).'…';
             }
 
             $method = (new Stringable($method))->explode('|')->map(

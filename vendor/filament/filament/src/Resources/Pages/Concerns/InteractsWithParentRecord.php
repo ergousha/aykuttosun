@@ -2,7 +2,6 @@
 
 namespace Filament\Resources\Pages\Concerns;
 
-use Filament\Resources\ParentResourceRegistration;
 use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Livewire\Attributes\Locked;
-use Livewire\Mechanisms\HandleRequests\HandleRequests;
+use Livewire\Livewire;
 
 use function Filament\Support\original_request;
 
@@ -29,8 +28,7 @@ trait InteractsWithParentRecord
     #[Unexposed]
     public function bootInteractsWithParentRecord(): void
     {
-        // Use the matched route, not the `X-Livewire` header, so page loads always resolve the parent record.
-        if (app(HandleRequests::class)->isLivewireRoute()) {
+        if (Livewire::isLivewireRequest()) {
             return;
         }
 
@@ -168,8 +166,11 @@ trait InteractsWithParentRecord
 
                 $this->resolvedParentRecords[$parentResource] = $parentRecord;
 
-                if ($previousParentRecord) {
-                    $this->cacheParentRecordInInverseRelationship($previousParentResourceRegistration, $parentRecord, $previousParentRecord);
+                if ($previousParentRecord && ($previousParentResourceRegistration->getInverseRelationship($parentRecord) instanceof BelongsTo)) {
+                    $parentRecord->setRelation(
+                        $previousParentResourceRegistration->getInverseRelationshipName(),
+                        $previousParentRecord,
+                    );
                 }
 
                 $modifyQuery = fn (Builder $query): Builder => $parentResourceRegistration->getChildResource()::scopeEloquentQueryToParent($query->useWritePdo(), $parentRecord);
@@ -179,28 +180,6 @@ trait InteractsWithParentRecord
         }
 
         return $parentRecord;
-    }
-
-    protected function cacheParentRecordInInverseRelationship(ParentResourceRegistration $parentResourceRegistration, Model $record, Model $parentRecord): void
-    {
-        $inverseRelationshipName = $parentResourceRegistration->getInverseRelationshipName();
-
-        // Only a defined `BelongsTo` inverse that already points at the parent can hold it. The parent relationship may include records whose inverse points at another record, and those load their real inverse instead. To-many inverses keep their real collections, and missing or other inverses are left alone.
-        if (! $record->isRelation($inverseRelationshipName)) {
-            return;
-        }
-
-        $inverseRelationship = $record->{$inverseRelationshipName}();
-
-        if (! ($inverseRelationship instanceof BelongsTo)) {
-            return;
-        }
-
-        if (! $inverseRelationship->is($parentRecord)) {
-            return;
-        }
-
-        $record->setRelation($inverseRelationshipName, $parentRecord);
     }
 
     #[Unexposed]

@@ -93,6 +93,8 @@ class Factory
 
     /**
      * Create a new factory instance.
+     *
+     * @param  \Illuminate\Contracts\Events\Dispatcher|null  $dispatcher
      */
     public function __construct(?Dispatcher $dispatcher = null)
     {
@@ -221,6 +223,9 @@ class Factory
     /**
      * Normalize the given fake response headers.
      *
+     * @param  array  $headers
+     * @return array
+     *
      * @throws \InvalidArgumentException
      */
     protected static function normalizeResponseHeaders(array $headers): array
@@ -262,6 +267,7 @@ class Factory
      * Normalize a scalar to a string without triggering PHP 8.5 non-finite float warnings.
      *
      * @param  scalar  $value
+     * @return string
      */
     protected static function normalizeScalarString($value): string
     {
@@ -308,6 +314,7 @@ class Factory
     /**
      * Get an invokable object that returns a sequence of responses in order for use during stubbing.
      *
+     * @param  array  $responses
      * @return \Illuminate\Http\Client\ResponseSequence
      */
     public function sequence(array $responses = [])
@@ -327,9 +334,11 @@ class Factory
 
         $this->recorded = [];
 
-        $callback ??= function () {
-            return static::response();
-        };
+        if (is_null($callback)) {
+            $callback = function () {
+                return static::response();
+            };
+        }
 
         if (is_array($callback)) {
             foreach ($callback as $url => $callable) {

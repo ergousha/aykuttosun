@@ -93,6 +93,8 @@ trait ResolvesJsonApiElements
     /**
      * Resolve the resource's identifier.
      *
+     * @return string
+     *
      * @throws ResourceIdentificationException
      */
     public function resolveResourceIdentifier(JsonApiRequest $request): string
@@ -167,6 +169,8 @@ trait ResolvesJsonApiElements
     /**
      * Resolves `relationships` for the resource's data object.
      *
+     * @return array
+     *
      * @throws \RuntimeException
      */
     protected function resolveResourceRelationshipIdentifiers(JsonApiRequest $request): array
@@ -180,7 +184,7 @@ trait ResolvesJsonApiElements
         return [
             ...(new Collection($this->filter($this->loadedRelationshipIdentifiers)))
                 ->map(function ($relation) {
-                    return $relation ?? ['data' => null];
+                    return ! is_null($relation) ? $relation : ['data' => null];
                 })->all(),
         ];
     }

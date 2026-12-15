@@ -9,6 +9,34 @@ use Illuminate\Support\Sleep;
 class DurationLimiter
 {
     /**
+     * The Redis factory implementation.
+     *
+     * @var \Illuminate\Redis\Connections\Connection
+     */
+    private $redis;
+
+    /**
+     * The unique name of the lock.
+     *
+     * @var string
+     */
+    private $name;
+
+    /**
+     * The allowed number of concurrent tasks.
+     *
+     * @var int
+     */
+    private $maxLocks;
+
+    /**
+     * The number of seconds a slot should be maintained.
+     *
+     * @var int
+     */
+    private $decay;
+
+    /**
      * The timestamp of the end of the current duration.
      *
      * @var int
@@ -25,17 +53,17 @@ class DurationLimiter
     /**
      * Create a new duration limiter instance.
      *
-     * @param  \Illuminate\Redis\Connections\Connection  $redis  The Redis factory implementation.
-     * @param  string  $name  The unique name of the lock.
-     * @param  int  $maxLocks  The allowed number of concurrent tasks.
-     * @param  int  $decay  The number of seconds a slot should be maintained.
+     * @param  \Illuminate\Redis\Connections\Connection  $redis
+     * @param  string  $name
+     * @param  int  $maxLocks
+     * @param  int  $decay
      */
-    public function __construct(
-        private $redis,
-        private $name,
-        private $maxLocks,
-        private $decay,
-    ) {
+    public function __construct($redis, $name, $maxLocks, $decay)
+    {
+        $this->name = $name;
+        $this->decay = $decay;
+        $this->redis = $redis;
+        $this->maxLocks = $maxLocks;
     }
 
     /**

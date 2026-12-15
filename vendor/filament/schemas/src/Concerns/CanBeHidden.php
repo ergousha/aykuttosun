@@ -32,16 +32,10 @@ trait CanBeHidden
 
     public function isHiddenAndNotDehydratedWhenHidden(): bool
     {
-        // `dehydratedWhenHidden()` on the parent component does not apply to a
-        // schema that is hidden itself, which is not validated either.
-        if ($this->isDirectlyHidden()) {
-            return true;
-        }
-
-        if (! $this->getParentComponent()?->isHidden()) {
+        if (! $this->isHidden()) {
             return false;
         }
 
-        return ! $this->getParentComponent()->isDehydratedWhenHidden();
+        return ! $this->getParentComponent()?->isDehydratedWhenHidden();
     }
 }

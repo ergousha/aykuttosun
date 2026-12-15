@@ -49,6 +49,9 @@ class CallQueuedHandler
 
     /**
      * Create a new handler instance.
+     *
+     * @param  \Illuminate\Contracts\Bus\Dispatcher  $dispatcher
+     * @param  \Illuminate\Contracts\Container\Container  $container
      */
     public function __construct(Dispatcher $dispatcher, Container $container)
     {
@@ -59,6 +62,8 @@ class CallQueuedHandler
     /**
      * Handle the queued job.
      *
+     * @param  \Illuminate\Contracts\Queue\Job  $job
+     * @param  array  $data
      * @return void
      */
     public function call(Job $job, array $data)
@@ -100,6 +105,7 @@ class CallQueuedHandler
     /**
      * Get the command from the given payload.
      *
+     * @param  array  $data
      * @return mixed
      *
      * @throws \RuntimeException
@@ -120,6 +126,7 @@ class CallQueuedHandler
     /**
      * Dispatch the given job / command through its specified middleware.
      *
+     * @param  \Illuminate\Contracts\Queue\Job  $job
      * @param  mixed  $command
      * @return mixed
      */
@@ -176,6 +183,7 @@ class CallQueuedHandler
     /**
      * Set the job instance of the given class if necessary.
      *
+     * @param  \Illuminate\Contracts\Queue\Job  $job
      * @param  mixed  $instance
      * @return mixed
      */
@@ -223,6 +231,7 @@ class CallQueuedHandler
     /**
      * Determine if the unique job lock can be safely released.
      *
+     * @param  \Illuminate\Contracts\Queue\Job  $job
      * @param  mixed  $command
      * @return bool
      */
@@ -312,6 +321,7 @@ class CallQueuedHandler
     /**
      * Handle a model not found exception.
      *
+     * @param  \Illuminate\Contracts\Queue\Job  $job
      * @param  \Throwable  $e
      * @return void
      */
@@ -364,6 +374,8 @@ class CallQueuedHandler
     /**
      * Record a potentially batched job as successful when deleted because models were missing.
      *
+     * @param  \Illuminate\Contracts\Queue\Job  $job
+     * @param  string  $class
      * @return void
      */
     protected function ensureSuccessfulBatchJobIsRecordedForMissingModel(Job $job, string $class)
@@ -393,7 +405,10 @@ class CallQueuedHandler
      *
      * The exception that caused the failure will be passed.
      *
+     * @param  array  $data
      * @param  \Throwable|null  $e
+     * @param  string  $uuid
+     * @param  \Illuminate\Contracts\Queue\Job|null  $job
      * @return void
      */
     public function failed(array $data, $e, string $uuid, ?Job $job = null)
@@ -429,6 +444,7 @@ class CallQueuedHandler
     /**
      * Ensure the batch is notified of the failed job.
      *
+     * @param  string  $uuid
      * @param  mixed  $command
      * @param  \Throwable|null  $e
      * @return void
@@ -447,6 +463,8 @@ class CallQueuedHandler
     /**
      * Record a potentially batched job as failed when its models are missing.
      *
+     * @param  string  $uuid
+     * @param  array  $data
      * @param  \Throwable|null  $e
      * @return void
      */
@@ -470,6 +488,7 @@ class CallQueuedHandler
     /**
      * Ensure the chained job catch callbacks are invoked.
      *
+     * @param  string  $uuid
      * @param  mixed  $command
      * @param  \Throwable|null  $e
      * @return void

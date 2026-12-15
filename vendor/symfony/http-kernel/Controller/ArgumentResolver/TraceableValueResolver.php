@@ -38,12 +38,4 @@ final class TraceableValueResolver implements ValueResolverInterface
 
         $this->stopwatch->stop($method);
     }
-
-    /**
-     * @internal
-     */
-    public function getDecoratedResolver(): ValueResolverInterface
-    {
-        return $this->inner;
-    }
 }

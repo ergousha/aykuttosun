@@ -10,6 +10,8 @@ class Connection
 {
     /**
      * Create a new attribute instance.
+     *
+     * @param  UnitEnum|string  $name
      */
     public function __construct(public UnitEnum|string $name)
     {

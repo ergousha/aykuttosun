@@ -698,7 +698,7 @@ if (! function_exists('redirect')) {
     /**
      * Get an instance of the redirector.
      *
-     * @param  \Illuminate\Support\Uri|string|null  $to
+     * @param  string|null  $to
      * @param  int  $status
      * @param  array  $headers
      * @param  bool|null  $secure
@@ -780,7 +780,7 @@ if (! function_exists('request')) {
 
         $value = app('request')->__get($key);
 
-        return $value ?? value($default);
+        return is_null($value) ? value($default) : $value;
     }
 }
 

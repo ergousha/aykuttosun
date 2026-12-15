@@ -8,12 +8,20 @@ use Stringable;
 class HtmlString implements Htmlable, Stringable
 {
     /**
+     * The HTML string.
+     *
+     * @var string
+     */
+    protected $html;
+
+    /**
      * Create a new HTML string instance.
      *
-     * @param  string  $html  The HTML string.
+     * @param  string  $html
      */
-    public function __construct(protected $html = '')
+    public function __construct($html = '')
     {
+        $this->html = $html;
     }
 
     /**

@@ -32,7 +32,6 @@ use Livewire\Attributes\Renderless;
 
 use function Filament\Support\generate_icon_html;
 use function Filament\Support\generate_loading_indicator_html;
-use function Filament\Support\htmlable_to_text;
 
 class Tabs extends Component implements HasEmbeddedView
 {
@@ -386,7 +385,7 @@ class Tabs extends Component implements HasEmbeddedView
                     x-ref="tablist"
                     role="<?= $this->hasTabPanels() ? 'tablist' : 'group' ?>"
                     <?php if ($this->hasTabPanels()) { ?>x-bind:role="hasVisibleTabHeaders ? 'tablist' : 'group'"<?php } ?>
-                    aria-label="<?= e(htmlable_to_text($label) ?? __('filament::components/tabs.label')) ?>"
+                    aria-label="<?= e($label ?? __('filament::components/tabs.label')) ?>"
                     <?php if ($this->hasTabPanels() && $isVertical) { ?>x-bind:aria-orientation="hasVisibleTabHeaders ? 'vertical' : null"<?php } ?>
                     x-on:keydown="handleKeydown($event)"
                     <?php if ($this->hasTabPanels() && ! $isScrollable) { ?>
@@ -740,7 +739,7 @@ class Tabs extends Component implements HasEmbeddedView
                     x-ref="tablist"
                     role="<?= $this->hasTabPanels() ? 'tablist' : 'group' ?>"
                     <?php if ($this->hasTabPanels()) { ?>x-bind:role="hasVisibleTabHeaders ? 'tablist' : 'group'"<?php } ?>
-                    aria-label="<?= e(htmlable_to_text($label) ?? __('filament::components/tabs.label')) ?>"
+                    aria-label="<?= e($label ?? __('filament::components/tabs.label')) ?>"
                     <?php if ($this->hasTabPanels() && $isVertical) { ?>x-bind:aria-orientation="hasVisibleTabHeaders ? 'vertical' : null"<?php } ?>
                     x-on:keydown="handleKeydown($event)"
                     data-prevent-disabled-clicks

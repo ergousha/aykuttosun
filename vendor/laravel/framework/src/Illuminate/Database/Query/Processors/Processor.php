@@ -9,6 +9,7 @@ class Processor
     /**
      * Process the results of a "select" query.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $results
      * @return array
      */
@@ -20,6 +21,7 @@ class Processor
     /**
      * Process an  "insert get ID" query.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  string  $sql
      * @param  array  $values
      * @param  string|null  $sequence

@@ -8,6 +8,8 @@ class EncodedParameter implements Stringable
 {
     /**
      * Create a new encoded parameter instance.
+     *
+     * @param  string  $value
      */
     public function __construct(protected string $value)
     {

@@ -24,7 +24,6 @@ use function array_map;
 use function array_values;
 use function count;
 use function explode;
-use function get_debug_type;
 use function implode;
 use function is_array;
 use function is_int;
@@ -39,7 +38,7 @@ final readonly class Row
         return new self(match (true) {
             is_object($value),
             is_array($value) => $value,
-            default => throw new TypeError('The value must be an array or an object; received '.get_debug_type($value).'.'),
+            default => throw new TypeError('The value must be an array or an object; received '.gettype($value).'.'),
         });
     }
 
@@ -94,18 +93,17 @@ final readonly class Row
                 continue;
             }
             $offset = $key;
-            $fields = $row;
             if (is_int($offset)) {
                 if (!array_is_list($row)) {
-                    $fields = $arrValues;
+                    $row = $arrValues;
                 }
 
                 if ($offset < 0) {
-                    $offset += count($fields);
+                    $offset += count($row);
                 }
             }
 
-            $res[$key] = array_key_exists($offset, $fields) ? $fields[$offset] : throw QueryException::dueToUnknownColumn($key, $row);
+            $res[$key] = array_key_exists($offset, $row) ? $row[$offset] : throw QueryException::dueToUnknownColumn($key, $row);
         }
 
         return [] !== $res ? $res : throw QueryException::dueToMissingColumn();

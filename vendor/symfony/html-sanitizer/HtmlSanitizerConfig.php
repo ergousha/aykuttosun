@@ -168,7 +168,7 @@ class HtmlSanitizerConfig
         }
 
         // Browsers merge the attributes of html and body into the elements of the page, so only their content is kept
-        return $this->allowElements($elements, $attributes)->allowElements(['map'], $attributes + ['name' => true])->blockElement('html')->blockElement('body');
+        return $this->allowElements($elements, $attributes)->blockElement('html')->blockElement('body');
     }
 
     /**
@@ -233,9 +233,6 @@ class HtmlSanitizerConfig
      *
      * All other hosts will be dropped. By default all hosts are allowed
      * ($allowMediaHosts = null).
-     *
-     * When a list is given, data URLs are dropped as well from the elements that
-     * load a document or a stylesheet: embed, frame, iframe, link, object and portal.
      *
      * @param list<string>|null $allowMediaHosts
      */

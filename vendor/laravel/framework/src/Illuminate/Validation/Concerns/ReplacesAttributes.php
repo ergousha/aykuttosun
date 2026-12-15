@@ -238,10 +238,10 @@ trait ReplacesAttributes
      */
     protected function replaceMissingUnless($message, $attribute, $rule, $parameters)
     {
-        return strtr($message, [
-            ':other' => $this->getDisplayableAttribute($parameters[0]),
-            ':value' => $this->getDisplayableValue($parameters[0], $parameters[1]),
-        ]);
+        return str_replace([':other', ':value'], [
+            $this->getDisplayableAttribute($parameters[0]),
+            $this->getDisplayableValue($parameters[0], $parameters[1]),
+        ], $message);
     }
 
     /**
@@ -255,11 +255,15 @@ trait ReplacesAttributes
      */
     protected function replaceMissingWith($message, $attribute, $rule, $parameters)
     {
-        return strtr($message, [
-            ':values' => implode(' / ', $this->getAttributeList($parameters)),
-            ':VALUES' => Str::upper(implode(' / ', $this->getAttributeList($parameters))),
-            ':Values' => implode(' / ', array_map(Str::ucfirst(...), $this->getAttributeList($parameters))),
-        ]);
+        return str_replace(
+            [':values', ':VALUES', ':Values'],
+            [
+                implode(' / ', $this->getAttributeList($parameters)),
+                Str::upper(implode(' / ', $this->getAttributeList($parameters))),
+                implode(' / ', array_map(Str::ucfirst(...), $this->getAttributeList($parameters))),
+            ],
+            $message
+        );
     }
 
     /**
@@ -305,11 +309,15 @@ trait ReplacesAttributes
             $parameter = $this->getDisplayableValue($attribute, $parameter);
         }
 
-        return strtr($message, [
-            ':values' => implode(', ', $parameters),
-            ':VALUES' => Str::upper(implode(', ', $parameters)),
-            ':Values' => implode(', ', array_map(Str::ucfirst(...), $parameters)),
-        ]);
+        return str_replace(
+            [':values', ':VALUES', ':Values'],
+            [
+                implode(', ', $parameters),
+                Str::upper(implode(', ', $parameters)),
+                implode(', ', array_map(Str::ucfirst(...), $parameters)),
+            ],
+            $message,
+        );
     }
 
     /**
@@ -464,11 +472,15 @@ trait ReplacesAttributes
      */
     protected function replacePresentWith($message, $attribute, $rule, $parameters)
     {
-        return strtr($message, [
-            ':values' => implode(' / ', $this->getAttributeList($parameters)),
-            ':VALUES' => Str::upper(implode(' / ', $this->getAttributeList($parameters))),
-            ':Values' => implode(' / ', array_map(Str::ucfirst(...), $this->getAttributeList($parameters))),
-        ]);
+        return str_replace(
+            [':values', ':VALUES', ':Values'],
+            [
+                implode(' / ', $this->getAttributeList($parameters)),
+                Str::upper(implode(' / ', $this->getAttributeList($parameters))),
+                implode(' / ', array_map(Str::ucfirst(...), $this->getAttributeList($parameters))),
+            ],
+            $message,
+        );
     }
 
     /**
@@ -496,11 +508,15 @@ trait ReplacesAttributes
      */
     protected function replaceRequiredWith($message, $attribute, $rule, $parameters)
     {
-        return strtr($message, [
-            ':values' => implode(' / ', $this->getAttributeList($parameters)),
-            ':VALUES' => Str::upper(implode(' / ', $this->getAttributeList($parameters))),
-            ':Values' => implode(' / ', array_map(Str::ucfirst(...), $this->getAttributeList($parameters))),
-        ]);
+        return str_replace(
+            [':values', ':VALUES', ':Values'],
+            [
+                implode(' / ', $this->getAttributeList($parameters)),
+                Str::upper(implode(' / ', $this->getAttributeList($parameters))),
+                implode(' / ', array_map(Str::ucfirst(...), $this->getAttributeList($parameters))),
+            ],
+            $message,
+        );
     }
 
     /**
@@ -682,14 +698,18 @@ trait ReplacesAttributes
             $values[] = $this->getDisplayableValue($parameters[0], $value);
         }
 
-        return strtr($message, [
-            ':other' => $other,
-            ':OTHER' => Str::upper($other),
-            ':Other' => Str::ucfirst($other),
-            ':values' => implode(', ', $values),
-            ':VALUES' => Str::upper(implode(', ', $values)),
-            ':Values' => implode(', ', array_map(Str::ucfirst(...), $values)),
-        ]);
+        return str_replace(
+            [':other', ':OTHER', ':Other', ':values', ':VALUES', ':Values'],
+            [
+                $other,
+                Str::upper($other),
+                Str::ucfirst($other),
+                implode(', ', $values),
+                Str::upper(implode(', ', $values)),
+                implode(', ', array_map(Str::ucfirst(...), $values)),
+            ],
+            $message
+        );
     }
 
     /**
@@ -759,11 +779,15 @@ trait ReplacesAttributes
      */
     protected function replaceProhibits($message, $attribute, $rule, $parameters)
     {
-        return strtr($message, [
-            ':other' => implode(' / ', $this->getAttributeList($parameters)),
-            ':OTHER' => Str::upper(implode(' / ', $this->getAttributeList($parameters))),
-            ':Other' => implode(' / ', array_map(Str::ucfirst(...), $this->getAttributeList($parameters))),
-        ]);
+        return str_replace(
+            [':other', ':OTHER', ':Other'],
+            [
+                implode(' / ', $this->getAttributeList($parameters)),
+                Str::upper(implode(' / ', $this->getAttributeList($parameters))),
+                implode(' / ', array_map(Str::ucfirst(...), $this->getAttributeList($parameters))),
+            ],
+            $message
+        );
     }
 
     /**
@@ -969,6 +993,6 @@ trait ReplacesAttributes
             [],
         );
 
-        return strtr($message, array_combine($cases, $replacements));
+        return str_replace($cases, $replacements, $message);
     }
 }

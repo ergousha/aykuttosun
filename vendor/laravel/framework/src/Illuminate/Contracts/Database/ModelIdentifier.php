@@ -53,6 +53,7 @@ class ModelIdentifier
      *
      * @param  class-string<\Illuminate\Database\Eloquent\Model>|null  $class
      * @param  mixed  $id
+     * @param  array  $relations
      * @param  mixed  $connection
      */
     public function __construct($class, $id, array $relations, $connection)

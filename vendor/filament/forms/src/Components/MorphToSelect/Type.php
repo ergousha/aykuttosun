@@ -2,7 +2,6 @@
 
 namespace Filament\Forms\Components\MorphToSelect;
 
-use BackedEnum;
 use Closure;
 use Filament\Forms\Components\Select;
 use Illuminate\Database\Connection;
@@ -16,7 +15,6 @@ use function Filament\Support\generate_search_column_expression;
 use function Filament\Support\generate_search_pattern;
 use function Filament\Support\generate_search_term_expression;
 use function Filament\Support\get_model_label;
-use function Filament\Support\get_query_orders;
 
 class Type
 {
@@ -87,7 +85,7 @@ class Type
             $isFirst = true;
 
             $search = generate_search_term_expression($search, $isForcedCaseInsensitive, $databaseConnection);
-            $searchPattern = generate_search_pattern($search, hasLeadingWildcard: true, hasTrailingWildcard: true, databaseConnection: $databaseConnection);
+            $searchPattern = generate_search_pattern($search, hasLeadingWildcard: true, hasTrailingWildcard: true);
 
             $query->where(function (Builder $query) use ($isFirst, $isForcedCaseInsensitive, $databaseConnection, $searchPattern): Builder {
                 foreach ($this->getSearchColumns() as $searchColumn) {
@@ -134,7 +132,7 @@ class Type
                 ? $titleAttribute
                 : $query->qualifyColumn($titleAttribute);
 
-            if (blank(get_query_orders($query))) {
+            if (empty($query->getQuery()->orders)) {
                 $query->orderBy($qualifiedTitleAttribute);
             }
 
@@ -184,7 +182,7 @@ class Type
                 ? $titleAttribute
                 : $query->qualifyColumn($titleAttribute);
 
-            if (blank(get_query_orders($query))) {
+            if (empty($query->getQuery()->orders)) {
                 $query->orderBy($qualifiedTitleAttribute);
             }
 
@@ -207,9 +205,8 @@ class Type
             }
 
             $record = $query->first();
-            $relatedKey = $record?->getKey();
 
-            if ((! $record) || ((string) (($relatedKey instanceof BackedEnum) ? $relatedKey->value : $relatedKey) !== (string) $value)) {
+            if ((! $record) || ((string) $record->getKey() !== (string) $value)) {
                 return null;
             }
 

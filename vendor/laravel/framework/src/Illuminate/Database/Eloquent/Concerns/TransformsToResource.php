@@ -14,6 +14,7 @@ trait TransformsToResource
      * Create a new resource object for the given resource.
      *
      * @param  class-string<\Illuminate\Http\Resources\Json\JsonResource>|null  $resourceClass
+     * @return \Illuminate\Http\Resources\Json\JsonResource
      */
     public function toResource(?string $resourceClass = null): JsonResource
     {
@@ -26,6 +27,8 @@ trait TransformsToResource
 
     /**
      * Guess the resource class for the model.
+     *
+     * @return \Illuminate\Http\Resources\Json\JsonResource
      *
      * @throws \LogicException
      */
@@ -43,7 +46,7 @@ trait TransformsToResource
             }
         }
 
-        throw new LogicException(sprintf('Failed to find resource class for model [%s].', $this::class));
+        throw new LogicException(sprintf('Failed to find resource class for model [%s].', get_class($this)));
     }
 
     /**

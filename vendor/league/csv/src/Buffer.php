@@ -163,10 +163,15 @@ final class Buffer implements TabularData
      */
     public function getRecords(array $header = []): Iterator
     {
-        return MapIterator::fromIterable(
-            $this->rows,
-            fn (array $row): array => $this->rowToRecord($row, $this->filterHeader($header))
-        );
+        $header = match (true) {
+            [] === $header => $this->header,
+            $header !== array_filter($header, is_int(...), ARRAY_FILTER_USE_KEY) => throw new SyntaxError('The header must be a list of unique column names.'),
+            $header !== array_filter($header, is_string(...)) => throw SyntaxError::dueToInvalidHeaderColumnNames(),
+            $header !== array_unique($header) => throw SyntaxError::dueToDuplicateHeaderColumnNames($header),
+            default => $header,
+        };
+
+        return MapIterator::fromIterable($this->rows, fn (array $row): array => $this->rowToRecord($row, $header));
     }
 
     /**
@@ -182,7 +187,7 @@ final class Buffer implements TabularData
      */
     public function getRecordsAsObject(string $className, array $header = []): Iterator
     {
-        return Denormalizer::assignAll($className, $this->getRecords($header), $this->filterHeader($header));
+        return Denormalizer::assignAll($className, $this->getRecords($header), [] === $header ? $this->header : $header);
     }
 
     /**
@@ -222,26 +227,22 @@ final class Buffer implements TabularData
 
     public function inferSchema(?Inspector $inspector = null, array $header = []): Schema
     {
-        return ($inspector ?? Inspector::default())->schema($this, $this->filterHeader($header));
+        return ($inspector ?? Inspector::default())->schema($this, $header);
     }
 
     public function inferRecords(?Inspector $inspector = null, array $header = []): Iterator
     {
-        return $this->inferSchema($inspector, $this->filterHeader($header))->parse($this);
+        return $this->inferSchema($inspector, $header)->parse($this);
     }
 
     public function firstInferred(?Inspector $inspector = null, array $header = []): array
     {
-        $header = $this->filterHeader($header);
-
-        return $this->inferSchema($inspector, $header)->format($this->first($header));
+        return $this->inferSchema($inspector, $header)->format($this->first());
     }
 
     public function lastInferred(?Inspector $inspector = null, array $header = []): array
     {
-        $header = $this->filterHeader($header);
-
-        return $this->inferSchema($inspector, $header)->format($this->last($header));
+        return $this->inferSchema($inspector, $header)->format($this->last());
     }
 
     /**
@@ -251,14 +252,12 @@ final class Buffer implements TabularData
      */
     public function nthInferred(int $nth, ?Inspector $inspector = null, array $header = []): array
     {
-        $header = $this->filterHeader($header);
-
-        return $this->inferSchema($inspector, $header)->format($this->nth($nth, $header));
+        return $this->inferSchema($inspector, $header)->format($this->nth($nth));
     }
 
     public function valueInferred(int|string $column = 0, ?Inspector $inspector = null, array $header = []): mixed
     {
-        return $this->selectedColumnValue($this->firstInferred($inspector, $this->filterHeader($header)), $column);
+        return $this->selectedColumnValue($this->firstInferred($inspector, $header), $column);
     }
 
     private function selectedColumnValue(array $record, int|string $column = 0): mixed
@@ -284,11 +283,11 @@ final class Buffer implements TabularData
      *
      * @throws InvalidArgument
      */
-    public function nth(int $nth, array $header = []): array
+    public function nth(int $nth): array
     {
         $row = $this->nthRow($nth, __METHOD__);
 
-        return [] !== $row ? $this->rowToRecord($row, $this->filterHeader($header)) : [];
+        return [] !== $row ? $this->rowToRecord($row, $this->header) : [];
     }
 
     /**
@@ -306,7 +305,7 @@ final class Buffer implements TabularData
         $row = $this->nthRow($nth, __METHOD__);
 
         return [] !== $row
-            ? Denormalizer::assign($className, $this->rowToRecord($row, $this->filterHeader($header)))
+            ? Denormalizer::assign($className, $this->rowToRecord($row, [] !== $header ? $header : $this->header))
             : null;
 
     }
@@ -316,9 +315,9 @@ final class Buffer implements TabularData
         return array_key_first($this->rows);
     }
 
-    public function first(array $header = []): array
+    public function first(): array
     {
-        return null === ($offset = $this->firstOffset()) ? [] : $this->rowToRecord($this->rows[$offset], $this->filterHeader($header));
+        return null === ($offset = $this->firstOffset()) ? [] : $this->rowToRecord($this->rows[$offset], $this->header);
     }
 
     public function value(int|string $column = 0): mixed
@@ -344,7 +343,7 @@ final class Buffer implements TabularData
             return null;
         }
 
-        return Denormalizer::assign($className, $this->rowToRecord($row, $this->filterHeader($header)));
+        return Denormalizer::assign($className, $this->rowToRecord($row, [] !== $header ? $header : $this->header));
     }
 
     public function lastOffset(): ?int
@@ -352,9 +351,9 @@ final class Buffer implements TabularData
         return array_key_last($this->rows);
     }
 
-    public function last(array $header = []): array
+    public function last(): array
     {
-        return null === ($offset = $this->lastOffset()) ? [] : $this->rowToRecord($this->rows[$offset], $this->filterHeader($header));
+        return null === ($offset = $this->lastOffset()) ? [] : $this->rowToRecord($this->rows[$offset], $this->header);
     }
 
     /**
@@ -371,8 +370,11 @@ final class Buffer implements TabularData
         }
 
         $row =  $this->rows[$offset] ?? [];
+        if ([] === $row) {
+            return null;
+        }
 
-        return [] === $row ? null : Denormalizer::assign($className, $this->rowToRecord($row, $this->filterHeader($header)));
+        return Denormalizer::assign($className, $this->rowToRecord($row, [] !== $header ? $header : $this->header));
     }
 
     /**
@@ -491,22 +493,6 @@ final class Buffer implements TabularData
     public function truncate(): void
     {
         $this->rows = [];
-    }
-
-    /**
-     *
-     * @throws SyntaxError
-     * @return array<string>
-     */
-    private function filterHeader(array $header): array
-    {
-        return match (true) {
-            [] === $header => $this->header,
-            $header !== array_filter($header, is_int(...), ARRAY_FILTER_USE_KEY) => throw new SyntaxError('The header must be a list of unique column names.'),
-            $header !== array_filter($header, is_string(...)) => throw SyntaxError::dueToInvalidHeaderColumnNames(),
-            $header !== array_unique($header) => throw SyntaxError::dueToDuplicateHeaderColumnNames($header),
-            default => $header,
-        };
     }
 
     /**

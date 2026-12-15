@@ -32,6 +32,7 @@ class AuthenticationException extends Exception
      * Create a new authentication exception.
      *
      * @param  string  $message
+     * @param  array  $guards
      * @param  string|null  $redirectTo
      */
     public function __construct($message = 'Unauthenticated.', array $guards = [], $redirectTo = null)
@@ -55,6 +56,7 @@ class AuthenticationException extends Exception
     /**
      * Get the path the user should be redirected to.
      *
+     * @param  \Illuminate\Http\Request  $request
      * @return string|null
      */
     public function redirectTo(Request $request)
@@ -71,6 +73,7 @@ class AuthenticationException extends Exception
     /**
      * Specify the callback that should be used to generate the redirect path.
      *
+     * @param  callable  $redirectToCallback
      * @return void
      */
     public static function redirectUsing(callable $redirectToCallback)

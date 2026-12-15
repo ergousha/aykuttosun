@@ -11,7 +11,6 @@ use Illuminate\Support\Traits\ForwardsCalls;
 use Illuminate\Support\Traits\Macroable;
 use Illuminate\Support\Uri;
 use Illuminate\Support\ViewErrorBag;
-use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\File\UploadedFile as SymfonyUploadedFile;
 use Symfony\Component\HttpFoundation\RedirectResponse as BaseRedirectResponse;
 
@@ -56,12 +55,13 @@ class RedirectResponse extends BaseRedirectResponse implements Responsable
     /**
      * Flash an array of input to the session.
      *
+     * @param  array|null  $input
      * @return $this
      */
     public function withInput(?array $input = null)
     {
         $this->session->flashInput($this->removeFilesFromInput(
-            $input ?? $this->request->input()
+            ! is_null($input) ? $input : $this->request->input()
         ));
 
         return $this;
@@ -70,6 +70,7 @@ class RedirectResponse extends BaseRedirectResponse implements Responsable
     /**
      * Remove all uploaded files form the given input array.
      *
+     * @param  array  $input
      * @return array
      */
     protected function removeFilesFromInput(array $input)
@@ -176,27 +177,16 @@ class RedirectResponse extends BaseRedirectResponse implements Responsable
         bool $validateScheme = true,
         bool $validatePort = true,
     ): static {
-        if (preg_match('/[\\\\\x00-\x20\x7F]/', $this->targetUrl)) {
-            return $this->setTargetUrl($fallback);
-        }
-
-        try {
-            $target = Uri::of($this->targetUrl);
-        } catch (InvalidArgumentException) {
-            return $this->setTargetUrl($fallback);
-        }
-
+        $target = Uri::of($this->targetUrl);
         $current = Uri::of($this->request->getSchemeAndHttpHost());
 
         if ($target->host() !== $current->host() ||
             ($validateScheme && $target->scheme() !== $current->scheme()) ||
             ($validatePort && $target->port() !== $current->port())) {
-            return $this->setTargetUrl($fallback);
+            $this->setTargetUrl($fallback);
         }
 
-        return $this->setTargetUrl(
-            (string) $target->withUser(null)->withHost($current->host())
-        );
+        return $this;
     }
 
     /**
@@ -222,6 +212,7 @@ class RedirectResponse extends BaseRedirectResponse implements Responsable
     /**
      * Set the request instance.
      *
+     * @param  \Illuminate\Http\Request  $request
      * @return $this
      */
     public function setRequest(Request $request)

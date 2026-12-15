@@ -90,7 +90,6 @@ class ServeCommand extends Command
         'LARAVEL_SAIL',
         'PATH',
         'PHP_IDE_CONFIG',
-        'PHP_INI_SCAN_DIR',
         'SYSTEMROOT',
         'XDEBUG_CONFIG',
         'XDEBUG_MODE',
@@ -115,10 +114,10 @@ class ServeCommand extends Command
                 return false;
             }
 
-            if (! $this->canManageServerWorkers() &&
+            if ($workers > 1 &&
                 ! $this->option('no-reload') &&
                 ! (int) env('LARAVEL_SAIL', 0)) {
-                $this->components->warn('Unable to respect the `PHP_CLI_SERVER_WORKERS` environment variable without the `pcntl` and `posix` extensions or the `--no-reload` flag. Only creating a single server.');
+                $this->components->warn('Unable to respect the `PHP_CLI_SERVER_WORKERS` environment variable without the `--no-reload` flag. Only creating a single server.');
 
                 return false;
             }
@@ -164,7 +163,7 @@ class ServeCommand extends Command
 
                 $this->components->info('Environment modified. Restarting server...');
 
-                $this->stopProcess($process, 5);
+                $process->stop(5);
 
                 $this->serverRunningHasBeenDisplayed = false;
 
@@ -203,7 +202,7 @@ class ServeCommand extends Command
 
         $this->trap(fn () => [SIGTERM, SIGINT, SIGHUP, SIGUSR1, SIGUSR2, SIGQUIT], function ($signal) use ($process) {
             if ($process->isRunning()) {
-                $this->stopProcess($process, 10, $signal);
+                $process->stop(10, $signal);
             }
 
             exit;
@@ -212,50 +211,6 @@ class ServeCommand extends Command
         $process->start($this->handleProcessOutput());
 
         return $process;
-    }
-
-    /**
-     * Stop the given server process along with any PHP CLI server workers it has forked.
-     *
-     * @param  float  $timeout
-     * @param  int|null  $signal
-     * @return void
-     */
-    protected function stopProcess(Process $process, $timeout = 10, $signal = null)
-    {
-        $processGroup = $this->runsInProcessGroup() ? $process->getPid() : null;
-
-        if (! is_null($processGroup)) {
-            @posix_kill(-$processGroup, $signal ?? SIGTERM);
-        }
-
-        $process->stop($timeout, $signal);
-
-        if (! is_null($processGroup)) {
-            @posix_kill(-$processGroup, SIGKILL);
-        }
-    }
-
-    /**
-     * Determine if the PHP CLI server workers can be stopped along with the server process.
-     *
-     * @return bool
-     */
-    protected function canManageServerWorkers()
-    {
-        return ! windows_os()
-            && extension_loaded('pcntl')
-            && extension_loaded('posix');
-    }
-
-    /**
-     * Determine if the server process should run in its own process group.
-     *
-     * @return bool
-     */
-    protected function runsInProcessGroup()
-    {
-        return is_int($this->phpServerWorkers) && $this->canManageServerWorkers();
     }
 
     /**
@@ -269,23 +224,11 @@ class ServeCommand extends Command
             ? base_path('server.php')
             : __DIR__.'/../resources/server.php';
 
-        $command = [
+        return [
             php_binary(),
             '-S',
             $this->host().':'.$this->port(),
             $server,
-        ];
-
-        if (! $this->runsInProcessGroup()) {
-            return $command;
-        }
-
-        return [
-            php_binary(),
-            '-r',
-            'posix_setpgid(0, 0); pcntl_exec($argv[1], array_slice($argv, 2)); exit(1);',
-            '--',
-            ...$command,
         ];
     }
 

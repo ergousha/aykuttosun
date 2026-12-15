@@ -61,6 +61,7 @@ class DatabaseQueue extends Queue implements QueueContract, ClearableQueue
     /**
      * Create a new database queue instance.
      *
+     * @param  \Illuminate\Database\Connection  $database
      * @param  string  $table
      * @param  string  $default
      * @param  int  $retryAfter
@@ -315,6 +316,7 @@ class DatabaseQueue extends Queue implements QueueContract, ClearableQueue
      *
      * @param  string  $payload
      * @param  \UnitEnum|string|null  $queue
+     * @param  array  $options
      * @return mixed
      */
     public function pushRaw($payload, $queue = null, array $options = [])

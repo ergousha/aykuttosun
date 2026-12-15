@@ -273,7 +273,7 @@ class InvokableCommand implements SignalableCommandInterface
         foreach ($this->invokable->getParameters() as $parameter) {
             if ($spec = Argument::tryFrom($parameter)) {
                 if ($attribute = $spec->getInteractiveAttribute()) {
-                    $this->interactions[] = new Interaction($invokableThis ?? $this->command, $attribute);
+                    $this->interactions[] = new Interaction($invokableThis, $attribute);
                 }
 
                 continue;
@@ -284,7 +284,7 @@ class InvokableCommand implements SignalableCommandInterface
             }
         }
 
-        if (!$invokableThis || !$class = $this->invokable->getClosureCalledClass()) {
+        if (!$class = $this->invokable->getClosureCalledClass()) {
             return;
         }
 

@@ -42,6 +42,7 @@ class MessageSent
     /**
      * Marshal the object from its serialized data.
      *
+     * @param  array  $data
      * @return void
      */
     public function __unserialize(array $data)

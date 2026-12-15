@@ -110,6 +110,7 @@ abstract class Connection
      * Subscribe to a set of given channels for messages.
      *
      * @param  array|string  $channels
+     * @param  \Closure  $callback
      * @param  string  $method
      * @return void
      */
@@ -151,6 +152,7 @@ abstract class Connection
      * Subscribe to a set of given channels for messages.
      *
      * @param  array|string  $channels
+     * @param  \Closure  $callback
      * @return void
      */
     public function subscribe($channels, Closure $callback)
@@ -162,6 +164,7 @@ abstract class Connection
      * Subscribe to a set of given channels with wildcards.
      *
      * @param  array|string  $channels
+     * @param  \Closure  $callback
      * @return void
      */
     public function psubscribe($channels, Closure $callback)
@@ -173,6 +176,7 @@ abstract class Connection
      * Run a command against the Redis database.
      *
      * @param  string  $method
+     * @param  array  $parameters
      * @return mixed
      *
      * @throws \Throwable
@@ -204,6 +208,7 @@ abstract class Connection
      * Determine whether the command may be safely retried.
      *
      * @param  string  $method
+     * @param  array  $parameters
      * @return bool
      */
     protected function isRetryable($method, array $parameters)
@@ -220,6 +225,7 @@ abstract class Connection
     /**
      * Parse the command's parameters for event dispatching.
      *
+     * @param  array  $parameters
      * @return array
      */
     protected function parseParametersForEvent(array $parameters)
@@ -243,6 +249,7 @@ abstract class Connection
     /**
      * Register a Redis command listener with the connection.
      *
+     * @param  \Closure  $callback
      * @return void
      */
     public function listen(Closure $callback)
@@ -253,6 +260,7 @@ abstract class Connection
     /**
      * Register a Redis command failure listener with the connection.
      *
+     * @param  \Closure  $callback
      * @return void
      */
     public function listenForFailures(Closure $callback)
@@ -306,6 +314,7 @@ abstract class Connection
     /**
      * Set the event dispatcher instance on the connection.
      *
+     * @param  \Illuminate\Contracts\Events\Dispatcher  $events
      * @return void
      */
     public function setEventDispatcher(Dispatcher $events)
@@ -325,6 +334,9 @@ abstract class Connection
 
     /**
      * Determine if the given key contains a Redis Cluster hash tag.
+     *
+     * @param  string  $key
+     * @return bool
      */
     public static function hasHashTag(string $key): bool
     {

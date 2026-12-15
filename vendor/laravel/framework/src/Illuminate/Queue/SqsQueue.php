@@ -76,10 +76,12 @@ class SqsQueue extends Queue implements QueueContract, ClearableQueue
     /**
      * Create a new Amazon SQS queue instance.
      *
+     * @param  \Aws\Sqs\SqsClient  $sqs
      * @param  string  $default
      * @param  string  $prefix
      * @param  string  $suffix
      * @param  bool  $dispatchAfterCommit
+     * @param  array  $overflowStorage
      */
     public function __construct(
         SqsClient $sqs,
@@ -213,6 +215,7 @@ class SqsQueue extends Queue implements QueueContract, ClearableQueue
      * Get the pending jobs for the given queue.
      *
      * @param  \UnitEnum|string|null  $queue
+     * @return \Illuminate\Support\Collection
      */
     public function pendingJobs($queue = null): Collection
     {
@@ -223,6 +226,7 @@ class SqsQueue extends Queue implements QueueContract, ClearableQueue
      * Get the delayed jobs for the given queue.
      *
      * @param  \UnitEnum|string|null  $queue
+     * @return \Illuminate\Support\Collection
      */
     public function delayedJobs($queue = null): Collection
     {
@@ -233,6 +237,7 @@ class SqsQueue extends Queue implements QueueContract, ClearableQueue
      * Get the reserved jobs for the given queue.
      *
      * @param  \UnitEnum|string|null  $queue
+     * @return \Illuminate\Support\Collection
      */
     public function reservedJobs($queue = null): Collection
     {
@@ -241,6 +246,8 @@ class SqsQueue extends Queue implements QueueContract, ClearableQueue
 
     /**
      * Get all pending jobs across every queue.
+     *
+     * @return \Illuminate\Support\Collection
      */
     public function allPendingJobs(): Collection
     {
@@ -249,6 +256,8 @@ class SqsQueue extends Queue implements QueueContract, ClearableQueue
 
     /**
      * Get all delayed jobs across every queue.
+     *
+     * @return \Illuminate\Support\Collection
      */
     public function allDelayedJobs(): Collection
     {
@@ -257,6 +266,8 @@ class SqsQueue extends Queue implements QueueContract, ClearableQueue
 
     /**
      * Get all reserved jobs across every queue.
+     *
+     * @return \Illuminate\Support\Collection
      */
     public function allReservedJobs(): Collection
     {
@@ -303,6 +314,7 @@ class SqsQueue extends Queue implements QueueContract, ClearableQueue
      *
      * @param  string  $payload
      * @param  \UnitEnum|string|null  $queue
+     * @param  array  $options
      * @return mixed
      */
     public function pushRaw($payload, $queue = null, array $options = [])
@@ -380,6 +392,7 @@ class SqsQueue extends Queue implements QueueContract, ClearableQueue
      *
      * Payloads are created at dispatch time, even for jobs deferred until after the transaction commits.
      *
+     * @param  array  $jobs
      * @param  mixed  $data
      * @param  string|null  $queue
      * @return array<int, array{job: mixed, delay: mixed, payload: string}>
@@ -402,6 +415,7 @@ class SqsQueue extends Queue implements QueueContract, ClearableQueue
     /**
      * Build entries, raise queueing events, dispatch chunks, and raise queued events with SQS message IDs.
      *
+     * @param  array  $messages
      * @param  string|null  $queue
      * @return void
      *
@@ -486,6 +500,7 @@ class SqsQueue extends Queue implements QueueContract, ClearableQueue
     /**
      * Chunk batch entries respecting both the 10-message and cumulative payload-size limits enforced by SendMessageBatch.
      *
+     * @param  array  $entries
      * @return array
      */
     protected function chunkBatchEntries(array $entries)

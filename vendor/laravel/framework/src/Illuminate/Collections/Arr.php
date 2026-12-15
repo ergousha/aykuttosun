@@ -668,6 +668,7 @@ class Arr
      *
      * An array is "associative" if it doesn't have sequential numerical keys beginning with zero.
      *
+     * @param  array  $array
      * @return ($array is list ? false : true)
      */
     public static function isAssoc(array $array)
@@ -855,6 +856,8 @@ class Arr
     /**
      * Run a map over each of the items in the array.
      *
+     * @param  array  $array
+     * @param  callable  $callback
      * @return array
      */
     public static function map(array $array, callable $callback)
@@ -977,7 +980,7 @@ class Arr
      */
     public static function random($array, $number = null, $preserveKeys = false)
     {
-        $requested = $number ?? 1;
+        $requested = is_null($number) ? 1 : $number;
 
         $count = count($array);
 
@@ -1054,6 +1057,11 @@ class Arr
 
     /**
      * Push an item into an array using "dot" notation.
+     *
+     * @param  \ArrayAccess|array  $array
+     * @param  string|int|null  $key
+     * @param  mixed  $values
+     * @return \ArrayAccess|array
      *
      * @phpstan-return ($array is array ? array : \ArrayAccess|array)
      */

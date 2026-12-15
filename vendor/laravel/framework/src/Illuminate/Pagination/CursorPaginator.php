@@ -164,6 +164,8 @@ class CursorPaginator extends AbstractCursorPaginator implements Arrayable, Arra
 
     /**
      * Convert the object into something JSON serializable.
+     *
+     * @return array
      */
     public function jsonSerialize(): array
     {
@@ -184,6 +186,7 @@ class CursorPaginator extends AbstractCursorPaginator implements Arrayable, Arra
     /**
      * Convert the object to pretty print formatted JSON.
      *
+     * @param  int  $options
      * @return string
      */
     public function toPrettyJson(int $options = 0)

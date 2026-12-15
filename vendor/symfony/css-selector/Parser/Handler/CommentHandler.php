@@ -32,7 +32,6 @@ class CommentHandler implements HandlerInterface
             return false;
         }
 
-        $reader->moveForward(2);
         $offset = $reader->getOffset('*/');
 
         if (false === $offset) {

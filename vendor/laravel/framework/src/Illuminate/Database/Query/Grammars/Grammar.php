@@ -53,6 +53,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a select query into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @return string
      */
     public function compileSelect(Builder $query)
@@ -100,6 +101,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the components necessary for a select clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @return array
      */
     protected function compileComponents(Builder $query)
@@ -120,6 +122,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile an aggregated select clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array{function: string, columns: array<\Illuminate\Contracts\Database\Query\Expression|string>}  $aggregate
      * @return string
      */
@@ -142,6 +145,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the "select *" portion of the query.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $columns
      * @return string|null
      */
@@ -166,6 +170,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the "from" portion of the query.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  string  $table
      * @return string
      */
@@ -177,6 +182,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the "join" portions of the query.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $joins
      * @return string
      */
@@ -202,6 +208,9 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "lateral join" clause.
      *
+     * @param  \Illuminate\Database\Query\JoinLateralClause  $join
+     * @param  string  $expression
+     * @return string
      *
      * @throws \RuntimeException
      */
@@ -225,6 +234,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the "where" portions of the query.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @return string
      */
     public function compileWheres(Builder $query)
@@ -276,6 +286,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a raw where clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -287,6 +298,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a basic where clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -302,6 +314,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where binary" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      *
@@ -315,6 +328,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a bitwise operator where clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -326,6 +340,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where like" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      *
@@ -345,6 +360,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where null safe equals" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -356,6 +372,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where in" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -371,6 +388,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where not in" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -388,6 +406,7 @@ class Grammar extends BaseGrammar
      *
      * For safety, whereIntegerInRaw ensures this method is only used with integer values.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -405,6 +424,7 @@ class Grammar extends BaseGrammar
      *
      * For safety, whereIntegerInRaw ensures this method is only used with integer values.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -420,6 +440,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where null" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -431,6 +452,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where not null" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -442,6 +464,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "between" where clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -459,6 +482,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "between" where clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -476,6 +500,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "value between" where clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -493,6 +518,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where date" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -504,6 +530,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where time" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -515,6 +542,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where day" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -526,6 +554,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where month" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -537,6 +566,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where year" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -549,6 +579,7 @@ class Grammar extends BaseGrammar
      * Compile a date based where clause.
      *
      * @param  string  $type
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -562,6 +593,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a where clause comparing two columns.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -575,6 +607,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a nested where clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -591,6 +624,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a where condition with a sub-select.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -604,6 +638,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a where exists clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -615,6 +650,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a where exists clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -626,6 +662,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a where row values condition.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -641,6 +678,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where JSON boolean" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -658,6 +696,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where JSON contains" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -688,6 +727,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where JSON overlaps" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -729,6 +769,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where JSON contains key" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -757,6 +798,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where JSON length" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -798,6 +840,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a "where fulltext" clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      *
@@ -811,6 +854,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a clause based on an expression.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $where
      * @return string
      */
@@ -845,6 +889,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the "group by" portions of the query.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $groups
      * @return string
      */
@@ -856,6 +901,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the "having" portions of the query.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @return string
      */
     protected function compileHavings(Builder $query)
@@ -868,6 +914,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a single having clause.
      *
+     * @param  array  $having
      * @return string
      */
     protected function compileHaving(array $having)
@@ -987,6 +1034,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the "order by" portions of the query.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $orders
      * @return string
      */
@@ -1002,6 +1050,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the query orders to an array.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $orders
      * @return array
      */
@@ -1053,6 +1102,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the "limit" portions of the query.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  int  $limit
      * @return string
      */
@@ -1064,6 +1114,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a group limit clause.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @return string
      */
     protected function compileGroupLimit(Builder $query)
@@ -1123,6 +1174,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the "offset" portions of the query.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  int  $offset
      * @return string
      */
@@ -1134,6 +1186,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the "union" queries attached to the main query.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @return string
      */
     protected function compileUnions(Builder $query)
@@ -1162,6 +1215,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a single union statement.
      *
+     * @param  array  $union
      * @return string
      */
     protected function compileUnion(array $union)
@@ -1185,6 +1239,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a union aggregate query into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @return string
      */
     protected function compileUnionAggregate(Builder $query)
@@ -1199,6 +1254,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile an exists statement into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @return string
      */
     public function compileExists(Builder $query)
@@ -1222,6 +1278,8 @@ class Grammar extends BaseGrammar
     /**
      * Compile an insert statement into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  array  $values
      * @return string
      */
     public function compileInsert(Builder $query, array $values)
@@ -1254,6 +1312,8 @@ class Grammar extends BaseGrammar
     /**
      * Compile an insert ignore statement into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  array  $values
      * @return string
      *
      * @throws \RuntimeException
@@ -1266,6 +1326,10 @@ class Grammar extends BaseGrammar
     /**
      * Compile an insert or ignore statement with a returning clause into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  array  $values
+     * @param  array  $returning
+     * @param  array|null  $uniqueBy
      * @return string
      *
      * @throws \RuntimeException
@@ -1278,6 +1342,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile an insert and get ID statement into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  array  $values
      * @param  string|null  $sequence
      * @return string
@@ -1290,6 +1355,9 @@ class Grammar extends BaseGrammar
     /**
      * Compile an insert statement using a subquery into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  array  $columns
+     * @param  string  $sql
      * @return string
      */
     public function compileInsertUsing(Builder $query, array $columns, string $sql)
@@ -1306,6 +1374,9 @@ class Grammar extends BaseGrammar
     /**
      * Compile an insert ignore statement using a subquery into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  array  $columns
+     * @param  string  $sql
      * @return string
      *
      * @throws \RuntimeException
@@ -1318,6 +1389,8 @@ class Grammar extends BaseGrammar
     /**
      * Compile an update statement into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  array  $values
      * @return string
      */
     public function compileUpdate(Builder $query, array $values)
@@ -1338,6 +1411,8 @@ class Grammar extends BaseGrammar
     /**
      * Compile the columns for an update statement.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  array  $values
      * @return string
      */
     protected function compileUpdateColumns(Builder $query, array $values)
@@ -1350,6 +1425,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile an update statement without joins into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  string  $table
      * @param  string  $columns
      * @param  string  $where
@@ -1363,6 +1439,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile an update statement with joins into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  string  $table
      * @param  string  $columns
      * @param  string  $where
@@ -1378,6 +1455,10 @@ class Grammar extends BaseGrammar
     /**
      * Compile an "upsert" statement into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  array  $values
+     * @param  array  $uniqueBy
+     * @param  array  $update
      * @return string
      *
      * @throws \RuntimeException
@@ -1390,6 +1471,8 @@ class Grammar extends BaseGrammar
     /**
      * Prepare the bindings for an update statement.
      *
+     * @param  array  $bindings
+     * @param  array  $values
      * @return array
      */
     public function prepareBindingsForUpdate(array $bindings, array $values)
@@ -1406,6 +1489,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a delete statement into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @return string
      */
     public function compileDelete(Builder $query)
@@ -1424,6 +1508,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a delete statement without joins into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  string  $table
      * @param  string  $where
      * @return string
@@ -1436,6 +1521,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a delete statement with joins into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  string  $table
      * @param  string  $where
      * @return string
@@ -1452,6 +1538,7 @@ class Grammar extends BaseGrammar
     /**
      * Prepare the bindings for a delete statement.
      *
+     * @param  array  $bindings
      * @return array
      */
     public function prepareBindingsForDelete(array $bindings)
@@ -1464,6 +1551,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile a truncate table statement into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @return array
      */
     public function compileTruncate(Builder $query)
@@ -1474,6 +1562,7 @@ class Grammar extends BaseGrammar
     /**
      * Compile the lock into SQL.
      *
+     * @param  \Illuminate\Database\Query\Builder  $query
      * @param  bool|string  $value
      * @return string
      */

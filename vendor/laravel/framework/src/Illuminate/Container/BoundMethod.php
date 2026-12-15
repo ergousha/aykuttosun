@@ -15,6 +15,7 @@ class BoundMethod
      *
      * @param  \Illuminate\Container\Container  $container
      * @param  callable|string  $callback
+     * @param  array  $parameters
      * @param  string|null  $defaultMethod
      * @return mixed
      *
@@ -41,6 +42,7 @@ class BoundMethod
      *
      * @param  \Illuminate\Container\Container  $container
      * @param  string  $target
+     * @param  array  $parameters
      * @param  string|null  $defaultMethod
      * @return mixed
      *
@@ -102,7 +104,7 @@ class BoundMethod
      */
     protected static function normalizeMethod($callback)
     {
-        $class = is_string($callback[0]) ? $callback[0] : $callback[0]::class;
+        $class = is_string($callback[0]) ? $callback[0] : get_class($callback[0]);
 
         return "{$class}@{$callback[1]}";
     }
@@ -112,6 +114,7 @@ class BoundMethod
      *
      * @param  \Illuminate\Container\Container  $container
      * @param  callable|string  $callback
+     * @param  array  $parameters
      * @return array
      *
      * @throws \ReflectionException
@@ -153,6 +156,7 @@ class BoundMethod
      *
      * @param  \Illuminate\Container\Container  $container
      * @param  \ReflectionParameter  $parameter
+     * @param  array  $parameters
      * @param  array  $dependencies
      * @return void
      *

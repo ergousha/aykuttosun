@@ -14,7 +14,6 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Js;
 
 use function Filament\Support\generate_icon_html;
-use function Filament\Support\htmlable_to_text;
 
 class RichEditorTool extends ViewComponent implements HasEmbeddedView
 {
@@ -220,7 +219,7 @@ class RichEditorTool extends ViewComponent implements HasEmbeddedView
                 'data-rich-editor-tool' => e($this->getName()),
                 'tabindex' => -1,
                 'type' => 'button',
-                'aria-label' => e(htmlable_to_text($label)),
+                'aria-label' => e($label),
                 'aria-pressed' => $this->isToggle() ? 'false' : null,
                 'x-bind:class' => '{ \'fi-active\': ' . ($this->hasActiveStyling() ? $activeJsExpression : 'false') . ' }',
                 // Guard against the pre-init `undefined` (the TipTap editor loads asynchronously): Alpine

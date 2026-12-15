@@ -27,15 +27,29 @@ class ArrayStore extends TaggableStore implements CanFlushLocks, LockProvider
     public $locks = [];
 
     /**
+     * Indicates if values are serialized within the store.
+     *
+     * @var bool
+     */
+    protected $serializesValues;
+
+    /**
+     * The classes that should be allowed during unserialization.
+     *
+     * @var array|bool|null
+     */
+    protected $serializableClasses;
+
+    /**
      * Create a new Array store.
      *
-     * @param  bool  $serializesValues  Indicates if values are serialized within the store.
-     * @param  array|bool|null  $serializableClasses  The classes that should be allowed during unserialization.
+     * @param  bool  $serializesValues
+     * @param  array|bool|null  $serializableClasses
      */
-    public function __construct(
-        protected $serializesValues = false,
-        protected $serializableClasses = null,
-    ) {
+    public function __construct($serializesValues = false, $serializableClasses = null)
+    {
+        $this->serializesValues = $serializesValues;
+        $this->serializableClasses = $serializableClasses;
     }
 
     /**
@@ -213,6 +227,8 @@ class ArrayStore extends TaggableStore implements CanFlushLocks, LockProvider
     /**
      * Remove all locks from the store.
      *
+     * @return bool
+     *
      * @throws \RuntimeException
      */
     public function flushLocks(): bool
@@ -285,6 +301,8 @@ class ArrayStore extends TaggableStore implements CanFlushLocks, LockProvider
 
     /**
      * Determine if the lock store is separate from the cache store.
+     *
+     * @return bool
      */
     public function hasSeparateLockStore(): bool
     {

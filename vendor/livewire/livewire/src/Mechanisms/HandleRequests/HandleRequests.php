@@ -47,15 +47,12 @@ class HandleRequests extends Mechanism
 
     function getUpdateUri()
     {
-        return (string) str(app('url')->toRoute($this->getUpdateRoute(), [], false))->start('/');
-    }
-
-    function getUpdateRoute()
-    {
         // When routes are cached, $this->updateRoute may be null because
         // setUpdateRoute() was never called (the route already existed).
         // In this case, find the route from the router.
-        return $this->updateRoute ??= $this->findUpdateRoute();
+        $route = $this->updateRoute ?? $this->findUpdateRoute();
+
+        return (string) str(app('url')->toRoute($route, [], false))->start('/');
     }
 
     protected function findUpdateRoute()

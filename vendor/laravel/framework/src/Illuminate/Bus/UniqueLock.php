@@ -20,6 +20,8 @@ class UniqueLock
 
     /**
      * Create a new unique lock manager instance.
+     *
+     * @param  \Illuminate\Contracts\Cache\Repository  $cache
      */
     public function __construct(Cache $cache)
     {
@@ -97,7 +99,7 @@ class UniqueLock
 
         $jobName = method_exists($job, 'displayName')
             ? hash('xxh128', $job->displayName())
-            : $job::class;
+            : get_class($job);
 
         return 'laravel_unique_job:'.$jobName.':'.$uniqueId;
     }

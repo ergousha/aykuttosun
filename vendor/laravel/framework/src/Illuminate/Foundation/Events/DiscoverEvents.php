@@ -43,7 +43,9 @@ class DiscoverEvents
 
         foreach ($listeners as $listener => $events) {
             foreach ($events as $event) {
-                $discoveredEvents[$event] ??= [];
+                if (! isset($discoveredEvents[$event])) {
+                    $discoveredEvents[$event] = [];
+                }
 
                 $discoveredEvents[$event][] = $listener;
             }
@@ -98,6 +100,7 @@ class DiscoverEvents
     /**
      * Extract the class name from the given file path.
      *
+     * @param  \SplFileInfo  $file
      * @param  string  $basePath
      * @return class-string
      */

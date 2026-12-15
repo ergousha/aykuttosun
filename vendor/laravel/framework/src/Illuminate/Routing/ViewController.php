@@ -15,6 +15,8 @@ class ViewController extends Controller
 
     /**
      * Create a new controller instance.
+     *
+     * @param  \Illuminate\Contracts\Routing\ResponseFactory  $response
      */
     public function __construct(ResponseFactory $response)
     {

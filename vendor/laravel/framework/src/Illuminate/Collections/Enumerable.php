@@ -271,6 +271,7 @@ interface Enumerable extends Arrayable, Countable, IteratorAggregate, Jsonable, 
     /**
      * Execute a callback over each nested chunk of items.
      *
+     * @param  callable  $callback
      * @return static
      */
     public function eachSpread(callable $callback);
@@ -700,6 +701,7 @@ interface Enumerable extends Arrayable, Countable, IteratorAggregate, Jsonable, 
     /**
      * Run a map over each nested chunk of items.
      *
+     * @param  callable  $callback
      * @return static
      */
     public function mapSpread(callable $callback);
@@ -905,6 +907,7 @@ interface Enumerable extends Arrayable, Countable, IteratorAggregate, Jsonable, 
     /**
      * Reduce the collection to multiple aggregate values.
      *
+     * @param  callable  $callback
      * @param  mixed  ...$initial
      * @return array
      *
@@ -1272,6 +1275,8 @@ interface Enumerable extends Arrayable, Countable, IteratorAggregate, Jsonable, 
 
     /**
      * Count the number of items in the collection.
+     *
+     * @return int
      */
     public function count(): int;
 
@@ -1312,6 +1317,8 @@ interface Enumerable extends Arrayable, Countable, IteratorAggregate, Jsonable, 
 
     /**
      * Convert the object into something JSON serializable.
+     *
+     * @return mixed
      */
     public function jsonSerialize(): mixed;
 
@@ -1326,6 +1333,7 @@ interface Enumerable extends Arrayable, Countable, IteratorAggregate, Jsonable, 
     /**
      * Get the collection of items as pretty print formatted JSON.
      *
+     * @param  int  $options
      * @return string
      */
     public function toPrettyJson(int $options = 0);

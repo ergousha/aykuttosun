@@ -230,9 +230,6 @@ class HeaderUtils
                 continue;
             }
 
-            // Preserve literal ampersands when a different separator is used.
-            $v = str_replace('&', '%26', $v);
-
             if (false === $i = strpos($k, '[')) {
                 $q[] = bin2hex($k).$v;
             } else {

@@ -23,7 +23,6 @@ use Illuminate\Support\Str;
 use Livewire\Component as LivewireComponent;
 
 use function Filament\Support\generate_icon_html;
-use function Filament\Support\htmlable_to_text;
 
 class Wizard extends Component implements HasEmbeddedView
 {
@@ -125,12 +124,7 @@ class Wizard extends Component implements HasEmbeddedView
         if (! $isSkippable) {
             try {
                 $currentStep->callBeforeValidation();
-
-                // Fields inside a hidden schema are not validated, like when the whole form is submitted.
-                if (! ($currentStepChildSchema = $currentStep->getChildSchema())->isDirectlyHidden()) {
-                    $currentStepChildSchema->validate();
-                }
-
+                $currentStep->getChildSchema()->validate();
                 $currentStep->callAfterValidation();
             } catch (Halt $exception) {
                 return;
@@ -475,7 +469,7 @@ class Wizard extends Component implements HasEmbeddedView
             <?php if (! $isHeaderHidden) { ?>
                 <ol
                     <?php if (filled($label = $this->getLabel())) { ?>
-                        aria-label="<?= e(htmlable_to_text($label)) ?>"
+                        aria-label="<?= e($label) ?>"
                     <?php } ?>
                     role="list"
                     x-cloak

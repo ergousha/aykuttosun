@@ -25,6 +25,8 @@ class Hub implements HubContract
 
     /**
      * Create a new Hub instance.
+     *
+     * @param  \Illuminate\Contracts\Container\Container|null  $container
      */
     public function __construct(?Container $container = null)
     {
@@ -34,6 +36,7 @@ class Hub implements HubContract
     /**
      * Define the default named pipeline.
      *
+     * @param  \Closure  $callback
      * @return void
      */
     public function defaults(Closure $callback)
@@ -45,6 +48,7 @@ class Hub implements HubContract
      * Define a new named pipeline.
      *
      * @param  string  $name
+     * @param  \Closure  $callback
      * @return void
      */
     public function pipeline($name, Closure $callback)
@@ -85,6 +89,7 @@ class Hub implements HubContract
     /**
      * Set the container instance used by the hub.
      *
+     * @param  \Illuminate\Contracts\Container\Container  $container
      * @return $this
      */
     public function setContainer(Container $container)

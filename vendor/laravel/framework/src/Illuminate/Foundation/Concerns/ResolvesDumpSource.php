@@ -178,7 +178,7 @@ trait ResolvesDumpSource
 
         return str_replace(
             ['{file}', '{line}'],
-            [$file, $line ?? 1],
+            [$file, is_null($line) ? 1 : $line],
             $href,
         );
     }

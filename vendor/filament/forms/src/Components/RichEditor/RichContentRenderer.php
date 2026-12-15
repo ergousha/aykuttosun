@@ -25,7 +25,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Macroable;
-use League\Flysystem\FilesystemException;
+use League\Flysystem\UnableToCheckFileExistence;
 use Throwable;
 use Tiptap\Core\Extension;
 use Tiptap\Editor;
@@ -170,13 +170,6 @@ class RichContentRenderer implements Htmlable
         }
 
         $disk = $this->fileAttachmentsDiskName ?? config('filament.default_filesystem_disk');
-
-        // The rich editor uploads attachments to the `public` disk instead of the `local` disk
-        // when no disk is configured and the visibility is `public`, which is the default.
-        if (blank($this->fileAttachmentsDiskName) && ($disk === 'local') && (($this->fileAttachmentsVisibility ?? 'public') === 'public')) {
-            $disk = 'public';
-        }
-
         $visibility = $this->fileAttachmentsVisibility ?? ($disk === 'public' ? 'public' : 'private');
 
         $storage = Storage::disk($disk);
@@ -185,7 +178,7 @@ class RichContentRenderer implements Htmlable
             if (! $storage->exists($file)) {
                 return null;
             }
-        } catch (FilesystemException $exception) {
+        } catch (UnableToCheckFileExistence $exception) {
             return null;
         }
 
@@ -578,15 +571,7 @@ class RichContentRenderer implements Htmlable
         $editor = app(Editor::class, ['configuration' => $this->getTipTapPhpConfiguration()]);
 
         if (filled($this->content)) {
-            $normalizer = app(RichEditorDocumentNormalizer::class);
-            $content = $normalizer->normalizeAttributeValues($this->content);
-
-            $editor->setContent($content);
-
-            if (is_string($content)) {
-                // Parsing HTML copies marks onto every child of the node they wrap.
-                $editor->setContent($normalizer->normalizeDocument($editor->getDocument(), parsedHtml: $content));
-            }
+            $editor->setContent(app(RichEditorDocumentNormalizer::class)->normalizeCustomBlockConfiguration($this->content));
         }
 
         return $editor;
@@ -635,7 +620,7 @@ class RichContentRenderer implements Htmlable
         }
 
         try {
-            $html = app(RichEditorDocumentNormalizer::class)->toHtml($editor);
+            $html = $editor->getHTML();
         } catch (Throwable) {
             return '';
         }

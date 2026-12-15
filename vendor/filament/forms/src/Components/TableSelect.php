@@ -19,15 +19,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\Database\Eloquent\Relations\HasOneOrManyThrough;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Arr;
 use Livewire\Livewire;
 use LogicException;
 use Znck\Eloquent\Relations\BelongsToThrough;
 
-class TableSelect extends Field implements Contracts\HasNestedRecursiveValidationRules, HasEmbeddedView
+class TableSelect extends Field implements HasEmbeddedView
 {
     use Concerns\CanLimitItemsCount;
-    use Concerns\HasNestedRecursiveValidationRules;
     use Concerns\HasPivotData;
 
     protected ?string $publishedViewOverrideCheckPath = 'filament-forms::components.table-select';
@@ -265,13 +265,15 @@ class TableSelect extends Field implements Contracts\HasNestedRecursiveValidatio
             ]);
 
             if (! empty($state)) {
-                $relationship = app(RelationshipJoiner::class)->getRelationshipWithoutConstraints(fn () => $this->getRelationship());
+                $relationship::noConstraints(function () use ($record, $state): void {
+                    $relationship = $this->getRelationship();
 
-                $relationship->getQuery()
-                    ->whereIn($relationship->getLocalKeyName(), Arr::wrap($state))
-                    ->update([
+                    $query = $relationship->getQuery()->whereIn($relationship->getLocalKeyName(), Arr::wrap($state));
+
+                    $query->update([
                         $relationship->getForeignKeyName() => $record->getAttribute($relationship->getLocalKeyName()),
                     ]);
+                });
             }
 
             $record->unsetRelation($relationshipName);
@@ -435,15 +437,10 @@ class TableSelect extends Field implements Contracts\HasNestedRecursiveValidatio
             return null;
         }
 
-        $relationship = app(RelationshipJoiner::class)->getRelationshipWithoutConstraints(fn () => $this->getRelationship());
+        $relationship = Relation::noConstraints(fn () => $this->getRelationship());
         $relationshipQuery = app(RelationshipJoiner::class)->prepareQueryForNoConstraints($relationship);
 
-        // The state is validated against the same key that it is filled from and saved to.
-        $relatedKeyName = match (true) {
-            $relationship instanceof BelongsToMany => $relationship->getRelatedKeyName(),
-            $relationship instanceof BelongsTo => $relationship->getOwnerKeyName(),
-            default => $relationship->getRelated()->getKeyName(),
-        };
+        $relatedKeyName = $relationship->getRelated()->getKeyName();
         $qualifiedRelatedKeyName = $relationshipQuery->qualifyColumn($relatedKeyName);
 
         if ($this->isMultiple()) {
@@ -460,11 +457,9 @@ class TableSelect extends Field implements Contracts\HasNestedRecursiveValidatio
                 ->all();
         }
 
-        // The database may match a value that is not the key, such as `02` for `2`.
         $exists = $relationshipQuery
             ->where($qualifiedRelatedKeyName, $state)
-            ->pluck($qualifiedRelatedKeyName)
-            ->contains(static fn ($key): bool => ((string) $key) === ((string) $state));
+            ->exists();
 
         return $exists ? null : [];
     }

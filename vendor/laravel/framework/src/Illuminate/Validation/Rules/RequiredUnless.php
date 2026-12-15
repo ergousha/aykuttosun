@@ -24,7 +24,9 @@ class RequiredUnless implements Stringable
      */
     public function __construct($condition)
     {
-        $condition ??= false;
+        if (is_null($condition)) {
+            $condition = false;
+        }
 
         if ($condition instanceof Closure || is_bool($condition)) {
             $this->condition = $condition;

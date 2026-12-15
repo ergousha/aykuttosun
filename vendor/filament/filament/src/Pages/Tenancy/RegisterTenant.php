@@ -41,8 +41,6 @@ abstract class RegisterTenant extends SimplePage
     #[Locked]
     public ?Model $tenant = null;
 
-    protected bool $hasRegisteredTenant = false;
-
     #[Unexposed]
     abstract public static function getLabel(): string;
 
@@ -86,11 +84,6 @@ abstract class RegisterTenant extends SimplePage
     {
         abort_unless(static::canView(), 404);
 
-        // Once a tenant has been registered, the form is bound to it, so another call in the same request must not run.
-        if ($this->hasRegisteredTenant) {
-            return;
-        }
-
         try {
             $this->beginDatabaseTransaction();
 
@@ -106,31 +99,17 @@ abstract class RegisterTenant extends SimplePage
 
             $this->tenant = $this->handleRegistration($data);
 
-            $this->hasRegisteredTenant = true;
-
             $this->form->model($this->tenant)->saveRelationships();
 
             $this->callHook('afterRegister');
         } catch (Halt $exception) {
-            if ($exception->shouldRollbackDatabaseTransaction()) {
-                $this->rollBackDatabaseTransaction();
-
-                $this->form->model($this->getModel());
-                $this->tenant = null;
-
-                $this->hasRegisteredTenant = false;
-            } else {
+            $exception->shouldRollbackDatabaseTransaction() ?
+                $this->rollBackDatabaseTransaction() :
                 $this->commitDatabaseTransaction();
-            }
 
             return;
         } catch (Throwable $exception) {
             $this->rollBackDatabaseTransaction();
-
-            $this->form->model($this->getModel());
-            $this->tenant = null;
-
-            $this->hasRegisteredTenant = false;
 
             throw $exception;
         }

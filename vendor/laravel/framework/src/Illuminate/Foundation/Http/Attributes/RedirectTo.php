@@ -9,6 +9,8 @@ class RedirectTo
 {
     /**
      * Create a new attribute instance.
+     *
+     * @param  string  $url
      */
     public function __construct(public string $url)
     {

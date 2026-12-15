@@ -135,6 +135,7 @@ class Batch
     /**
      * Add a request to the batch with a key.
      *
+     * @param  string  $key
      * @return \Illuminate\Http\Client\PendingRequest
      *
      * @throws \Illuminate\Http\Client\BatchInProgressException
@@ -236,6 +237,7 @@ class Batch
     /**
      * Set the maximum number of concurrent requests.
      *
+     * @param  int  $limit
      * @return Batch
      */
     public function concurrency(int $limit): self
@@ -247,6 +249,8 @@ class Batch
 
     /**
      * Defer the batch to run in the background after the current task has finished.
+     *
+     * @return \Illuminate\Support\Defer\DeferredCallback
      */
     public function defer(): DeferredCallback
     {
@@ -377,6 +381,8 @@ class Batch
 
     /**
      * Determine if the batch has finished executing.
+     *
+     * @return bool
      */
     public function finished(): bool
     {
@@ -385,6 +391,8 @@ class Batch
 
     /**
      * Increment the count of total and pending requests in the batch.
+     *
+     * @return void
      */
     protected function incrementPendingRequests(): void
     {
@@ -394,6 +402,8 @@ class Batch
 
     /**
      * Decrement the count of pending requests in the batch.
+     *
+     * @return void
      */
     protected function decrementPendingRequests(): void
     {
@@ -402,6 +412,8 @@ class Batch
 
     /**
      * Determine if the batch has job failures.
+     *
+     * @return bool
      */
     public function hasFailures(): bool
     {
@@ -410,6 +422,8 @@ class Batch
 
     /**
      * Increment the count of failed requests in the batch.
+     *
+     * @return void
      */
     protected function incrementFailedRequests(): void
     {
@@ -429,6 +443,8 @@ class Batch
     /**
      * Add a request to the batch with a numeric index.
      *
+     * @param  string  $method
+     * @param  array  $parameters
      * @return \Illuminate\Http\Client\PendingRequest|\GuzzleHttp\Promise\Promise
      *
      * @throws \Illuminate\Http\Client\BatchInProgressException

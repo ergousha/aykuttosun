@@ -10,6 +10,7 @@ class PredisClusterConnection extends PredisConnection
     /**
      * Get the keys that match the given pattern.
      *
+     * @param  string  $pattern
      * @return array
      */
     public function keys(string $pattern)

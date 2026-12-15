@@ -9,8 +9,6 @@ use Illuminate\Support\Arr;
 use ReflectionFunction;
 use Stringable;
 
-use function Filament\Support\is_database_driver_supported;
-
 trait CanBeHidden
 {
     protected bool | Closure $isHidden = false;
@@ -74,13 +72,7 @@ trait CanBeHidden
 
     public function isHidden(): bool
     {
-        $query = $this->getQuery();
-
-        if ($query && (! is_database_driver_supported($query->getConnection()))) {
-            return $this->evaluate($this->isHidden) || (! $this->evaluate($this->isVisible));
-        }
-
-        $query = $query?->toBase()->clone();
+        $query = $this->getQuery()?->toBase()->clone();
         $queryKey = $query ? hash('sha256', serialize([
             $query->toSql(),
             array_map(

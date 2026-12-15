@@ -11,6 +11,8 @@ class Onceable
     /**
      * Create a new onceable instance.
      *
+     * @param  string  $hash
+     * @param  object|null  $object
      * @param  callable  $callable
      */
     public function __construct(
@@ -98,7 +100,7 @@ class Onceable
 
         $class = $callable instanceof Closure ? (new ReflectionClosure($callable))->getClosureCalledClass()?->getName() : null;
 
-        $class ??= $trace[1]['class'] ?? null;
+        $class ??= isset($trace[1]['class']) ? $trace[1]['class'] : null;
 
         return hash('xxh128', sprintf(
             '%s@%s%s:%s (%s)',

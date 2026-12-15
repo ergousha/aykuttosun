@@ -25,14 +25,12 @@ final class MessengerTransportListener implements EventSubscriberInterface
 {
     public function onMessage(MessageEvent $event): void
     {
-        $message = $event->getMessage();
-        if (!$message instanceof Message || !$message->getHeaders()->has('X-Bus-Transport')) {
+        if (!$event->isQueued()) {
             return;
         }
 
-        if (!$event->isQueued()) {
-            $message->getHeaders()->remove('X-Bus-Transport');
-
+        $message = $event->getMessage();
+        if (!$message instanceof Message || !$message->getHeaders()->has('X-Bus-Transport')) {
             return;
         }
 

@@ -24,6 +24,8 @@ class Manager
 
     /**
      * Create a new queue capsule manager.
+     *
+     * @param  \Illuminate\Container\Container|null  $container
      */
     public function __construct(?Container $container = null)
     {
@@ -139,6 +141,7 @@ class Manager
     /**
      * Register a connection with the manager.
      *
+     * @param  array  $config
      * @param  string  $name
      * @return void
      */

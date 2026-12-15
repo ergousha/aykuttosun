@@ -87,6 +87,8 @@ class QueueFake extends QueueManager implements Fake, Queue
 
     /**
      * Indicates if items should be serialized and restored when pushed to the queue.
+     *
+     * @var bool
      */
     protected bool $serializeAndRestore = false;
 
@@ -599,6 +601,7 @@ class QueueFake extends QueueManager implements Fake, Queue
     /**
      * Map an array of jobs to a collection of inspected jobs.
      *
+     * @param  array  $jobs
      * @return \Illuminate\Support\Collection<int, \Illuminate\Queue\Jobs\InspectedJob>
      */
     protected function inspectJobs(array $jobs): Collection
@@ -609,7 +612,7 @@ class QueueFake extends QueueManager implements Fake, Queue
                 uuid: $data['uuid'] ?? null,
                 queue: $data['queue'],
                 name: is_object($data['job'])
-                    ? (method_exists($data['job'], 'displayName') ? $data['job']->displayName() : $data['job']::class)
+                    ? (method_exists($data['job'], 'displayName') ? $data['job']->displayName() : get_class($data['job']))
                     : $data['job'],
                 attempts: 0,
                 payload: [],
@@ -662,7 +665,7 @@ class QueueFake extends QueueManager implements Fake, Queue
                 $job = CallQueuedClosure::create($job);
             }
 
-            $this->jobs[is_object($job) ? $job::class : $job][] = [
+            $this->jobs[is_object($job) ? get_class($job) : $job][] = [
                 'uuid' => (string) Str::uuid(),
                 'job' => $this->serializeAndRestore ? $this->serializeAndRestoreJob($job) : $job,
                 'queue' => $queue,
@@ -728,6 +731,7 @@ class QueueFake extends QueueManager implements Fake, Queue
      *
      * @param  string  $payload
      * @param  \UnitEnum|string|null  $queue
+     * @param  array  $options
      * @return mixed
      */
     public function pushRaw($payload, $queue = null, array $options = [])
@@ -753,7 +757,7 @@ class QueueFake extends QueueManager implements Fake, Queue
     public function later($delay, $job, $data = '', $queue = null)
     {
         if ($this->shouldFakeJob($job)) {
-            $this->delayed[is_object($job) ? $job::class : $job][] = [
+            $this->delayed[is_object($job) ? get_class($job) : $job][] = [
                 'uuid' => (string) Str::uuid(),
                 'job' => $job,
                 'queue' => enum_value($queue),
@@ -806,7 +810,7 @@ class QueueFake extends QueueManager implements Fake, Queue
             $job = CallQueuedClosure::create($job);
         }
 
-        $this->reserved[is_object($job) ? $job::class : $job][] = [
+        $this->reserved[is_object($job) ? get_class($job) : $job][] = [
             'uuid' => (string) Str::uuid(),
             'job' => $this->serializeAndRestore ? $this->serializeAndRestoreJob($job) : $job,
             'queue' => $queue,
@@ -869,6 +873,7 @@ class QueueFake extends QueueManager implements Fake, Queue
     /**
      * Specify if jobs should be serialized and restored when being "pushed" to the queue.
      *
+     * @param  bool  $serializeAndRestore
      * @return $this
      */
     public function serializeAndRestore(bool $serializeAndRestore = true)
@@ -922,6 +927,7 @@ class QueueFake extends QueueManager implements Fake, Queue
     /**
      * Register a callback to be invoked before pushing a job.
      *
+     * @param  callable  $callback
      * @return $this
      */
     public function beforePushing(callable $callback)
@@ -934,6 +940,7 @@ class QueueFake extends QueueManager implements Fake, Queue
     /**
      * Register a callback to be invoked after pushing a job.
      *
+     * @param  callable  $callback
      * @return $this
      */
     public function afterPushing(callable $callback)

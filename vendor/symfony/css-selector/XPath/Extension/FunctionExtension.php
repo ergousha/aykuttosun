@@ -105,15 +105,8 @@ class FunctionExtension extends AbstractExtension
         return $this->translateNthChild($xpath, $function, true);
     }
 
-    /**
-     * @throws ExpressionErrorException
-     */
     public function translateNthOfType(XPathExpr $xpath, FunctionNode $function): XPathExpr
     {
-        if ('*' === $xpath->getElement()) {
-            throw new ExpressionErrorException('"*:nth-of-type()" is not implemented.');
-        }
-
         return $this->translateNthChild($xpath, $function, false, false);
     }
 
@@ -123,7 +116,7 @@ class FunctionExtension extends AbstractExtension
     public function translateNthLastOfType(XPathExpr $xpath, FunctionNode $function): XPathExpr
     {
         if ('*' === $xpath->getElement()) {
-            throw new ExpressionErrorException('"*:nth-last-of-type()" is not implemented.');
+            throw new ExpressionErrorException('"*:nth-of-type()" is not implemented.');
         }
 
         return $this->translateNthChild($xpath, $function, true, false);

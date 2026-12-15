@@ -51,6 +51,8 @@ class DynamicComponent extends Component
 
     /**
      * Create a new component instance.
+     *
+     * @param  \BackedEnum|string  $component
      */
     public function __construct(BackedEnum|string $component)
     {
@@ -111,6 +113,7 @@ EOF;
     /**
      * Set the names of the attributes that were bound on the component tag.
      *
+     * @param  array  $attributes
      * @return $this
      */
     public function withBoundAttributes(array $attributes)
@@ -123,6 +126,7 @@ EOF;
     /**
      * Set the extra attributes that the component should make available.
      *
+     * @param  array  $attributes
      * @return $this
      */
     public function withAttributes(array $attributes)
@@ -143,6 +147,7 @@ EOF;
     /**
      * Compile the @props directive for the component.
      *
+     * @param  array  $bindings
      * @return string
      */
     protected function compileProps(array $bindings)
@@ -159,6 +164,7 @@ EOF;
     /**
      * Compile the bindings for the component.
      *
+     * @param  array  $bindings
      * @return string
      */
     protected function compileBindings(array $bindings)
@@ -171,6 +177,7 @@ EOF;
     /**
      * Compile the slots for the component.
      *
+     * @param  array  $slots
      * @return string
      */
     protected function compileSlots(array $slots)
@@ -200,6 +207,7 @@ EOF;
     /**
      * Get the names of the variables that should be bound to the component.
      *
+     * @param  string  $class
      * @return array
      */
     protected function bindings(string $class)

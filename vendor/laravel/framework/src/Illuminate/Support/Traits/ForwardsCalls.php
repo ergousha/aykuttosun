@@ -28,7 +28,7 @@ trait ForwardsCalls
                 throw $e;
             }
 
-            if ($matches['class'] != $object::class ||
+            if ($matches['class'] != get_class($object) ||
                 $matches['method'] != $method) {
                 throw $e;
             }

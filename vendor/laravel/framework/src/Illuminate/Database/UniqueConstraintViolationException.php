@@ -6,6 +6,8 @@ class UniqueConstraintViolationException extends QueryException
 {
     /**
      * The unique index which prevented the query.
+     *
+     * @var string|null
      */
     public ?string $index = null;
 
@@ -19,6 +21,7 @@ class UniqueConstraintViolationException extends QueryException
     /**
      * Set the unique index which caused the violation.
      *
+     * @param  string|null  $index
      * @return $this
      */
     public function setIndex(?string $index): self

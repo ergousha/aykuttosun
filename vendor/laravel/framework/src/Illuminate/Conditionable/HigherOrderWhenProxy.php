@@ -5,6 +5,13 @@ namespace Illuminate\Support;
 class HigherOrderWhenProxy
 {
     /**
+     * The target being conditionally operated on.
+     *
+     * @var mixed
+     */
+    protected $target;
+
+    /**
      * The condition for proxying.
      *
      * @var bool
@@ -28,10 +35,11 @@ class HigherOrderWhenProxy
     /**
      * Create a new proxy instance.
      *
-     * @param  mixed  $target  The target being conditionally operated on.
+     * @param  mixed  $target
      */
-    public function __construct(protected $target)
+    public function __construct($target)
     {
+        $this->target = $target;
     }
 
     /**

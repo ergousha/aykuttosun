@@ -20,10 +20,11 @@ class RichEditorStateCast implements StateCast
      */
     public function get(mixed $state): string | array
     {
-        $editor = app(RichEditorDocumentNormalizer::class)->setEditorContent($this->richEditor->getTipTapEditor(), $state ?? [
-            'type' => 'doc',
-            'content' => [],
-        ]);
+        $editor = $this->richEditor->getTipTapEditor()
+            ->setContent(app(RichEditorDocumentNormalizer::class)($state ?? [
+                'type' => 'doc',
+                'content' => [],
+            ]));
 
         if ($this->richEditor->getFileAttachmentsVisibility() === 'private') {
             $editor->descendants(function (object &$node): void {
@@ -72,15 +73,16 @@ class RichEditorStateCast implements StateCast
         $shouldPreventTampering = $this->richEditor->shouldPreventFileAttachmentPathTampering();
         $originalFileAttachmentPaths = $shouldPreventTampering ? $this->richEditor->getOriginalFileAttachmentPaths() : [];
 
-        $editor = app(RichEditorDocumentNormalizer::class)->setEditorContent($this->richEditor->getTipTapEditor(), $state ?? [
-            'type' => 'doc',
-            'content' => [
-                [
-                    'type' => 'paragraph',
-                    'content' => [],
+        $editor = $this->richEditor->getTipTapEditor()
+            ->setContent(app(RichEditorDocumentNormalizer::class)($state ?? [
+                'type' => 'doc',
+                'content' => [
+                    [
+                        'type' => 'paragraph',
+                        'content' => [],
+                    ],
                 ],
-            ],
-        ])
+            ]))
             ->descendants(function (object &$node) use ($shouldPreventTampering, $originalFileAttachmentPaths): void {
                 if ($node->type !== 'image') {
                     return;
@@ -140,7 +142,7 @@ class RichEditorStateCast implements StateCast
     {
         try {
             // TipTap serializes a copy, leaving valid JSON and extension attributes unchanged.
-            return app(RichEditorDocumentNormalizer::class)->toHtml($editor);
+            return $editor->getHTML();
         } catch (Throwable) {
             $editor->setContent(['type' => 'doc', 'content' => []]);
 

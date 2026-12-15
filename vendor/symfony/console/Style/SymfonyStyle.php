@@ -391,10 +391,10 @@ class SymfonyStyle extends OutputStyle
                 // newLine() here would leave a doubled blank line below the answer; only
                 // keep the buffer in sync so autoPrependBlock() spaces the next block.
                 $this->output->addNewLineOfInputSubmit();
-                $this->writeBuffer("\n\n");
+                $this->bufferedOutput->write("\n\n");
             } else {
                 $this->newLine();
-                $this->writeBuffer("\n");
+                $this->bufferedOutput->write("\n");
             }
         }
 
@@ -428,7 +428,7 @@ class SymfonyStyle extends OutputStyle
     public function newLine(int $count = 1): void
     {
         parent::newLine($count);
-        $this->writeBuffer(str_repeat("\n", $count));
+        $this->bufferedOutput->write(str_repeat("\n", $count));
     }
 
     /**
@@ -494,9 +494,9 @@ class SymfonyStyle extends OutputStyle
         }
     }
 
-    private function writeBuffer(string $message, bool $newLine = false, int $type = self::OUTPUT_NORMAL): void
+    private function writeBuffer(string $message, bool $newLine, int $type): void
     {
-        $this->bufferedOutput->setVerbosity($this->output->getVerbosity());
+        // We need to know if the last chars are PHP_EOL
         $this->bufferedOutput->write($message, $newLine, $type);
     }
 

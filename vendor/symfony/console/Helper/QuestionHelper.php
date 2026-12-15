@@ -585,14 +585,10 @@ class QuestionHelper extends Helper
         }
 
         if (!$question->isMultiline()) {
-            $cp = $this->setIOCodepage($inputStream);
-            try {
-                $ret = $this->doReadInput($inputStream);
-            } finally {
-                $ret = $this->resetIOCodepage($cp, $ret ?? false);
-            }
+            $cp = $this->setIOCodepage();
+            $ret = $this->doReadInput($inputStream);
 
-            return $ret;
+            return $this->resetIOCodepage($cp, $ret);
         }
 
         $multiLineStreamReader = $this->cloneInputStream($inputStream);
@@ -600,37 +596,21 @@ class QuestionHelper extends Helper
             return false;
         }
 
-        $cp = $this->setIOCodepage($inputStream);
-        try {
-            $ret = $this->doReadInput($multiLineStreamReader, "\x4");
-        } finally {
-            $ret = $this->resetIOCodepage($cp, $ret ?? false);
-        }
+        $cp = $this->setIOCodepage();
+        $ret = $this->doReadInput($multiLineStreamReader, "\x4");
 
         if (stream_get_meta_data($inputStream)['seekable']) {
             fseek($inputStream, ftell($multiLineStreamReader));
         }
 
-        return $ret;
+        return $this->resetIOCodepage($cp, $ret);
     }
 
-    /**
-     * @param resource $inputStream
-     */
-    private function setIOCodepage($inputStream): int
+    private function setIOCodepage(): int
     {
-        // Only standard input needs OEM conversion on Windows.
-        if ('php://stdin' === (stream_get_meta_data($inputStream)['uri'] ?? null) && \function_exists('sapi_windows_cp_set')) {
+        if (\function_exists('sapi_windows_cp_set')) {
             $cp = sapi_windows_cp_get();
-
-            // The console code page has no effect when standard input is not a console
-            if ($this->isInteractiveInput($inputStream)) {
-                // Autoloading fails under the OEM codepage when the path to a class has non-ASCII characters
-                class_exists(TerminalInputHelper::class);
-                class_exists(MissingInputException::class);
-
-                sapi_windows_cp_set(sapi_windows_cp_get('oem'));
-            }
+            sapi_windows_cp_set(sapi_windows_cp_get('oem'));
 
             return $cp;
         }
@@ -644,12 +624,9 @@ class QuestionHelper extends Helper
     private function resetIOCodepage(int $cp, string|false $input): string|false
     {
         if (0 !== $cp) {
-            if (self::$stdinIsInteractive) {
-                sapi_windows_cp_set($cp);
-            }
+            sapi_windows_cp_set($cp);
 
-            // Piped input is converted only when it isn't valid UTF-8, as when it comes from cmd.exe
-            if (false !== $input && '' !== $input && (self::$stdinIsInteractive || !preg_match('//u', $input))) {
+            if (false !== $input && '' !== $input) {
                 $input = sapi_windows_cp_conv(sapi_windows_cp_get('oem'), $cp, $input);
             }
         }

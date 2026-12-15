@@ -33,7 +33,6 @@ class NumberConstraint extends Constraint
             IsMaxOperator::class,
             EqualsOperator::class,
             IsFilledOperator::make()
-                ->castToString()
                 ->visible(fn (): bool => $this->isNullable()),
         ]);
     }

@@ -27,7 +27,9 @@ class Ably2Broadcaster extends AblyBroadcaster
     /**
      * Broadcast the given event.
      *
+     * @param  array  $channels
      * @param  string  $event
+     * @param  array  $payload
      * @return void
      *
      * @throws \Illuminate\Broadcasting\BroadcastException
@@ -52,6 +54,7 @@ class Ably2Broadcaster extends AblyBroadcaster
      * Build an Ably message object for broadcasting.
      *
      * @param  string  $event
+     * @param  array  $payload
      * @return \Ably\PubSub\Models\Message
      */
     #[\Override]

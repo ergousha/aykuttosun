@@ -314,11 +314,8 @@ class ActionGroup extends ViewComponent implements Arrayable, HasEmbeddedView
             $icon = $icon->value;
         }
 
-        $actions = $this->getActions();
-        $visibleActions = array_filter($actions, fn (Action | ActionGroup $action): bool => $action->isVisible());
-
         return [
-            'actions' => collect(array_is_list($actions) ? array_values($visibleActions) : $visibleActions)->toArray(),
+            'actions' => collect($this->getActions())->toArray(),
             'color' => $this->getColor(),
             'dropdownMaxHeight' => $this->getDropdownMaxHeight(),
             'dropdownOffset' => $this->getDropdownOffset(),

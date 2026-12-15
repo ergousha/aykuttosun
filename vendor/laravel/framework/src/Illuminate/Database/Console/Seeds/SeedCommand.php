@@ -78,7 +78,7 @@ class SeedCommand extends Command
 
         if ($shouldReportProgress) {
             $this->components->twoColumnDetail(
-                $seeder::class, '<fg=yellow;options=bold>RUNNING</>'
+                get_class($seeder), '<fg=yellow;options=bold>RUNNING</>'
             );
         }
 
@@ -98,7 +98,7 @@ class SeedCommand extends Command
             $runTime = number_format((microtime(true) - $startTime) * 1000);
 
             $this->components->twoColumnDetail(
-                $seeder::class, "<fg=gray>$runTime ms</> <fg=green;options=bold>DONE</>"
+                get_class($seeder), "<fg=gray>$runTime ms</> <fg=green;options=bold>DONE</>"
             );
 
             $this->newLine();

@@ -32,7 +32,7 @@
 
         @if (($hasTopbar ?? true) && filament()->auth()->check())
             <div class="fi-simple-layout-header">
-                @if (($hasDatabaseNotifications ?? true) && filament()->hasDatabaseNotifications())
+                @if (filament()->hasDatabaseNotifications())
                     @livewire(filament()->getDatabaseNotificationsLivewireComponent(), [
                         'lazy' => filament()->hasLazyLoadedDatabaseNotifications(),
                         'position' => \Filament\Enums\DatabaseNotificationsPosition::Topbar,

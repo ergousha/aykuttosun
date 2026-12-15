@@ -23,12 +23,20 @@ use InvalidArgumentException;
 class Factory
 {
     /**
+     * The output interface implementation.
+     *
+     * @var \Illuminate\Console\OutputStyle
+     */
+    protected $output;
+
+    /**
      * Creates a new factory instance.
      *
-     * @param  \Illuminate\Console\OutputStyle  $output  The output interface implementation.
+     * @param  \Illuminate\Console\OutputStyle  $output
      */
-    public function __construct(protected $output)
+    public function __construct($output)
     {
+        $this->output = $output;
     }
 
     /**

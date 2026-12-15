@@ -11,6 +11,13 @@ class ClosureValidationRule implements RuleContract, ValidatorAwareRule
     use CreatesPotentiallyTranslatedStrings;
 
     /**
+     * The callback that validates the attribute.
+     *
+     * @var \Closure
+     */
+    public $callback;
+
+    /**
      * Indicates if the validation callback failed.
      *
      * @var bool
@@ -34,10 +41,11 @@ class ClosureValidationRule implements RuleContract, ValidatorAwareRule
     /**
      * Create a new Closure based validation rule.
      *
-     * @param  \Closure  $callback  The callback that validates the attribute.
+     * @param  \Closure  $callback
      */
-    public function __construct(public $callback)
+    public function __construct($callback)
     {
+        $this->callback = $callback;
     }
 
     /**

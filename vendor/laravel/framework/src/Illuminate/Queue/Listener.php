@@ -11,6 +11,13 @@ use function Illuminate\Support\php_binary;
 class Listener
 {
     /**
+     * The command working path.
+     *
+     * @var string
+     */
+    protected $commandPath;
+
+    /**
      * The environment the workers should run under.
      *
      * @var string
@@ -41,10 +48,11 @@ class Listener
     /**
      * Create a new queue listener.
      *
-     * @param  string  $commandPath  The command working path.
+     * @param  string  $commandPath
      */
-    public function __construct(protected $commandPath)
+    public function __construct($commandPath)
     {
+        $this->commandPath = $commandPath;
     }
 
     /**
@@ -72,6 +80,7 @@ class Listener
      *
      * @param  string  $connection
      * @param  string  $queue
+     * @param  \Illuminate\Queue\ListenerOptions  $options
      * @return void
      */
     public function listen($connection, $queue, ListenerOptions $options)
@@ -92,6 +101,7 @@ class Listener
      *
      * @param  string  $connection
      * @param  string  $queue
+     * @param  \Illuminate\Queue\ListenerOptions  $options
      * @return \Symfony\Component\Process\Process
      */
     public function makeProcess($connection, $queue, ListenerOptions $options)
@@ -122,6 +132,7 @@ class Listener
      * Add the environment option to the given command.
      *
      * @param  array  $command
+     * @param  \Illuminate\Queue\ListenerOptions  $options
      * @return array
      */
     protected function addEnvironment($command, ListenerOptions $options)
@@ -134,6 +145,7 @@ class Listener
      *
      * @param  string  $connection
      * @param  string  $queue
+     * @param  \Illuminate\Queue\ListenerOptions  $options
      * @return array
      */
     protected function createCommand($connection, $queue, ListenerOptions $options)
@@ -159,6 +171,7 @@ class Listener
     /**
      * Run the given process.
      *
+     * @param  \Symfony\Component\Process\Process  $process
      * @param  int  $memory
      * @return void
      */
@@ -214,6 +227,7 @@ class Listener
     /**
      * Set the output handler callback.
      *
+     * @param  \Closure  $outputHandler
      * @return void
      */
     public function setOutputHandler(Closure $outputHandler)

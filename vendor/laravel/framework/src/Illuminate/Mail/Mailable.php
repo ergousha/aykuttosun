@@ -397,7 +397,7 @@ class Mailable implements MailableContract, Renderable
     protected function additionalMessageData(): array
     {
         return [
-            '__laravel_mailable' => $this::class,
+            '__laravel_mailable' => get_class($this),
         ];
     }
 
@@ -909,6 +909,7 @@ class Mailable implements MailableContract, Renderable
      * Set the Markdown template for the message.
      *
      * @param  string  $view
+     * @param  array  $data
      * @return $this
      */
     public function markdown($view, array $data = [])
@@ -923,6 +924,7 @@ class Mailable implements MailableContract, Renderable
      * Set the view and view data for the message.
      *
      * @param  string  $view
+     * @param  array  $data
      * @return $this
      */
     public function view($view, array $data = [])
@@ -950,6 +952,7 @@ class Mailable implements MailableContract, Renderable
      * Set the plain text view for the message.
      *
      * @param  string  $textView
+     * @param  array  $data
      * @return $this
      */
     public function text($textView, array $data = [])
@@ -982,6 +985,7 @@ class Mailable implements MailableContract, Renderable
      * Attach a file to the message.
      *
      * @param  string|\Illuminate\Contracts\Mail\Attachable|\Illuminate\Mail\Attachment  $file
+     * @param  array  $options
      * @return $this
      */
     public function attach($file, array $options = [])
@@ -1025,6 +1029,7 @@ class Mailable implements MailableContract, Renderable
      * Determine if the mailable has the given attachment.
      *
      * @param  string|\Illuminate\Contracts\Mail\Attachable|\Illuminate\Mail\Attachment  $file
+     * @param  array  $options
      * @return bool
      */
     public function hasAttachment($file, array $options = [])
@@ -1085,6 +1090,7 @@ class Mailable implements MailableContract, Renderable
      *
      * @param  string  $path
      * @param  string|null  $name
+     * @param  array  $options
      * @return $this
      */
     public function attachFromStorage($path, $name = null, array $options = [])
@@ -1098,6 +1104,7 @@ class Mailable implements MailableContract, Renderable
      * @param  string|null  $disk
      * @param  string  $path
      * @param  string|null  $name
+     * @param  array  $options
      * @return $this
      */
     public function attachFromStorageDisk($disk, $path, $name = null, array $options = [])
@@ -1119,6 +1126,7 @@ class Mailable implements MailableContract, Renderable
      *
      * @param  string  $path
      * @param  string|null  $name
+     * @param  array  $options
      * @return bool
      */
     public function hasAttachmentFromStorage($path, $name = null, array $options = [])
@@ -1132,6 +1140,7 @@ class Mailable implements MailableContract, Renderable
      * @param  string|null  $disk
      * @param  string  $path
      * @param  string|null  $name
+     * @param  array  $options
      * @return bool
      */
     public function hasAttachmentFromStorageDisk($disk, $path, $name = null, array $options = [])
@@ -1149,6 +1158,7 @@ class Mailable implements MailableContract, Renderable
      *
      * @param  string  $data
      * @param  string  $name
+     * @param  array  $options
      * @return $this
      */
     public function attachData($data, $name, array $options = [])
@@ -1166,6 +1176,7 @@ class Mailable implements MailableContract, Renderable
      *
      * @param  string  $data
      * @param  string  $name
+     * @param  array  $options
      * @return bool
      */
     public function hasAttachedData($data, $name, array $options = [])
@@ -1578,6 +1589,7 @@ class Mailable implements MailableContract, Renderable
      *
      * @param  string  $data
      * @param  string  $name
+     * @param  array  $options
      * @return $this
      */
     public function assertHasAttachedData($data, $name, array $options = [])
@@ -1597,6 +1609,7 @@ class Mailable implements MailableContract, Renderable
      *
      * @param  string  $path
      * @param  string|null  $name
+     * @param  array  $options
      * @return $this
      */
     public function assertHasAttachmentFromStorage($path, $name = null, array $options = [])
@@ -1617,6 +1630,7 @@ class Mailable implements MailableContract, Renderable
      * @param  string  $disk
      * @param  string  $path
      * @param  string|null  $name
+     * @param  array  $options
      * @return $this
      */
     public function assertHasAttachmentFromStorageDisk($disk, $path, $name = null, array $options = [])
@@ -1893,6 +1907,7 @@ class Mailable implements MailableContract, Renderable
     /**
      * Register a callback to be called while building the view data.
      *
+     * @param  callable  $callback
      * @return void
      */
     public static function buildViewDataUsing(callable $callback)

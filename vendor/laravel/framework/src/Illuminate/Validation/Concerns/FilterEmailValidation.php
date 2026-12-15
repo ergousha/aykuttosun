@@ -9,12 +9,20 @@ use Egulias\EmailValidator\Validation\EmailValidation;
 class FilterEmailValidation implements EmailValidation
 {
     /**
+     * The flags to pass to the filter_var function.
+     *
+     * @var int|null
+     */
+    protected $flags;
+
+    /**
      * Create a new validation instance.
      *
-     * @param  int|null  $flags  The flags to pass to the filter_var function.
+     * @param  int|null  $flags
      */
-    public function __construct(protected $flags = null)
+    public function __construct($flags = null)
     {
+        $this->flags = $flags;
     }
 
     /**
@@ -29,6 +37,10 @@ class FilterEmailValidation implements EmailValidation
 
     /**
      * Returns true if the given email is valid.
+     *
+     * @param  string  $email
+     * @param  \Egulias\EmailValidator\EmailLexer  $emailLexer
+     * @return bool
      */
     public function isValid(string $email, EmailLexer $emailLexer): bool
     {
@@ -39,6 +51,8 @@ class FilterEmailValidation implements EmailValidation
 
     /**
      * Returns the validation error.
+     *
+     * @return \Egulias\EmailValidator\Result\InvalidEmail|null
      */
     public function getError(): ?InvalidEmail
     {

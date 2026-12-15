@@ -44,6 +44,13 @@ class BroadcastManager implements FactoryContract
     use CreatesMercureDrivers, ReadsQueueAttributes, RebindsCallbacksToSelf, ResolvesQueueRoutes;
 
     /**
+     * The application instance.
+     *
+     * @var \Illuminate\Contracts\Container\Container
+     */
+    protected $app;
+
+    /**
      * The array of resolved broadcast drivers.
      *
      * @var array
@@ -60,15 +67,17 @@ class BroadcastManager implements FactoryContract
     /**
      * Create a new manager instance.
      *
-     * @param  \Illuminate\Contracts\Container\Container  $app  The application instance.
+     * @param  \Illuminate\Contracts\Container\Container  $app
      */
-    public function __construct(protected $app)
+    public function __construct($app)
     {
+        $this->app = $app;
     }
 
     /**
      * Register the routes for handling broadcast channel authentication and sockets.
      *
+     * @param  array|null  $attributes
      * @return void
      */
     public function routes(?array $attributes = null)
@@ -90,6 +99,7 @@ class BroadcastManager implements FactoryContract
     /**
      * Register the routes for handling broadcast user authentication.
      *
+     * @param  array|null  $attributes
      * @return void
      */
     public function userRoutes(?array $attributes = null)
@@ -113,6 +123,7 @@ class BroadcastManager implements FactoryContract
      *
      * Alias of "routes" method.
      *
+     * @param  array|null  $attributes
      * @return void
      */
     public function channelRoutes(?array $attributes = null)
@@ -200,9 +211,11 @@ class BroadcastManager implements FactoryContract
             default => null,
         };
 
-        $queue ??= $this->getAttributeValue($event, QueueAttribute::class, 'queue')
-            ?? $this->resolveQueueFromQueueRoute($event)
-            ?? null;
+        if (is_null($queue)) {
+            $queue = $this->getAttributeValue($event, QueueAttribute::class, 'queue')
+                ?? $this->resolveQueueFromQueueRoute($event)
+                ?? null;
+        }
 
         $broadcastEvent = new BroadcastEvent(clone $event);
 
@@ -317,6 +330,7 @@ class BroadcastManager implements FactoryContract
     /**
      * Call a custom driver creator.
      *
+     * @param  array  $config
      * @return mixed
      */
     protected function callCustomCreator(array $config)
@@ -327,6 +341,7 @@ class BroadcastManager implements FactoryContract
     /**
      * Create an instance of the driver.
      *
+     * @param  array  $config
      * @return \Illuminate\Contracts\Broadcasting\Broadcaster
      */
     protected function createReverbDriver(array $config)
@@ -337,6 +352,7 @@ class BroadcastManager implements FactoryContract
     /**
      * Create an instance of the driver.
      *
+     * @param  array  $config
      * @return \Illuminate\Contracts\Broadcasting\Broadcaster
      */
     protected function createPusherDriver(array $config)
@@ -347,6 +363,7 @@ class BroadcastManager implements FactoryContract
     /**
      * Get a Pusher instance for the given configuration.
      *
+     * @param  array  $config
      * @return \Pusher\Pusher
      */
     public function pusher(array $config)
@@ -380,6 +397,7 @@ class BroadcastManager implements FactoryContract
     /**
      * Create an instance of the driver.
      *
+     * @param  array  $config
      * @return \Illuminate\Contracts\Broadcasting\Broadcaster
      */
     protected function createAblyDriver(array $config)
@@ -395,6 +413,7 @@ class BroadcastManager implements FactoryContract
     /**
      * Get an Ably instance for the given configuration.
      *
+     * @param  array  $config
      * @return \Ably\PubSub\PubSubHttpClient|\Ably\AblyRest
      */
     public function ably(array $config)
@@ -408,6 +427,7 @@ class BroadcastManager implements FactoryContract
     /**
      * Create an instance of the driver.
      *
+     * @param  array  $config
      * @return \Illuminate\Contracts\Broadcasting\Broadcaster
      */
     protected function createRedisDriver(array $config)
@@ -421,6 +441,7 @@ class BroadcastManager implements FactoryContract
     /**
      * Create an instance of the driver.
      *
+     * @param  array  $config
      * @return \Illuminate\Contracts\Broadcasting\Broadcaster
      */
     protected function createLogDriver(array $config)
@@ -433,6 +454,7 @@ class BroadcastManager implements FactoryContract
     /**
      * Create an instance of the driver.
      *
+     * @param  array  $config
      * @return \Illuminate\Contracts\Broadcasting\Broadcaster
      */
     protected function createNullDriver(array $config)
@@ -493,6 +515,7 @@ class BroadcastManager implements FactoryContract
      * Register a custom driver creator Closure.
      *
      * @param  string  $driver
+     * @param  \Closure  $callback
      *
      * @param-closure-this  $this  $callback
      *
@@ -514,6 +537,7 @@ class BroadcastManager implements FactoryContract
     /**
      * Execute the given callback using "rescue" if possible.
      *
+     * @param  \Closure  $callback
      * @return mixed
      */
     protected function rescue(Closure $callback)

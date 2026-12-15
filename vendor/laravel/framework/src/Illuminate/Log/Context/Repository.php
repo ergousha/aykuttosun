@@ -430,6 +430,8 @@ class Repository
     /**
      * Increment a context counter.
      *
+     * @param  string  $key
+     * @param  int  $amount
      * @return $this
      */
     public function increment(string $key, int $amount = 1)
@@ -445,6 +447,8 @@ class Repository
     /**
      * Decrement a context counter.
      *
+     * @param  string  $key
+     * @param  int  $amount
      * @return $this
      */
     public function decrement(string $key, int $amount = 1)
@@ -454,6 +458,11 @@ class Repository
 
     /**
      * Determine if the given value is in the given stack.
+     *
+     * @param  string  $key
+     * @param  mixed  $value
+     * @param  bool  $strict
+     * @return bool
      *
      * @throws \RuntimeException
      */
@@ -476,6 +485,11 @@ class Repository
 
     /**
      * Determine if the given value is in the given hidden stack.
+     *
+     * @param  string  $key
+     * @param  mixed  $value
+     * @param  bool  $strict
+     * @return bool
      *
      * @throws \RuntimeException
      */

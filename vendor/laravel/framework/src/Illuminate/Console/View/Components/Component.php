@@ -13,6 +13,13 @@ use function Termwind\renderUsing;
 abstract class Component
 {
     /**
+     * The output style implementation.
+     *
+     * @var \Illuminate\Console\OutputStyle
+     */
+    protected $output;
+
+    /**
      * The list of mutators to apply on the view data.
      *
      * @var array<int, callable(string): string>
@@ -22,10 +29,11 @@ abstract class Component
     /**
      * Creates a new component instance.
      *
-     * @param  \Illuminate\Console\OutputStyle  $output  The output style implementation.
+     * @param  \Illuminate\Console\OutputStyle  $output
      */
-    public function __construct(protected $output)
+    public function __construct($output)
     {
+        $this->output = $output;
     }
 
     /**

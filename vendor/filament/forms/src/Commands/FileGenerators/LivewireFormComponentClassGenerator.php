@@ -96,7 +96,6 @@ class LivewireFormComponentClassGenerator extends ClassGenerator implements HasS
     {
         $this->addRecordPropertyToClass($class);
         $this->addDataPropertyToClass($class);
-        $this->addHasCreatedRecordPropertyToClass($class);
     }
 
     protected function addMethodsToClass(ClassType $class): void
@@ -146,20 +145,6 @@ class LivewireFormComponentClassGenerator extends ClassGenerator implements HasS
     }
 
     protected function configureDataProperty(Property $property): void {}
-
-    protected function addHasCreatedRecordPropertyToClass(ClassType $class): void
-    {
-        if ($this->getSubmitAction() !== 'create') {
-            return;
-        }
-
-        $property = $class->addProperty('hasCreatedRecord', false)
-            ->setProtected()
-            ->setType('bool');
-        $this->configureHasCreatedRecordProperty($property);
-    }
-
-    protected function configureHasCreatedRecordProperty(Property $property): void {}
 
     protected function addMountMethodToClass(ClassType $class): void
     {
@@ -226,16 +211,9 @@ class LivewireFormComponentClassGenerator extends ClassGenerator implements HasS
             ->setReturnType('void')
             ->setBody(match ($submitAction) {
                 'create' => <<<PHP
-                    // After a record is created, the form is bound to it, so another call in the same request must not run.
-                    if (\$this->hasCreatedRecord) {
-                        return;
-                    }
-
                     \$data = \$this->form->getState();
 
                     \$record = {$this->simplifyFqn($modelFqn)}::create(\$data);
-
-                    \$this->hasCreatedRecord = true;
 
                     \$this->form->model(\$record)->saveRelationships();
                     PHP,

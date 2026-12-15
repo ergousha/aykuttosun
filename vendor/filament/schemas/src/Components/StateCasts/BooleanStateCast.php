@@ -13,8 +13,8 @@ class BooleanStateCast implements StateCast
 
     public function get(mixed $state): ?bool
     {
-        if (blank($state)) {
-            return $this->isNullable ? null : false;
+        if ($this->isNullable && blank($state)) {
+            return null;
         }
 
         return boolval($state);
@@ -22,8 +22,8 @@ class BooleanStateCast implements StateCast
 
     public function set(mixed $state): bool | int | null
     {
-        if (blank($state)) {
-            return $this->isNullable ? null : ($this->isStoredAsInt ? 0 : false);
+        if ($this->isNullable && blank($state)) {
+            return null;
         }
 
         if ($this->isStoredAsInt) {

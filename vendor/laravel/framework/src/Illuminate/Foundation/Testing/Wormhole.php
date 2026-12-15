@@ -7,12 +7,20 @@ use Illuminate\Support\Carbon;
 class Wormhole
 {
     /**
+     * The amount of time to travel.
+     *
+     * @var int
+     */
+    public $value;
+
+    /**
      * Create a new wormhole instance.
      *
-     * @param  int  $value  The amount of time to travel.
+     * @param  int  $value
      */
-    public function __construct(public $value)
+    public function __construct($value)
     {
+        $this->value = $value;
     }
 
     /**

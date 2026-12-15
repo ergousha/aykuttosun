@@ -8,6 +8,27 @@ use ReflectionClass;
 class SeeInHtml extends Constraint
 {
     /**
+     * The string under validation.
+     *
+     * @var string
+     */
+    protected $content;
+
+    /**
+     * Indicates the values must appear in order.
+     *
+     * @var bool
+     */
+    protected $ordered;
+
+    /**
+     * Indicates whether to negate the assertion.
+     *
+     * @var bool
+     */
+    protected $negate;
+
+    /**
      * The last value that failed to pass validation.
      *
      * @var string
@@ -17,15 +38,13 @@ class SeeInHtml extends Constraint
     /**
      * Create a new constraint instance.
      *
-     * @param  string  $content  The string under validation.
-     * @param  bool  $ordered  Indicates the values must appear in order.
-     * @param  bool  $negate  Indicates whether to negate the assertion.
+     * @param  string  $content
      */
-    public function __construct(
-        protected $content,
-        protected $ordered = false,
-        protected $negate = false,
-    ) {
+    public function __construct($content, $ordered = false, $negate = false)
+    {
+        $this->content = $content;
+        $this->ordered = $ordered;
+        $this->negate = $negate;
     }
 
     /**

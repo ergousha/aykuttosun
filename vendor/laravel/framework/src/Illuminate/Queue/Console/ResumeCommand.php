@@ -37,6 +37,8 @@ class ResumeCommand extends Command
 
     /**
      * Execute the console command.
+     *
+     * @return int
      */
     public function handle(QueueManager $manager): int
     {

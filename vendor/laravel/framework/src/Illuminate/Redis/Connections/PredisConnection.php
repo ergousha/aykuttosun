@@ -31,6 +31,7 @@ class PredisConnection extends Connection implements ConnectionContract
      * Create a new Predis connection.
      *
      * @param  \Predis\Client  $client
+     * @param  array  $config
      */
     public function __construct($client, array $config = [])
     {
@@ -93,6 +94,7 @@ class PredisConnection extends Connection implements ConnectionContract
      * Subscribe to a set of given channels for messages.
      *
      * @param  array|string  $channels
+     * @param  \Closure  $callback
      * @param  string  $method
      * @return void
      */
@@ -116,6 +118,8 @@ class PredisConnection extends Connection implements ConnectionContract
      *
      * With $atomic, the commands run in a transaction that is sent in the same round trip.
      *
+     * @param  callable  $callback
+     * @param  bool  $atomic
      * @return array
      *
      * @internal
@@ -149,6 +153,7 @@ class PredisConnection extends Connection implements ConnectionContract
      * Run a command against the Redis database.
      *
      * @param  string  $method
+     * @param  array  $parameters
      * @return mixed
      *
      * @throws \Predis\Connection\ConnectionException
@@ -176,6 +181,7 @@ class PredisConnection extends Connection implements ConnectionContract
     /**
      * Parse the command's parameters for event dispatching.
      *
+     * @param  array  $parameters
      * @return array
      */
     protected function parseParametersForEvent(array $parameters)

@@ -76,6 +76,8 @@ class ViewErrorBag implements Countable, Stringable
 
     /**
      * Get the number of messages in the default bag.
+     *
+     * @return int
      */
     public function count(): int
     {

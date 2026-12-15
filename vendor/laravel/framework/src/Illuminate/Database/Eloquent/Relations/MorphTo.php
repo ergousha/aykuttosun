@@ -159,13 +159,13 @@ class MorphTo extends BelongsTo
             ->mergeConstraintsFrom($this->getQuery())
             ->with(array_merge(
                 $this->getQuery()->getEagerLoads(),
-                (array) ($this->morphableEagerLoads[$instance::class] ?? [])
+                (array) ($this->morphableEagerLoads[get_class($instance)] ?? [])
             ))
             ->withCount(
-                (array) ($this->morphableEagerLoadCounts[$instance::class] ?? [])
+                (array) ($this->morphableEagerLoadCounts[get_class($instance)] ?? [])
             );
 
-        if ($callback = ($this->morphableConstraints[$instance::class] ?? null)) {
+        if ($callback = ($this->morphableConstraints[get_class($instance)] ?? null)) {
             $callback($query);
         }
 
@@ -316,6 +316,7 @@ class MorphTo extends BelongsTo
     /**
      * Specify which relations to load for a given morph type.
      *
+     * @param  array  $with
      * @return $this
      */
     public function morphWith(array $with)
@@ -330,6 +331,7 @@ class MorphTo extends BelongsTo
     /**
      * Specify which relationship counts to load for a given morph type.
      *
+     * @param  array  $withCount
      * @return $this
      */
     public function morphWithCount(array $withCount)
@@ -344,6 +346,7 @@ class MorphTo extends BelongsTo
     /**
      * Specify constraints on the query for a given morph type.
      *
+     * @param  array  $callbacks
      * @return $this
      */
     public function constrain(array $callbacks)
@@ -358,6 +361,7 @@ class MorphTo extends BelongsTo
     /**
      * Resolve morph map aliases used as keys to their class names.
      *
+     * @param  array  $values
      * @return array
      */
     protected function resolveMorphTypes(array $values)

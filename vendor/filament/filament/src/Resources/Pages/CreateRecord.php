@@ -133,23 +133,15 @@ class CreateRecord extends Page
             Event::dispatch(RecordCreated::class, ['record' => $this->record, 'data' => $data, 'page' => $this]);
             Event::dispatch(RecordSaved::class, ['record' => $this->record, 'data' => $data, 'page' => $this]);
         } catch (Halt $exception) {
-            if ($exception->shouldRollbackDatabaseTransaction()) {
-                $this->rollBackDatabaseTransaction();
-
-                $this->form->model($this->getModel());
-                $this->record = null;
-            } else {
+            $exception->shouldRollbackDatabaseTransaction() ?
+                $this->rollBackDatabaseTransaction() :
                 $this->commitDatabaseTransaction();
-            }
 
             $this->isCreating = false;
 
             return;
         } catch (Throwable $exception) {
             $this->rollBackDatabaseTransaction();
-
-            $this->form->model($this->getModel());
-            $this->record = null;
 
             $this->isCreating = false;
 

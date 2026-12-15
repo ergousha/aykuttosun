@@ -11,7 +11,6 @@ use Filament\Support\Concerns\HasIcon;
 use Illuminate\Support\Js;
 
 use function Filament\Support\generate_icon_html;
-use function Filament\Support\htmlable_to_text;
 
 class ToolbarButtonGroup extends ViewComponent implements HasEmbeddedView
 {
@@ -204,7 +203,7 @@ class ToolbarButtonGroup extends ViewComponent implements HasEmbeddedView
                     'tabindex' => -1,
                     'type' => 'button',
                     'role' => $button->isToggle() ? 'menuitemcheckbox' : 'menuitem',
-                    'aria-label' => e(htmlable_to_text($buttonLabel)),
+                    'aria-label' => e($buttonLabel),
                     'aria-checked' => $button->isToggle() ? 'false' : null,
                     'x-bind:aria-checked' => $button->isToggle() ? '(' . $activeExpression . ') ? \'true\' : \'false\'' : null,
                     'x-bind:aria-disabled' => $button->isDisabledWhenNotActive() ? '!(' . $activeExpression . ') ? \'true\' : \'false\'' : null,

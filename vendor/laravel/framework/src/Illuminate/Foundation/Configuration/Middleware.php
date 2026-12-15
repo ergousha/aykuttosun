@@ -163,6 +163,7 @@ class Middleware
     /**
      * Prepend middleware to the application's global middleware stack.
      *
+     * @param  array|string  $middleware
      * @return $this
      */
     public function prepend(array|string $middleware)
@@ -178,6 +179,7 @@ class Middleware
     /**
      * Append middleware to the application's global middleware stack.
      *
+     * @param  array|string  $middleware
      * @return $this
      */
     public function append(array|string $middleware)
@@ -193,6 +195,7 @@ class Middleware
     /**
      * Remove middleware from the application's global middleware stack.
      *
+     * @param  array|string  $middleware
      * @return $this
      */
     public function remove(array|string $middleware)
@@ -208,6 +211,8 @@ class Middleware
     /**
      * Specify a middleware that should be replaced with another middleware.
      *
+     * @param  string  $search
+     * @param  array|string  $replace
      * @return $this
      */
     public function replace(string $search, array|string $replace)
@@ -220,6 +225,8 @@ class Middleware
     /**
      * Insert middleware before the given middleware in the global middleware stack.
      *
+     * @param  string  $search
+     * @param  array|string  $middleware
      * @return $this
      */
     public function insertBefore(string $search, array|string $middleware)
@@ -233,6 +240,8 @@ class Middleware
     /**
      * Insert middleware after the given middleware in the global middleware stack.
      *
+     * @param  string  $search
+     * @param  array|string  $middleware
      * @return $this
      */
     public function insertAfter(string $search, array|string $middleware)
@@ -246,6 +255,7 @@ class Middleware
     /**
      * Define the global middleware for the application.
      *
+     * @param  array  $middleware
      * @return $this
      */
     public function use(array $middleware)
@@ -258,6 +268,8 @@ class Middleware
     /**
      * Define a middleware group.
      *
+     * @param  string  $group
+     * @param  array  $middleware
      * @return $this
      */
     public function group(string $group, array $middleware)
@@ -270,6 +282,8 @@ class Middleware
     /**
      * Prepend the given middleware to the specified group.
      *
+     * @param  string  $group
+     * @param  array|string  $middleware
      * @return $this
      */
     public function prependToGroup(string $group, array|string $middleware)
@@ -285,6 +299,8 @@ class Middleware
     /**
      * Append the given middleware to the specified group.
      *
+     * @param  string  $group
+     * @param  array|string  $middleware
      * @return $this
      */
     public function appendToGroup(string $group, array|string $middleware)
@@ -300,6 +316,8 @@ class Middleware
     /**
      * Remove the given middleware from the specified group.
      *
+     * @param  string  $group
+     * @param  array|string  $middleware
      * @return $this
      */
     public function removeFromGroup(string $group, array|string $middleware)
@@ -315,6 +333,9 @@ class Middleware
     /**
      * Replace the given middleware in the specified group with another middleware.
      *
+     * @param  string  $group
+     * @param  string  $search
+     * @param  array|string  $replace
      * @return $this
      */
     public function replaceInGroup(string $group, string $search, array|string $replace)
@@ -327,6 +348,9 @@ class Middleware
     /**
      * Insert middleware before the given middleware in the specified group.
      *
+     * @param  string  $group
+     * @param  string  $search
+     * @param  array|string  $middleware
      * @return $this
      */
     public function insertBeforeInGroup(string $group, string $search, array|string $middleware)
@@ -340,6 +364,9 @@ class Middleware
     /**
      * Insert middleware after the given middleware in the specified group.
      *
+     * @param  string  $group
+     * @param  string  $search
+     * @param  array|string  $middleware
      * @return $this
      */
     public function insertAfterInGroup(string $group, string $search, array|string $middleware)
@@ -353,6 +380,10 @@ class Middleware
     /**
      * Modify the middleware in the "web" group.
      *
+     * @param  array|string  $append
+     * @param  array|string  $prepend
+     * @param  array|string  $remove
+     * @param  array  $replace
      * @return $this
      */
     public function web(array|string $append = [], array|string $prepend = [], array|string $remove = [], array $replace = [])
@@ -363,6 +394,10 @@ class Middleware
     /**
      * Modify the middleware in the "api" group.
      *
+     * @param  array|string  $append
+     * @param  array|string  $prepend
+     * @param  array|string  $remove
+     * @param  array  $replace
      * @return $this
      */
     public function api(array|string $append = [], array|string $prepend = [], array|string $remove = [], array $replace = [])
@@ -373,6 +408,11 @@ class Middleware
     /**
      * Modify the middleware in the given group.
      *
+     * @param  string  $group
+     * @param  array|string  $append
+     * @param  array|string  $prepend
+     * @param  array|string  $remove
+     * @param  array  $replace
      * @return $this
      */
     protected function modifyGroup(string $group, array|string $append, array|string $prepend, array|string $remove, array $replace)
@@ -401,6 +441,7 @@ class Middleware
     /**
      * Register the Folio / page middleware for the application.
      *
+     * @param  array  $middleware
      * @return $this
      */
     public function pages(array $middleware)
@@ -413,6 +454,7 @@ class Middleware
     /**
      * Register additional middleware aliases.
      *
+     * @param  array  $aliases
      * @return $this
      */
     public function alias(array $aliases)
@@ -425,6 +467,7 @@ class Middleware
     /**
      * Define the middleware priority for the application.
      *
+     * @param  array  $priority
      * @return $this
      */
     public function priority(array $priority)
@@ -550,11 +593,14 @@ class Middleware
     /**
      * Configure where guests are redirected by the "auth" middleware.
      *
+     * @param  callable|string|null  $redirect
      * @return $this
      */
     public function redirectGuestsTo(callable|string|null $redirect)
     {
-        $redirect ??= fn () => null;
+        if (is_null($redirect)) {
+            $redirect = fn () => null;
+        }
 
         return $this->redirectTo(guests: $redirect);
     }
@@ -562,6 +608,7 @@ class Middleware
     /**
      * Configure where users are redirected by the "guest" middleware.
      *
+     * @param  callable|string  $redirect
      * @return $this
      */
     public function redirectUsersTo(callable|string $redirect)
@@ -572,6 +619,8 @@ class Middleware
     /**
      * Configure where users are redirected by the authentication and guest middleware.
      *
+     * @param  callable|string|null  $guests
+     * @param  callable|string|null  $users
      * @return $this
      */
     public function redirectTo(callable|string|null $guests = null, callable|string|null $users = null)
@@ -608,6 +657,9 @@ class Middleware
     /**
      * Configure the request forgery prevention middleware.
      *
+     * @param  array  $except
+     * @param  bool  $originOnly
+     * @param  bool  $allowSameSite
      * @return $this
      */
     public function preventRequestForgery(array $except = [], bool $originOnly = false, bool $allowSameSite = false)
@@ -627,6 +679,7 @@ class Middleware
      *
      * @deprecated Use preventRequestForgery() instead.
      *
+     * @param  array  $except
      * @return $this
      */
     public function validateCsrfTokens(array $except = [])
@@ -637,6 +690,7 @@ class Middleware
     /**
      * Configure the URL signature validation middleware.
      *
+     * @param  array  $except
      * @return $this
      */
     public function validateSignatures(array $except = [])
@@ -680,13 +734,16 @@ class Middleware
      * Indicate that the trusted host middleware should be enabled.
      *
      * @param  array<int, string>|(callable(): array<int, string>)|null  $at
+     * @param  bool  $subdomains
      * @return $this
      */
     public function trustHosts(array|callable|null $at = null, bool $subdomains = true)
     {
         $this->trustHosts = true;
 
-        TrustHosts::at($at, $subdomains);
+        if (! is_null($at)) {
+            TrustHosts::at($at, $subdomains);
+        }
 
         return $this;
     }
@@ -695,6 +752,7 @@ class Middleware
      * Configure the trusted proxies for the application.
      *
      * @param  array<int, string>|string|null  $at
+     * @param  int|null  $headers
      * @return $this
      */
     public function trustProxies(array|string|null $at = null, ?int $headers = null)

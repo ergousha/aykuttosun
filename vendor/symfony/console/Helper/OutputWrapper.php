@@ -126,13 +126,9 @@ final class OutputWrapper
             $rowPattern .= '(?!'.self::WIDE_CHAR_FILLER.')';
             $cutPattern .= '(?!'.self::WIDE_CHAR_FILLER.')';
         }
-        if (str_contains($text, "\r\n")) {
-            // a line never ends between the "\r" and the "\n" of a line break, or the "\r" would stay at the end of the line
-            $rowPattern .= '(?!(?<=\r)\n)';
-            $cutPattern .= '(?!(?<=\r)\n)';
-        }
         $pattern = \sprintf('#(?:((?>(%1$s)((?<=[^\S\r\n])[^\S\r\n]?|(?=\r?\n)|$|[^\S\r\n]))%3$s|(%2$s))(?:\r?\n)?|(?:\r?\n|$))(?(DEFINE)(?<url>%4$s)(?<char>(?>\\\\[<>]|.)))#imux', $rowPattern, $cutPattern, $urlPattern, self::URL_PATTERN);
-        $output = rtrim(preg_replace($pattern, "\\1\n", $text), "\n");
+        $output = rtrim(preg_replace($pattern, '\\1'.$break, $text), $break);
+        $output = str_replace(' '.$break, $break, $output);
         if ($tags) {
             $parts = explode($marker, $output);
             $output = array_shift($parts);
@@ -141,10 +137,6 @@ final class OutputWrapper
             }
         }
 
-        if ($wideChars) {
-            $output = str_replace(self::WIDE_CHAR_FILLER, '', $output);
-        }
-
-        return strtr($output, [" \n" => $break, "\n" => $break]);
+        return $wideChars ? str_replace(self::WIDE_CHAR_FILLER, '', $output) : $output;
     }
 }

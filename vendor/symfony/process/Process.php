@@ -1453,12 +1453,7 @@ class Process implements \IteratorAggregate
         }
         $running = $this->processInformation['running'];
 
-        $read = $this->readPipes($running && $blocking, '\\' !== \DIRECTORY_SEPARATOR || !$running);
-
-        // A read returns at most a bounded amount of output: read the rest before the pipes are closed
-        while (!$running && $read && $this->processPipes->areOpen()) {
-            $read = $this->readPipes(false, true);
-        }
+        $this->readPipes($running && $blocking, '\\' !== \DIRECTORY_SEPARATOR || !$running);
 
         if ($this->fallbackStatus && $this->isSigchildEnabled()) {
             $this->processInformation = $this->fallbackStatus + $this->processInformation;
@@ -1530,10 +1525,8 @@ class Process implements \IteratorAggregate
      *
      * @param bool $blocking Whether to use blocking calls or not
      * @param bool $close    Whether to close file handles or not
-     *
-     * @return bool Whether anything was read
      */
-    private function readPipes(bool $blocking, bool $close): bool
+    private function readPipes(bool $blocking, bool $close): void
     {
         $result = $this->processPipes->readAndWrite($blocking, $close);
 
@@ -1545,8 +1538,6 @@ class Process implements \IteratorAggregate
                 $this->fallbackStatus['exitcode'] = (int) $data;
             }
         }
-
-        return (bool) $result;
     }
 
     /**

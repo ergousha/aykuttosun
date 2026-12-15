@@ -80,7 +80,7 @@ class MessageListener implements EventSubscriberInterface
         $headers = $message->getHeaders();
         foreach ($this->headers->all() as $name => $header) {
             if (!$headers->has($name)) {
-                $headers->add(clone $header);
+                $headers->add($header);
 
                 continue;
             }
@@ -91,13 +91,13 @@ class MessageListener implements EventSubscriberInterface
 
                 case self::HEADER_REPLACE:
                     $headers->remove($name);
-                    $headers->add(clone $header);
+                    $headers->add($header);
 
                     break;
 
                 case self::HEADER_ADD:
                     if (!Headers::isUniqueHeader($name)) {
-                        $headers->add(clone $header);
+                        $headers->add($header);
 
                         break;
                     }

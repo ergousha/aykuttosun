@@ -84,6 +84,7 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
     /**
      * Create a new translator instance.
      *
+     * @param  \Illuminate\Contracts\Translation\Loader  $loader
      * @param  string  $locale
      */
     public function __construct(Loader $loader, $locale)
@@ -142,6 +143,7 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
      * Get the translation for the given key.
      *
      * @param  string  $key
+     * @param  array  $replace
      * @param  string|null  $locale
      * @param  bool  $fallback
      * @return string|array
@@ -230,6 +232,7 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
      *
      * @param  string  $key
      * @param  \Countable|int|float|array  $number
+     * @param  array  $replace
      * @param  string|null  $locale
      * @return string
      */
@@ -246,7 +249,9 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
             $number = count($number);
         }
 
-        $replace['count'] ??= $number;
+        if (! isset($replace['count'])) {
+            $replace['count'] = $number;
+        }
 
         return $this->makeReplacements(
             $this->getSelector()->choose($line, $number, $locale), $replace
@@ -264,13 +269,7 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
     {
         $locale = $locale ?: $this->locale;
 
-        foreach (array_unique(array_merge([$locale], $this->localeArray($locale))) as $candidate) {
-            if ($this->hasForLocale($key, $candidate)) {
-                return $candidate;
-            }
-        }
-
-        return $this->fallback;
+        return $this->hasForLocale($key, $locale) ? $locale : $this->fallback;
     }
 
     /**
@@ -280,6 +279,7 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
      * @param  string  $group
      * @param  string  $locale
      * @param  string  $item
+     * @param  array  $replace
      * @return string|array|null
      */
     protected function getLine($namespace, $group, $locale, $item, array $replace)
@@ -303,6 +303,7 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
      * Make the place-holder replacements on a line.
      *
      * @param  string  $line
+     * @param  array  $replace
      * @return string
      */
     protected function makeReplacements($line, array $replace)
@@ -325,8 +326,8 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
             }
 
             if (is_object($value)) {
-                $value = isset($this->stringableHandlers[$value::class])
-                    ? call_user_func($this->stringableHandlers[$value::class], $value)
+                $value = isset($this->stringableHandlers[get_class($value)])
+                    ? call_user_func($this->stringableHandlers[get_class($value)], $value)
                     : enum_value($value);
             }
 
@@ -341,6 +342,7 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
     /**
      * Add translation lines to the given locale.
      *
+     * @param  array  $lines
      * @param  string  $locale
      * @param  string  $namespace
      * @return void
@@ -421,6 +423,7 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
     /**
      * Register a callback that is responsible for handling missing translation keys.
      *
+     * @param  callable|null  $callback
      * @return $this
      */
     public function handleMissingKeysUsing(?callable $callback)
@@ -474,7 +477,9 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
     {
         $segments = parent::parseKey($key);
 
-        $segments[0] ??= '*';
+        if (is_null($segments[0])) {
+            $segments[0] = '*';
+        }
 
         return $segments;
     }
@@ -512,7 +517,9 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
      */
     public function getSelector()
     {
-        $this->selector ??= new MessageSelector;
+        if (! isset($this->selector)) {
+            $this->selector = new MessageSelector;
+        }
 
         return $this->selector;
     }
@@ -520,6 +527,7 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
     /**
      * Set the message selector instance.
      *
+     * @param  \Illuminate\Translation\MessageSelector  $selector
      * @return void
      */
     public function setSelector(MessageSelector $selector)
@@ -598,6 +606,7 @@ class Translator extends NamespacedItemResolver implements TranslatorContract
     /**
      * Set the loaded translation groups.
      *
+     * @param  array  $loaded
      * @return void
      */
     public function setLoaded(array $loaded)

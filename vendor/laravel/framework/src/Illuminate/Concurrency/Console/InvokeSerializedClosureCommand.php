@@ -72,7 +72,7 @@ class InvokeSerializedClosureCommand extends Command
 
             $this->output->write($this->frameEnvelope($key, json_encode([
                 'successful' => false,
-                'exception' => $e::class,
+                'exception' => get_class($e),
                 'message' => $e->getMessage(),
                 'file' => $e->getFile(),
                 'line' => $e->getLine(),

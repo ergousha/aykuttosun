@@ -11,6 +11,7 @@ class Argon2IdHasher extends ArgonHasher
      *
      * @param  string  $value
      * @param  string|null  $hashedValue
+     * @param  array  $options
      * @return bool
      *
      * @throws \RuntimeException

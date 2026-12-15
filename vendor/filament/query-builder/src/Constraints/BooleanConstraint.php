@@ -21,7 +21,6 @@ class BooleanConstraint extends Constraint
         $this->operators([
             IsTrueOperator::class,
             IsFilledOperator::make()
-                ->castToString()
                 ->visible(fn (): bool => $this->isNullable()),
         ]);
     }

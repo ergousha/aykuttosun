@@ -22,6 +22,9 @@ class TagSet
 
     /**
      * Create a new TagSet instance.
+     *
+     * @param  \Illuminate\Contracts\Cache\Store  $store
+     * @param  array  $names
      */
     public function __construct(Store $store, array $names = [])
     {

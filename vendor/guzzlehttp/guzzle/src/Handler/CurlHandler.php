@@ -110,22 +110,7 @@ final class CurlHandler
         // connection with a concurrent transfer.
         $easy = $this->factory->create($request, $options);
 
-        try {
-            \curl_exec($easy->handle);
-        } catch (\Throwable $e) {
-            // Thrown inside curl_exec(), such as by a raw cURL callback, which
-            // nothing wraps.
-            $easy->interrupted = true;
-
-            try {
-                $this->factory->release($easy);
-            } catch (\Throwable $releaseFailure) {
-                // Preserve the original failure.
-            }
-
-            throw $e;
-        }
-
+        \curl_exec($easy->handle);
         $easy->errno = \curl_errno($easy->handle);
 
         return CurlFactory::finish($this, $easy, $this->factory);

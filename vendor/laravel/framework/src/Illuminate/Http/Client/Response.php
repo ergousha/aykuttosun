@@ -36,6 +36,8 @@ class Response implements ArrayAccess, Stringable
 
     /**
      * Indicates if the JSON response has been decoded.
+     *
+     * @var bool
      */
     protected bool $decodedJson = false;
 
@@ -172,6 +174,7 @@ class Response implements ArrayAccess, Stringable
     /**
      * Get a header from the response.
      *
+     * @param  string  $header
      * @return string
      */
     public function header(string $header)
@@ -536,6 +539,7 @@ class Response implements ArrayAccess, Stringable
      * Determine if the given offset exists.
      *
      * @param  string  $offset
+     * @return bool
      */
     public function offsetExists($offset): bool
     {
@@ -546,6 +550,7 @@ class Response implements ArrayAccess, Stringable
      * Get the value for a given offset.
      *
      * @param  string  $offset
+     * @return mixed
      */
     public function offsetGet($offset): mixed
     {
@@ -557,6 +562,7 @@ class Response implements ArrayAccess, Stringable
      *
      * @param  string  $offset
      * @param  mixed  $value
+     * @return void
      *
      * @throws \LogicException
      */
@@ -569,6 +575,7 @@ class Response implements ArrayAccess, Stringable
      * Unset the value at the given offset.
      *
      * @param  string  $offset
+     * @return void
      *
      * @throws \LogicException
      */

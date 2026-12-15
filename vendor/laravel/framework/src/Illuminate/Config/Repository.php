@@ -22,6 +22,8 @@ class Repository implements ArrayAccess, ConfigContract
 
     /**
      * Create a new configuration repository.
+     *
+     * @param  array  $items
      */
     public function __construct(array $items = [])
     {
@@ -79,7 +81,9 @@ class Repository implements ArrayAccess, ConfigContract
     /**
      * Get the specified string configuration value.
      *
+     * @param  string  $key
      * @param  (\Closure():(string|null))|string|null  $default
+     * @return string
      *
      * @throws \InvalidArgumentException
      */
@@ -99,7 +103,9 @@ class Repository implements ArrayAccess, ConfigContract
     /**
      * Get the specified integer configuration value.
      *
+     * @param  string  $key
      * @param  (\Closure():(int|null))|int|null  $default
+     * @return int
      *
      * @throws \InvalidArgumentException
      */
@@ -119,7 +125,9 @@ class Repository implements ArrayAccess, ConfigContract
     /**
      * Get the specified float configuration value.
      *
+     * @param  string  $key
      * @param  (\Closure():(float|null))|float|null  $default
+     * @return float
      *
      * @throws \InvalidArgumentException
      */
@@ -139,7 +147,9 @@ class Repository implements ArrayAccess, ConfigContract
     /**
      * Get the specified boolean configuration value.
      *
+     * @param  string  $key
      * @param  (\Closure():(bool|null))|bool|null  $default
+     * @return bool
      *
      * @throws \InvalidArgumentException
      */
@@ -159,6 +169,7 @@ class Repository implements ArrayAccess, ConfigContract
     /**
      * Get the specified array configuration value.
      *
+     * @param  string  $key
      * @param  (\Closure():(array<array-key, mixed>|null))|array<array-key, mixed>|null  $default
      * @return array<array-key, mixed>
      *
@@ -180,6 +191,7 @@ class Repository implements ArrayAccess, ConfigContract
     /**
      * Get the specified array configuration value as a collection.
      *
+     * @param  string  $key
      * @param  (\Closure():(array<array-key, mixed>|null))|array<array-key, mixed>|null  $default
      * @return Collection<array-key, mixed>
      */
@@ -250,6 +262,7 @@ class Repository implements ArrayAccess, ConfigContract
      * Determine if the given configuration option exists.
      *
      * @param  string  $offset
+     * @return bool
      */
     public function offsetExists($offset): bool
     {
@@ -260,6 +273,7 @@ class Repository implements ArrayAccess, ConfigContract
      * Get a configuration option.
      *
      * @param  string  $offset
+     * @return mixed
      */
     public function offsetGet($offset): mixed
     {
@@ -271,6 +285,7 @@ class Repository implements ArrayAccess, ConfigContract
      *
      * @param  string  $offset
      * @param  mixed  $value
+     * @return void
      */
     public function offsetSet($offset, $value): void
     {
@@ -281,6 +296,7 @@ class Repository implements ArrayAccess, ConfigContract
      * Unset a configuration option.
      *
      * @param  string  $offset
+     * @return void
      */
     public function offsetUnset($offset): void
     {

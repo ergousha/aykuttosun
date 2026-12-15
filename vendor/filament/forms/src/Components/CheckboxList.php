@@ -18,19 +18,15 @@ use Filament\Support\Services\RelationshipJoiner;
 use Filament\Support\View\ComponentAttributeBag as FilamentComponentAttributeBag;
 use Filament\Support\View\Components\InputComponent\WrapperComponent\IconComponent;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use LogicException;
 
 use function Filament\Support\generate_icon_html;
-use function Filament\Support\get_query_orders;
-use function Filament\Support\htmlable_to_text;
-use function Filament\Support\is_database_driver_supported;
-use function Livewire\store;
 
 class CheckboxList extends Field implements Contracts\CanDisableOptions, Contracts\HasNestedRecursiveValidationRules, HasEmbeddedView
 {
@@ -199,23 +195,34 @@ class CheckboxList extends Field implements Contracts\CanDisableOptions, Contrac
         $this->relationshipTitleAttribute = $titleAttribute;
         $this->modifyRelationshipQueryUsing = $modifyQueryUsing;
 
-        $this->options(static function (CheckboxList $component) use ($modifyQueryUsing): array {
-            $relationship = app(RelationshipJoiner::class)->getRelationshipWithoutConstraints(fn () => $component->getRelationship());
+        $cachedRecords = null;
+        $cachedOptions = null;
+
+        $this->options(static function (CheckboxList $component) use ($modifyQueryUsing, &$cachedRecords, &$cachedOptions): array {
+            $relationship = Relation::noConstraints(fn () => $component->getRelationship());
 
             if ($component->hasOptionLabelFromRecordUsingCallback() || $component->hasOptionDescriptionFromRecordUsingCallback()) {
-                $relationshipQuery = app(RelationshipJoiner::class)->prepareQueryForNoConstraints($relationship);
+                if (
+                    (! $modifyQueryUsing) &&
+                    $component->shouldUseCachedRelationshipOptions &&
+                    ($cachedRecords !== null)
+                ) {
+                    $records = $cachedRecords;
+                } else {
+                    $relationshipQuery = app(RelationshipJoiner::class)->prepareQueryForNoConstraints($relationship);
 
-                if ($modifyQueryUsing) {
-                    $relationshipQuery = $component->evaluate($modifyQueryUsing, [
-                        'query' => $relationshipQuery,
-                    ]) ?? $relationshipQuery;
+                    if ($modifyQueryUsing) {
+                        $relationshipQuery = $component->evaluate($modifyQueryUsing, [
+                            'query' => $relationshipQuery,
+                        ]) ?? $relationshipQuery;
+                    }
+
+                    $records = $relationshipQuery->get();
+
+                    if ((! $modifyQueryUsing) && $component->shouldUseCachedRelationshipOptions) {
+                        $cachedRecords = $records;
+                    }
                 }
-
-                $records = $component->rememberRelationshipOptionsQueryResults(
-                    $relationshipQuery,
-                    columns: [],
-                    getResults: fn (): Collection => $relationshipQuery->get(),
-                );
 
                 if ($component->hasOptionDescriptionFromRecordUsingCallback()) {
                     $descriptions = $records
@@ -236,6 +243,14 @@ class CheckboxList extends Field implements Contracts\CanDisableOptions, Contrac
                 }
             }
 
+            if (
+                (! $modifyQueryUsing) &&
+                $component->shouldUseCachedRelationshipOptions &&
+                ($cachedOptions !== null)
+            ) {
+                return $cachedOptions;
+            }
+
             $relationshipQuery = app(RelationshipJoiner::class)->prepareQueryForNoConstraints($relationship);
 
             if ($modifyQueryUsing) {
@@ -246,7 +261,7 @@ class CheckboxList extends Field implements Contracts\CanDisableOptions, Contrac
 
             $relationshipTitleAttribute = $component->getRelationshipTitleAttribute();
 
-            if (blank(get_query_orders($relationshipQuery))) {
+            if (empty($relationshipQuery->getQuery()->orders)) {
                 $relationshipOrderByAttribute = $relationshipTitleAttribute;
 
                 if (str_contains($relationshipOrderByAttribute, ' as ')) {
@@ -264,13 +279,15 @@ class CheckboxList extends Field implements Contracts\CanDisableOptions, Contrac
                 $relationshipTitleAttribute = $relationshipQuery->qualifyColumn($relationshipTitleAttribute);
             }
 
-            return $component->rememberRelationshipOptionsQueryResults(
-                $relationshipQuery,
-                columns: [$relationshipTitleAttribute, $relationship->getQualifiedRelatedKeyName()],
-                getResults: fn (): array => $relationshipQuery
-                    ->pluck($relationshipTitleAttribute, $relationship->getQualifiedRelatedKeyName())
-                    ->toArray(),
-            );
+            $options = $relationshipQuery
+                ->pluck($relationshipTitleAttribute, $relationship->getQualifiedRelatedKeyName())
+                ->toArray();
+
+            if ((! $modifyQueryUsing) && $component->shouldUseCachedRelationshipOptions) {
+                $cachedOptions = $options;
+            }
+
+            return $options;
         });
 
         $this->loadStateFromRelationshipsUsing(static function (CheckboxList $component): void {
@@ -309,7 +326,11 @@ class CheckboxList extends Field implements Contracts\CanDisableOptions, Contrac
             return;
         }
 
-        $this->modifyRelationshipQuery($relationship->getQuery());
+        if ($this->modifyRelationshipQueryUsing) {
+            $this->evaluate($this->modifyRelationshipQueryUsing, [
+                'query' => $relationship->getQuery(),
+            ]);
+        }
 
         /** @var Collection $relatedRecords */
         $relatedRecords = $relationship->getResults();
@@ -326,24 +347,17 @@ class CheckboxList extends Field implements Contracts\CanDisableOptions, Contrac
         );
     }
 
-    protected function modifyRelationshipQuery(Builder $query): void
-    {
-        if (! $this->modifyRelationshipQueryUsing) {
-            return;
-        }
-
-        app(RelationshipJoiner::class)->scopeQueryToModifiedQuery($query, $this->evaluate($this->modifyRelationshipQueryUsing, [
-            'query' => $query,
-        ]));
-    }
-
     public function saveStateToRelationship(): void
     {
         $relationship = $this->getRelationship();
         $record = $this->getRecord();
         $relationshipName = $this->getRelationshipName();
 
-        $this->modifyRelationshipQuery($relationship->getQuery());
+        if ($this->modifyRelationshipQueryUsing) {
+            $this->evaluate($this->modifyRelationshipQueryUsing, [
+                'query' => $relationship->getQuery(),
+            ]);
+        }
 
         /** @var Collection $relatedRecords */
         $relatedRecords = $relationship->getResults();
@@ -508,40 +522,6 @@ class CheckboxList extends Field implements Contracts\CanDisableOptions, Contrac
     }
 
     /**
-     * Copies of the field, such as in repeater items, list the options of the same relationship, so the results
-     * are remembered on the Livewire component. A relationship may scope its query by each copy's record, so they
-     * are remembered separately for each distinct query.
-     *
-     * @template TResults
-     *
-     * @param  array<mixed>  $columns
-     * @param  Closure(): TResults  $getResults
-     * @return TResults
-     */
-    protected function rememberRelationshipOptionsQueryResults(Builder $query, array $columns, Closure $getResults): mixed
-    {
-        // A `modifyQueryUsing()` function can vary for each repeater item, and validation checks the options
-        // against the database, so their options are not remembered.
-        // Other drivers may not support compiling the query to SQL for the cache key.
-        if ($this->modifyRelationshipQueryUsing || (! $this->shouldUseCachedRelationshipOptions) || (! is_database_driver_supported($query->getConnection()))) {
-            return $getResults();
-        }
-
-        $baseQuery = $query->toBase();
-        $key = serialize([$query->getModel()::class, $baseQuery->toSql(), $baseQuery->getBindings(), array_keys($query->getEagerLoads()), $columns]);
-
-        $rememberedResults = store($this->getLivewire())->get('rememberedCheckboxListRelationshipOptions', []);
-
-        if (! array_key_exists($key, $rememberedResults)) {
-            $rememberedResults[$key] = $getResults();
-
-            store($this->getLivewire())->set('rememberedCheckboxListRelationshipOptions', $rememberedResults);
-        }
-
-        return $rememberedResults[$key];
-    }
-
-    /**
      * @return ?array<string>
      */
     public function getInValidationRuleValues(): ?array
@@ -618,8 +598,8 @@ class CheckboxList extends Field implements Contracts\CanDisableOptions, Contrac
 
                     <div class="fi-input-wrp-content-ctn">
                         <input
-                            aria-label="<?= e(htmlable_to_text($this->getSearchPrompt())) ?>"
-                            placeholder="<?= e(htmlable_to_text($this->getSearchPrompt())) ?>"
+                            aria-label="<?= e($this->getSearchPrompt()) ?>"
+                            placeholder="<?= e($this->getSearchPrompt()) ?>"
                             type="search"
                             x-model.debounce.<?= $this->getSearchDebounce() ?>="search"
                             class="fi-input fi-input-has-inline-prefix"

@@ -9,12 +9,20 @@ class DatabaseJobRecord
     use InteractsWithTime;
 
     /**
+     * The underlying job record.
+     *
+     * @var \stdClass
+     */
+    protected $record;
+
+    /**
      * Create a new job record instance.
      *
-     * @param  \stdClass  $record  The underlying job record.
+     * @param  \stdClass  $record
      */
-    public function __construct(protected $record)
+    public function __construct($record)
     {
+        $this->record = $record;
     }
 
     /**

@@ -16,6 +16,8 @@ class DatabaseConnector implements ConnectorInterface
 
     /**
      * Create a new connector instance.
+     *
+     * @param  \Illuminate\Database\ConnectionResolverInterface  $connections
      */
     public function __construct(ConnectionResolverInterface $connections)
     {
@@ -25,6 +27,7 @@ class DatabaseConnector implements ConnectorInterface
     /**
      * Establish a queue connection.
      *
+     * @param  array  $config
      * @return \Illuminate\Contracts\Queue\Queue
      */
     public function connect(array $config)

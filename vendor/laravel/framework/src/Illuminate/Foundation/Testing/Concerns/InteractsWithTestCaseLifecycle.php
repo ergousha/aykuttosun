@@ -46,6 +46,7 @@ use Illuminate\Validation\Validator;
 use Illuminate\View\Component;
 use Laravel\Prompts\Prompt;
 use Mockery;
+use Mockery\Exception\InvalidCountException;
 use Mockery\LegacyMockInterface;
 use PHPUnit\Metadata\Annotation\Parser\Registry as PHPUnitRegistry;
 use ReflectionClass;
@@ -92,6 +93,8 @@ trait InteractsWithTestCaseLifecycle
      * Setup the test environment.
      *
      * @internal
+     *
+     * @return void
      */
     protected function setUpTheTestEnvironment(): void
     {
@@ -118,6 +121,8 @@ trait InteractsWithTestCaseLifecycle
      * Clean up the testing environment before the next test.
      *
      * @internal
+     *
+     * @return void
      *
      * @throws \Throwable
      */
@@ -150,7 +155,13 @@ trait InteractsWithTestCaseLifecycle
                 $this->addToAssertionCount($container->mockery_getExpectationCount());
             }
 
-            Mockery::close();
+            try {
+                Mockery::close();
+            } catch (InvalidCountException $e) {
+                if (! Str::contains($e->getMethodName(), ['doWrite', 'askQuestion'])) {
+                    throw $e;
+                }
+            }
         }
 
         if (class_exists(Carbon::class)) {
@@ -313,6 +324,7 @@ trait InteractsWithTestCaseLifecycle
     /**
      * Register a callback to be run after the application is created.
      *
+     * @param  callable  $callback
      * @return void
      */
     public function afterApplicationCreated(callable $callback)
@@ -327,6 +339,7 @@ trait InteractsWithTestCaseLifecycle
     /**
      * Register a callback to be run before the application is destroyed.
      *
+     * @param  callable  $callback
      * @return void
      */
     protected function beforeApplicationDestroyed(callable $callback)

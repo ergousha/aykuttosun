@@ -11,6 +11,8 @@ class RedisTagSet extends TagSet
     /**
      * Add a reference entry to the tag set's underlying sorted set.
      *
+     * @param  string  $key
+     * @param  int|null  $ttl
      * @param  string|null  $updateWhen
      * @return void
      */

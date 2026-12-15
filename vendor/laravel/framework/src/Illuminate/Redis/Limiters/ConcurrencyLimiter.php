@@ -12,6 +12,34 @@ use Throwable;
 class ConcurrencyLimiter
 {
     /**
+     * The Redis factory implementation.
+     *
+     * @var \Illuminate\Redis\Connections\Connection
+     */
+    protected $redis;
+
+    /**
+     * The name of the limiter.
+     *
+     * @var string
+     */
+    protected $name;
+
+    /**
+     * The allowed number of concurrent tasks.
+     *
+     * @var int
+     */
+    protected $maxLocks;
+
+    /**
+     * The number of seconds a slot should be maintained.
+     *
+     * @var int
+     */
+    protected $releaseAfter;
+
+    /**
      * The cluster-safe key prefix for lock slots.
      *
      * @var string|null
@@ -21,17 +49,17 @@ class ConcurrencyLimiter
     /**
      * Create a new concurrency limiter instance.
      *
-     * @param  \Illuminate\Redis\Connections\Connection  $redis  The Redis factory implementation.
-     * @param  string  $name  The name of the limiter.
-     * @param  int  $maxLocks  The allowed number of concurrent tasks.
-     * @param  int  $releaseAfter  The number of seconds a slot should be maintained.
+     * @param  \Illuminate\Redis\Connections\Connection  $redis
+     * @param  string  $name
+     * @param  int  $maxLocks
+     * @param  int  $releaseAfter
      */
-    public function __construct(
-        protected $redis,
-        protected $name,
-        protected $maxLocks,
-        protected $releaseAfter,
-    ) {
+    public function __construct($redis, $name, $maxLocks, $releaseAfter)
+    {
+        $this->name = $name;
+        $this->redis = $redis;
+        $this->maxLocks = $maxLocks;
+        $this->releaseAfter = $releaseAfter;
     }
 
     /**
@@ -157,9 +185,11 @@ LUA;
      */
     protected function getPrefix()
     {
-        $this->prefix ??= $this->redis->isCluster() && ! Connection::hasHashTag($this->name)
-            ? '{'.$this->name.'}'
-            : $this->name;
+        if (is_null($this->prefix)) {
+            $this->prefix = $this->redis->isCluster() && ! Connection::hasHashTag($this->name)
+                ? '{'.$this->name.'}'
+                : $this->name;
+        }
 
         return $this->prefix;
     }

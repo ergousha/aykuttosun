@@ -17,6 +17,7 @@ trait HasUniqueStringIds
      * Determine if given key is valid.
      *
      * @param  mixed  $value
+     * @return bool
      */
     abstract protected function isValidUniqueId($value): bool;
 
@@ -102,6 +103,6 @@ trait HasUniqueStringIds
      */
     protected function handleInvalidUniqueId($value, $field)
     {
-        throw (new ModelNotFoundException)->setModel($this::class, $value);
+        throw (new ModelNotFoundException)->setModel(get_class($this), $value);
     }
 }

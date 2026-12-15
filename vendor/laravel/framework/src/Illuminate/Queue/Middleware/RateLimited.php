@@ -88,6 +88,7 @@ class RateLimited
      *
      * @param  mixed  $job
      * @param  callable  $next
+     * @param  array  $limits
      * @return mixed
      */
     protected function handleJob($job, $next, array $limits)

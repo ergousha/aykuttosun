@@ -149,10 +149,6 @@ class ImportAction extends Action
                     }, []));
                 })
                 ->storeFiles(false)
-                // This field only accepts new uploads, so existing file paths are not
-                // accepted or described.
-                ->preventFilePathTampering()
-                ->getUploadedFileUsing(static fn (): ?array => null)
                 ->visibility('private')
                 ->required()
                 ->hiddenLabel(),

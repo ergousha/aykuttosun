@@ -101,8 +101,7 @@ final class TableParser extends AbstractBlockContinueParser implements BlockCont
         // another block (a block quote, list, heading, fence, ...) end the table, even if it contains a pipe.
         // This is only reached when all enclosing containers matched; lines whose containers didn't match must
         // not be added lazily.
-        // A line with only a pipe (and spaces or tabs) has no cells, so it is not a row; it ends the table, as in GFM.
-        $this->canHaveLazyContinuationLines = \trim($cursor->getRemainder(), " \t") !== '|';
+        $this->canHaveLazyContinuationLines = true;
 
         return BlockContinue::none();
     }

@@ -40,11 +40,9 @@ trait HasRecordActions
      */
     public function recordActions(array | ActionGroup $actions, RecordActionsPosition | string | Closure | null $position = null): static
     {
-        $existingActions = $this->getFlatRecordActions();
+        $this->removeCachedActions($this->getFlatRecordActions());
+
         $this->recordActions = [];
-
-        $this->removeCachedActions($existingActions);
-
         $this->pushRecordActions($actions);
 
         if ($position) {

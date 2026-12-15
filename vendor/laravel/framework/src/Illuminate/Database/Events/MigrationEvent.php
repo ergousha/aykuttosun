@@ -31,6 +31,7 @@ abstract class MigrationEvent implements MigrationEventContract
     /**
      * Create a new event instance.
      *
+     * @param  \Illuminate\Database\Migrations\Migration  $migration
      * @param  string  $method
      * @param  string|null  $name
      */

@@ -51,6 +51,8 @@ trait InteractsWithRecord
     {
         $this->record = $record;
 
+        $this->clearVisibilityCache();
+
         return $this;
     }
 
@@ -63,6 +65,8 @@ trait InteractsWithRecord
     public function replaceRecord(Model | array | null $originalRecord, Model | array $record): void
     {
         $this->recordReplacements[] = [$originalRecord, $record];
+
+        $this->clearVisibilityCache();
     }
 
     public function resolveRecordUsing(?Closure $callback): static

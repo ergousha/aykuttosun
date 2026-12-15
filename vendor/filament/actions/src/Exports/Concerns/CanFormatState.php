@@ -5,7 +5,6 @@ namespace Filament\Actions\Exports\Concerns;
 use BackedEnum;
 use Closure;
 use Illuminate\Support\Str;
-use League\Csv\Bom;
 
 trait CanFormatState
 {
@@ -69,30 +68,24 @@ trait CanFormatState
         // Security: `getFormattedState()` applies opt-in formula injection
         // protection after formatting, including prefixes and suffixes.
 
-        $stateItem = $state;
-
         $state = $this->evaluate($this->formatStateUsing ?? $state, [
-            'state' => $stateItem,
+            'state' => $state,
         ]);
 
         if ($state instanceof BackedEnum) {
             $state = $state->value;
         }
 
-        if (blank($state)) {
-            return $state;
+        if ($characterLimit = $this->getCharacterLimit()) {
+            $state = Str::limit($state, $characterLimit, $this->getCharacterLimitEnd());
         }
 
-        if ($characterLimit = $this->getCharacterLimit($stateItem)) {
-            $state = Str::limit($state, $characterLimit, $this->getCharacterLimitEnd($stateItem));
+        if ($wordLimit = $this->getWordLimit()) {
+            $state = Str::words($state, $wordLimit, $this->getWordLimitEnd());
         }
 
-        if ($wordLimit = $this->getWordLimit($stateItem)) {
-            $state = Str::words($state, $wordLimit, $this->getWordLimitEnd($stateItem));
-        }
-
-        $prefix = $this->getPrefix($stateItem);
-        $suffix = $this->getSuffix($stateItem);
+        $prefix = $this->getPrefix();
+        $suffix = $this->getSuffix();
 
         if (filled($prefix)) {
             $state = $prefix . $state;
@@ -156,15 +149,6 @@ trait CanFormatState
             return $state;
         }
 
-        // League CSV drops a byte order mark from the start of a
-        // CSV document, both when a file is written and when it is read back
-        // to build the XLSX. In the first cell of a file, that would expose
-        // the character after the mark as the start of the written value, so
-        // a leading BOM is escaped like a formula trigger to keep it in place.
-        if (Bom::tryFromSequence($state) !== null) {
-            return "'" . $state;
-        }
-
         // Security: These are the formula-triggering characters escaped by
         // `League\Csv\EscapeFormula::FORMULA_STARTING_CHARS`, the CSV
         // library's own protection. XLSX exports use OpenSpout, which has
@@ -182,46 +166,34 @@ trait CanFormatState
         return (bool) $this->evaluate($this->shouldPreventFormulaInjection);
     }
 
-    public function getCharacterLimit(mixed $state): ?int
+    public function getCharacterLimit(): ?int
     {
-        return $this->evaluate($this->characterLimit, [
-            'state' => $state,
-        ]);
+        return $this->evaluate($this->characterLimit);
     }
 
-    public function getCharacterLimitEnd(mixed $state): ?string
+    public function getCharacterLimitEnd(): ?string
     {
-        return $this->evaluate($this->characterLimitEnd, [
-            'state' => $state,
-        ]);
+        return $this->evaluate($this->characterLimitEnd);
     }
 
-    public function getWordLimit(mixed $state): ?int
+    public function getWordLimit(): ?int
     {
-        return $this->evaluate($this->wordLimit, [
-            'state' => $state,
-        ]);
+        return $this->evaluate($this->wordLimit);
     }
 
-    public function getWordLimitEnd(mixed $state): ?string
+    public function getWordLimitEnd(): ?string
     {
-        return $this->evaluate($this->wordLimitEnd, [
-            'state' => $state,
-        ]);
+        return $this->evaluate($this->wordLimitEnd);
     }
 
-    public function getPrefix(mixed $state): ?string
+    public function getPrefix(): ?string
     {
-        return $this->evaluate($this->prefix, [
-            'state' => $state,
-        ]);
+        return $this->evaluate($this->prefix);
     }
 
-    public function getSuffix(mixed $state): ?string
+    public function getSuffix(): ?string
     {
-        return $this->evaluate($this->suffix, [
-            'state' => $state,
-        ]);
+        return $this->evaluate($this->suffix);
     }
 
     public function listAsJson(bool $condition = true): static

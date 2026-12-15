@@ -82,6 +82,8 @@ class FormRequest extends Request implements ValidatesWhenResolved
 
     /**
      * Indicates if unknown fields should be rejected for all form requests.
+     *
+     * @var bool
      */
     protected static bool $globalFailOnUnknownFields = false;
 
@@ -210,6 +212,8 @@ class FormRequest extends Request implements ValidatesWhenResolved
 
     /**
      * Determine if fields not present in rules should fail validation.
+     *
+     * @return bool
      */
     protected function shouldFailOnUnknownFields(): bool
     {
@@ -222,6 +226,9 @@ class FormRequest extends Request implements ValidatesWhenResolved
 
     /**
      * Validate that no unknown fields were sent as input.
+     *
+     * @param  \Illuminate\Contracts\Validation\Validator  $validator
+     * @return void
      */
     protected function validateNoUnknownFields(Validator $validator): void
     {
@@ -244,6 +251,10 @@ class FormRequest extends Request implements ValidatesWhenResolved
 
     /**
      * Flatten the given input's keys into dot notation, escaping literal dots within keys.
+     *
+     * @param  array  $input
+     * @param  string  $prefix
+     * @return array
      */
     protected function dotInputKeys(array $input, string $prefix = ''): array
     {
@@ -264,6 +275,10 @@ class FormRequest extends Request implements ValidatesWhenResolved
 
     /**
      * Determine if the given input key is an allowed key based on the validation rules.
+     *
+     * @param  string  $inputKey
+     * @param  array  $allowedKeys
+     * @return bool
      */
     protected function isKnownField(string $inputKey, array $allowedKeys): bool
     {
@@ -292,6 +307,7 @@ class FormRequest extends Request implements ValidatesWhenResolved
     /**
      * Handle a failed validation attempt.
      *
+     * @param  \Illuminate\Contracts\Validation\Validator  $validator
      * @return void
      *
      * @throws \Illuminate\Validation\ValidationException
@@ -430,6 +446,9 @@ class FormRequest extends Request implements ValidatesWhenResolved
 
     /**
      * Enable or disable unknown-field rejection globally for all form requests.
+     *
+     * @param  bool  $value
+     * @return void
      */
     public static function failOnUnknownFields(bool $value = true): void
     {
@@ -439,6 +458,7 @@ class FormRequest extends Request implements ValidatesWhenResolved
     /**
      * Set the Validator instance.
      *
+     * @param  \Illuminate\Contracts\Validation\Validator  $validator
      * @return $this
      */
     public function setValidator(Validator $validator)
@@ -451,6 +471,7 @@ class FormRequest extends Request implements ValidatesWhenResolved
     /**
      * Set the Redirector instance.
      *
+     * @param  \Illuminate\Routing\Redirector  $redirector
      * @return $this
      */
     public function setRedirector(Redirector $redirector)
@@ -463,6 +484,7 @@ class FormRequest extends Request implements ValidatesWhenResolved
     /**
      * Set the container implementation.
      *
+     * @param  \Illuminate\Contracts\Container\Container  $container
      * @return $this
      */
     public function setContainer(Container $container)
@@ -474,6 +496,8 @@ class FormRequest extends Request implements ValidatesWhenResolved
 
     /**
      * Flush the global state of the form request.
+     *
+     * @return void
      */
     public static function flushState(): void
     {

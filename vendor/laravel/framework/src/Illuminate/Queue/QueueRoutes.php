@@ -116,7 +116,7 @@ class QueueRoutes
         }
 
         $classes = array_merge(
-            [$queueable::class],
+            [get_class($queueable)],
             class_parents($queueable) ?: [],
             class_implements($queueable) ?: [],
             class_uses_recursive($queueable)

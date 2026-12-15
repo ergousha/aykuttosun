@@ -16,6 +16,8 @@ class FileEngine implements Engine
 
     /**
      * Create a new file engine instance.
+     *
+     * @param  \Illuminate\Filesystem\Filesystem  $files
      */
     public function __construct(Filesystem $files)
     {
@@ -26,6 +28,7 @@ class FileEngine implements Engine
      * Get the evaluated contents of the view.
      *
      * @param  string  $path
+     * @param  array  $data
      * @return string
      */
     public function get($path, array $data = [])

@@ -12,6 +12,7 @@ trait Prunable
     /**
      * Prune all prunable models in the database.
      *
+     * @param  int  $chunkSize
      * @return int
      *
      * @throws \Throwable

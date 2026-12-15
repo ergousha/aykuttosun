@@ -64,12 +64,6 @@ class Repeater extends Field implements HasEmbeddedView, HasExtraItemActions
     protected ?Collection $cachedExistingRecords = null;
 
     /**
-     * The existing parent record that `$cachedExistingRecords` was loaded for. A repeater object can be
-     * reused by schemas for different records, such as the forms of two actions that share components.
-     */
-    protected ?Model $cachedExistingRecordsParentRecord = null;
-
-    /**
      * @var array<bool> | null
      */
     protected ?array $cachedItemsRawStateStructure = null;
@@ -926,13 +920,10 @@ class Repeater extends Field implements HasEmbeddedView, HasExtraItemActions
         $items = [];
 
         foreach ($rawState as $itemKey => $itemData) {
-            $isRecordItem = $relationship && $records->has($itemKey);
-
             $items[$itemKey] = $this
                 ->getChildSchema()
                 ->statePath($itemKey)
-                ->constantState($isRecordItem ? null : (is_array($itemData) ? $itemData : []))
-                ->constantStateFromRawState(! $isRecordItem)
+                ->constantState(($relationship && $records->has($itemKey)) ? null : (is_array($itemData) ? $itemData : []))
                 ->model($relationship ? $records[$itemKey] ?? $this->getRelatedModel() : null)
                 ->inlineLabel(false)
                 ->getClone();
@@ -952,16 +943,14 @@ class Repeater extends Field implements HasEmbeddedView, HasExtraItemActions
      */
     protected function areCachedDefaultChildSchemasFresh(): bool
     {
-        return ($this->cachedItemsRawStateStructure === array_map(is_array(...), $this->getRawState() ?? []))
-            && $this->areCachedExistingRecordsForCurrentParentRecord();
+        return $this->cachedItemsRawStateStructure === array_map(is_array(...), $this->getRawState() ?? []);
     }
 
     protected function isCachedDefaultChildSchemaFresh(string | int $key): bool
     {
         $rawState = $this->getRawState();
 
-        return $this->areCachedExistingRecordsForCurrentParentRecord()
-            && is_array($rawState)
+        return is_array($rawState)
             && array_key_exists($key, $rawState)
             && array_key_exists($key, $this->cachedItemsRawStateStructure ?? [])
             && ($this->cachedItemsRawStateStructure[$key] === is_array($rawState[$key]));
@@ -1057,26 +1046,6 @@ class Repeater extends Field implements HasEmbeddedView, HasExtraItemActions
             $component->saveToRelationship();
         });
 
-        $this->rule(static fn (Repeater $component): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($component): void {
-            if (! is_array($value)) {
-                return;
-            }
-
-            $maxItems = $component->getMaxItems();
-
-            // Existing records that are left out of the state are kept when items cannot be deleted.
-            $keptRecordsCount = $component->getCachedExistingRecords()->diffKeys($value)->count();
-
-            if ((count($value) + $keptRecordsCount) <= $maxItems) {
-                return;
-            }
-
-            $fail(__($component->getValidationMessages()['max'] ?? 'validation.max.array', [
-                'attribute' => $component->getValidationAttribute(),
-                'max' => $maxItems,
-            ]));
-        }, static fn (Repeater $component): bool => filled($component->getMaxItems()) && (! $component->isDisabled()) && (! $component->isDeletable()));
-
         $this->dehydrated(false);
 
         $this->reorderable(false);
@@ -1104,18 +1073,15 @@ class Repeater extends Field implements HasEmbeddedView, HasExtraItemActions
             }
 
             $recordsToDelete[] = $keyToCheckForDeletion;
+            $existingRecords->forget("record-{$keyToCheckForDeletion}");
         }
 
         if (filled($recordsToDelete)) {
             $relationship
                 ->whereKey($recordsToDelete)
                 ->get()
-                ->each(function (Model $record) use ($existingRecords): void {
-                    // Keep the record in the loaded relationship if a model event cancelled its deletion.
-                    if ($record->delete() !== false) {
-                        $existingRecords->forget("record-{$record->getKey()}");
-                    }
-
+                ->each(function (Model $record): void {
+                    $record->delete();
                     $this->callAfterDelete($record);
                 });
         }
@@ -1132,11 +1098,6 @@ class Repeater extends Field implements HasEmbeddedView, HasExtraItemActions
         }
 
         $translatableContentDriver = $this->getLivewire()->makeFilamentTranslatableContentDriver();
-
-        // Created records are collected separately with integer keys, so that items are only matched
-        // against records that existed before saving. Otherwise, a new item with a key such as `0`
-        // would update a record created earlier in this save, or be bound to it after saving.
-        $relatedRecords = new Collection($existingRecords->all());
 
         foreach ($this->getItems() as $itemKey => $item) {
             $itemData = $item->getState(shouldCallHooksBefore: false);
@@ -1184,10 +1145,10 @@ class Repeater extends Field implements HasEmbeddedView, HasExtraItemActions
             $record = $relationship->save($record);
             $item->model($record)->saveRelationships();
             $this->callAfterCreate($itemData, $record);
-            $relatedRecords->push($record);
+            $existingRecords->push($record);
         }
 
-        $this->getRecord()->setRelation($this->getRelationshipName(), $relatedRecords);
+        $this->getRecord()->setRelation($this->getRelationshipName(), $existingRecords);
     }
 
     /**
@@ -1329,31 +1290,15 @@ class Repeater extends Field implements HasEmbeddedView, HasExtraItemActions
         ) ?? $records;
     }
 
-    protected function areCachedExistingRecordsForCurrentParentRecord(): bool
-    {
-        // Records cached while there was no existing parent, as when creating, are always empty.
-        return ($this->cachedExistingRecordsParentRecord === null)
-            || ($this->cachedExistingRecordsParentRecord === $this->getModelInstance());
-    }
-
     public function getCachedExistingRecords(): Collection
     {
         if ($this->cachedExistingRecords) {
-            if ($this->areCachedExistingRecordsForCurrentParentRecord()) {
-                return $this->cachedExistingRecords;
-            }
-
-            // These records were loaded for a different parent record, so load them again.
-            $this->clearCachedExistingRecords();
+            return $this->cachedExistingRecords;
         }
 
-        $parentRecord = $this->getModelInstance();
-
-        if (! $parentRecord?->exists) {
+        if (! $this->getModelInstance()?->exists) {
             return $this->cachedExistingRecords = new Collection;
         }
-
-        $this->cachedExistingRecordsParentRecord = $parentRecord;
 
         $relationship = $this->getRelationship();
         $relatedKeyName = $relationship->getRelated()->getKeyName();
@@ -1479,7 +1424,6 @@ class Repeater extends Field implements HasEmbeddedView, HasExtraItemActions
     public function clearCachedExistingRecords(): void
     {
         $this->cachedExistingRecords = null;
-        $this->cachedExistingRecordsParentRecord = null;
 
         // Items embed the existing records, which the raw state snapshot cannot
         // observe, so they must be cleared explicitly alongside the records.

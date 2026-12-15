@@ -14,6 +14,10 @@ class ViteFonts
     /**
      * Read the font manifest for the given configuration.
      *
+     * @param  bool  $isHot
+     * @param  string  $buildDirectory
+     * @param  string  $manifestFilename
+     * @param  string  $hotFile
      * @return array<string, mixed>|null
      *
      * @throws \Illuminate\Foundation\ViteException
@@ -30,6 +34,7 @@ class ViteFonts
     /**
      * Read and decode a manifest file.
      *
+     * @param  string  $path
      * @return array<string, mixed>|null
      *
      * @throws \Illuminate\Foundation\ViteException
@@ -60,6 +65,7 @@ class ViteFonts
      *
      * @param  array<string, mixed>  $manifest
      * @param  list<string>|null  $aliases
+     * @param  string  $buildDirectory
      * @return string
      *
      * @throws \Illuminate\Foundation\ViteException
@@ -145,6 +151,8 @@ class ViteFonts
     /**
      * Read a CSS file from the build directory.
      *
+     * @param  string  $buildDirectory
+     * @param  string  $file
      * @return string
      *
      * @throws \Illuminate\Foundation\ViteException
@@ -209,6 +217,7 @@ class ViteFonts
      * Validate that each preload entry contains the required keys.
      *
      * @param  list<array<string, string>>  $preloads
+     * @param  bool  $isHot
      * @return void
      *
      * @throws \Illuminate\Foundation\ViteException

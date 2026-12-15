@@ -248,41 +248,22 @@ trait FormatsMessages
      */
     public function makeReplacements($message, $attribute, $rule, $parameters)
     {
-        $displayableAttribute = $this->replaceOrdinalPositionPlaceholder(
-            $this->replacePositionPlaceholder(
-                $this->replaceIndexPlaceholder($this->getDisplayableAttribute($attribute), $attribute), $attribute
-            ), $attribute
+        $message = $this->replaceAttributePlaceholder(
+            $message, $this->getDisplayableAttribute($attribute)
         );
 
-        $values = [];
-
-        foreach ([':attribute', ':ATTRIBUTE', ':Attribute'] as $placeholder) {
-            $values[$placeholder] = $this->replaceAttributePlaceholder($placeholder, $displayableAttribute);
-        }
-
-        if (str_contains($message, ':input')) {
-            $values[':input'] = $this->replaceInputPlaceholder(':input', $attribute);
-        }
-
-        $nonce = random_int(100000000, PHP_INT_MAX);
-
-        $tokens = array_map(fn ($index) => "\0{$nonce}{$index}\0", array_flip(array_keys($values)));
-
-        $message = strtr($message, $tokens);
-
+        $message = $this->replaceInputPlaceholder($message, $attribute);
         $message = $this->replaceIndexPlaceholder($message, $attribute);
         $message = $this->replacePositionPlaceholder($message, $attribute);
         $message = $this->replaceOrdinalPositionPlaceholder($message, $attribute);
 
-        $values = array_combine($tokens, $values);
-
         if (isset($this->replacers[Str::snake($rule)])) {
-            return $this->callReplacer(strtr($message, $values), $attribute, Str::snake($rule), $parameters, $this);
+            return $this->callReplacer($message, $attribute, Str::snake($rule), $parameters, $this);
         } elseif (method_exists($this, $replacer = "replace{$rule}")) {
-            $message = $this->$replacer($message, $attribute, $rule, $parameters);
+            return $this->$replacer($message, $attribute, $rule, $parameters);
         }
 
-        return strtr($message, $values);
+        return $message;
     }
 
     /**
@@ -377,11 +358,11 @@ trait FormatsMessages
      */
     protected function replaceAttributePlaceholder($message, $value)
     {
-        return strtr($message, [
-            ':attribute' => $value,
-            ':ATTRIBUTE' => Str::upper($value),
-            ':Attribute' => Str::ucfirst($value),
-        ]);
+        return str_replace(
+            [':attribute', ':ATTRIBUTE', ':Attribute'],
+            [$value, Str::upper($value), Str::ucfirst($value)],
+            $message
+        );
     }
 
     /**
@@ -436,6 +417,7 @@ trait FormatsMessages
      * @param  string  $message
      * @param  string  $attribute
      * @param  string  $placeholder
+     * @param  \Closure|null  $modifier
      * @return string
      */
     protected function replaceIndexOrPositionPlaceholder($message, $attribute, $placeholder, ?Closure $modifier = null)
@@ -473,6 +455,7 @@ trait FormatsMessages
     /**
      * Get the word for a index or position segment.
      *
+     * @param  int  $value
      * @return string
      */
     protected function numberToIndexOrPositionWord(int $value)
@@ -550,6 +533,7 @@ trait FormatsMessages
     /**
      * Transform an array of attributes to their displayable form.
      *
+     * @param  array  $values
      * @return array
      */
     protected function getAttributeList(array $values)

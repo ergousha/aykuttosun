@@ -268,7 +268,7 @@ trait GuardsAttributes
             return true;
         }
 
-        if (! isset(static::$guardableColumns[$this::class])) {
+        if (! isset(static::$guardableColumns[get_class($this)])) {
             $columns = $this->getConnection()
                 ->getSchemaBuilder()
                 ->getColumnListing($this->getTable());
@@ -277,10 +277,10 @@ trait GuardsAttributes
                 return true;
             }
 
-            static::$guardableColumns[$this::class] = $columns;
+            static::$guardableColumns[get_class($this)] = $columns;
         }
 
-        return in_array($key, static::$guardableColumns[$this::class]);
+        return in_array($key, static::$guardableColumns[get_class($this)]);
     }
 
     /**

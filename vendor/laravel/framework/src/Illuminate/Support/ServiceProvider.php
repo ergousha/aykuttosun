@@ -17,6 +17,13 @@ use Illuminate\View\Compilers\BladeCompiler;
 abstract class ServiceProvider
 {
     /**
+     * The application instance.
+     *
+     * @var \Illuminate\Contracts\Foundation\Application
+     */
+    protected $app;
+
+    /**
      * All of the registered booting callbacks.
      *
      * @var array
@@ -75,10 +82,11 @@ abstract class ServiceProvider
     /**
      * Create a new service provider instance.
      *
-     * @param  \Illuminate\Contracts\Foundation\Application  $app  The application instance.
+     * @param  \Illuminate\Contracts\Foundation\Application  $app
      */
-    public function __construct(protected $app)
+    public function __construct($app)
     {
+        $this->app = $app;
     }
 
     /**
@@ -94,6 +102,7 @@ abstract class ServiceProvider
     /**
      * Register a booting callback to be run before the "boot" method is called.
      *
+     * @param  \Closure  $callback
      * @return void
      */
     public function booting(Closure $callback)
@@ -104,6 +113,7 @@ abstract class ServiceProvider
     /**
      * Register a booted callback to be run after the "boot" method is called.
      *
+     * @param  \Closure  $callback
      * @return void
      */
     public function booted(Closure $callback)
@@ -219,6 +229,7 @@ abstract class ServiceProvider
      * Register the given view components with a custom prefix.
      *
      * @param  string  $prefix
+     * @param  array  $components
      * @return void
      */
     protected function loadViewComponentsAs($prefix, array $components)
@@ -308,6 +319,7 @@ abstract class ServiceProvider
     /**
      * Register migration paths to be published by the publish command.
      *
+     * @param  array  $paths
      * @param  mixed  $groups
      * @return void
      */
@@ -323,6 +335,7 @@ abstract class ServiceProvider
     /**
      * Register paths to be published by the publish command.
      *
+     * @param  array  $paths
      * @param  mixed  $groups
      * @return void
      */
@@ -470,6 +483,9 @@ abstract class ServiceProvider
     /**
      * Register commands that should run on "optimize" or "optimize:clear".
      *
+     * @param  string|null  $optimize
+     * @param  string|null  $clear
+     * @param  string|null  $key
      * @return void
      */
     protected function optimizes(?string $optimize = null, ?string $clear = null, ?string $key = null)
@@ -488,6 +504,8 @@ abstract class ServiceProvider
     /**
      * Register commands that should run on "reload".
      *
+     * @param  string  $reload
+     * @param  string|null  $key
      * @return void
      */
     protected function reloads(string $reload, ?string $key = null)
@@ -499,10 +517,13 @@ abstract class ServiceProvider
 
     /**
      * Get a short descriptive key for the current service provider.
+     *
+     * @param  string|null  $key
+     * @return string
      */
     protected function getProviderKey(?string $key = null): string
     {
-        $key ??= (new Stringable($this::class))
+        $key ??= (new Stringable(get_class($this)))
             ->classBasename()
             ->before('ServiceProvider')
             ->kebab()
@@ -511,7 +532,7 @@ abstract class ServiceProvider
             ->value();
 
         if (empty($key)) {
-            $key = class_basename($this::class);
+            $key = class_basename(get_class($this));
         }
 
         return $key;
@@ -560,6 +581,8 @@ abstract class ServiceProvider
     /**
      * Add the given provider to the application's provider bootstrap file.
      *
+     * @param  string  $provider
+     * @param  string|null  $path
      * @return bool
      */
     public static function addProviderToBootstrapFile(string $provider, ?string $path = null)
@@ -596,6 +619,9 @@ return [
     /**
      * Remove a provider from the application's provider bootstrap file.
      *
+     * @param  string|array  $providersToRemove
+     * @param  string|null  $path
+     * @param  bool  $strict
      * @return bool
      */
     public static function removeProviderFromBootstrapFile(string|array $providersToRemove, ?string $path = null, bool $strict = false)

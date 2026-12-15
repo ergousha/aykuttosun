@@ -10,7 +10,7 @@ use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
-use League\Flysystem\FilesystemException;
+use League\Flysystem\UnableToCheckFileExistence;
 use Livewire\Attributes\Renderless;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Throwable;
@@ -246,7 +246,7 @@ trait HasFileAttachments
             if (! $storage->exists($file)) {
                 return null;
             }
-        } catch (FilesystemException $exception) {
+        } catch (UnableToCheckFileExistence $exception) {
             return null;
         }
 

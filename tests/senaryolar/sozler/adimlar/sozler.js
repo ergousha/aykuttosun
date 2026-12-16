@@ -1,8 +1,10 @@
 // Sözler sayfası ve panelde sözler (tests/senaryolar/sozler/*.feature). Veri adımları:
 // gunluk-hikmet/adimlar/hikmet-verisi.js ("sözler havuzunda … sözü de var", "… editör panele giriş yapmış").
 import { Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
+import { veriyiKur } from '../../gunluk-hikmet/adimlar/hikmet-verisi.js';
 
 function sozlerSayfasi(secenekler = {}) {
+    veriyiKur();
     cy.visit('/sozler', secenekler);
     cy.dt('soz-arama').should('be.visible');
 }
@@ -99,6 +101,7 @@ Then('söz beğenilmemiş görünür ve sayfa yenilenince de korunur', () => {
 });
 
 function hizliEkle(metin) {
+    veriyiKur();
     cy.visit('/panel/sozler');
     cy.dt('soz-hizli-ekle').filter(':visible').first().click();
     cy.dt('soz-metin').should('be.visible').type(metin, { delay: 0 });
@@ -125,7 +128,7 @@ Then('ziyaretçi sözler sayfasında {string} sözünü görür', (metin) => {
 });
 
 When('editör {string} sözünü günün sözü olarak atarsa', (metin) => {
-    cy.get('@hikmetVerisi').then((veri) => {
+    veriyiKur().then((veri) => {
         cy.visit(`/panel/sozler/${veri.sozler[metin]}/edit`);
     });
     cy.dt('gunun-sozu-ata').filter(':visible').first().click();
@@ -140,6 +143,7 @@ Then('ziyaretçi ana sayfada günün sözü olarak {string} sözünü görür', 
 });
 
 When('editör toplu içe aktarmaya {string} yapıştırıp seçilenleri eklerse', (metin) => {
+    veriyiKur();
     // Penceredeki CSV alanı (FilePond) açılırken sunucudan yüklü dosyaları ister; yanıtı gelmeden "İleri"ye basılırsa
     // gelen yanıt sihirbazı ilk adıma döndürür. Bu istek beklenir.
     cy.intercept('POST', '**/livewire*/update', (istek) => {
@@ -207,6 +211,7 @@ Then('sayfa yenilenince de sıralama tercihi korunur', () => {
 });
 
 Given('tarayıcıda eski veya geçersiz bir söz sıralama tercihi kayıtlı', () => {
+    veriyiKur();
     cy.visit('/sozler', {
         onBeforeLoad(win) {
             win.localStorage.setItem('td-sira-sozler:yeni', 'varsayilan');

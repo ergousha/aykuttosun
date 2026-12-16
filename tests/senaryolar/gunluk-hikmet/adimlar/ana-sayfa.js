@@ -1,12 +1,14 @@
 // Ana sayfadaki günlük hikmet ve vitrin (tests/senaryolar/gunluk-hikmet/*.feature).
 import { Given, Then, When } from '@badeball/cypress-cucumber-preprocessor';
-import { ertesiGun, hikmetDurumu } from './hikmet-verisi.js';
+import { ertesiGun, hikmetDurumu, veriyiKur } from './hikmet-verisi.js';
 
 When('ziyaretçi ana sayfaya girerse', () => {
+    veriyiKur();
     cy.visit('/');
 });
 
 Given('ziyaretçi ana sayfada {string} âyetini görmüş', (metin) => {
+    veriyiKur();
     cy.visit('/');
     cy.dt('gunun-ayeti').should('contain', metin);
 });
@@ -56,6 +58,7 @@ Then('ertesi gün ana sayfada başka bir söz görür', () => {
 });
 
 function anaSayfayiPaylasimlaAc() {
+    veriyiKur();
     cy.visit('/', {
         onBeforeLoad(win) {
             Object.defineProperty(win.navigator, 'share', {
@@ -103,6 +106,7 @@ Then('paylaşılan metin {string} parçasını da içerir', (parca) => {
 });
 
 When('editör vitrinde özdeyişi {string} yapıp kaydederse', (ozdeyis) => {
+    veriyiKur();
     cy.visit('/panel/ana-sayfa-vitrini');
     cy.dt('vitrin-ozdeyis-alani').clear().type(ozdeyis);
     cy.dt('vitrin-kaydet').click();

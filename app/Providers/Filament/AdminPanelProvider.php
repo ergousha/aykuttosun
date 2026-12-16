@@ -52,8 +52,9 @@ class AdminPanelProvider extends PanelProvider
             // Policy'si olmayan kaynak veya eksik policy metodu hata verir (TG-APP-01).
             ->strictAuthorization()
             // Kuyruktaki uzun işlerin sonucu (ör. PDF'ten taslak, K-C0-09). Yoklama kapalı: açık sekme oturumu canlı
-            // tutmasın (K-B1-05); bildirimler sayfa açılışında/gezinmede görünür.
-            ->databaseNotifications()
+            // tutmasın (K-B1-05); bildirimler sayfa açılışında/gezinmede görünür. Tembel yükleme kapalı: sayfa açılırken
+            // ayrı bir eşzamanlı Livewire isteği açılmasın (K-D3-06).
+            ->databaseNotifications(isLazy: false)
             ->databaseNotificationsPolling(null)
             ->brandName('Aykut Tosun')
             ->favicon('/icons/favicon-panel-32.png')

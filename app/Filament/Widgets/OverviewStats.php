@@ -25,6 +25,10 @@ class OverviewStats extends StatsOverviewWidget
 {
     public const int CACHE_TTL = 60;
 
+    /** Sayılar önbellekte; sayfayla birlikte çizilir (ayrı, eşzamanlı Livewire istekleri yok; K-D3-06). */
+    #[\Override]
+    protected static ?bool $isLazyLoaded = false;
+
     #[\Override]
     protected static ?int $sort = 0;
 

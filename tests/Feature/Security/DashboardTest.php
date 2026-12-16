@@ -9,6 +9,7 @@ use App\Filament\Widgets\OverviewStats;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Filament\Widgets\AccountWidget;
+use Filament\Widgets\WidgetConfiguration;
 use Livewire\Livewire;
 
 test('Özet ekranı boş değildir: hesap bileşeni ve genel durum sayıları', function (): void {
@@ -80,3 +81,15 @@ test('panel sayfaları ters renkli özel favicon kullanır', function (): void {
         ->assertOk()
         ->assertSee('<link rel="icon" href="/icons/favicon-panel-32.png" />', false);
 })->group('TG-APP-05');
+
+test('özet bileşenleri ve veritabanı bildirimleri tembel yüklenmez (K-D3-06)', function (): void {
+    $panel = Filament::getPanel('panel');
+
+    expect($panel->hasLazyLoadedDatabaseNotifications())->toBeFalse()
+        ->and(OverviewStats::isLazyLoaded())->toBeFalse();
+
+    foreach ($panel->getWidgets() as $widget) {
+        $class = $widget instanceof WidgetConfiguration ? $widget->widget : $widget;
+        expect($class::isLazyLoaded())->toBeFalse($class.' tembel yüklenmemeli');
+    }
+})->group('TG-APP-05', 'TG-TST-10');

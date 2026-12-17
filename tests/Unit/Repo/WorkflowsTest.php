@@ -441,3 +441,20 @@ test('nightly.yml Lighthouse raporu artefaktı gizli .lighthouseci dizinini içe
         ->toContain('path: .lighthouseci/')
         ->toContain('include-hidden-files: true');
 })->group('TG-CI-08', 'TG-TST-10');
+
+test('nightly.yml Lighthouse işi güncel kararlı Chrome ve sandbox bayraklarıyla NO_NAVSTART yarışını önler (K-ED-24)', function (): void {
+    $lighthouse = workflowJob('nightly.yml', 'lighthouse');
+
+    /** @var array{ci?: array{collect?: array{settings?: array{chromeFlags?: string}}}} $config */
+    $config = json_decode(repoFile('.lighthouserc.json'), true, flags: JSON_THROW_ON_ERROR);
+    $chromeFlags = $config['ci']['collect']['settings']['chromeFlags'] ?? '';
+
+    expect($lighthouse)
+        ->toContain('uses: browser-actions/setup-chrome@')
+        ->toContain('chrome-version: stable')
+        ->toContain('CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}')
+        ->toMatch('/treosh\/lighthouse-ci-action@[0-9a-f]{40}\s+#\s*13\./')
+        ->and($chromeFlags)
+        ->toContain('--no-sandbox')
+        ->toContain('--disable-dev-shm-usage');
+})->group('TG-CI-08', 'TG-TST-09', 'TG-TST-10');

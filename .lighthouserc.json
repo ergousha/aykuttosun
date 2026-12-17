@@ -4,7 +4,8 @@
             "numberOfRuns": 3,
             "settings": {
                 "formFactor": "mobile",
-                "throttlingMethod": "simulate"
+                "throttlingMethod": "simulate",
+                "chromeFlags": "--no-sandbox --disable-dev-shm-usage"
             }
         },
         "assert": {

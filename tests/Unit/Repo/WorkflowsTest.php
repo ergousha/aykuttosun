@@ -458,3 +458,10 @@ test('nightly.yml Lighthouse işi güncel kararlı Chrome ve sandbox bayrakları
         ->toContain('--no-sandbox')
         ->toContain('--disable-dev-shm-usage');
 })->group('TG-CI-08', 'TG-TST-09', 'TG-TST-10');
+
+test('CI ortamında MariaDB konteyneri sabit 33060 ana makine portuyla çakışmaz', function (): void {
+    expect(repoFile('docker-compose.yml'))
+        ->toContain('127.0.0.1:${DB_HOST_PORT:-33060}:3306')
+        ->and(repoFile('bin/_lib.sh'))
+        ->toContain('export DB_HOST_PORT="${DB_HOST_PORT:-0}"');
+})->group('TG-CI-08', 'TG-TST-09', 'TG-TST-10');

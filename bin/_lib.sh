@@ -26,6 +26,12 @@ if [ -n "${RUNNER_TEMP:-}" ] && [ "${GITHUB_ACTIONS:-}" = "true" ]; then
     mkdir -p "$AT_COMPOSER_CACHE" "$AT_NPM_CACHE" "$AT_RECTOR_CACHE"
 fi
 
+# CI'da tüm test konteynerleri MariaDB'ye Docker ağı üzerinden (db:3306) ulaşır; sabit 33060 ana makine portu
+# Linux'un geçici port aralığında (32768–60999) çakışmaya yol açabileceğinden 0 ile boş port seçtirilir.
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+    export DB_HOST_PORT="${DB_HOST_PORT:-0}"
+fi
+
 AT_TOP="$(git rev-parse --show-toplevel 2>/dev/null)" || {
     echo "Hata: bir git deposu (veya worktree) içinde çalıştırın." >&2
     exit 1

@@ -10,17 +10,37 @@ export function dataTest(...adlar) {
 Cypress.Commands.add('dt', (...adlar) => cy.get(dataTest(...adlar)));
 
 // Hazırlık/üretim duman testleri parola korumalı ortama karşı koşarken (TG-ENV-09) temel kimlik doğrulama.
-const temelKimlik = Cypress.env('TEMEL_KIMLIK');
+if (Cypress.expose('DUMAN')) {
+    let temelKimlik = null;
 
-if (typeof temelKimlik === 'string' && temelKimlik.includes(':')) {
-    const [username, ...parola] = temelKimlik.split(':');
-    const auth = { username, password: parola.join(':') };
+    before(() => {
+        cy.env(['TEMEL_KIMLIK'], { log: false }).then(({ TEMEL_KIMLIK }) => {
+            if (typeof TEMEL_KIMLIK === 'string' && TEMEL_KIMLIK.includes(':')) {
+                const [username, ...parola] = TEMEL_KIMLIK.split(':');
+                temelKimlik = { username, password: parola.join(':') };
+            }
+        });
+    });
 
-    Cypress.Commands.overwrite('visit', (visit, url, secenekler = {}) => visit(url, { auth, ...secenekler }));
+    Cypress.Commands.overwrite('visit', (visit, url, secenekler) => {
+        if (!temelKimlik) {
+            return secenekler === undefined ? visit(url) : visit(url, secenekler);
+        }
+
+        if (typeof url === 'object') {
+            return visit({ auth: temelKimlik, ...url });
+        }
+
+        return visit(url, { auth: temelKimlik, ...secenekler });
+    });
     Cypress.Commands.overwrite('request', (request, ...args) => {
+        if (!temelKimlik) {
+            return request(...args);
+        }
+
         const secenekler = typeof args[0] === 'object' ? args[0] : { url: args[0] };
 
-        return request({ auth, ...secenekler });
+        return request({ auth: temelKimlik, ...secenekler });
     });
 }
 

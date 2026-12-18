@@ -1,7 +1,20 @@
 # Dependabot (TG-CI-06): haftalık olarak Composer, npm, GitHub Actions ve Docker bağımlılıkları için PR açar.
+# Altyapı ekosistemleri (github-actions, docker, docker-compose) çoklu ekosistem grubunda (altyapi) tek PR'da
+# birleştirilir; Composer ve npm büyük (major) güncellemeleri ayrı tutmak için kendi minor/patch gruplarında kalır.
 # Bu PR'lar da tüm kapılardan (ci.yml, security.yml) geçer. Güvenlik güncellemeleri (Dependabot security
 # updates) ayrıca ve beklemeden açılır; TG-SEC-17 gereği 7 gün içinde birleştirilir.
 version: 2
+multi-ecosystem-groups:
+  altyapi:
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Istanbul
+    commit-message:
+      prefix: chore
+      include: scope
+
 updates:
   - package-ecosystem: composer
     directory: /
@@ -46,37 +59,23 @@ updates:
 
   - package-ecosystem: github-actions
     directories: [/, /.github/actions/*]
-    schedule:
-      interval: weekly
-      day: monday
-      time: '06:00'
-      timezone: Europe/Istanbul
+    multi-ecosystem-group: altyapi
+    patterns: ['*']
     # Yeni sürüm yayımlandıktan sonra 7 gün beklenir (ele geçirilmiş paket riskine karşı). Güvenlik
     # güncellemeleri bu beklemeye tabi değildir.
     cooldown:
       default-days: 7
-    commit-message:
-      prefix: ci
-    groups:
-      actions:
-        patterns: ['*']
 
   # Uygulama imajı (php:8.5-apache) ve araç imajları (docker/araclar/Dockerfile: cypress, gitleaks, actionlint,
   # zizmor, semgrep, trivy, zap).
   - package-ecosystem: docker
     directories: [/docker, /docker/araclar]
-    schedule:
-      interval: weekly
-      day: monday
-      time: '06:00'
-      timezone: Europe/Istanbul
+    multi-ecosystem-group: altyapi
+    patterns: ['*']
     # Yeni sürüm yayımlandıktan sonra 7 gün beklenir (ele geçirilmiş paket riskine karşı). Güvenlik
     # güncellemeleri bu beklemeye tabi değildir.
     cooldown:
       default-days: 7
-    commit-message:
-      prefix: chore
-      include: scope
     ignore:
       # Hostinger PHP 8.6 sunana kadar 8.5 serisinde kalınır.
       - dependency-name: php
@@ -85,18 +84,12 @@ updates:
   # docker-compose.yml: mariadb:11.8 (TG-ENV-02: yalnızca 11.8 yama sürümleri), mailpit, node.
   - package-ecosystem: docker-compose
     directory: /
-    schedule:
-      interval: weekly
-      day: monday
-      time: '06:00'
-      timezone: Europe/Istanbul
+    multi-ecosystem-group: altyapi
+    patterns: ['*']
     # Yeni sürüm yayımlandıktan sonra 7 gün beklenir (ele geçirilmiş paket riskine karşı). Güvenlik
     # güncellemeleri bu beklemeye tabi değildir.
     cooldown:
       default-days: 7
-    commit-message:
-      prefix: chore
-      include: scope
     ignore:
       - dependency-name: mariadb
         update-types: [version-update:semver-major, version-update:semver-minor]

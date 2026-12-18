@@ -141,7 +141,15 @@ test('Dependabot haftalık olarak Composer, npm, GitHub Actions ve Docker için 
         expect($dependabot)->toContain('package-ecosystem: '.$ecosystem);
     }
 
-    expect(substr_count($dependabot, 'interval: weekly'))->toBe(substr_count($dependabot, 'package-ecosystem:'))
+    // Altyapı ekosistemleri (github-actions, docker, docker-compose) tek çoklu ekosistem grubunda
+    // (altyapi) birleştirilir; composer ve npm kendi haftalık minor/patch gruplarını korur.
+    expect($dependabot)->toMatch('/^multi-ecosystem-groups:\n  altyapi:\n    schedule:\n      interval: weekly/m')
+        ->and(substr_count($dependabot, 'multi-ecosystem-group: altyapi'))->toBe(3)
+        ->and(substr_count($dependabot, "patterns: ['*']"))->toBe(3)
+        ->and(substr_count($dependabot, 'interval: weekly'))->toBe(3)
+        ->and(substr_count($dependabot, 'default-days: 7'))->toBe(5)
+        ->and($dependabot)->toContain('composer-kucuk:')
+        ->and($dependabot)->toContain('npm-kucuk:')
         ->and($dependabot)->toContain('/docker/araclar');
 })->group('TG-CI-06');
 

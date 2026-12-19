@@ -163,18 +163,68 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
-      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+      # lychee v0.24.2 girdi URL'lerini HostPool üzerinden (varsayılan 10 eşzamanlı, yeniden denemesiz) çeker.
+      # Hostinger hcdn bağlantı zaman aşımını önlemek için ana makine eşzamanlılığı kısılır; yalnızca girdi
+      # indirme ağ hatası (çıkış kodu 1) yeniden denenir, gerçek kırık bağlantılar (çıkış kodu 2) hemen başarısız olur.
+      - name: Kırık bağlantıları tara
+        id: lychee
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: >-
-            --no-progress --max-concurrency 4 --retry-wait-time 2 --max-retries 2
+            --no-progress --max-concurrency 4 --host-concurrency 2 --host-request-interval 250ms
+            --timeout 30 --retry-wait-time 2 --max-retries 3
             --accept 200..=299,403,429
             --exclude '^https://(www\.)?(youtube\.com|youtu\.be)/'
             ${{ vars.PRODUCTION_URL }} ${{ vars.PRODUCTION_URL }}/makaleler ${{ vars.PRODUCTION_URL }}/sozler
             ${{ vars.PRODUCTION_URL }}/kitaplar ${{ vars.PRODUCTION_URL }}/siirler ${{ vars.PRODUCTION_URL }}/sohbetler
             ${{ vars.PRODUCTION_URL }}/podcastler ${{ vars.PRODUCTION_URL }}/etkinlikler
             ${{ vars.PRODUCTION_URL }}/tefekkurilik ${{ vars.PRODUCTION_URL }}/aykut-tosun
-          fail: true
+          fail: false
           jobSummary: true
+      - name: Sonucu doğrula (geçici girdi ağı hatasında yeniden dene)
+        if: steps.lychee.outputs.exit_code != '0'
+        env:
+          EXIT_CODE: ${{ steps.lychee.outputs.exit_code }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          if [ "$EXIT_CODE" != "1" ]; then
+            exit "${EXIT_CODE:-1}"
+          fi
+          base="${PRODUCTION_URL%/}"
+          urls=(
+            "$base" "$base/makaleler" "$base/sozler" "$base/kitaplar" "$base/siirler"
+            "$base/sohbetler" "$base/podcastler" "$base/etkinlikler" "$base/tefekkurilik" "$base/aykut-tosun"
+          )
+          out="$RUNNER_TEMP/lychee-retry.md"
+          for attempt in 2 3; do
+            sleep $(((attempt - 1) * 5))
+            echo "Uyarı: lychee girdi indirme hatası (kod 1); yeniden deneniyor (deneme $attempt/3)..." >&2
+            rm -f "$out"
+            set +e
+            lychee --mode task --format markdown --output "$out" \
+              --no-progress --max-concurrency 4 --host-concurrency 2 --host-request-interval 250ms \
+              --timeout 30 --retry-wait-time 2 --max-retries 3 \
+              --accept 200..=299,403,429 \
+              --exclude '^https://(www\.)?(youtube\.com|youtu\.be)/' \
+              "${urls[@]}"
+            rc=$?
+            set -e
+            if [ -s "$out" ]; then
+              cat "$out"
+              cat "$out" > "$GITHUB_STEP_SUMMARY"
+            fi
+            if [ "$rc" = "0" ]; then
+              if [ ! -s "$out" ] || grep -Eq 'Total\s+\|\s+0' "$out"; then
+                echo "::error::lychee hiç bağlantı bulamadı."
+                exit 1
+              fi
+              exit 0
+            fi
+            if [ "$rc" != "1" ]; then
+              exit "$rc"
+            fi
+          done
+          exit 1
 
   guvenlik-basliklari:
     name: güvenlik başlıkları

@@ -474,10 +474,12 @@ test('CI ortamında MariaDB konteyneri sabit 33060 ana makine portuyla çakışm
         ->toContain('export DB_HOST_PORT="${DB_HOST_PORT:-0}"');
 })->group('TG-CI-08', 'TG-TST-09', 'TG-TST-10');
 
-test('nightly.yml kırık bağlantılar işi ana makine eşzamanlılığını kısar ve yalnızca geçici girdi hatasını (kod 1) yeniden dener', function (): void {
+test('nightly.yml kırık bağlantılar işi ulaşılabilir IPv4 kenar adresini doğrular, eşzamanlılığı kısar ve yalnızca geçici girdi hatasını (kod 1) yeniden dener', function (): void {
     $links = workflowJob('nightly.yml', 'baglantilar');
 
     expect($links)
+        ->toContain('getent ahostsv4')
+        ->toContain('sudo tee -a /etc/hosts')
         ->toContain('--host-concurrency 2')
         ->toContain('--host-request-interval 250ms')
         ->toContain('--timeout 30')

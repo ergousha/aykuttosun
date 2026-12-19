@@ -163,6 +163,44 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
+      # lychee (reqwest) bazı çalıştırıcı bölgelerinde (ör. us-east-1, eastus2) Hostinger hcdn'in AAAA (IPv6)
+      # veya yanıt vermeyen kenar IP'lerinde 2×10 sn bağlantı zaman aşımına düşüp girdi URL'sini yeniden denemeden
+      # çıkış kodu 1 ile kesilir. Önce ulaşılabilir IPv4 kenar adresi doğrulanıp /etc/hosts'a sabitlenir;
+      # TLS sertifikası tam alan adıyla (SNI) doğrulanmaya devam eder.
+      - name: Ulaşılabilir IPv4 kenar adresini doğrula
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          host="${PRODUCTION_URL#https://}"
+          host="${host#http://}"
+          host="${host%%/*}"
+          candidates=()
+          while IFS= read -r ip; do
+            [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] && candidates+=("$ip")
+          done < <(
+            {
+              getent ahostsv4 "$host" 2>/dev/null | awk '{print $1}' || true
+              dig +short +time=3 +tries=1 @1.1.1.1 A "$host" 2>/dev/null || true
+              dig +short +time=3 +tries=1 @8.8.8.8 A "$host" 2>/dev/null || true
+            } | awk '!seen[$0]++'
+          )
+          echo "Aday IPv4 adresleri ($host): ${candidates[*]:-(yok)}"
+          echo "AAAA kayıtları ($host): $(dig +short +time=3 +tries=1 AAAA "$host" 2>/dev/null | tr '\n' ' ' || true)"
+          selected=""
+          for ip in "${candidates[@]}"; do
+            if code="$(curl -4 -sS --connect-timeout 5 --max-time 10 --resolve "$host:443:$ip" -o /dev/null -w '%{http_code}' "https://$host/")" && [[ "$code" =~ ^[23] ]]; then
+              echo "✓ $ip → HTTP $code"
+              selected="$ip"
+              break
+            else
+              echo "✗ $ip erişilemedi" >&2
+            fi
+          done
+          if [ -n "$selected" ]; then
+            printf '%s %s\n' "$selected" "$host" | sudo tee -a /etc/hosts >/dev/null
+          else
+            echo "::warning::Doğrudan erişilebilen IPv4 kenar adresi bulunamadı; varsayılan DNS ile devam ediliyor."
+          fi
       # lychee v0.24.2 girdi URL'lerini HostPool üzerinden (varsayılan 10 eşzamanlı, yeniden denemesiz) çeker.
       # Hostinger hcdn bağlantı zaman aşımını önlemek için ana makine eşzamanlılığı kısılır; yalnızca girdi
       # indirme ağ hatası (çıkış kodu 1) yeniden denenir, gerçek kırık bağlantılar (çıkış kodu 2) hemen başarısız olur.

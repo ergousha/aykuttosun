@@ -473,3 +473,14 @@ test('CI ortamında MariaDB konteyneri sabit 33060 ana makine portuyla çakışm
         ->and(repoFile('bin/_lib.sh'))
         ->toContain('export DB_HOST_PORT="${DB_HOST_PORT:-0}"');
 })->group('TG-CI-08', 'TG-TST-09', 'TG-TST-10');
+
+test('nightly.yml kırık bağlantılar işi ana makine eşzamanlılığını kısar ve yalnızca geçici girdi hatasını (kod 1) yeniden dener', function (): void {
+    $links = workflowJob('nightly.yml', 'baglantilar');
+
+    expect($links)
+        ->toContain('--host-concurrency 2')
+        ->toContain('--host-request-interval 250ms')
+        ->toContain('--timeout 30')
+        ->toContain('if [ "$EXIT_CODE" != "1" ]; then')
+        ->toContain('if [ "$rc" != "1" ]; then');
+})->group('TG-CI-08', 'TG-TST-09', 'TG-TST-10');

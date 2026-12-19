@@ -23,6 +23,8 @@ if (!(gorunum in GORUNUMLER)) {
 const sonuclar = `tests/senaryolar/sonuclar/${gorunum}`;
 
 export default defineConfig({
+    // Cypress 16'da Electron kullanımdan kaldırıldı (#107); cypress/included hem amd64 hem arm64'te Chrome içerir.
+    defaultBrowser: 'chrome',
     e2e: {
         specPattern: 'tests/senaryolar/**/*.feature',
         supportFile: 'tests/senaryolar/destek/e2e.js',
@@ -41,6 +43,23 @@ export default defineConfig({
             await addCucumberPreprocessorPlugin(on, config);
 
             on('file:preprocessor', createBundler({ plugins: [createEsbuildPlugin(config)] }));
+
+            // Docker varsayılan 64 MB /dev/shm sınırında Chrome işleyici çökmesini önler (#107).
+            on('before:browser:launch', (browser, launchOptions) => {
+                if (browser.family === 'chromium' && !launchOptions.args.includes('--disable-dev-shm-usage')) {
+                    launchOptions.args.push('--disable-dev-shm-usage');
+                }
+
+                return launchOptions;
+            });
+
+            // Headless Chrome "HeadlessChrome" kullanıcı aracısı gönderir; BotDetector bunu otomasyon sayarak
+            // okunma/dinleme/beğeni sayaçlarının dışında tutar. Canlı duman testinde (DUMAN=1) bu istenir;
+            // yerel/CI senaryo testlerinde ise gerçek ziyaretçi davranışı sınanır (#107).
+            if (!config.expose?.DUMAN && !config.userAgent) {
+                config.userAgent =
+                    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36';
+            }
 
             // Erişilebilirlik ihlallerinin ayrıntısı terminale yazılır (komutlar.js erisilebilirlikDenetle).
             on('task', {

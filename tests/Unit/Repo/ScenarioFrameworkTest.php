@@ -132,3 +132,14 @@ test('kararsız test yeniden denemeyle gizlenmez; hata düzeltmesi test ister (C
         ->and($contributing)->toContain('TG-TST-10')
         ->and(repoFile('.github/pull_request_template.md'))->toContain('TG-TST-10');
 })->group('TG-TST-09', 'TG-TST-10');
+
+test('senaryo testleri kullanımdan kaldırılan Electron yerine Chrome ile koşar (#107)', function (): void {
+    $senaryo = repoFile('bin/senaryo');
+    $config = repoFile('cypress.config.js');
+
+    expect($senaryo)->not->toContain('--browser electron')
+        ->and($config)->toContain("defaultBrowser: 'chrome'")
+        ->and($config)->toContain('--disable-dev-shm-usage')
+        ->and($config)->toContain('!config.expose?.DUMAN')
+        ->and($config)->toContain('config.userAgent');
+})->group('TG-CI-08', 'TG-TST-10');

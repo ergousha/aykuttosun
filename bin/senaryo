@@ -74,7 +74,7 @@ if [ -n "$hedef" ]; then
         -e "CYPRESS_BASE_URL=$hedef" \
         -e "CYPRESS_TEMEL_KIMLIK=${SENARYO_TEMEL_KIMLIK:-}" \
         -e GORUNUM=masaustu \
-        "$cypress_image" --browser electron --expose "tags=$tags,DUMAN=1" ${cypress_args[@]+"${cypress_args[@]}"}
+        "$cypress_image" --expose "tags=$tags,DUMAN=1" ${cypress_args[@]+"${cypress_args[@]}"}
 fi
 
 cleanup() {
@@ -196,7 +196,7 @@ run_view() {
         -e "CYPRESS_BASE_URL=http://$container" \
         -e "GORUNUM=$view" \
         -e "NO_COLOR=${NO_COLOR:-}" \
-        "$cypress_image" --browser electron --expose "tags=$tags" ${cypress_args[@]+"${cypress_args[@]}"}
+        "$cypress_image" --expose "tags=$tags" ${cypress_args[@]+"${cypress_args[@]}"}
 }
 
 status=0

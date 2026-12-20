@@ -1,0 +1,180 @@
+# Canlı sitede kırık bağlantı taraması (TG §10.4, K-ED-25).
+# Hostinger hcdn bazı paylaşımlı GitHub Actions çalıştırıcı çıkış IP'lerinden gelen TCP SYN paketlerini
+# tüm kenar IP'lerinde düşürebilir; bu nedenle aynı VM içinde tekrar etmek yerine erişimsizlik hızlıca
+# saptanır ve iş akışı taze bir yedek çalıştırıcıya (farklı çıkış IP'sine) aktarılır.
+name: Kırık Bağlantılar
+description: Ulaşılabilir IPv4 kenar adresini doğrulayarak canlı sitede lychee kırık bağlantı taraması çalıştır
+inputs:
+  production-url:
+    description: Taranacak canlı site kök adresi
+    required: true
+  son-deneme:
+    description: Son yedek çalıştırıcı mı (true ise erişim yoksa iş başarısız olur)
+    default: 'false'
+outputs:
+  durum:
+    description: Tarama sonucu (tamam | erisim-yok)
+    value: ${{ steps.dogrula.outputs.durum }}
+runs:
+  using: composite
+  steps:
+    - name: Ulaşılabilir IPv4 kenar adresini doğrula
+      id: kenar
+      shell: bash
+      env:
+        PRODUCTION_URL: ${{ inputs.production-url }}
+      run: |
+        host="${PRODUCTION_URL#https://}"
+        host="${host#http://}"
+        host="${host%%/*}"
+        host="${host%%:*}"
+        candidates=()
+        while IFS= read -r ip; do
+          [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] && candidates+=("$ip")
+        done < <(
+          {
+            getent ahostsv4 "$host" 2>/dev/null | awk 'NR==1 {print $1}' || true
+            dig +short +time=3 +tries=1 @1.1.1.1 A "$host" 2>/dev/null | head -n 1 || true
+            dig +short +time=3 +tries=1 @8.8.8.8 +subnet=185.15.59.0/24 A "$host" 2>/dev/null | head -n 1 || true
+            dig +short +time=3 +tries=1 @9.9.9.9 A "$host" 2>/dev/null | head -n 1 || true
+            getent ahostsv4 "$host" 2>/dev/null | awk '{print $1}' || true
+            dig +short +time=3 +tries=1 @8.8.8.8 A "$host" 2>/dev/null || true
+          } | awk '!seen[$0]++'
+        )
+        echo "Aday IPv4 adresleri ($host): ${candidates[*]:-(yok)}"
+        echo "AAAA kayıtları ($host): $(dig +short +time=3 +tries=1 AAAA "$host" 2>/dev/null | tr '\n' ' ' || true)"
+        verified=()
+        failed=0
+        for ip in "${candidates[@]}"; do
+          if code="$(curl -4 -sS --connect-timeout 4 --max-time 8 --resolve "$host:443:$ip" -o /dev/null -w '%{http_code}' "https://$host/")" && [[ "$code" =~ ^[23] ]]; then
+            echo "✓ $ip → HTTP $code"
+            verified+=("$ip")
+            if [ "${#verified[@]}" -ge 2 ]; then
+              break
+            fi
+          else
+            echo "✗ $ip erişilemedi" >&2
+            failed=$((failed + 1))
+            if [ "${#verified[@]}" -eq 0 ] && [ "$failed" -ge 4 ]; then
+              break
+            fi
+          fi
+        done
+        ip_list="$RUNNER_TEMP/lychee-ipv4.txt"
+        : > "$ip_list"
+        if [ "${#verified[@]}" -gt 0 ]; then
+          printf '%s\n' "${verified[@]}" > "$ip_list"
+          tmp_hosts="$(mktemp)"
+          grep -v '# nightly-lychee-edge$' /etc/hosts > "$tmp_hosts" || true
+          printf '%s %s # nightly-lychee-edge\n' "${verified[0]}" "$host" >> "$tmp_hosts"
+          sudo install -o root -g root -m 0644 "$tmp_hosts" /etc/hosts
+          rm -f "$tmp_hosts"
+          echo "Sabitlenen çözümleme ($host): $(getent ahosts "$host" 2>/dev/null | awk '{print $1}' | awk '!seen[$0]++' | tr '\n' ' ' || true)"
+          echo "erisim=var" >> "$GITHUB_OUTPUT"
+        else
+          echo "erisim=yok" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Kırık bağlantıları tara
+      if: steps.kenar.outputs.erisim == 'var'
+      id: lychee
+      uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+      with:
+        args: >-
+          --no-progress --max-concurrency 4 --host-concurrency 2 --host-request-interval 250ms
+          --timeout 30 --retry-wait-time 2 --max-retries 3
+          --accept 200..=299,403,429
+          --exclude '^https://(www\.)?(youtube\.com|youtu\.be)/'
+          ${{ inputs.production-url }} ${{ inputs.production-url }}/makaleler ${{ inputs.production-url }}/sozler
+          ${{ inputs.production-url }}/kitaplar ${{ inputs.production-url }}/siirler ${{ inputs.production-url }}/sohbetler
+          ${{ inputs.production-url }}/podcastler ${{ inputs.production-url }}/etkinlikler
+          ${{ inputs.production-url }}/tefekkurilik ${{ inputs.production-url }}/aykut-tosun
+        fail: false
+        jobSummary: true
+
+    - name: Sonucu doğrula
+      id: dogrula
+      shell: bash
+      env:
+        ERISIM: ${{ steps.kenar.outputs.erisim }}
+        EXIT_CODE: ${{ steps.lychee.outputs.exit_code }}
+        PRODUCTION_URL: ${{ inputs.production-url }}
+        SON_DENEME: ${{ inputs.son-deneme }}
+      run: |
+        if [ "$ERISIM" != "var" ]; then
+          if [ "$SON_DENEME" = "true" ]; then
+            echo "::error::Canlı siteye hiçbir çalıştırıcıdan erişilemedi ($PRODUCTION_URL)."
+            exit 1
+          fi
+          echo "::notice::Bu çalıştırıcı çıkış IP'sinden canlı siteye erişilemedi; yedek çalıştırıcıya aktarılıyor."
+          echo "durum=erisim-yok" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        if [ "$EXIT_CODE" = "0" ]; then
+          echo "durum=tamam" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        # Gerçek kırık bağlantılar (çıkış kodu 2) veya diğer hatalar yeniden denenmeden başarısız olur.
+        if [ "$EXIT_CODE" != "1" ]; then
+          exit "${EXIT_CODE:-1}"
+        fi
+
+        base="${PRODUCTION_URL%/}"
+        host="${base#https://}"
+        host="${host#http://}"
+        host="${host%%/*}"
+        host="${host%%:*}"
+        verified=()
+        ip_list="$RUNNER_TEMP/lychee-ipv4.txt"
+        if [ -s "$ip_list" ]; then
+          mapfile -t verified < "$ip_list"
+        fi
+        if [ "${#verified[@]}" -gt 1 ]; then
+          next_ip="${verified[1]}"
+          tmp_hosts="$(mktemp)"
+          grep -v '# nightly-lychee-edge$' /etc/hosts > "$tmp_hosts" || true
+          printf '%s %s # nightly-lychee-edge\n' "$next_ip" "$host" >> "$tmp_hosts"
+          sudo install -o root -g root -m 0644 "$tmp_hosts" /etc/hosts
+          rm -f "$tmp_hosts"
+          echo "Uyarı: yedek IPv4 kenar adresine geçildi ($host → $next_ip)." >&2
+        fi
+
+        urls=(
+          "$base" "$base/makaleler" "$base/sozler" "$base/kitaplar" "$base/siirler"
+          "$base/sohbetler" "$base/podcastler" "$base/etkinlikler" "$base/tefekkurilik" "$base/aykut-tosun"
+        )
+        out="$RUNNER_TEMP/lychee-retry.md"
+        sleep 5
+        echo "Uyarı: lychee girdi indirme hatası (kod 1); yeniden deneniyor..." >&2
+        rm -f "$out"
+        set +e
+        lychee --mode task --format markdown --output "$out" \
+          --no-progress --max-concurrency 4 --host-concurrency 2 --host-request-interval 250ms \
+          --timeout 30 --retry-wait-time 2 --max-retries 3 \
+          --accept 200..=299,403,429 \
+          --exclude '^https://(www\.)?(youtube\.com|youtu\.be)/' \
+          "${urls[@]}"
+        rc=$?
+        set -e
+        if [ -s "$out" ]; then
+          cat "$out"
+          cat "$out" > "$GITHUB_STEP_SUMMARY"
+        fi
+        if [ "$rc" = "0" ]; then
+          if [ ! -s "$out" ] || grep -Eq 'Total\s+\|\s+0' "$out"; then
+            echo "::error::lychee hiç bağlantı bulamadı."
+            exit 1
+          fi
+          echo "durum=tamam" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if [ "$rc" != "1" ]; then
+          exit "$rc"
+        fi
+        if [ "$SON_DENEME" = "true" ]; then
+          exit 1
+        fi
+        echo "::notice::Bu çalıştırıcıda lychee ağ hatası (kod 1) sürdü; yedek çalıştırıcıya aktarılıyor."
+        echo "durum=erisim-yok" >> "$GITHUB_OUTPUT"

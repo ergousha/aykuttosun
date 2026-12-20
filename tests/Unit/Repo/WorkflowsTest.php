@@ -474,15 +474,30 @@ test('CI ortamında MariaDB konteyneri sabit 33060 ana makine portuyla çakışm
         ->toContain('export DB_HOST_PORT="${DB_HOST_PORT:-0}"');
 })->group('TG-CI-08', 'TG-TST-09', 'TG-TST-10');
 
-test('nightly.yml kırık bağlantılar işi ulaşılabilir IPv4 kenar adresini doğrular, yeniden denemede yedek kenara geçer ve yalnızca geçici girdi hatasını (kod 1) yeniden dener', function (): void {
-    $links = workflowJob('nightly.yml', 'baglantilar');
+test('nightly.yml kırık bağlantılar işi engellenen çalıştırıcı çıkış IP\'sinde taze yedek çalıştırıcıya aktarır ve yalnızca geçici girdi hatasında (kod 1) yeniden dener (K-ED-25)', function (): void {
+    $primary = workflowJob('nightly.yml', 'baglantilar');
+    $fallback1 = workflowJob('nightly.yml', 'baglantilar-yedek-1');
+    $fallback2 = workflowJob('nightly.yml', 'baglantilar-yedek-2');
+    $fallback3 = workflowJob('nightly.yml', 'baglantilar-yedek-3');
+    $action = repoFile('.github/actions/kirik-baglantilar/action.yml');
 
-    expect($links)
+    expect($primary)
+        ->toContain('uses: ./.github/actions/kirik-baglantilar')
+        ->toContain('durum: ${{ steps.tarama.outputs.durum }}')
+        ->and($fallback1)
+        ->toContain('runs-on: ubuntu-24.04')
+        ->toContain("needs.baglantilar.outputs.durum == 'erisim-yok'")
+        ->and($fallback2)
+        ->toContain('runs-on: ubuntu-24.04-arm')
+        ->toContain("needs.baglantilar-yedek-1.outputs.durum == 'erisim-yok'")
+        ->and($fallback3)
+        ->toContain("needs.baglantilar-yedek-2.outputs.durum == 'erisim-yok'")
+        ->toContain("son-deneme: 'true'")
+        ->and($action)
         ->toContain('getent ahostsv4')
         ->toContain('+subnet=')
         ->toContain('# nightly-lychee-edge')
         ->toContain('sudo install -o root -g root -m 0644')
-        ->toContain('lychee-ipv4.txt')
         ->toContain('--host-concurrency 2')
         ->toContain('--host-request-interval 250ms')
         ->toContain('--timeout 30')

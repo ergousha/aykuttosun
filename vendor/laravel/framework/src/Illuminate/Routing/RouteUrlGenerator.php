@@ -8,7 +8,10 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Stringable;
 
+use function count;
 use function Illuminate\Support\enum_value;
+use function is_null;
+use function is_string;
 
 class RouteUrlGenerator
 {
@@ -218,7 +221,7 @@ class RouteUrlGenerator
         }
 
         $offset = 0;
-        $emptyParameters = array_filter($namedParameters, static fn ($val) => $val === '');
+        $emptyParameters = array_filter($namedParameters, static fn ($val): bool => $val === '');
 
         if ($requiredRouteParametersWithoutDefaultsOrNamedParameters !== [] &&
             count($parameters) !== count($emptyParameters)) {
@@ -285,7 +288,7 @@ class RouteUrlGenerator
                     : $value;
         })->all();
 
-        array_walk_recursive($parameters, function (&$item) {
+        array_walk_recursive($parameters, function (&$item): void {
             $item = enum_value($item);
         });
 
@@ -436,7 +439,7 @@ class RouteUrlGenerator
      */
     protected function getStringParameters(array $parameters)
     {
-        return array_filter($parameters, 'is_string', ARRAY_FILTER_USE_KEY);
+        return array_filter($parameters, is_string(...), ARRAY_FILTER_USE_KEY);
     }
 
     /**
@@ -446,7 +449,7 @@ class RouteUrlGenerator
      */
     protected function getNumericParameters(array $parameters)
     {
-        return array_filter($parameters, 'is_numeric', ARRAY_FILTER_USE_KEY);
+        return array_filter($parameters, is_numeric(...), ARRAY_FILTER_USE_KEY);
     }
 
     /**

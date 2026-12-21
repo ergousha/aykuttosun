@@ -3930,6 +3930,7 @@ return array(
     'Illuminate\\Redis\\Connections\\PredisConnection' => $vendorDir . '/laravel/framework/src/Illuminate/Redis/Connections/PredisConnection.php',
     'Illuminate\\Redis\\Connectors\\PhpRedisConnector' => $vendorDir . '/laravel/framework/src/Illuminate/Redis/Connectors/PhpRedisConnector.php',
     'Illuminate\\Redis\\Connectors\\PredisConnector' => $vendorDir . '/laravel/framework/src/Illuminate/Redis/Connectors/PredisConnector.php',
+    'Illuminate\\Redis\\DetectsLostConnections' => $vendorDir . '/laravel/framework/src/Illuminate/Redis/DetectsLostConnections.php',
     'Illuminate\\Redis\\Events\\CommandExecuted' => $vendorDir . '/laravel/framework/src/Illuminate/Redis/Events/CommandExecuted.php',
     'Illuminate\\Redis\\Events\\CommandFailed' => $vendorDir . '/laravel/framework/src/Illuminate/Redis/Events/CommandFailed.php',
     'Illuminate\\Redis\\Limiters\\ConcurrencyLimiter' => $vendorDir . '/laravel/framework/src/Illuminate/Redis/Limiters/ConcurrencyLimiter.php',

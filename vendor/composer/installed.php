@@ -83,9 +83,9 @@
             'dev_requirement' => false,
         ),
         'composer/class-map-generator' => array(
-            'pretty_version' => '1.9.0',
-            'version' => '1.9.0.0',
-            'reference' => '5fa48e0e1992ea8a786df3ceca80625c9a643b75',
+            'pretty_version' => '1.9.2',
+            'version' => '1.9.2.0',
+            'reference' => 'f94b5ff2f0f70221317dbd375fee6462b179893d',
             'type' => 'library',
             'install_path' => __DIR__ . '/./class-map-generator',
             'aliases' => array(),
@@ -173,90 +173,90 @@
             'dev_requirement' => false,
         ),
         'filament/actions' => array(
-            'pretty_version' => 'v5.12.5',
-            'version' => '5.12.5.0',
-            'reference' => '24a4fe029566047bd214ff87e27aa12951d382d8',
+            'pretty_version' => 'v5.12.6',
+            'version' => '5.12.6.0',
+            'reference' => '07eab077a0bad8176c21763be6481da43215eb00',
             'type' => 'library',
             'install_path' => __DIR__ . '/../filament/actions',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'filament/filament' => array(
-            'pretty_version' => 'v5.12.5',
-            'version' => '5.12.5.0',
-            'reference' => '5bc21f6ebfc9efff6e34895b8b5863a64580b7d1',
+            'pretty_version' => 'v5.12.6',
+            'version' => '5.12.6.0',
+            'reference' => '77e173a12be7f1c2264bc057295a41ba91ad5b4f',
             'type' => 'library',
             'install_path' => __DIR__ . '/../filament/filament',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'filament/forms' => array(
-            'pretty_version' => 'v5.12.5',
-            'version' => '5.12.5.0',
-            'reference' => '6dd8b6c0b95a1fbf13896a0fd3a21b92b7ba5a92',
+            'pretty_version' => 'v5.12.6',
+            'version' => '5.12.6.0',
+            'reference' => '75d0be98cea0118dc9dcd17e39603109049f4d11',
             'type' => 'library',
             'install_path' => __DIR__ . '/../filament/forms',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'filament/infolists' => array(
-            'pretty_version' => 'v5.12.5',
-            'version' => '5.12.5.0',
-            'reference' => 'e5af6b73d85b03a1d9c140ed09985ea840a416c6',
+            'pretty_version' => 'v5.12.6',
+            'version' => '5.12.6.0',
+            'reference' => '1e483df2c304aa0a1e8fb65c71ad3b2c64c9e338',
             'type' => 'library',
             'install_path' => __DIR__ . '/../filament/infolists',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'filament/notifications' => array(
-            'pretty_version' => 'v5.12.5',
-            'version' => '5.12.5.0',
-            'reference' => '6dcd705f69e3a141a91d67e459ed193974e190ad',
+            'pretty_version' => 'v5.12.6',
+            'version' => '5.12.6.0',
+            'reference' => 'effadaa7697e5493b64098de72130b2e276f0980',
             'type' => 'library',
             'install_path' => __DIR__ . '/../filament/notifications',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'filament/query-builder' => array(
-            'pretty_version' => 'v5.12.5',
-            'version' => '5.12.5.0',
-            'reference' => '3eec742b04c065a8906ac66ffa9bdc48454941d5',
+            'pretty_version' => 'v5.12.6',
+            'version' => '5.12.6.0',
+            'reference' => '7604f5f79bd163162b4f29a68e193d8d6de2f567',
             'type' => 'library',
             'install_path' => __DIR__ . '/../filament/query-builder',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'filament/schemas' => array(
-            'pretty_version' => 'v5.12.5',
-            'version' => '5.12.5.0',
-            'reference' => '8fce2a58d0af654aea936e6a7a047024476adaf1',
+            'pretty_version' => 'v5.12.6',
+            'version' => '5.12.6.0',
+            'reference' => 'e2ce0d508863f96123b3bf3fdde6cae555707d10',
             'type' => 'library',
             'install_path' => __DIR__ . '/../filament/schemas',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'filament/support' => array(
-            'pretty_version' => 'v5.12.5',
-            'version' => '5.12.5.0',
-            'reference' => '6106cff2b3e80bf5e646b5c6ababb03f97924cba',
+            'pretty_version' => 'v5.12.6',
+            'version' => '5.12.6.0',
+            'reference' => '00bf50eedc7efb3261b3984bec85cb86e58953d3',
             'type' => 'library',
             'install_path' => __DIR__ . '/../filament/support',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'filament/tables' => array(
-            'pretty_version' => 'v5.12.5',
-            'version' => '5.12.5.0',
-            'reference' => '0bb54fe0db9a6bf1fa9dda76b2bbfc368e7a2d9c',
+            'pretty_version' => 'v5.12.6',
+            'version' => '5.12.6.0',
+            'reference' => '3e6e1c729c2395034b35475a45f33f18a6e91cfe',
             'type' => 'library',
             'install_path' => __DIR__ . '/../filament/tables',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'filament/widgets' => array(
-            'pretty_version' => 'v5.12.5',
-            'version' => '5.12.5.0',
-            'reference' => 'eb65a4e2b493b0a2ef9a81d85f12727fa9517176',
+            'pretty_version' => 'v5.12.6',
+            'version' => '5.12.6.0',
+            'reference' => 'bb5aae6c6e208686796d440d22e442d439df83ec',
             'type' => 'library',
             'install_path' => __DIR__ . '/../filament/widgets',
             'aliases' => array(),
@@ -352,223 +352,223 @@
         'illuminate/auth' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/broadcasting' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/bus' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/cache' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/collections' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/concurrency' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/conditionable' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/config' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/console' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/container' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/contracts' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/cookie' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/database' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/encryption' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/events' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/filesystem' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/hashing' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/http' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/image' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/json-schema' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/log' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/macroable' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/mail' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/notifications' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/pagination' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/pipeline' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/process' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/queue' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/redis' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/reflection' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/routing' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/session' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/support' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/testing' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/translation' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/validation' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'illuminate/view' => array(
             'dev_requirement' => false,
             'replaced' => array(
-                0 => 'v13.46.0',
+                0 => 'v13.48.0',
             ),
         ),
         'intervention/gif' => array(
@@ -590,18 +590,18 @@
             'dev_requirement' => false,
         ),
         'kirschbaum-development/eloquent-power-joins' => array(
-            'pretty_version' => '4.3.6',
-            'version' => '4.3.6.0',
-            'reference' => '549b642c027719b34787246f2c0121cff10adf42',
+            'pretty_version' => '4.3.7',
+            'version' => '4.3.7.0',
+            'reference' => '301e36dda863d8e5a0959fa112edc4cc6a327b96',
             'type' => 'library',
             'install_path' => __DIR__ . '/../kirschbaum-development/eloquent-power-joins',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'laravel/framework' => array(
-            'pretty_version' => 'v13.46.0',
-            'version' => '13.46.0.0',
-            'reference' => '7129f8a374a0fa604800440050edb827a3d9113e',
+            'pretty_version' => 'v13.48.0',
+            'version' => '13.48.0.0',
+            'reference' => 'f0d2a18ff7f856fc4b7a3a902af1829aa1b5c29f',
             'type' => 'library',
             'install_path' => __DIR__ . '/../laravel/framework',
             'aliases' => array(),
@@ -626,9 +626,9 @@
             'dev_requirement' => false,
         ),
         'league/commonmark' => array(
-            'pretty_version' => '2.10.12',
-            'version' => '2.10.12.0',
-            'reference' => 'a5f8f142e6c17e01da2a1df5b4da00488cc77f47',
+            'pretty_version' => '2.10.15',
+            'version' => '2.10.15.0',
+            'reference' => '6834fd5fd833f721fdfe2786b91a06516a47acd9',
             'type' => 'library',
             'install_path' => __DIR__ . '/../league/commonmark',
             'aliases' => array(),
@@ -707,18 +707,18 @@
             'dev_requirement' => false,
         ),
         'livewire/livewire' => array(
-            'pretty_version' => 'v4.4.12',
-            'version' => '4.4.12.0',
-            'reference' => '95088069cfd8f648769c4b326395a38b893bf5b0',
+            'pretty_version' => 'v4.4.13',
+            'version' => '4.4.13.0',
+            'reference' => 'd51410aeccd61d16cf00ec584ca474ceb87195a9',
             'type' => 'library',
             'install_path' => __DIR__ . '/../livewire/livewire',
             'aliases' => array(),
             'dev_requirement' => false,
         ),
         'monolog/monolog' => array(
-            'pretty_version' => '3.13.0',
-            'version' => '3.13.0.0',
-            'reference' => '1f5f55bb4a9a230ff6d8a4ceccea31d10b0142ac',
+            'pretty_version' => '3.14.0',
+            'version' => '3.14.0.0',
+            'reference' => 'e371dd283fca4d46506428fef72ba85f49b60530',
             'type' => 'library',
             'install_path' => __DIR__ . '/../monolog/monolog',
             'aliases' => array(),
@@ -731,9 +731,9 @@
             ),
         ),
         'nesbot/carbon' => array(
-            'pretty_version' => '3.15.2',
-            'version' => '3.15.2.0',
-            'reference' => '43b160763c066ffa86450b215fde6253e5c866b1',
+            'pretty_version' => '3.16.0',
+            'version' => '3.16.0.0',
+            'reference' => '17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c',
             'type' => 'library',
             'install_path' => __DIR__ . '/../nesbot/carbon',
             'aliases' => array(),

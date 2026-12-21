@@ -24,6 +24,8 @@ You can use the relationships you've already defined:
 User::joinRelationship('posts.comments');
 ```
 
+For `latestOfMany()`, `oldestOfMany()` and `ofMany()`, the join selects the same row as Eloquent, including how it breaks ties. A left join keeps parents without a match. To include soft-deleted rows when choosing the latest post, define the relationship with `withTrashed()->latestOfMany()`.
+
 Polymorphic relationships, soft deletes, model scopes, aliases and extra relationship conditions are all handled for you. You can also query relationship existence using joins and sort results by columns or aggregations from related tables:
 
 ```php
@@ -36,6 +38,8 @@ User::orderByPowerJoins('profile.city');
 // Order by an aggregation on a related table
 Post::orderByPowerJoinsCount('comments.id', 'desc');
 ```
+
+`joinRelationship()` keeps filters defined on the relationship, including `whereIn()`, grouped conditions and `whereHas()`. For joins through another table, qualify intermediate columns (for example, `posts.published`) to put intermediate-only filters on the first join. Leave raw SQL out of aliased multi-table filters: Power Joins does not rewrite table names inside SQL strings.
 
 ## Documentation
 
@@ -63,7 +67,7 @@ Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed re
 
 ## Contributing
 
-Please see [CONTRIBUTING](CONTRIBUTING.md) for details.
+Please see [CONTRIBUTING](CONTRIBUTING.md) for details. If you're using AI tools, please also read our [AI policy](AI_POLICY.md).
 
 ## Security
 

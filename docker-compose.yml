@@ -66,7 +66,7 @@ services:
       - aykuttosun
 
   mailpit:
-    image: axllent/mailpit:v1.35.0
+    image: axllent/mailpit:v1.35.1
     ports:
       - '8025:8025'
     networks:

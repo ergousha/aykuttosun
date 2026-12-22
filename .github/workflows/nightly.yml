@@ -226,16 +226,70 @@ jobs:
           production-url: ${{ vars.PRODUCTION_URL }}
           son-deneme: 'true'
 
+  # Güvenlik başlıkları denetimi de canlı siteye gittiği için aynı çok çalıştırıcılı yedeklemeyi kullanır
+  # (K-ED-26); gerçek başlık veya yönlendirme ihlalleri (kod 1) ilk erişen VM'de hemen başarısız olur.
   guvenlik-basliklari:
     name: güvenlik başlıkları
     if: vars.PRODUCTION_URL != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      durum: ${{ steps.denetim.outputs.durum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: denetim
+        uses: ./.github/actions/guvenlik-basliklari
+        with:
+          production-url: ${{ vars.PRODUCTION_URL }}
+
+  guvenlik-basliklari-yedek-1:
+    name: güvenlik başlıkları (yedek 1)
+    needs: [guvenlik-basliklari]
+    if: vars.PRODUCTION_URL != '' && needs.guvenlik-basliklari.outputs.durum == 'erisim-yok'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      durum: ${{ steps.denetim.outputs.durum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: denetim
+        uses: ./.github/actions/guvenlik-basliklari
+        with:
+          production-url: ${{ vars.PRODUCTION_URL }}
+
+  guvenlik-basliklari-yedek-2:
+    name: güvenlik başlıkları (yedek 2)
+    needs: [guvenlik-basliklari-yedek-1]
+    if: vars.PRODUCTION_URL != '' && needs.guvenlik-basliklari-yedek-1.outputs.durum == 'erisim-yok'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    outputs:
+      durum: ${{ steps.denetim.outputs.durum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: denetim
+        uses: ./.github/actions/guvenlik-basliklari
+        with:
+          production-url: ${{ vars.PRODUCTION_URL }}
+
+  guvenlik-basliklari-yedek-3:
+    name: güvenlik başlıkları (yedek 3)
+    needs: [guvenlik-basliklari-yedek-2]
+    if: vars.PRODUCTION_URL != '' && needs.guvenlik-basliklari-yedek-2.outputs.durum == 'erisim-yok'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Canlı sitede güvenlik başlıkları (TG-SEC-09)
-        env:
-          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
-        run: .github/scripts/guvenlik-basliklari.sh "$PRODUCTION_URL"
+      - id: denetim
+        uses: ./.github/actions/guvenlik-basliklari
+        with:
+          production-url: ${{ vars.PRODUCTION_URL }}
+          son-deneme: 'true'

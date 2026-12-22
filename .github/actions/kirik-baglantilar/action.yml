@@ -24,52 +24,7 @@ runs:
       env:
         PRODUCTION_URL: ${{ inputs.production-url }}
       run: |
-        host="${PRODUCTION_URL#https://}"
-        host="${host#http://}"
-        host="${host%%/*}"
-        host="${host%%:*}"
-        candidates=()
-        while IFS= read -r ip; do
-          [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] && candidates+=("$ip")
-        done < <(
-          {
-            getent ahostsv4 "$host" 2>/dev/null | awk 'NR==1 {print $1}' || true
-            dig +short +time=3 +tries=1 @1.1.1.1 A "$host" 2>/dev/null | head -n 1 || true
-            dig +short +time=3 +tries=1 @8.8.8.8 +subnet=185.15.59.0/24 A "$host" 2>/dev/null | head -n 1 || true
-            dig +short +time=3 +tries=1 @9.9.9.9 A "$host" 2>/dev/null | head -n 1 || true
-            getent ahostsv4 "$host" 2>/dev/null | awk '{print $1}' || true
-            dig +short +time=3 +tries=1 @8.8.8.8 A "$host" 2>/dev/null || true
-          } | awk '!seen[$0]++'
-        )
-        echo "Aday IPv4 adresleri ($host): ${candidates[*]:-(yok)}"
-        echo "AAAA kayıtları ($host): $(dig +short +time=3 +tries=1 AAAA "$host" 2>/dev/null | tr '\n' ' ' || true)"
-        verified=()
-        failed=0
-        for ip in "${candidates[@]}"; do
-          if code="$(curl -4 -sS --connect-timeout 4 --max-time 8 --resolve "$host:443:$ip" -o /dev/null -w '%{http_code}' "https://$host/")" && [[ "$code" =~ ^[23] ]]; then
-            echo "✓ $ip → HTTP $code"
-            verified+=("$ip")
-            if [ "${#verified[@]}" -ge 2 ]; then
-              break
-            fi
-          else
-            echo "✗ $ip erişilemedi" >&2
-            failed=$((failed + 1))
-            if [ "${#verified[@]}" -eq 0 ] && [ "$failed" -ge 4 ]; then
-              break
-            fi
-          fi
-        done
-        ip_list="$RUNNER_TEMP/lychee-ipv4.txt"
-        : > "$ip_list"
-        if [ "${#verified[@]}" -gt 0 ]; then
-          printf '%s\n' "${verified[@]}" > "$ip_list"
-          tmp_hosts="$(mktemp)"
-          grep -v '# nightly-lychee-edge$' /etc/hosts > "$tmp_hosts" || true
-          printf '%s %s # nightly-lychee-edge\n' "${verified[0]}" "$host" >> "$tmp_hosts"
-          sudo install -o root -g root -m 0644 "$tmp_hosts" /etc/hosts
-          rm -f "$tmp_hosts"
-          echo "Sabitlenen çözümleme ($host): $(getent ahosts "$host" 2>/dev/null | awk '{print $1}' | awk '!seen[$0]++' | tr '\n' ' ' || true)"
+        if .github/scripts/canli-kenar.sh dogrula "$PRODUCTION_URL" "$RUNNER_TEMP/lychee-ipv4.txt" nightly-lychee-edge; then
           echo "erisim=var" >> "$GITHUB_OUTPUT"
         else
           echo "erisim=yok" >> "$GITHUB_OUTPUT"
@@ -133,11 +88,7 @@ runs:
         fi
         if [ "${#verified[@]}" -gt 1 ]; then
           next_ip="${verified[1]}"
-          tmp_hosts="$(mktemp)"
-          grep -v '# nightly-lychee-edge$' /etc/hosts > "$tmp_hosts" || true
-          printf '%s %s # nightly-lychee-edge\n' "$next_ip" "$host" >> "$tmp_hosts"
-          sudo install -o root -g root -m 0644 "$tmp_hosts" /etc/hosts
-          rm -f "$tmp_hosts"
+          .github/scripts/canli-kenar.sh sabitle "$host" "$next_ip" nightly-lychee-edge
           echo "Uyarı: yedek IPv4 kenar adresine geçildi ($host → $next_ip)." >&2
         fi
 

@@ -480,6 +480,7 @@ test('nightly.yml kırık bağlantılar işi engellenen çalıştırıcı çık�
     $fallback2 = workflowJob('nightly.yml', 'baglantilar-yedek-2');
     $fallback3 = workflowJob('nightly.yml', 'baglantilar-yedek-3');
     $action = repoFile('.github/actions/kirik-baglantilar/action.yml');
+    $edgeScript = repoFile('.github/scripts/canli-kenar.sh');
 
     expect($primary)
         ->toContain('uses: ./.github/actions/kirik-baglantilar')
@@ -494,13 +495,48 @@ test('nightly.yml kırık bağlantılar işi engellenen çalıştırıcı çık�
         ->toContain("needs.baglantilar-yedek-2.outputs.durum == 'erisim-yok'")
         ->toContain("son-deneme: 'true'")
         ->and($action)
-        ->toContain('getent ahostsv4')
-        ->toContain('+subnet=')
-        ->toContain('# nightly-lychee-edge')
-        ->toContain('sudo install -o root -g root -m 0644')
+        ->toContain('.github/scripts/canli-kenar.sh dogrula')
+        ->toContain('.github/scripts/canli-kenar.sh sabitle')
+        ->toContain('nightly-lychee-edge')
         ->toContain('--host-concurrency 2')
         ->toContain('--host-request-interval 250ms')
         ->toContain('--timeout 30')
         ->toContain('if [ "$EXIT_CODE" != "1" ]; then')
-        ->toContain('if [ "$rc" != "1" ]; then');
+        ->toContain('if [ "$rc" != "1" ]; then')
+        ->and($edgeScript)
+        ->toContain('getent ahostsv4')
+        ->toContain('+subnet=')
+        ->toContain('sudo install -o root -g root -m 0644');
 })->group('TG-CI-08', 'TG-TST-09', 'TG-TST-10');
+
+test('nightly.yml güvenlik başlıkları işi engellenen çalıştırıcı çıkış IP\'sinde taze yedek çalıştırıcıya aktarır ve başlık ihlallerini gizlemez (K-ED-26)', function (): void {
+    $primary = workflowJob('nightly.yml', 'guvenlik-basliklari');
+    $fallback1 = workflowJob('nightly.yml', 'guvenlik-basliklari-yedek-1');
+    $fallback2 = workflowJob('nightly.yml', 'guvenlik-basliklari-yedek-2');
+    $fallback3 = workflowJob('nightly.yml', 'guvenlik-basliklari-yedek-3');
+    $action = repoFile('.github/actions/guvenlik-basliklari/action.yml');
+    $script = repoFile('.github/scripts/guvenlik-basliklari.sh');
+
+    expect($primary)
+        ->toContain('uses: ./.github/actions/guvenlik-basliklari')
+        ->toContain('durum: ${{ steps.denetim.outputs.durum }}')
+        ->and($fallback1)
+        ->toContain('runs-on: ubuntu-24.04')
+        ->toContain("needs.guvenlik-basliklari.outputs.durum == 'erisim-yok'")
+        ->and($fallback2)
+        ->toContain('runs-on: ubuntu-24.04-arm')
+        ->toContain("needs.guvenlik-basliklari-yedek-1.outputs.durum == 'erisim-yok'")
+        ->and($fallback3)
+        ->toContain("needs.guvenlik-basliklari-yedek-2.outputs.durum == 'erisim-yok'")
+        ->toContain("son-deneme: 'true'")
+        ->and($action)
+        ->toContain('.github/scripts/canli-kenar.sh dogrula')
+        ->toContain('.github/scripts/canli-kenar.sh sabitle')
+        ->toContain('nightly-guvenlik-edge')
+        ->toContain('.github/scripts/guvenlik-basliklari.sh "$PRODUCTION_URL"')
+        ->toContain('7 | 28 | 52 | 56) ;;')
+        ->toContain('*) exit "$rc" ;;')
+        ->and($script)
+        ->toContain('curl -4 -fsS')
+        ->toContain('curl -4 -sS');
+})->group('TG-SEC-09', 'TG-CI-08', 'TG-TST-09', 'TG-TST-10');

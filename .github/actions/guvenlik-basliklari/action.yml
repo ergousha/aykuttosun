@@ -1,0 +1,101 @@
+# Canlı sitede güvenlik başlıkları denetimi (TG-SEC-09, TG §10.4, K-ED-26).
+# Hostinger hcdn bazı paylaşımlı GitHub Actions çalıştırıcı çıkış IP'lerinden gelen TCP SYN paketlerini
+# tüm kenar IP'lerinde düşürebilir; bu nedenle aynı VM içinde tekrar etmek yerine erişimsizlik hızlıca
+# saptanır ve iş akışı taze bir yedek çalıştırıcıya (farklı çıkış IP'sine) aktarılır.
+name: Güvenlik Başlıkları
+description: Ulaşılabilir IPv4 kenar adresini doğrulayarak canlı sitede güvenlik başlıkları denetimi çalıştır
+inputs:
+  production-url:
+    description: Denetlenecek canlı site kök adresi
+    required: true
+  son-deneme:
+    description: Son yedek çalıştırıcı mı (true ise erişim yoksa iş başarısız olur)
+    default: 'false'
+outputs:
+  durum:
+    description: Denetim sonucu (tamam | erisim-yok)
+    value: ${{ steps.denetim.outputs.durum }}
+runs:
+  using: composite
+  steps:
+    - name: Ulaşılabilir IPv4 kenar adresini doğrula
+      id: kenar
+      shell: bash
+      env:
+        PRODUCTION_URL: ${{ inputs.production-url }}
+      run: |
+        if .github/scripts/canli-kenar.sh dogrula "$PRODUCTION_URL" "$RUNNER_TEMP/guvenlik-ipv4.txt" nightly-guvenlik-edge; then
+          echo "erisim=var" >> "$GITHUB_OUTPUT"
+        else
+          echo "erisim=yok" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Canlı sitede güvenlik başlıkları (TG-SEC-09)
+      id: denetim
+      shell: bash
+      env:
+        ERISIM: ${{ steps.kenar.outputs.erisim }}
+        PRODUCTION_URL: ${{ inputs.production-url }}
+        SON_DENEME: ${{ inputs.son-deneme }}
+      run: |
+        if [ "$ERISIM" != "var" ]; then
+          if [ "$SON_DENEME" = "true" ]; then
+            echo "::error::Canlı siteye hiçbir çalıştırıcıdan erişilemedi ($PRODUCTION_URL)."
+            exit 1
+          fi
+          echo "::notice::Bu çalıştırıcı çıkış IP'sinden canlı siteye erişilemedi; yedek çalıştırıcıya aktarılıyor."
+          echo "durum=erisim-yok" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        set +e
+        .github/scripts/guvenlik-basliklari.sh "$PRODUCTION_URL"
+        rc=$?
+        set -e
+
+        if [ "$rc" = "0" ]; then
+          echo "durum=tamam" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        # Gerçek başlık/yönlendirme ihlalleri (kod 1) ve HTTP hataları (kod 22) yedek çalıştırıcıya
+        # aktarılmadan hemen başarısız olur; yalnızca TCP/ağ hatalarında yedek kenar/çalıştırıcı denenir.
+        case "$rc" in
+          7 | 28 | 52 | 56) ;;
+          *) exit "$rc" ;;
+        esac
+
+        base="${PRODUCTION_URL%/}"
+        host="${base#https://}"
+        host="${host#http://}"
+        host="${host%%/*}"
+        host="${host%%:*}"
+        verified=()
+        ip_list="$RUNNER_TEMP/guvenlik-ipv4.txt"
+        if [ -s "$ip_list" ]; then
+          mapfile -t verified < "$ip_list"
+        fi
+        if [ "${#verified[@]}" -gt 1 ]; then
+          next_ip="${verified[1]}"
+          .github/scripts/canli-kenar.sh sabitle "$host" "$next_ip" nightly-guvenlik-edge
+          echo "Uyarı: yedek IPv4 kenar adresine geçildi ($host → $next_ip)." >&2
+          sleep 3
+          set +e
+          .github/scripts/guvenlik-basliklari.sh "$PRODUCTION_URL"
+          rc=$?
+          set -e
+          if [ "$rc" = "0" ]; then
+            echo "durum=tamam" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          case "$rc" in
+            7 | 28 | 52 | 56) ;;
+            *) exit "$rc" ;;
+          esac
+        fi
+
+        if [ "$SON_DENEME" = "true" ]; then
+          exit "$rc"
+        fi
+        echo "::notice::Bu çalıştırıcıda güvenlik başlıkları isteği ağ hatası (kod $rc) verdi; yedek çalıştırıcıya aktarılıyor."
+        echo "durum=erisim-yok" >> "$GITHUB_OUTPUT"

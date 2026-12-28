@@ -1,6 +1,6 @@
 {
   "node_modules/@zoom/meetingsdk/dist/esm/component-view.es.min.js": {
-    "file": "assets/component-view.es.min-DsWHWjKo.js",
+    "file": "assets/component-view.es.min-B11Q31s2.js",
     "name": "component-view.es.min",
     "src": "node_modules/@zoom/meetingsdk/dist/esm/component-view.es.min.js",
     "isDynamicEntry": true
@@ -134,19 +134,19 @@
     "src": "resources/fonts/source-sans-3-normal-tr.woff2"
   },
   "resources/js/panel/rich-editor-blocks.js": {
-    "file": "assets/rich-editor-blocks-Bb88RhsH.js",
+    "file": "assets/rich-editor-blocks-CQoFxIQD.js",
     "name": "rich-editor-blocks",
     "src": "resources/js/panel/rich-editor-blocks.js",
     "isEntry": true
   },
   "resources/js/site.js": {
-    "file": "assets/site-rWj1c2Js.js",
+    "file": "assets/site-CYI2Un6J.js",
     "name": "site",
     "src": "resources/js/site.js",
     "isEntry": true
   },
   "resources/js/zoom-room.js": {
-    "file": "assets/zoom-room-BfmB7L8o.js",
+    "file": "assets/zoom-room-D0H3cZLY.js",
     "name": "zoom-room",
     "src": "resources/js/zoom-room.js",
     "isEntry": true,

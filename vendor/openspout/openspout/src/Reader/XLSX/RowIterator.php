@@ -19,6 +19,9 @@ use OpenSpout\Reader\XLSX\Helper\CellValueFormatter;
 
 final class RowIterator implements RowIteratorInterface
 {
+    public const MAX_COLUMNS_EXCEL = 16384;
+    public const MAX_ROWS_EXCEL = 1048576;
+
     /**
      * Definition of XML nodes names used to parse data.
      */
@@ -306,7 +309,9 @@ final class RowIterator implements RowIteratorInterface
         $spans = $xmlReader->getAttribute(self::XML_ATTRIBUTE_SPANS); // returns '1:5' for instance
         if (null !== $spans && '' !== $spans) {
             [, $numberOfColumnsForRow] = explode(':', $spans);
-            $numberOfColumnsForRow = (int) $numberOfColumnsForRow;
+
+            // The spans come from the file and can't be trusted: a tiny file could otherwise exhaust the memory
+            $numberOfColumnsForRow = max(0, min((int) $numberOfColumnsForRow, self::MAX_COLUMNS_EXCEL));
         }
 
         $cells = array_fill(0, $numberOfColumnsForRow, Cell::fromValue(''));
@@ -381,7 +386,10 @@ final class RowIterator implements RowIteratorInterface
         // Get "r" attribute if present (from something like <row r="3"...>
         $currentRowIndex = $xmlReader->getAttribute(self::XML_ATTRIBUTE_ROW_INDEX);
 
-        return (null !== $currentRowIndex)
+        // The index comes from the file and can't be trusted: when preserving empty rows, a tiny file
+        // could otherwise make us return billions of them. An index past the last row that Excel supports
+        // is handled as a missing one, so that the rows actually present in the file are still all returned.
+        return (null !== $currentRowIndex && (int) $currentRowIndex <= self::MAX_ROWS_EXCEL)
                 ? (int) $currentRowIndex
                 : $this->lastRowIndexProcessed + 1;
     }

@@ -5,10 +5,14 @@
 - All code must remain compatible with PHP 7.4. Run PHPStan and PHP-CS-Fixer
   only under a PHP 7.4.x runtime; never run either tool under any other PHP
   major.minor version.
+- Do not accommodate PHP's deprecated `mbstring.func_overload` setting, which
+  Guzzle does not support. Count and slice bytes with plain `strlen()` and
+  `substr()`.
 - Use fully qualified `#[\SensitiveParameter]` on concrete executable
   parameters when their established role normally carries a secret,
   credential-bearing aggregate, or confidential Guzzle-owned container, and
-  the active frame can throw or invoke throwing code.
+  the active frame can throw or invoke throwing code. A request URI and an array
+  of response headers count as credential-bearing aggregates.
 - Repeat the attribute on every qualifying owned caller, callee, concrete trait
   method, and closure parameter. Do not add it to interfaces, abstract-only
   declarations, pure/no-realistic-throw helpers, assignment-only sites,

@@ -1,6 +1,7 @@
 # Dependabot (TG-CI-06): haftalık olarak Composer, npm, GitHub Actions ve Docker bağımlılıkları için PR açar.
 # Altyapı ekosistemleri (github-actions, docker, docker-compose) çoklu ekosistem grubunda (altyapi) tek PR'da
 # birleştirilir; Composer ve npm büyük (major) güncellemeleri ayrı tutmak için kendi minor/patch gruplarında kalır.
+# Takvimler çakışmayı önlemek için kademelendirilir (K-ED-27): Pazartesi Composer, Salı npm, Çarşamba altyapı.
 # Bu PR'lar da tüm kapılardan (ci.yml, security.yml) geçer. Güvenlik güncellemeleri (Dependabot security
 # updates) ayrıca ve beklemeden açılır; TG-SEC-17 gereği 7 gün içinde birleştirilir.
 version: 2
@@ -8,7 +9,7 @@ multi-ecosystem-groups:
   altyapi:
     schedule:
       interval: weekly
-      day: monday
+      day: wednesday
       time: '06:00'
       timezone: Europe/Istanbul
     commit-message:
@@ -39,7 +40,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
-      day: monday
+      day: tuesday
       time: '06:00'
       timezone: Europe/Istanbul
     # Yeni sürüm yayımlandıktan sonra 7 gün beklenir (ele geçirilmiş paket riskine karşı). Güvenlik

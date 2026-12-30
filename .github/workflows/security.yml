@@ -1,6 +1,7 @@
-# Güvenlik kapıları (TG §10.2): her PR'da, main'e her push'ta ve haftalık (yeni açıklanan zafiyetler için).
-# secrets, deps, sast, codeql ve config zorunlu durum denetimidir; dast haftalık koşar, PR'da "dast" etiketiyle
-# veya elle istenir. SARIF yükleyen işler yalnızca kendi işlerinde security-events: write alır.
+# Güvenlik kapıları (TG §10.2): her PR'da, main'e her push'ta, günlük bağımlılık denetiminde (deps, K-ED-27)
+# ve haftalık tam taramada (DAST dahil). secrets, deps, sast, codeql ve config zorunlu durum denetimidir;
+# dast haftalık koşar, PR'da "dast" etiketiyle veya elle istenir. SARIF yükleyen işler yalnızca kendi
+# işlerinde security-events: write alır.
 name: Güvenlik
 
 on:
@@ -9,7 +10,8 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '17 3 * * 1' # Pazartesi 06:17 TSİ
+    - cron: '17 3 * * 1' # Pazartesi 06:17 TSİ (tam tarama + DAST)
+    - cron: '17 3 * * 0,2-6' # Salı–Pazar 06:17 TSİ (yalnızca deps / make audit, K-ED-27)
   workflow_dispatch:
     inputs:
       dast:
@@ -33,6 +35,7 @@ defaults:
 jobs:
   secrets:
     name: secrets
+    if: github.event_name != 'schedule' || github.event.schedule == '17 3 * * 1'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -65,6 +68,7 @@ jobs:
 
   sast:
     name: sast
+    if: github.event_name != 'schedule' || github.event.schedule == '17 3 * * 1'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
@@ -94,6 +98,7 @@ jobs:
 
   codeql:
     name: codeql
+    if: github.event_name != 'schedule' || github.event.schedule == '17 3 * * 1'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
@@ -113,6 +118,7 @@ jobs:
 
   config:
     name: config
+    if: github.event_name != 'schedule' || github.event.schedule == '17 3 * * 1'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -134,7 +140,7 @@ jobs:
   dast:
     name: dast
     if: >-
-      github.event_name == 'schedule'
+      (github.event_name == 'schedule' && github.event.schedule == '17 3 * * 1')
       || (github.event_name == 'workflow_dispatch' && inputs.dast)
       || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'dast'))
     runs-on: ubuntu-26.04

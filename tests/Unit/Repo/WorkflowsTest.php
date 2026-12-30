@@ -540,3 +540,23 @@ test('nightly.yml güvenlik başlıkları işi engellenen çalıştırıcı çı
         ->toContain('curl -4 -fsS')
         ->toContain('curl -4 -sS');
 })->group('TG-SEC-09', 'TG-CI-08', 'TG-TST-09', 'TG-TST-10');
+
+test('Dependabot haftalık takvimleri kademelidir ve security.yml deps işini her gün çalıştırır (K-ED-27)', function (): void {
+    $dependabot = repoFile('.github/dependabot.yml');
+    $security = repoFile('.github/workflows/security.yml');
+
+    expect($dependabot)
+        ->toMatch('/^  altyapi:\n    schedule:\n      interval: weekly\n      day: wednesday$/m')
+        ->toMatch('/package-ecosystem: composer\n    directory: \/\n    schedule:\n      interval: weekly\n      day: monday$/m')
+        ->toMatch('/package-ecosystem: npm\n    directory: \/\n    schedule:\n      interval: weekly\n      day: tuesday$/m');
+
+    expect($security)
+        ->toContain("cron: '17 3 * * 1'")
+        ->toContain("cron: '17 3 * * 0,2-6'")
+        ->and(workflowJob('security.yml', 'deps'))->not->toContain('github.event.schedule')
+        ->and(workflowJob('security.yml', 'secrets'))->toContain("github.event_name != 'schedule' || github.event.schedule == '17 3 * * 1'")
+        ->and(workflowJob('security.yml', 'sast'))->toContain("github.event_name != 'schedule' || github.event.schedule == '17 3 * * 1'")
+        ->and(workflowJob('security.yml', 'codeql'))->toContain("github.event_name != 'schedule' || github.event.schedule == '17 3 * * 1'")
+        ->and(workflowJob('security.yml', 'config'))->toContain("github.event_name != 'schedule' || github.event.schedule == '17 3 * * 1'")
+        ->and(workflowJob('security.yml', 'dast'))->toContain("github.event_name == 'schedule' && github.event.schedule == '17 3 * * 1'");
+})->group('TG-CI-06', 'TG-SEC-17', 'TG-TST-10');

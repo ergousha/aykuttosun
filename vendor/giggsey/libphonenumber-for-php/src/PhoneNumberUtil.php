@@ -620,11 +620,16 @@ class PhoneNumberUtil
     protected static function normalizeHelper(string $number, array $normalizationReplacements, bool $removeNonMatches): string
     {
         $normalizedNumber = '';
-        $strLength = mb_strlen($number, 'UTF-8');
-        for ($i = 0; $i < $strLength; $i++) {
-            $character = mb_substr($number, $i, 1, 'UTF-8');
-            if (isset($normalizationReplacements[mb_strtoupper($character, 'UTF-8')])) {
-                $normalizedNumber .= $normalizationReplacements[mb_strtoupper($character, 'UTF-8')];
+        // Split the string once. Taking each character with mb_substr() walks the string from the
+        // start every time, which takes quadratic time for a long string. mb_substr() also replaced
+        // malformed UTF-8 with "?", so do that first.
+        if (preg_match('//u', $number) !== 1) {
+            $number = mb_scrub($number, 'UTF-8');
+        }
+        foreach (mb_str_split($number, 1, 'UTF-8') as $character) {
+            $upperCaseCharacter = mb_strtoupper($character, 'UTF-8');
+            if (isset($normalizationReplacements[$upperCaseCharacter])) {
+                $normalizedNumber .= $normalizationReplacements[$upperCaseCharacter];
             } elseif (!$removeNonMatches) {
                 $normalizedNumber .= $character;
             }
@@ -1617,7 +1622,7 @@ class PhoneNumberUtil
             if ($e->getErrorType() === NumberParseException::INVALID_COUNTRY_CODE && $matcher->lookingAt()) {
                 // Strip the plus-char, and try again.
                 $countryCode = $this->maybeExtractCountryCode(
-                    substr($nationalNumber, $matcher->end()),
+                    mb_substr($nationalNumber, $matcher->end()),
                     $regionMetadata,
                     $normalizedNationalNumber,
                     $keepRawInput,
@@ -1722,7 +1727,7 @@ class PhoneNumberUtil
 
         $phoneContextStart = $indexOfPhoneContext + strlen(static::RFC3966_PHONE_CONTEXT);
         // If phone-context parameter is empty
-        if ($phoneContextStart >= mb_strlen($numberToExtractFrom)) {
+        if ($phoneContextStart >= strlen($numberToExtractFrom)) {
             return '';
         }
 
@@ -2121,14 +2126,14 @@ class PhoneNumberUtil
             $matchEnd = $m->end();
             // Only strip this if the first digit after the match is not a 0, since country calling codes
             // cannot begin with 0.
-            $digitMatcher = new Matcher(static::CAPTURING_DIGIT_PATTERN, substr($number, $matchEnd));
+            $digitMatcher = new Matcher(static::CAPTURING_DIGIT_PATTERN, mb_substr($number, $matchEnd));
             if ($digitMatcher->find()) {
                 $normalizedGroup = static::normalizeDigitsOnly($digitMatcher->group(1));
                 if ($normalizedGroup === '0') {
                     return false;
                 }
             }
-            $number = substr($number, $matchEnd);
+            $number = mb_substr($number, $matchEnd);
             return true;
         }
         return false;
@@ -2168,9 +2173,8 @@ class PhoneNumberUtil
      */
     public function maybeStripNationalPrefixAndCarrierCode(string &$number, PhoneMetadata $metadata, string &$carrierCode): bool
     {
-        $numberLength = mb_strlen($number);
         $possibleNationalPrefix = $metadata->getNationalPrefixForParsing();
-        if ($numberLength === 0 || $possibleNationalPrefix === null || $possibleNationalPrefix === '') {
+        if ($number === '' || $possibleNationalPrefix === null || $possibleNationalPrefix === '') {
             // Early return for numbers of zero length.
             return false;
         }
@@ -2193,7 +2197,7 @@ class PhoneNumberUtil
                 // If the original number was viable, and the resultant number is not, we return.
                 if ($isViableOriginalNumber &&
                     !$this->matcherAPI->matchNationalNumber(
-                        substr($number, $prefixMatcher->end()),
+                        mb_substr($number, $prefixMatcher->end()),
                         $generalDesc,
                         false
                     )) {
@@ -2203,19 +2207,13 @@ class PhoneNumberUtil
                     $carrierCode .= $prefixMatcher->group(1);
                 }
 
-                $number = substr($number, $prefixMatcher->end());
+                $number = mb_substr($number, $prefixMatcher->end());
                 return true;
             }
 
             // Check that the resultant number is still viable. If not, return. Check this by copying
             // the string and making the transformation on the copy first.
-            $transformedNumber = $number;
-            $transformedNumber = substr_replace(
-                $transformedNumber,
-                $prefixMatcher->replaceFirst($transformRule),
-                0,
-                $numberLength
-            );
+            $transformedNumber = $prefixMatcher->replaceFirst($transformRule);
             if ($isViableOriginalNumber
                 && !$this->matcherAPI->matchNationalNumber($transformedNumber, $generalDesc, false)) {
                 return false;
@@ -2223,7 +2221,7 @@ class PhoneNumberUtil
             if ($numOfGroups > 1) {
                 $carrierCode .= $prefixMatcher->group(1);
             }
-            $number = substr_replace($number, $transformedNumber, 0, mb_strlen($number));
+            $number = $transformedNumber;
             return true;
         }
         return false;

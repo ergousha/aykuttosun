@@ -21,7 +21,7 @@ final class ClassType extends ClassLike
 	use Traits\PropertiesAware;
 	use Traits\TraitsAware;
 
-	#[\Deprecated]
+	#[\Deprecated(since: '4.0.1')]
 	public const
 		TYPE_CLASS = 'class',
 		TYPE_INTERFACE = 'interface',
@@ -180,6 +180,22 @@ final class ClassType extends ClassLike
 
 		} elseif ($this->abstract && $this->final) {
 			throw new Nette\InvalidStateException("Class '$name' cannot be abstract and final at the same time.");
+		}
+
+		foreach ($this->methods as $method) {
+			if ($method->isAbstract() && $method->isPrivate()) { // allowed only in traits
+				throw new Nette\InvalidStateException("Method {$method->getName()}() cannot be abstract and private at the same time.");
+			}
+		}
+
+		if ($this->readOnly) {
+			$params = ($this->methods[Method::Constructor] ?? null)?->getParameters() ?? [];
+			$promoted = array_filter($params, fn($param) => $param instanceof PromotedParameter);
+			foreach ([...array_values($this->properties), ...array_values($promoted)] as $property) {
+				if ($property->getHooks()) {
+					throw new Nette\InvalidStateException("Property \${$property->getName()}: Read-only class cannot have properties with hooks.");
+				}
+			}
 		}
 	}
 

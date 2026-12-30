@@ -8,7 +8,7 @@
 namespace Nette\PhpGenerator;
 
 use Nette;
-use function is_string;
+use function count, is_string, ord, strlen;
 
 
 /**
@@ -18,12 +18,13 @@ final class Helpers
 {
 	use Nette\StaticClass;
 
-	public const ReIdentifier = '[a-zA-Z_\x7f-\xff][a-zA-Z0-9_\x7f-\xff]*';
+	public const ReIdentifier = '[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*';
 
+	/** 1 = needs a leading slash to be a name, 2 = cannot be a class name, 3 = both */
 	public const Keywords = [
 		// class keywords
-		'bool' => 1, 'false' => 1, 'float' => 1, 'int' => 1, 'iterable' => 1, 'mixed' => 1, 'never' => 1, 'null' => 1,
-		'object' => 1, 'parent' => 1, 'self' => 1, 'string' => 1, 'true' => 1, 'void' => 1,
+		'bool' => 2, 'false' => 2, 'float' => 2, 'int' => 2, 'iterable' => 2, 'mixed' => 2, 'never' => 2, 'null' => 2,
+		'object' => 2, 'parent' => 2, 'self' => 2, 'string' => 2, 'true' => 2, 'void' => 2,
 
 		// PHP keywords
 		'__halt_compiler' => 1, 'abstract' => 1, 'and' => 1, 'array' => 1, 'as' => 1, 'break' => 1, 'callable' => 1,
@@ -34,12 +35,12 @@ final class Helpers
 		'if' => 1, 'implements' => 1, 'include' => 1, 'include_once' => 1, 'instanceof' => 1, 'insteadof' => 1,
 		'interface' => 1, 'isset' => 1, 'list' => 1, 'match' => 1, 'namespace' => 1, 'new' => 1, 'or' => 1, 'print' => 1,
 		'private' => 1, 'protected' => 1, 'public' => 1, 'readonly' => 1, 'require' => 1, 'require_once' => 1, 'return' => 1,
-		'static' => 1, 'switch' => 1, 'throw' => 1, 'trait' => 1, 'try' => 1, 'unset' => 1, 'use' => 1, 'var' => 1,
-		'while' => 1, 'xor' => 1, 'yield' => 1, '__CLASS__' => 1, '__DIR__' => 1, '__FILE__' => 1, '__FUNCTION__' => 1,
-		'__LINE__' => 1, '__METHOD__' => 1, '__NAMESPACE__' => 1, '__PROPERTY__' => 1, '__TRAIT__' => 1,
+		'static' => 3, 'switch' => 1, 'throw' => 1, 'trait' => 1, 'try' => 1, 'unset' => 1, 'use' => 1, 'var' => 1,
+		'while' => 1, 'xor' => 1, 'yield' => 1, '__class__' => 1, '__dir__' => 1, '__file__' => 1, '__function__' => 1,
+		'__line__' => 1, '__method__' => 1, '__namespace__' => 1, '__property__' => 1, '__trait__' => 1,
 	];
 
-	#[\Deprecated]
+	#[\Deprecated(since: '3.6.7')]
 	public const
 		PHP_IDENT = self::ReIdentifier,
 		KEYWORDS = self::Keywords;
@@ -72,12 +73,26 @@ final class Helpers
 
 	public static function simplifyTaggedNames(string $code, ?PhpNamespace $namespace): string
 	{
-		return preg_replace_callback('~/\*\(([ncf])\*/([\w\x7f-\xff\\\]++)~', function ($m) use ($namespace) {
-			[, $of, $name] = $m;
-			return $namespace
-				? $namespace->simplifyType($name, $of)
-				: $name;
-		}, $code);
+		if (!str_contains($code, '/*(')) {
+			return $code;
+		}
+
+		$tokens = \PhpToken::tokenize('<?php ' . $code); // the same text in a string is not a tag
+		$res = '';
+		for ($i = 1; $i < count($tokens); $i++) {
+			if (
+				$tokens[$i]->is(T_COMMENT)
+				&& preg_match('~^/\*\(([ncf])\*/$~D', $tokens[$i]->text, $m)
+				&& ($tokens[$i + 1] ?? null)?->is([T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED])
+			) {
+				$name = $tokens[++$i]->text;
+				$res .= $namespace ? $namespace->simplifyName($name, $m[1]) : $name;
+			} else {
+				$res .= $tokens[$i]->text;
+			}
+		}
+
+		return $res;
 	}
 
 
@@ -87,11 +102,113 @@ final class Helpers
 	}
 
 
+	/**
+	 * Indents PHP code and converts tabs in its indentation.
+	 */
+	public static function indent(string $code, string $chars, int $level = 1): string
+	{
+		return self::changeIndentation($code, fn($indent, $heredoc) => str_repeat($chars, $level) . match (true) {
+			!$heredoc => str_replace("\t", $chars, $indent),
+			strspn($indent, $chars) === strlen($indent) => $indent,
+			default => str_repeat($chars, intdiv(strlen(self::tabsToSpaces($indent)), 4)), // tabs and spaces cannot be mixed
+		});
+	}
+
+
 	public static function unindent(string $s, int $level = 1): string
 	{
 		return $level
-			? preg_replace('#^(\t| {4}){1,' . $level . '}#m', '', $s)
+			? self::changeIndentation($s, fn($indent) => Nette\Utils\Strings::replace($indent, '#^(\t| {4}){1,' . $level . '}#'))
 			: $s;
+	}
+
+
+	/**
+	 * Removes whitespace at the ends of lines of PHP code, unless they are inside a string or HTML.
+	 */
+	public static function trimLines(string $code): string
+	{
+		if (!preg_match('#[\t ]$#m', $code)) {
+			return $code;
+		}
+
+		$content = self::findContentLines($code);
+		$lines = explode("\n", $code);
+		foreach ($lines as $i => $line) {
+			if (!isset($content[$i + 1])) {
+				$lines[$i] = rtrim($line, "\t ");
+			}
+		}
+
+		return implode("\n", $lines);
+	}
+
+
+	/**
+	 * Changes indentation of lines of PHP code, except for those that start inside a quoted string or HTML.
+	 * @param  \Closure(string $indent, bool $heredoc): string  $callback
+	 */
+	private static function changeIndentation(string $code, \Closure $callback): string
+	{
+		$content = self::findContentLines($code);
+		$lines = explode("\n", $code);
+		foreach ($lines as $i => $line) {
+			$indent = $content[$i] ?? substr($line, 0, strspn($line, "\t "));
+			if ($line === '' || $indent === false) {
+				continue;
+			} elseif (str_starts_with($line, $indent)) {
+				$lines[$i] = $callback($indent, isset($content[$i])) . substr($line, strlen($indent));
+			} elseif (str_starts_with($indent, $line)) { // blank line of HEREDOC may be shorter than its indentation
+				$lines[$i] = '';
+			}
+		}
+
+		return implode("\n", $lines);
+	}
+
+
+	/**
+	 * Finds lines of PHP code that start inside a string or HTML.
+	 * @return array<int, string|false>  indentation of the whole HEREDOC or NOWDOC, false for others
+	 */
+	private static function findContentLines(string $code): array
+	{
+		// tokenization takes a lot of memory; a string over more lines leaves a quote unclosed on its line,
+		// unless its interpolation contains other quotes
+		$pattern = <<<'X'
+			~
+				<<< | \?> | \{\$ | \$\{ |
+				^ (?> [^\n]*? \*/ ) [^'"\n]*+ ['"] |
+				^ (?! (?: [^'"`\n]++ | ' (?: [^'\\\n]++ | \\[^\n] )*+ ' | " (?: [^"\\\n]++ | \\[^\n] )*+ " )*+ $ )
+			~xm
+			X;
+		if (preg_match($pattern, $code) === 0) {
+			return [];
+		}
+
+		$res = [];
+		$stack = []; // [token id, line] of opened strings and braces
+		foreach (\PhpToken::tokenize("<?php $code\n") as $token) { // closing label is not recognized at the very end
+			[$opened, $line] = end($stack) ?: [null, 0];
+			if ($token->is(T_END_HEREDOC)) {
+				array_pop($stack);
+				$res += array_fill($line, $token->line - $line, substr($token->text, 0, strspn($token->text, "\t ")));
+
+			} elseif ($token->is(ord('}')) || ($token->id === $opened && $token->is([ord('"'), ord('`')]))) {
+				array_pop($stack);
+
+			} elseif ($token->is([T_START_HEREDOC, ord('"'), ord('`'), ord('{'), T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES])) {
+				$stack[] = [$token->id, $token->line];
+
+			} elseif (
+				$token->is([T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE, T_CLOSE_TAG, T_INLINE_HTML])
+				&& !($opened === T_START_HEREDOC && $token->is(T_ENCAPSED_AND_WHITESPACE))
+			) {
+				$res += array_fill($token->line, substr_count($token->text, "\n"), false);
+			}
+		}
+
+		return $res;
 	}
 
 
@@ -105,6 +222,18 @@ final class Helpers
 	{
 		$re = '#^' . ($allowLeadingSlash ? '\\\?' : '') . self::ReIdentifier . '(\\\\' . self::ReIdentifier . ')*$#D';
 		return is_string($value) && preg_match($re, $value);
+	}
+
+
+	/**
+	 * Checks whether the name is a reserved word. With a leading slash, only words that cannot be a class name are.
+	 * @param  PhpNamespace::Name*  $of
+	 */
+	public static function isKeyword(string $name, string $of = PhpNamespace::NameNormal): bool
+	{
+		$type = self::Keywords[strtolower(ltrim($name, '\\'))] ?? 0;
+		return (($type & 1) && $name[0] !== '\\')
+			|| (($type & 2) && $of === PhpNamespace::NameNormal);
 	}
 
 

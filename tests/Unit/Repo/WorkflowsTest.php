@@ -359,7 +359,7 @@ test('package-lock.json içinde savunmasız glob ve minimatch sürümü bulunmaz
         ->and($minimatchVersions)->not->toBeEmpty();
 
     foreach ($globVersions as $path => $version) {
-        expect(version_compare($version, '14.0.6', '>='))
+        expect(version_compare($version, '15.0.14', '>='))
             ->toBeTrue("{$path} savunmasız glob sürümü taşıyor: {$version}");
     }
 

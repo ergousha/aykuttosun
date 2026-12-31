@@ -178,7 +178,7 @@ Her dalga bir Workflow çalıştırmasıdır. Paralel ajanlar **ayrı git worktr
 ## 8. Yerel çalışma ve ajan kuralları
 
 - Yerelde PHP yoktur; **her PHP/Composer/Node komutu Docker'da** çalışır: `bin/php`, `bin/composer`, `bin/npm`, `bin/test`, `make lint|test|senaryo`.
-- `bin/test`, çalıştığı dizinden türetilen ayrı bir veritabanında (`test_<dizin>`) ortak `db` konteynerine karşı koşar; böylece paralel worktree'ler birbirini bozmaz. Argümansız çağrıda CI gibi dört süreç koşar (Unit, Arch, FeatureA, FeatureB); Unit ve Feature yarıları üretimdeki 256M sınırıyla, yalnızca kaynak ayrıştıran Arch 1G ile (K-CE-02, K-D0-09, K-DE-01, K-DE-02).
+- `bin/test`, çalıştığı dizinden türetilen ayrı bir veritabanında (`test_<dizin>`) ortak `db` konteynerine karşı koşar; böylece paralel worktree'ler birbirini bozmaz. Argümansız çağrıda CI gibi beş süreç koşar (Unit, Arch, FeatureA, FeatureB, FeatureC); Unit ve Feature parçaları üretimdeki 256M sınırıyla, yalnızca kaynak ayrıştıran Arch 1G ile (K-CE-02, K-D0-09, K-DE-01, K-DE-02, K-ED-28).
 - Yeni worktree'de ilk komut `bin/worktree-setup`: ana checkout'taki `vendor/` ve `node_modules/` klasörlerini APFS klonuyla kopyalar (sembolik bağ kullanılmaz; Composer autoload yolları bozulur).
 - Ajan yalnızca kendi modülünün dosyalarına ve kendi migration bloğuna yazar. Ortak dosyaya (ör. `composer.json`, `NavigationGroup`, `config/*`) dokunmak gerekirse değişikliği en küçük tutar ve raporunda belirtir.
 - Her TG kimliği en az bir testte geçer: Pest testinde `->group('TG-APP-14')` veya açıklamada kimlik; senaryolarda `@TG-APP-14` etiketi (TST-01).

@@ -268,12 +268,12 @@ test('paket taze paket listesini (packages.php) taşır; diğer önbellek dosyal
         ->toContain('[ ! -f "$out/composer.json" ]');
 })->group('TG-CFG-04', 'TG-TST-10');
 
-test('bin/test test seçmeyen argümanlarla (--compact, --coverage) da dört süreç (Unit, Arch, FeatureA, FeatureB; K-D0-09, K-DE-02) koşar; plan lint-meta\'da denetlenir', function (): void {
+test('bin/test test seçmeyen argümanlarla (--compact, --coverage) da beş süreç (Unit, Arch, FeatureA, FeatureB, FeatureC; K-D0-09, K-DE-02, K-ED-28) koşar; plan lint-meta\'da denetlenir', function (): void {
     $script = repoFile('bin/test');
     $check = repoFile('bin/test-plan-check');
 
     expect($script)->toContain('--filter* | --testsuite* | --group* | --dirty')
-        ->toContain('runs=(Unit Arch FeatureA FeatureB)')
+        ->toContain('runs=(Unit Arch FeatureA FeatureB FeatureC)')
         ->toContain('bin/test --compact')
         ->not->toContain('if [ "$#" -gt 0 ]; then')
         // Mimari testler bütün kaynağı ayrıştırır; yalnızca onlar statik çözümleme sınırıyla koşar (K-DE-01).
@@ -285,14 +285,15 @@ test('bin/test test seçmeyen argümanlarla (--compact, --coverage) da dört sü
         ->and(repoFile('Makefile'))->toContain("\tbin/test-component\n")
         ->and(repoFile('bin/test-component'))->toContain('--testsuite=FeatureA --coverage-clover=coverage/feature-a.xml')
         ->and(repoFile('bin/test-component'))->toContain('--testsuite=FeatureB --coverage-clover=coverage/feature-b.xml')
+        ->and(repoFile('bin/test-component'))->toContain('--testsuite=FeatureC --coverage-clover=coverage/feature-c.xml')
         ->and(repoFile('bin/test-component'))->toContain('bin/migrate-roundtrip')
-        ->and(repoFile('Makefile'))->toContain('tests/kapsam.php coverage/unit.xml coverage/feature-a.xml coverage/feature-b.xml')
-        ->and(repoFile('.github/workflows/ci.yml'))->toContain("coverage/feature-a.xml\n            coverage/feature-b.xml")
+        ->and(repoFile('Makefile'))->toContain('tests/kapsam.php coverage/unit.xml coverage/feature-a.xml coverage/feature-b.xml coverage/feature-c.xml')
+        ->and(repoFile('.github/workflows/ci.yml'))->toContain("coverage/feature-a.xml\n            coverage/feature-b.xml\n            coverage/feature-c.xml")
         ->and(repoFile('Makefile'))->toMatch('/^lint-meta:.*(?:\n\t.*)*\n\tbin\/test-plan-check$/m')
         ->and(repoFile('README.md'))->toContain('`bin/test-plan-check`');
 })->group('TG-CI-08', 'TG-TST-10');
 
-test('Feature takımının iki yarısı (FeatureA, FeatureB) çakışmadan bütün tests/Feature\'ı kapsar (K-DE-02)', function (): void {
+test('Feature takımının üç parçası (FeatureA, FeatureB, FeatureC) çakışmadan bütün tests/Feature\'ı kapsar (K-DE-02, K-ED-28)', function (): void {
     $xml = simplexml_load_string(repoFile('phpunit.xml'));
     expect($xml)->not->toBeFalse();
 
@@ -304,19 +305,22 @@ test('Feature takımının iki yarısı (FeatureA, FeatureB) çakışmadan büt�
     };
 
     $featureA = array_map(strval(...), iterator_to_array($suite('FeatureA')->directory, false));
-    $featureB = $suite('FeatureB');
-    $excluded = array_map(strval(...), iterator_to_array($featureB->exclude, false));
+    $featureB = array_map(strval(...), iterator_to_array($suite('FeatureB')->directory, false));
+    $featureC = $suite('FeatureC');
+    $excluded = array_map(strval(...), iterator_to_array($featureC->exclude, false));
     $dirs = array_map(
         static fn (string $dir): string => 'tests/Feature/'.basename($dir),
         glob(dirname(__DIR__, 3).'/tests/Feature/*', GLOB_ONLYDIR) ?: [],
     );
 
-    sort($featureA);
+    $explicit = [...$featureA, ...$featureB];
+    sort($explicit);
     sort($excluded);
 
-    expect($featureA)->toBe($excluded)
-        ->and((string) $featureB->directory)->toBe('tests/Feature')
-        ->and(array_diff($featureA, $dirs))->toBe([])
+    expect(array_values(array_intersect($featureA, $featureB)))->toBe([])
+        ->and($explicit)->toBe($excluded)
+        ->and((string) $featureC->directory)->toBe('tests/Feature')
+        ->and(array_diff($explicit, $dirs))->toBe([])
         ->and(glob(dirname(__DIR__, 3).'/tests/Feature/*.php') ?: [])->toBe([]);
 })->group('TG-CI-08', 'TG-TST-10');
 
@@ -409,7 +413,8 @@ test('bin/test paralel işçiler için DB_DATABASE, TEST_TOKEN ve PHPUnit önbel
         ->toContain('--cache-directory=".phpunit.cache/$TEST_TOKEN"')
         ->and($component)
         ->toContain('TEST_TOKEN=a')
-        ->toContain('TEST_TOKEN=b');
+        ->toContain('TEST_TOKEN=b')
+        ->toContain('TEST_TOKEN=c');
 })->group('TG-CI-08', 'TG-TST-10');
 
 test('is-akislarini-bekle tek döngüde hızlı başarısız olur ve etiketle yeniden çalıştırmada mükerrer etiket basmaz', function (): void {

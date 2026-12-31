@@ -122,6 +122,7 @@ jobs:
           path: |
             coverage/feature-a.xml
             coverage/feature-b.xml
+            coverage/feature-c.xml
           retention-days: 1
           if-no-files-found: error
 

@@ -16,40 +16,56 @@
             <directory>tests/Feature</directory>
         </testsuite>
         <!--
-            Feature takımı iki süreçte koşar (bin/test, make test-component; docs/kararlar.md K-DE-02): tek süreçte
-            900+ test ve kapsam verisi 256M'yi aşıyor. FeatureA aşağıdaki dizinlerdir; FeatureB geri kalan her şey
-            (yeni dizinler kendiliğinden B'ye düşer). İkisinin birleşimi tam olarak Feature'dır (WorkflowsTest denetler).
+            Feature takımı üç süreçte koşar (bin/test, make test-component; docs/kararlar.md K-DE-02, K-ED-28):
+            kapsam açıkken iki yarı da 256M sınırına dayandığından (FeatureA ~253-256M, FeatureB ~237M) test sayısı
+            ve süreye göre dengeli üç parçaya bölünür. FeatureA ve FeatureB açık dizin listeleridir; FeatureC geri
+            kalan her şeydir (yeni dizinler kendiliğinden C'ye düşer). Üçünün birleşimi çakışmadan tam olarak
+            Feature'dır (WorkflowsTest denetler).
         -->
         <testsuite name="FeatureA">
-            <directory>tests/Feature/Events</directory>
+            <directory>tests/Feature/Kulliyat</directory>
             <directory>tests/Feature/Security</directory>
             <directory>tests/Feature/Site</directory>
             <directory>tests/Feature/Media</directory>
-            <directory>tests/Feature/Altyapi</directory>
-            <directory>tests/Feature/Integration</directory>
-            <directory>tests/Feature/Deploy</directory>
             <directory>tests/Feature/Access</directory>
+            <directory>tests/Feature/Deploy</directory>
             <directory>tests/Feature/Audit</directory>
             <directory>tests/Feature/Settings</directory>
             <directory>tests/Feature/Senaryo</directory>
-            <directory>tests/Feature/Writings</directory>
-            <directory>tests/Feature/Operations</directory>
         </testsuite>
         <testsuite name="FeatureB">
+            <directory>tests/Feature/Backups</directory>
+            <directory>tests/Feature/Legacy</directory>
+            <directory>tests/Feature/Events</directory>
+            <directory>tests/Feature/Content</directory>
+            <directory>tests/Feature/Talks</directory>
+            <directory>tests/Feature/Zoom</directory>
+            <directory>tests/Feature/Statistics</directory>
+            <directory>tests/Feature/Members</directory>
+            <directory>tests/Feature/Trash</directory>
+            <directory>tests/Feature/Publishing</directory>
+        </testsuite>
+        <testsuite name="FeatureC">
             <directory>tests/Feature</directory>
-            <exclude>tests/Feature/Events</exclude>
+            <exclude>tests/Feature/Kulliyat</exclude>
             <exclude>tests/Feature/Security</exclude>
             <exclude>tests/Feature/Site</exclude>
             <exclude>tests/Feature/Media</exclude>
-            <exclude>tests/Feature/Altyapi</exclude>
-            <exclude>tests/Feature/Integration</exclude>
-            <exclude>tests/Feature/Deploy</exclude>
             <exclude>tests/Feature/Access</exclude>
+            <exclude>tests/Feature/Deploy</exclude>
             <exclude>tests/Feature/Audit</exclude>
             <exclude>tests/Feature/Settings</exclude>
             <exclude>tests/Feature/Senaryo</exclude>
-            <exclude>tests/Feature/Writings</exclude>
-            <exclude>tests/Feature/Operations</exclude>
+            <exclude>tests/Feature/Backups</exclude>
+            <exclude>tests/Feature/Legacy</exclude>
+            <exclude>tests/Feature/Events</exclude>
+            <exclude>tests/Feature/Content</exclude>
+            <exclude>tests/Feature/Talks</exclude>
+            <exclude>tests/Feature/Zoom</exclude>
+            <exclude>tests/Feature/Statistics</exclude>
+            <exclude>tests/Feature/Members</exclude>
+            <exclude>tests/Feature/Trash</exclude>
+            <exclude>tests/Feature/Publishing</exclude>
         </testsuite>
     </testsuites>
     <source>

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Komponent (feature) testlerini ve migration gidiş-dönüşünü koşar (TG-DB-03, K-DE-02).
-# FeatureA, FeatureB ve bin/migrate-roundtrip birbirinden yalıtılmış veritabanları (TEST_TOKEN=a,
-# TEST_TOKEN=b, migrate_) kullandığı için varsayılan olarak paralel çalışır; TEST_SERI=1 ile sıralı koşar.
+# Komponent (feature) testlerini ve migration gidiş-dönüşünü koşar (TG-DB-03, K-DE-02, K-ED-28).
+# FeatureA, FeatureB, FeatureC ve bin/migrate-roundtrip birbirinden yalıtılmış veritabanları (TEST_TOKEN=a,
+# TEST_TOKEN=b, TEST_TOKEN=c, migrate_) kullandığı için varsayılan olarak paralel çalışır; TEST_SERI=1 ile sıralı koşar.
 source "$(dirname "$0")/_lib.sh"
 
 at_ensure_network
@@ -13,6 +13,7 @@ mkdir -p "$AT_TOP/coverage"
 if [ "${TEST_SERI:-0}" = "1" ]; then
     TEST_TOKEN=a "$AT_TOP/bin/test" --testsuite=FeatureA --coverage-clover=coverage/feature-a.xml "$@"
     TEST_TOKEN=b "$AT_TOP/bin/test" --testsuite=FeatureB --coverage-clover=coverage/feature-b.xml "$@"
+    TEST_TOKEN=c "$AT_TOP/bin/test" --testsuite=FeatureC --coverage-clover=coverage/feature-c.xml "$@"
     "$AT_TOP/bin/migrate-roundtrip"
     exit 0
 fi
@@ -31,6 +32,11 @@ pid_a=$!
 pid_b=$!
 
 (
+    TEST_TOKEN=c "$AT_TOP/bin/test" --testsuite=FeatureC --coverage-clover=coverage/feature-c.xml "$@"
+) >"$log_dir/feature-c.log" 2>&1 &
+pid_c=$!
+
+(
     "$AT_TOP/bin/migrate-roundtrip"
 ) >"$log_dir/migrate.log" 2>&1 &
 pid_m=$!
@@ -43,6 +49,10 @@ cat "$log_dir/feature-a.log"
 wait "$pid_b" || status=$?
 echo "=== FeatureB (TEST_TOKEN=b) ===" >&2
 cat "$log_dir/feature-b.log"
+
+wait "$pid_c" || status=$?
+echo "=== FeatureC (TEST_TOKEN=c) ===" >&2
+cat "$log_dir/feature-c.log"
 
 wait "$pid_m" || status=$?
 echo "=== migrate-roundtrip ===" >&2

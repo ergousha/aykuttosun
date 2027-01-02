@@ -25,6 +25,7 @@ final readonly class ShowcaseItems
         ContentType::Makale,
         ContentType::Deneme,
         ContentType::Siir,
+        ContentType::Basinda,
         ContentType::Eser,
         ContentType::KulliyatSerisi,
         ContentType::Sohbet,

@@ -12,6 +12,7 @@ use App\Models\Event;
 use App\Models\Hadith;
 use App\Models\Page;
 use App\Models\Poem;
+use App\Models\PressPublication;
 use App\Models\Saying;
 use App\Models\TalkSeries;
 use App\Models\Verse;
@@ -35,6 +36,7 @@ enum ContentType: string implements HasLabel
     case Makale = 'makale';
     case Deneme = 'deneme';
     case Siir = 'siir';
+    case Basinda = 'basinda';
     case KulliyatSerisi = 'kulliyat-serisi';
     case Eser = 'eser';
     case Sohbet = 'sohbet';
@@ -55,6 +57,7 @@ enum ContentType: string implements HasLabel
             self::Makale => 'Makale',
             self::Deneme => 'Deneme',
             self::Siir => 'Şiir',
+            self::Basinda => 'Basında Yayımlanan',
             self::KulliyatSerisi => 'Külliyat serisi',
             self::Eser => 'Eser',
             self::Sohbet => 'Sohbet serisi',
@@ -72,6 +75,7 @@ enum ContentType: string implements HasLabel
             self::Makale => 'Makaleler',
             self::Deneme => 'Denemeler',
             self::Siir => 'Şiirler',
+            self::Basinda => 'Basında Yayımlananlar',
             self::KulliyatSerisi => 'Külliyat serileri',
             self::Eser => 'Eserler',
             self::Sohbet => 'Sohbet serileri',
@@ -92,6 +96,7 @@ enum ContentType: string implements HasLabel
             self::Makale => Article::class,
             self::Deneme => Essay::class,
             self::Siir => Poem::class,
+            self::Basinda => PressPublication::class,
             self::KulliyatSerisi => BookSeries::class,
             self::Eser => Book::class,
             self::Sohbet => TalkSeries::class,

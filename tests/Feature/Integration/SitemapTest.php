@@ -39,6 +39,7 @@ test('site haritası eski sıralamayla sabit sayfaları ve her modülün görün
     $secondSeries = ContentFixtures::make(ContentType::KulliyatSerisi, 'İlmî ve Tasavvufî Eserler');
     $article = ContentFixtures::make(ContentType::Makale, 'Şükür');
     $essay = ContentFixtures::make(ContentType::Deneme, 'Naz ve Niyaz');
+    $press = ContentFixtures::make(ContentType::Basinda, 'Gönül Dergisi Yazısı');
     $poem = ContentFixtures::make(ContentType::Siir, 'Edeb Yâ Hû');
     $page = ContentFixtures::make(ContentType::Sayfa, 'Sıkça Sorulan Sorular');
     $event = ContentFixtures::make(ContentType::Etkinlik, 'İrfan Sohbetleri');
@@ -71,6 +72,10 @@ test('site haritası eski sıralamayla sabit sayfaları ve her modülün görün
         $base.'/makale/'.$article->slug,
         $base.'/denemeler',
         $base.'/deneme/'.$essay->slug,
+        $base.'/basinda',
+        $base.'/basinda/dergiler',
+        $base.'/basinda/gazeteler',
+        $base.'/basinda/'.$press->slug,
         $base.'/siirler',
         $base.'/siirler/divan',
         $base.'/siirler/nutuklar',

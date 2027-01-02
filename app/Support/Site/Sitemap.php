@@ -6,6 +6,7 @@ namespace App\Support\Site;
 
 use App\Domain\Pages\PageTemplate;
 use App\Domain\Poetry\PoemCategory;
+use App\Domain\Press\PressMedium;
 use App\Models\Article;
 use App\Models\Book;
 use App\Models\BookSeries;
@@ -13,6 +14,7 @@ use App\Models\Contracts\ShowcaseContent;
 use App\Models\Essay;
 use App\Models\Page;
 use App\Models\Poem;
+use App\Models\PressPublication;
 use App\Models\TalkSeries;
 use App\Support\Events\EventCatalog;
 use App\Support\PageCache\PageCache;
@@ -85,6 +87,10 @@ final readonly class Sitemap
         array_push($entries, ...$this->details(Article::query()->visible()->scopes(['siteOrdered']), ['id', 'slug', 'updated_at']));
         $entries[] = $this->entry('/denemeler');
         array_push($entries, ...$this->details(Essay::query()->visible()->scopes(['siteOrdered']), ['id', 'slug', 'updated_at']));
+        $entries[] = $this->entry(PressMedium::ALL_PATH);
+        $entries[] = $this->entry(PressMedium::Magazine->listPath());
+        $entries[] = $this->entry(PressMedium::Newspaper->listPath());
+        array_push($entries, ...$this->details(PressPublication::query()->visible()->scopes(['siteOrdered']), ['id', 'slug', 'updated_at']));
         $entries[] = $this->entry('/siirler');
         $entries[] = $this->entry(PoemCategory::DIVAN_PATH);
         $entries[] = $this->entry(PoemCategory::Nutuk->listPath());

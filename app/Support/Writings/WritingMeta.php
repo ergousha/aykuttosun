@@ -33,6 +33,10 @@ final readonly class WritingMeta
             'description' => 'Aykut Tosun’un aşk, hâl ve hakikat üzerine tasavvufî şiirleri, nutukları ve hikmetleri.',
             'topics' => 'Şiirler, Nutuklar ve Hikmetler Divânı',
         ],
+        'basinda' => [
+            'description' => 'Aykut Tosun’un dergi ve gazetelerde yayımlanan makale, deneme, şiir ve röportaj çalışmaları.',
+            'topics' => 'Dergi ve gazetelerde yayımlanan çalışmalar',
+        ],
     ];
 
     public const int DESCRIPTION_LENGTH = 158;
@@ -50,8 +54,8 @@ final readonly class WritingMeta
     public function hub(): PageMeta
     {
         return new PageMeta(
-            title: 'Yazılar: Makaleler, Denemeler ve Şiirler | Aykut Tosun',
-            description: 'Aykut Tosun’un kalbe, ahlâka ve tefekküre dair makaleleri, denemeleri ve şiirleri.',
+            title: 'Yazılar: Makaleler, Denemeler, Şiirler ve Basında Yayımlananlar | Aykut Tosun',
+            description: 'Aykut Tosun’un kalbe, ahlâka ve tefekküre dair makaleleri, denemeleri, şiirleri ve basında yayımlanan çalışmaları.',
             titleIsFull: true,
             jsonLd: [$this->schema->breadcrumbs([['Yazılar', '/yazilar']])],
         );

@@ -37,6 +37,7 @@ final readonly class SiteSearch
         'makale' => ['id', 'slug', 'title', 'excerpt', 'auto_excerpt'],
         'deneme' => ['id', 'slug', 'title', 'excerpt', 'auto_excerpt'],
         'siir' => ['id', 'slug', 'category', 'title', 'body', 'signature'],
+        'basinda' => ['id', 'slug', 'title', 'medium', 'publication_name', 'published_on', 'issue_info', 'excerpt', 'auto_excerpt'],
         'eser' => ['id', 'slug', 'title', 'subtitle', 'series_id'],
         'kulliyat-serisi' => ['id', 'slug', 'title', 'description'],
         'sohbet' => ['id', 'slug', 'title', 'summary', 'description'],

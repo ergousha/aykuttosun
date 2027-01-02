@@ -45,6 +45,7 @@ final readonly class WritingPages
             'articleCount' => $this->catalog->count(ContentType::Makale),
             'essayCount' => $this->catalog->count(ContentType::Deneme),
             'poemCount' => $this->catalog->poemCount(),
+            'pressCount' => $this->catalog->pressCount(),
         ]);
     }
 

@@ -50,6 +50,7 @@ class SiteShellSeeder extends Seeder
         '/yazilar' => 'site.yazilar',
         '/makaleler' => 'site.makaleler',
         '/denemeler' => 'site.denemeler',
+        '/basinda' => 'site.basinda',
         '/siirler' => 'site.siirler',
         '/siirler/divan' => 'site.siirler.divan',
         '/sozler' => 'site.sozler',
@@ -79,7 +80,7 @@ class SiteShellSeeder extends Seeder
      */
     public static function menus(): array
     {
-        $writings = ['/makale', '/makaleler', '/deneme', '/denemeler', '/siir', '/siirler'];
+        $writings = ['/makale', '/makaleler', '/deneme', '/denemeler', '/basinda', '/siir', '/siirler'];
 
         return [
             MenuLocation::Header->value => ['Masaüstü üst menü', [
@@ -115,6 +116,7 @@ class SiteShellSeeder extends Seeder
                 ['label' => 'Yazılar', 'link_type' => MenuLinkType::Group, 'children' => [
                     ['label' => 'Makaleler', 'url' => '/makaleler'],
                     ['label' => 'Denemeler', 'url' => '/denemeler'],
+                    ['label' => 'Basında Yayımlananlar', 'url' => '/basinda', 'match_paths' => ['/basinda']],
                 ]],
                 ['label' => 'Şiirler', 'link_type' => MenuLinkType::Group, 'children' => [
                     ['label' => 'Şiirler', 'url' => '/siirler'],

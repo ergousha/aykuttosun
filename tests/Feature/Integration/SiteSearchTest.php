@@ -19,7 +19,7 @@ use Tests\Support\Kulliyat\KulliyatFixtures;
 
 uses(CommitsForFullText::class);
 
-const SEARCH_TABLES = ['verses', 'hadiths', 'sayings', 'articles', 'essays', 'poems', 'books', 'book_series', 'talk_series', 'pages', 'events', 'media', 'mediables'];
+const SEARCH_TABLES = ['verses', 'hadiths', 'sayings', 'articles', 'essays', 'poems', 'press_publications', 'books', 'book_series', 'talk_series', 'pages', 'events', 'media', 'mediables'];
 
 beforeEach(function (): void {
     $this->commitForFullTextSearch();
@@ -57,15 +57,16 @@ test('arama şapkalı harf ve büyük-küçük harf farkını gözetmez: her iç
 
     $expected = searchResults('irfan');
 
-    expect(array_keys($expected))->toBe(['makale', 'deneme', 'siir', 'eser', 'kulliyat-serisi', 'sohbet', 'sayfa', 'soz', 'ayet', 'hadis'])
+    expect(array_keys($expected))->toBe(['makale', 'deneme', 'siir', 'basinda', 'eser', 'kulliyat-serisi', 'sohbet', 'sayfa', 'soz', 'ayet', 'hadis'])
         ->and($expected['makale'])->toBe(['İrfân Makale'])
+        ->and($expected['basinda'])->toBe(['İrfân Basında Yayımlanan'])
         ->and($expected['eser'])->toBe(['İrfân Eser'])
         ->and($expected['sayfa'])->toBe(['İrfân Sayfa'])
         ->and($expected['soz'])->toBe(['Söz'])
         ->and(searchResults('İRFÂN'))->toBe($expected)
         ->and(searchResults('irfân'))->toBe($expected)
         ->and(searchResults('IRFAN'))->toBe([])
-        ->and(searchResults('SABIR tevekkül'))->toHaveCount(10);
+        ->and(searchResults('SABIR tevekkül'))->toHaveCount(11);
 })->group('TG-APP-22', 'TG-DB-06');
 
 test('arama yalnızca ziyaretçiye görünen kayıtları bulur; sonuçlar adreslerine gider', function (): void {

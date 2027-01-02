@@ -51,6 +51,7 @@ enum SiteIcon: string implements HasLabel
     case Headphones = 'headphones';
     case Search = 'search';
     case Heart = 'heart';
+    case Newspaper = 'newspaper';
 
     public function getLabel(): string
     {
@@ -93,6 +94,7 @@ enum SiteIcon: string implements HasLabel
             self::Headphones => 'Kulaklık (Sesli Dinle)',
             self::Search => 'Ara (Büyüteç)',
             self::Heart => 'Kalp (Beğen)',
+            self::Newspaper => 'Gazete / Dergi (Basında Yayımlananlar)',
         };
     }
 
@@ -147,6 +149,7 @@ enum SiteIcon: string implements HasLabel
             self::Headphones => '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',
             self::Search => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
             self::Heart => '<path d="M12 20.5 4.9 13.8a4.8 4.8 0 0 1 6.8-6.8L12 7.3l.3-.3a4.8 4.8 0 0 1 6.8 6.8z"/>',
+            self::Newspaper => '<path d="M4 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M18 8h2a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2h-1"/><path d="M8 7h6v4H8zM8 14h6M8 17h4"/>',
         };
     }
 }

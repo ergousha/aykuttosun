@@ -11,6 +11,7 @@ use App\Models\Event;
 use App\Models\Hadith;
 use App\Models\Page;
 use App\Models\Poem;
+use App\Models\PressPublication;
 use App\Models\Saying;
 use App\Models\TalkSeries;
 use App\Models\User;
@@ -26,6 +27,7 @@ test('içerik türleri, takma adları ve model sınıfları sözleşmedeki gibid
         'makale' => Article::class,
         'deneme' => Essay::class,
         'siir' => Poem::class,
+        'basinda' => PressPublication::class,
         'kulliyat-serisi' => BookSeries::class,
         'eser' => Book::class,
         'sohbet' => TalkSeries::class,
@@ -45,6 +47,7 @@ test('her türün Türkçe tekil ve çoğul etiketi vardır', function (ContentT
     [ContentType::Makale, 'Makale', 'Makaleler'],
     [ContentType::Deneme, 'Deneme', 'Denemeler'],
     [ContentType::Siir, 'Şiir', 'Şiirler'],
+    [ContentType::Basinda, 'Basında Yayımlanan', 'Basında Yayımlananlar'],
     [ContentType::KulliyatSerisi, 'Külliyat serisi', 'Külliyat serileri'],
     [ContentType::Eser, 'Eser', 'Eserler'],
     [ContentType::Sohbet, 'Sohbet serisi', 'Sohbet serileri'],

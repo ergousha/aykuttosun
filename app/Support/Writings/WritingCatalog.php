@@ -9,6 +9,7 @@ use App\Domain\Writings\Neighbours;
 use App\Models\Article;
 use App\Models\Essay;
 use App\Models\Poem;
+use App\Models\PressPublication;
 use App\Models\Writing;
 use Illuminate\Database\Eloquent\Collection;
 use InvalidArgumentException;
@@ -77,5 +78,13 @@ final readonly class WritingCatalog
     public function poemCount(): int
     {
         return Poem::query()->visible()->count();
+    }
+
+    /**
+     * "Yazılar" sayfasındaki Basında Yayımlananlar kartının sayısı: görünür yayınlar (#127).
+     */
+    public function pressCount(): int
+    {
+        return PressPublication::query()->visible()->count();
     }
 }

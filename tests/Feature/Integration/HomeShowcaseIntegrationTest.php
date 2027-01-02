@@ -188,7 +188,7 @@ test('panel vitrini her içerik türünün gerçek kayıtlarını önerir ve kay
     ContentFixtures::make(ContentType::Makale, 'Çöpteki Makale')->delete();
 
     expect($items->availableTypes())->toBe([
-        'makale' => 'Makale', 'deneme' => 'Deneme', 'siir' => 'Şiir', 'eser' => 'Eser',
+        'makale' => 'Makale', 'deneme' => 'Deneme', 'siir' => 'Şiir', 'basinda' => 'Basında Yayımlanan', 'eser' => 'Eser',
         'kulliyat-serisi' => 'Külliyat serisi', 'sohbet' => 'Sohbet serisi', 'sayfa' => 'Sayfa',
     ]);
 

@@ -10,6 +10,7 @@ use App\Domain\Text\ExcerptGenerator;
 use App\Models\Contracts\ShowcaseContent;
 use App\Models\Media;
 use App\Models\Poem;
+use App\Models\PressPublication;
 use App\Support\Site\LinkUrl;
 use Illuminate\Database\Eloquent\Model;
 
@@ -32,6 +33,7 @@ final readonly class ShowcaseCard
         'makale' => '/makale/{slug}',
         'deneme' => '/deneme/{slug}',
         'siir' => '/siir/{slug}',
+        'basinda' => '/basinda/{slug}',
         'eser' => '/risale/{slug}',
         'sohbet' => '/sohbet/{slug}',
         'kulliyat-serisi' => '/kitaplar/{slug}',
@@ -72,6 +74,10 @@ final readonly class ShowcaseCard
     {
         if ($this->record instanceof Poem) {
             return $this->record->category->singularLabel();
+        }
+
+        if ($this->record instanceof PressPublication) {
+            return $this->record->medium->label();
         }
 
         return $this->type->label();

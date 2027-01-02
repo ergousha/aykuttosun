@@ -43,6 +43,7 @@ final class SiteNavigation
         'site.sohbet' => ContentType::Sohbet,
         'site.makale' => ContentType::Makale,
         'site.deneme' => ContentType::Deneme,
+        'site.basinda.show' => ContentType::Basinda,
         'site.siir' => ContentType::Siir,
         'site.risale' => ContentType::Eser,
         'site.kitaplar.seri' => ContentType::KulliyatSerisi,

@@ -371,19 +371,18 @@ When('ziyaretçi yazılar sayfasını açarsa', () => {
 
 Then('kategori kartlarında {string} düğmeleri kartların altına hizalı görünür', (etiket) => {
     cy.dt('yazilar-kart-oku')
-        .should('have.length', 3)
+        .should('have.length', 4)
         .each(($btn) => {
             cy.wrap($btn).should('be.visible').and('have.class', 'btn-gold').and('contain.text', etiket);
         })
         .then(($btns) => {
             const kartlar = [...$btns].map((btn) => btn.parentElement.parentElement);
             const ustler = kartlar.map((kart) => Math.round(kart.getBoundingClientRect().top));
+            const altlar = [...$btns].map((btn) => btn.getBoundingClientRect().bottom);
 
-            if (ustler[0] === ustler[1]) {
-                const altlar = [...$btns].map((btn) => btn.getBoundingClientRect().bottom);
-                expect(Math.abs(altlar[0] - altlar[1])).to.be.lessThan(2);
-                if (ustler[1] === ustler[2]) {
-                    expect(Math.abs(altlar[1] - altlar[2])).to.be.lessThan(2);
+            for (let i = 1; i < ustler.length; i += 1) {
+                if (ustler[i] === ustler[i - 1]) {
+                    expect(Math.abs(altlar[i] - altlar[i - 1])).to.be.lessThan(2);
                 }
             }
         });

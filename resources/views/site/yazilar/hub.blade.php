@@ -47,7 +47,7 @@
                     <h2>Basında Yayımlananlar</h2>
                     <p>{{ $pressCount }} çalışma · {{ WritingMeta::topics(ContentType::Basinda) }}</p>
                     <div class="card-btns">
-                        <span class="btn btn-gold sm" data-test="yazilar-kart-oku">@include('site.partials.icon', ['icon' => SiteIcon::Book])İncele</span>
+                        <span class="btn btn-gold sm" data-test="yazilar-kart-oku">@include('site.partials.icon', ['icon' => SiteIcon::Book])Oku</span>
                     </div>
                 </a>
             </div>
